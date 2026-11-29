@@ -21,7 +21,7 @@ Uzun vadeli futbol geliştirmesinde `docs/ai/FOOTBALL-ROADMAP.md` ve TASKS T-286
 - Statik web sitesi + küçük PHP yardımcıları (Hostinger, `public_html`). Derleme adımı yok;
   tarayıcı `assets/*.js` dosyalarını doğrudan yükler. Three.js r15x (`assets/vendor/three.min.js`).
 - Giriş sayfaları: `index.html` (maç merkezi, normal 11’e 11 maç), `penalty.html`
-  (Penaltı Stüdyosu), `freekick.html` (Serbest Vuruş Stüdyosu, V108), `football-lab.html`,
+  (Penaltı Stüdyosu), `freekick.html` (Serbest Vuruş Stüdyosu, V108), `crossbar.html` (Üst Direk Meydan Okuması, V269; freekick-ui varyantı), `shootout.html` (Kaleciyle Karşı Karşıya, V269; shootout-engine + freekick-ui varyantı), `football-lab.html`,
   `face-coverage.html`. Sunucu tarafı: `*.php`, `server/*.php`, `cron.php`.
 - Hedef çıktı: 1080×1920, 60 FPS, MP4 dikey video (Reels/Shorts). Masaüstü ve mobil ön izleme
   ve indirme akışı bozulmamalı.
@@ -99,6 +99,7 @@ Kökten çalıştır (Node 18+). Hepsi geçmeden sürüm “kararlı” ilan edi
 | `node tests/remaster.cjs` | Taktik hedefler, kaçınma, shader sözleşmesi | <1 sn |
 | `node tests/crests.cjs` / `node tests/search-test.cjs` | Arma ve arama | ~1 sn |
 | `node tests/engine-test.cjs` | 18 normal maç, 500 penaltı serisi | ~2 dk |
+| `node tests/crossbar-shootout.cjs` | Üst direk (kaleci/baraj yok, yalnız üst direk sayı, 21,2 m) ve karşı karşıya (26 m, 5 sn, tek vuruş, top sürme sürekliliği, biçimler 5/4) | ~30 sn |
 | `node tests/duo.cjs` | 2v2 düello: ikililer sırayla vurur (penaltı + FK) | <1 sn |
 | `node tests/kickoff-referee.cjs` | Başlama vuruşunda hakem/vurucu çakışması | <1 sn |
 | `php tests/national-competitions.php` | Uluslar Ligi/hazırlık maçları, millî reyting güncelleyici, aday kadro (Wikipedia/Transfermarkt) | ~2 sn |

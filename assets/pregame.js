@@ -1,7 +1,10 @@
 (function(r,f){if(typeof module==='object'&&module.exports)module.exports=f(require('./player-names.js'),require('./competition-rules.js'),require('./pregame-timing.js'));else r.SekmePregame=f(r.SekmePlayerNames,r.SekmeCompetitionRules,r.SekmePregameTiming);})(typeof globalThis!=='undefined'?globalThis:this,function(N,Rules,Timing){'use strict';
 const DURATION=10;
 function at(time,start,rate,plan=Timing.plan()){const age=(time-start)/rate,duration=plan.total-plan.intro;if(age<0||age>=duration)return null;const ceremony=age>=plan.lineup*2,team=age<plan.lineup?0:1,stageAge=ceremony?age-plan.lineup*2:age-team*plan.lineup;return{age,team,extended:plan.extended,stageAge,bench:!plan.extended||stageAge>=5.39,ceremony,ceremonyAge:ceremony?stageAge:0,stage:ceremony?'ceremony':team?'awayLineup':'homeLineup',progress:stageAge/(ceremony?plan.ceremony:plan.lineup)};}
-function stadiumName(state,lang='tr'){const v=state.venueInfo||state.fixture?.stadium||state.fixture?.venue;if(typeof v==='string')return v;return v?.names?.[lang]||v?.fullName||v?.name||'';}
+// V269: provider stadium names arrive in English ("Şükrü Saracoğlu Stadium"); every screen shows them in the
+// page language ("… Stadyumu" / "… Stadium").
+function localVenue(name,lang='tr'){name=String(name||'').trim();if(!name)return'';if(lang==='en')return name.replace(/\s+Stadyumu$/u,' Stadium').replace(/\s+Stadı$/u,' Stadium').replace(/^(.*)\s+Stadyum$/u,'$1 Stadium');return name.replace(/\s+Stadium$/u,' Stadyumu').replace(/^Stadium\s+(.+)$/u,'$1 Stadyumu').replace(/\s+Stadion$/u,' Stadyumu');}
+function stadiumName(state,lang='tr'){const v=state.venueInfo||state.fixture?.stadium||state.fixture?.venue;if(typeof v==='string')return localVenue(v,lang);return v?.names?.[lang]||localVenue(v?.fullName||v?.name||'',lang);}
 function layout(w,h,players=[]){const P=w<h,ww=w*(P?.94:.91),u=Math.min(ww/1000,h/900),pad=26*u,header=148*u,footer=24*u,maxH=h*(P?.82:.84),availableW=ww-pad*2,gap=24*u,sidebar=availableW*(P?.31:.30),areaW=availableW-sidebar-gap,ratio=P?68/105:105/68,pw=Math.min(areaW,(maxH-header-footer)*ratio),ph=pw/ratio,hh=header+ph+footer,x=(w-ww)/2,y=(h-hh)/2,availableH=ph,fx=x+pad+(areaW-pw)/2,fy=y+header,v=Math.min(u,ph/(P?850:500)),r=16*v;
  const points=players.map(a=>({a,x:P?fx+pw*(.5+a.slot.z/68*.88):fx+pw*(.5+a.slot.x/105*.88),y:P?fy+ph*(.5-a.slot.x/105*.88):fy+ph*(.5+a.slot.z/68*.88)}));
  for(const p of points){const spacing=Math.min(Infinity,...points.filter(q=>q!==p&&Math.abs(q.y-p.y)<r*3.0).map(q=>Math.abs(q.x-p.x))),edge=2*Math.min(p.x-fx,fx+pw-p.x);p.labelWidth=Math.max(32*v,Math.min(165*v,spacing-7*v,edge-6*v));p.labelY=p.y+r+15*v;}
@@ -18,5 +21,5 @@ function render(c,w,h,state,images,lang,t,H){const p=state.pregame;if(!p||p.cere
  if(!bench.length)H.text(c,en?'Squad not published':'Kadro yayımlanmadı',L.sx,L.top+52*u,16*u,muted,'left',false,L.sidebar);
  c.restore();H.text(c,(en?'HEAD COACH  ·  ':'TEKNİK DİREKTÖR  ·  ')+(coach||(en?'Not published':'Yayımlanmadı')),L.coachX,L.coachY,18*u,muted,'left',true,ww-135*u);c.restore();return true;
 }
-return{DURATION,at,plan:Timing.plan,reveal:Timing.reveal,revealOrder:Timing.order,stadiumName,layout,render};
+return{DURATION,at,plan:Timing.plan,reveal:Timing.reveal,revealOrder:Timing.order,stadiumName,localVenue,layout,render};
 });

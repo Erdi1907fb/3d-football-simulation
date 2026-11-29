@@ -1,3 +1,13 @@
+## [2026-11-29] Claude · V269 — Crossbar Challenge + Kaleciyle Karşı Karşıya, mod etiketi, taraftar, TR/EN
+- Dal → main (ff). Canlı build 268. ZIP V268'e göre.
+- crossbar: freekick-engine `variant:'crossbar'` (crossbarSpot, emptyWall, crossbarTechnique/Candidate/Outcome, barHit kaydı, TECH loft/rise). freekick-ui `CROSSBAR` (metin, gizlenen kaleci/nokta/biçim seçimleri, topPanel hedef, sesler 'clang').
+- shootout: assets/shootout-engine.js (FK.create ile aynı sözleşme; kick.contactAge/actAge/claim/roundCut/heavy/timeout, keeperFrames 60 Hz). freekick-ui `SHOOTOUT`, CA(k) ile 2.6 sabitleri değişken, shootoutCamera, geri sayım çipi. Kurallar MLS/NASL 35-yard shootout'tan uyarlandı (26 m, kullanıcı: "yayın arkasının biraz gerisi").
+- Haftanın maçı: index #matchModes crossbar/shootout → crossbar.html/shootout.html?home&away&extras=1&embed=1; freekick-ui penaltıdaki extras XI içe aktarma bloğunu kullanıyor; seçeneklerde yedek/kadro dışı/oynayamaz etiketi.
+- Mod etiketi: modeBadge (penalty-ui, freekick-ui) skor tablosu altında (overlay y≈1521–1556 px).
+- Taraftar düzeltmesi (kullanıcı: Vedat penaltıyı kaçırınca Erzurum tribünü tepkisiz): celebratingTeam artık her kaçışta savunan taraf (penalty-ui, freekick-ui, competition-presentation).
+- TR/EN taraması (Playwright, 11 sayfa × 2 dil): kalanlar özel isimler. Düzeltilenler CHANGELOG'da. studio-settings.js sözlük + MutationObserver ile çeviri.
+- Testler 89/89 (tam set). Görsel doğrulama: crossbar isabet/sonuç, shootout çalım/plase/kurtarış kareleri, haftanın maçı (Fenerbahçe–Erzurumspor) kadroları, mod etiketi ekran görüntüleriyle kontrol edildi.
+
 ## [2026-11-28] Claude · V268 — veriye dayalı yayınlanan skor + oynanmamış maç geçişi + "Bu skorla oynat"
 - Dal → main (ff). Canlı build 267 (kullanıcı V267'yi yükledi; build.php filesMatch true). ZIP V267'ye göre.
 - Kullanıcı: Fenerbahçe–Erzurumspor (e0de9bda0a9e0039ba8bb521, 29.11) hep 7-x. Ekrandaki maç analiz maçıydı (500 pas). Sunucu xG 2,34–0,86, güç 77,4–71,3; eski pp_scenario_score u=0,9958 → 7-2.
