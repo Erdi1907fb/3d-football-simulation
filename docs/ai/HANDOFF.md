@@ -1,3 +1,9 @@
+## [2026-11-29] Claude · V270 — üst direk/karşı karşıya sıra, karşı karşıya mekanik ve kamera
+- Dal → main (ff). Canlı build 269 varsayıldı (kullanıcı V269'u yükledi); ZIP V269'a göre.
+- Kullanıcı: takım modunda sıra Greenwood'a (ilk atışçıya) dönüyordu; karşı karşıyada oyuncu kalecinin içinden geçiyor, kalecinin kolları ters bükülüyor, çalım/top sürme kötü, alt skor tablosu oyuncuları kesiyor.
+- Değişiklikler CHANGELOG V270. shootoutCamera behind: konum oyuncu−7,4 m, y 5,6, hedef oyuncu+4,5 m y −1,3 (oyuncular ekranın orta/üst kısmında).
+- Testler: run-all --quick 88/88 (motor testi hariç; maç motoru değişmedi). Görsel kontrol: kurtarış/plase/ayaktan alma kareleri (scratch so2-sheet) – oyuncular bandın üstünde, iç içe geçme yok. Son iki düzeltmeden (kaleci kale tarafında, yan sonuç çekimi) sonra yeniden ekran görüntüsü alınmadı; testler geçti.
+
 ## [2026-11-29] Claude · V269 — Crossbar Challenge + Kaleciyle Karşı Karşıya, mod etiketi, taraftar, TR/EN
 - Dal → main (ff). Canlı build 268. ZIP V268'e göre.
 - crossbar: freekick-engine `variant:'crossbar'` (crossbarSpot, emptyWall, crossbarTechnique/Candidate/Outcome, barHit kaydı, TECH loft/rise). freekick-ui `CROSSBAR` (metin, gizlenen kaleci/nokta/biçim seçimleri, topPanel hedef, sesler 'clang').

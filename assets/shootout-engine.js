@@ -25,7 +25,7 @@ function create(options){
  const partners=duel&&Array.isArray(options.partners)&&options.partners.every(p=>p?.id)?options.partners:null,rounds=partners?4:5;
  const kicks=[],score=[0,0],taken=[0,0];let winner=null,cursor=INTRO;
  for(let k=0;k<80&&winner===null;k++){
-  const team=k%2,turn=taken[team],p=duel?(partners&&turn%2===1?partners[team]:shooters[team]):eligible[team][turn%Math.min(5,eligible[team].length)],keeper=keepers[1-team];
+  const team=k%2,turn=taken[team],p=duel?(partners&&turn%2===1?partners[team]:shooters[team]):eligible[team][turn%eligible[team].length]/* V270: continue down the order */,keeper=keepers[1-team];
   const kick=attempt(rng,p,keeper,team,turn,k,options);kick.start=cursor;kick.scoreBefore=score.slice();kick.round=turn+1;kick.suddenDeath=turn>=rounds;
   kick.whistleAt=kick.start+WHISTLE;kick.contactAt=kick.start+kick.contactAge;kick.resolvedAt=kick.start+kick.resolvedAge;kick.replay=kick.outcome==='goal';
   kick.replayFrom=kick.resolvedAge+1.25;kick.replayLength=kick.replay?Math.min(3.4,(kick.resolvedAge-(kick.contactAge-1.1))/REPLAY_RATE+.3):0;kick.length=kick.replay?kick.replayFrom+kick.replayLength+.4:kick.resolvedAge+1.9;
@@ -54,7 +54,7 @@ function attempt(rng,p,keeperPlayer,team,turn,index,options){
  const actDist={placed:[12.5,16.5],chip:[11.5,15.5],round:[10,12.5],early:[18.5,22],save:[11.5,16.5],smother:[9.5,12.5],wide:[12,18],over:[13,19],post:[12,17],heavy:[12,15],timeout:[9,12]}[kind],dAct=lerp(actDist[0],actDist[1],rng()),side=rng()<.5?-1:1;
  const lane=clamp(startZ*.45+side*(.6+rng()*1.8),-6,6),act={x:GOAL_X-Math.sqrt(Math.max(1,dAct*dAct-lane*lane)),z:lane};
  // Attacker path: accelerate to dribbling pace, a mid-way bend, then the action point.
- const vmax=6.2+q.value*1.4+rng()*.5,acc=4.2,bend={x:lerp(start.x,act.x,.5),z:lerp(start.z,act.z,.5)+(rng()*2-1)*1.4};
+ const vmax=4.4+q.value*1.0+rng()*.4,acc=3.6,bend={x:lerp(start.x,act.x,.5),z:lerp(start.z,act.z,.5)+(rng()*2-1)*1.4};
  const path=[start,bend,act],seg=[Math.hypot(bend.x-start.x,bend.z-start.z),Math.hypot(act.x-bend.x,act.z-bend.z)],L=seg[0]+seg[1];
  const tAccel=vmax/acc,dAccel=.5*acc*tAccel*tAccel,runTime=L<=dAccel?Math.sqrt(2*L/acc):tAccel+(L-dAccel)/vmax,settle=kind==='timeout'?LIMIT-.25:.18+rng()*.12;
  let contactAge=GO+runTime+settle;const wasted=kind==='timeout'?1:0;if(contactAge>GO+LIMIT-.35&&kind!=='timeout'){const scale=(LIMIT-.6)/(runTime+settle);contactAge=GO+(runTime+settle)*scale;}
@@ -76,7 +76,7 @@ function attempt(rng,p,keeperPlayer,team,turn,index,options){
   if(age>=react&&age<=contactAge+.05){const dist=Math.max(.6,d-setGap),out=clamp(dist,.45,kind==='early'?4.2:15);target={x:GOAL_X+toB.x/d*out,z:toB.z/d*out};if(kind==='smother')target={x:b.x+(kState.x-b.x)*.15,z:b.z};if(kind==='heavy')target=age>=kick.heavy.at?{x:dribbleBall(kick,age+.25).x,z:dribbleBall(kick,age+.25).z}:target;}
   else if(age>contactAge+.05)target={x:kState.x,z:kState.z};
   const dx=target.x-kState.x,dz=target.z-kState.z,dist=Math.hypot(dx,dz),want=dist>.05?Math.min(kSpeed,dist*3.2):0,ux=dist>1e-6?dx/dist:0,uz=dist>1e-6?dz/dist:0,dt=1/FPS,accK=9;
-  kState.vx+=clamp(ux*want-kState.vx,-accK*dt,accK*dt);kState.vz+=clamp(uz*want-kState.vz,-accK*dt,accK*dt);kState.x+=kState.vx*dt;kState.z+=kState.vz*dt;kState.x=Math.min(kState.x,GOAL_X-.2);keeperFrames.push({t:age,x:kState.x,z:kState.z,vx:kState.vx,vz:kState.vz});}
+  kState.vx+=clamp(ux*want-kState.vx,-accK*dt,accK*dt);kState.vz+=clamp(uz*want-kState.vz,-accK*dt,accK*dt);kState.x+=kState.vx*dt;kState.z+=kState.vz*dt;kState.x=Math.min(kState.x,GOAL_X-.2);{/* V270: the keeper always stays goal-side of the attacker */const r=kick.runnerAt(Math.min(age,contactAge));if(kState.x<r.x+.75){kState.x=r.x+.75;kState.vx=Math.max(0,kState.vx);}}keeperFrames.push({t:age,x:kState.x,z:kState.z,vx:kState.vx,vz:kState.vz});}
  kick.keeperFrames=keeperFrames;const kAt=age=>{const i=clamp(Math.round(age*FPS),0,keeperFrames.length-1);return keeperFrames[i];};kick.keeperAt=kAt;
  const k0=kAt(contactAge);kick.keeperAtContact={x:k0.x,z:k0.z};
  // ---------------- resolution
@@ -91,7 +91,7 @@ function attempt(rng,p,keeperPlayer,team,turn,index,options){
   let from={...contactPos,y:R},shotAge=contactAge,kx=k0.x,kz=k0.z,keeperModel={x:kx,z:kz,reaction:.16+(1-kq)*.12,reach:natural(keeperPlayer).includes('GK')?2.35:1.8,diveSpeed:5.2};
   if(kind==='round'){
    // The keeper commits toward the ball; a sideways touch takes it round him, then an empty-net finish.
-   const cutSide=Math.sign(contactPos.z-kz)||side,cut={x:contactPos.x+1.8,z:contactPos.z+cutSide*2.5};roundCut={at:contactAge,from:{...contactPos},to:cut,side:cutSide,diveAt:contactAge+.08};
+   const cutSide=Math.sign(contactPos.z-kz)||side,cut={x:contactPos.x+2.2,z:contactPos.z+cutSide*3.0};roundCut={at:contactAge,from:{...contactPos},to:cut,side:cutSide,diveAt:contactAge+.08};
    shotAge=contactAge+.72;from={x:cut.x+.35,y:R,z:cut.z+cutSide*.15};keeperModel={x:999,z:0,reaction:9,reach:0,diveSpeed:0,absent:true};
   }
   const desired=goal?'goal':kind==='save'?'save':kind==='post'?'post':kind==='over'?'over':'wide';
@@ -131,7 +131,9 @@ function dribbleBall(kick,age){const P=kick.path,ts=kick.touches;if(age<=GO)retu
  const t0=ts[i],t1=i+1<ts.length?ts[i+1]:Math.max(t0+.3,kick.actAge??t0+.3),a=footAt(t0),b=footAt(t1);if(age>=t1&&i===ts.length-1)return{...footAt(Math.min(age,kick.actAge??age)),y:R};
  const u=clamp((age-t0)/Math.max(.01,t1-t0),0,1),e=1-(1-u)*(1-u)*(1-u)*.85-.15*(1-u);/* fast off the foot, slowing as the runner closes */return{x:lerp(a.x,b.x,e),y:R+Math.max(0,Math.sin(u*Math.PI))*.02,z:lerp(a.z,b.z,e)};}
 // ---------------------------------------------------------------- per-frame pose
-function frameAt(kick,age){const ball=ballAt(kick,age),shooter=shooterAt(kick,age),goalkeeper=keeperAt(kick,age,ball);return{ball,shooter,goalkeeper,wall:[]};}
+function frameAt(kick,age){const ball=ballAt(kick,age),shooter=shooterAt(kick,age),goalkeeper=keeperAt(kick,age,ball);separate(shooter,goalkeeper);return{ball,shooter,goalkeeper,wall:[]};}
+/* V270: bodies never pass through each other: a diving/lying keeper holds his spot and the attacker is kept clear; otherwise the keeper gives way */
+function separate(s,k){const dx=s.x-k.x,dz=s.z-k.z,d=Math.hypot(dx,dz),min=(k.dive||0)>.25?1.25:.95;if(d>=min)return;const ux=d>1e-4?dx/d:-1,uz=d>1e-4?dz/d:0,push=min-d;if((k.dive||0)>.25||k.keeperHold){s.x+=ux*push;s.z+=uz*push;}else{k.x-=ux*push;k.z-=uz*push;}}
 function ballAt(kick,age){
  if(kick.claim&&age>=kick.claim.age){const k=kick.keeperAt(Math.min(age,kick.claim.age+2)),h=smooth((age-kick.claim.age)/.9);return{x:lerp(kick.claim.point.x,k.x-.3,h),y:lerp(R,kick.claim.style==='gather'?1.05:.35,h),z:lerp(kick.claim.point.z,k.z,h)};}
  if(kick.roundCut&&age>=kick.roundCut.at&&age<kick.contactAge){const c=kick.roundCut,u=smooth((age-c.at)/(kick.contactAge-c.at));return{x:lerp(c.from.x,kick.shot.from.x,u),y:R,z:lerp(c.from.z,kick.shot.from.z,u)};}
@@ -146,13 +148,13 @@ function shooterAt(kick,age){const P=kick.path,run=kick.runnerAt;let pos=run(age
  if(kick.claim&&age>kick.claim.age-.2){const k=kick.claim;pos=run(Math.min(age,k.age-.1));speed=Math.max(0,4*(1-smooth((age-k.age)/.5)));}
  const technique=kick.shot?.technique,finish=technique==='chip'?'chip':technique==='drive'?'driven':'curl';
  return{x:pos.x,z:pos.z,heading,speed,gait:kick.alongAt(age)*2*Math.PI/2.15+(age<GO&&age>.2&&age<1?age*6:0),kicking:!!kick.shot&&age>c-.22&&age<c+.32,kickPhase:clamp((age-c+.22)/.54,0,1),bodyLean:0,plantWeight:smooth((age-c+.2)/.2),runStyle:'dribble',strikeStyle:technique==='chip'?'chip':technique==='inside'?'inside-foot':'power-rise',finish,preferredFoot:kick.foot,kickFoot:kick.foot,strikePoint:kick.shot?{...kick.shot.from}:null,setPiece:age<GO,dribbling:age>=GO&&age<c&&!kick.claim,gesture:age<GO&&age>1?'focus':null,gestureTime:age};}
-function keeperAt(kick,age,ball){const k=kick.keeperAt(age),c=kick.contactAge,heading=Math.atan2(ball.x-k.x,ball.z-k.z),speed=Math.hypot(k.vx,k.vz),pose={x:k.x,z:k.z,heading,keeper:true,speed,gait:age*2.4+speed*age*.6,keeperSet:speed<.6&&age>GO,dive:0,diveSide:0,saveStyle:'reflex',penaltyDive:false,keeperGrounded:true,diveLift:0,saveReach:0,saveContact:false,saveHeight:1,keeperSaveAt:null,keeperContactPoint:null};
- if(kick.claim){const cl=kick.claim,u=smooth((age-cl.age+.3)/.3);if(cl.style==='smother'&&age>cl.age-.3){Object.assign(pose,{dive:u*(1-smooth((age-cl.age-1.4)/.9)),diveSide:Math.sign(cl.point.z-k.z)||1,saveStyle:'collapse',saveHeight:.2,penaltyDive:true,keeperSaveAt:cl.age,keeperContactPoint:{...cl.point},saveReach:u});}
+function keeperAt(kick,age,ball){const k=kick.keeperAt(age),c=kick.contactAge,face=Math.atan2(ball.x-k.x,ball.z-k.z),heading=-Math.PI/2+clamp(Math.atan2(Math.sin(face+Math.PI/2),Math.cos(face+Math.PI/2)),-.55,.55)/* V270: square to the attacker, never twisted (dive poses assume a keeper facing out of goal) */,speed=Math.hypot(k.vx,k.vz),pose={x:k.x,z:k.z,heading,keeper:true,speed,gait:age*2.4+speed*age*.6,keeperSet:speed<.6&&age>GO,dive:0,diveSide:0,saveStyle:'reflex',penaltyDive:false,keeperGrounded:true,diveLift:0,saveReach:0,saveContact:false,saveHeight:1,keeperSaveAt:null,keeperContactPoint:null};
+ if(kick.claim){const cl=kick.claim,u=smooth((age-cl.age+.3)/.3);if(cl.style==='smother'&&age>cl.age-.3){Object.assign(pose,{heading:-Math.PI/2,dive:u*(1-smooth((age-cl.age-1.4)/.9)),diveSide:Math.sign(cl.point.z-k.z)||1,saveStyle:'collapse',saveHeight:.35,penaltyDive:true,keeperSaveAt:cl.age,keeperContactPoint:null,saveReach:0});}
   if(age>cl.age){Object.assign(pose,{keeperHold:1,keeperHolding:true,keeperHoldAt:cl.age,saveReach:1,keeperSet:false,holdBlend:smooth((age-cl.age)/.9)});if(cl.style==='gather')Object.assign(pose,{keeperGather:{prepare:1,lift:smooth((age-cl.age)/.9),height:.2},dive:0});}return pose;}
- if(kick.roundCut&&age>=kick.roundCut.diveAt){/* committed: sprawls to the side the ball was, stays down */const rc=kick.roundCut,u=smooth((age-rc.diveAt)/.35),down=1-smooth((age-rc.diveAt-2.2)/.8);Object.assign(pose,{dive:u*down,diveSide:-rc.side,saveStyle:'collapse',saveHeight:.25,penaltyDive:true,keeperSaveAt:rc.diveAt+.3,saveReach:0});return pose;}
+ if(kick.roundCut&&age>=kick.roundCut.diveAt){/* committed: sprawls to the side the ball was, stays down */const rc=kick.roundCut,u=smooth((age-rc.diveAt)/.35),down=1-smooth((age-rc.diveAt-2.2)/.8);Object.assign(pose,{heading:-Math.PI/2,dive:u*down,diveSide:-rc.side,saveStyle:'collapse',saveHeight:.35,penaltyDive:true,keeperSaveAt:rc.diveAt+.3,saveReach:0});return pose;}
  if(!kick.shot||age<c)return pose;
  const touch=kick.outcome==='save'?kick.contact:kick.keeperTouch,aim=touch?.point||kick.crossing?.point||kick.contact?.point||{y:1,z:k.z},contactAge=c+(touch?.time??kick.crossing?.time??kick.flight),react=c+(kick.shot.keeperModel.reaction||.18),reach=smooth((age-react)/Math.max(.1,contactAge-react)),dz=aim.z-k.z,side=Math.abs(dz)<.35?0:Math.sign(dz),rise=smooth((age-contactAge-.6)/.9),chip=kick.shot.technique==='chip';
- Object.assign(pose,{dive:(side===0?.3:1)*reach*(1-rise)*(chip&&!touch?.6:1),diveSide:side,saveStyle:kick.saveKind||(aim.y>1.6?'tipOver':side===0?'reflex':'parryWide'),penaltyDive:true,diveLift:chip?Math.max(0,Math.sin(clamp((age-react)/.6,0,1)*Math.PI))*.35:0,keeperSaveAt:contactAge,keeperContactPoint:touch?.point||null,saveHeight:aim.y,saveReach:touch?smooth((age-contactAge+.2)/.2)*(1-smooth((age-contactAge-.03)/.18)):0,saveContact:!!touch&&Math.abs(age-contactAge)<.06,keeperSet:age<react});
+ Object.assign(pose,{heading:-Math.PI/2,dive:(side===0?.3:1)*reach*(1-rise)*(chip&&!touch?.6:1),diveSide:side,saveStyle:kick.saveKind||(aim.y>1.6?'tipOver':side===0?'reflex':'parryWide'),penaltyDive:true,diveLift:chip?Math.max(0,Math.sin(clamp((age-react)/.6,0,1)*Math.PI))*.35:0,keeperSaveAt:contactAge,keeperContactPoint:touch?.point||null,saveHeight:aim.y,saveReach:touch?smooth((age-contactAge+.2)/.2)*(1-smooth((age-contactAge-.03)/.18)):0,saveContact:!!touch&&Math.abs(age-contactAge)<.06,keeperSet:age<react});
  if(kick.saveKind==='smother'&&age>contactAge){pose.keeperHold=1;pose.keeperHolding=true;pose.keeperHoldAt=contactAge;pose.saveReach=1;pose.holdBlend=smooth((age-contactAge)/1);}
  return pose;}
 return{create,TECH,KIND,timing:{INTRO,FINAL,WHISTLE,GO,LIMIT,START_DISTANCE}};
