@@ -1,0 +1,481 @@
+{
+  "errors": [],
+  "formats": [
+    {
+      "n": 2,
+      "seed": 272,
+      "score": [
+        1,
+        0
+      ],
+      "head": {
+        "available": 3073,
+        "loaded": 4,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/fenerbahce-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      },
+      "cameras": [
+        {
+          "choice": "broadcast",
+          "failed": 0,
+          "total": 42,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "side",
+          "failed": 0,
+          "total": 42,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "high",
+          "failed": 0,
+          "total": 42,
+          "maxTagScale": 0.06
+        }
+      ],
+      "drivers": [
+        {
+          "id": "228296",
+          "name": "Victor Osimhen",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "266575",
+          "name": "Yunus Akgün",
+          "head": "source-photo-fitted-head-surface",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "276221",
+          "name": "Mason Greenwood",
+          "head": "source-photo-fitted-head-surface",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-316544",
+          "name": "İrfan Kahveci",
+          "head": "source-photo-fitted-head-surface",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        }
+      ]
+    },
+    {
+      "n": 1,
+      "seed": 272,
+      "score": [
+        2,
+        1
+      ],
+      "head": {
+        "available": 3073,
+        "loaded": 2,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/fenerbahce-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      },
+      "cameras": [
+        {
+          "choice": "broadcast",
+          "failed": 0,
+          "total": 28,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "side",
+          "failed": 0,
+          "total": 28,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "high",
+          "failed": 0,
+          "total": 28,
+          "maxTagScale": 0.06
+        }
+      ],
+      "drivers": [
+        {
+          "id": "228296",
+          "name": "Victor Osimhen",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "276221",
+          "name": "Mason Greenwood",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "seed": 272,
+      "score": [
+        2,
+        0
+      ],
+      "head": {
+        "available": 3073,
+        "loaded": 6,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/fenerbahce-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      },
+      "cameras": [
+        {
+          "choice": "broadcast",
+          "failed": 0,
+          "total": 33,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "side",
+          "failed": 0,
+          "total": 33,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "high",
+          "failed": 0,
+          "total": 33,
+          "maxTagScale": 0.06
+        }
+      ],
+      "drivers": [
+        {
+          "id": "228296",
+          "name": "Victor Osimhen",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "266575",
+          "name": "Yunus Akgün",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "219444",
+          "name": "Roland Sallai",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "276221",
+          "name": "Mason Greenwood",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-316544",
+          "name": "İrfan Kahveci",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-309328",
+          "name": "Milan Škriniar",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "seed": 272,
+      "score": [
+        1,
+        2
+      ],
+      "head": {
+        "available": 3073,
+        "loaded": 8,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/fenerbahce-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      },
+      "cameras": [
+        {
+          "choice": "broadcast",
+          "failed": 0,
+          "total": 44,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "side",
+          "failed": 0,
+          "total": 44,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "high",
+          "failed": 0,
+          "total": 44,
+          "maxTagScale": 0.06
+        }
+      ],
+      "drivers": [
+        {
+          "id": "228296",
+          "name": "Victor Osimhen",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "266575",
+          "name": "Yunus Akgün",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "219444",
+          "name": "Roland Sallai",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "212973",
+          "name": "Lucas Torreira",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "276221",
+          "name": "Mason Greenwood",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-316544",
+          "name": "İrfan Kahveci",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-309328",
+          "name": "Milan Škriniar",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "322813",
+          "name": "Oğuz Aydın",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "seed": 272,
+      "score": [
+        1,
+        0
+      ],
+      "head": {
+        "available": 3073,
+        "loaded": 10,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/fenerbahce-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      },
+      "cameras": [
+        {
+          "choice": "broadcast",
+          "failed": 0,
+          "total": 52,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "side",
+          "failed": 0,
+          "total": 52,
+          "maxTagScale": 0.06
+        },
+        {
+          "choice": "high",
+          "failed": 0,
+          "total": 52,
+          "maxTagScale": 0.06
+        }
+      ],
+      "drivers": [
+        {
+          "id": "228296",
+          "name": "Victor Osimhen",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "266575",
+          "name": "Yunus Akgün",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "219444",
+          "name": "Roland Sallai",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "212973",
+          "name": "Lucas Torreira",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "fm-1504343",
+          "name": "Aleksey Batrakov",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/galatasaray-home.webp"
+        },
+        {
+          "id": "276221",
+          "name": "Mason Greenwood",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-316544",
+          "name": "İrfan Kahveci",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "fm-309328",
+          "name": "Milan Škriniar",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "322813",
+          "name": "Oğuz Aydın",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        },
+        {
+          "id": "173556",
+          "name": "N'Golo Kanté",
+          "head": "imported-real-player-head",
+          "fullBody": true,
+          "kit": "assets/kits/2026-27/fenerbahce-home.webp"
+        }
+      ]
+    }
+  ],
+  "kits": [],
+  "speed": {
+    "value": "2",
+    "label": "İndirilecek video: 77 saniye",
+    "unchanged": true
+  },
+  "softwareWebGL": true,
+  "exports": [
+    {
+      "job": {
+        "speed": 1.1,
+        "duration": 152.03333333333333,
+        "score": [
+          1,
+          0
+        ]
+      },
+      "name": "next90sim-CarFootball-272-1.1x.mp4",
+      "bytes": 866366,
+      "sourceExcerptSeconds": 0.6
+    },
+    {
+      "job": {
+        "speed": 1.3,
+        "duration": 152.03333333333333,
+        "score": [
+          1,
+          0
+        ]
+      },
+      "name": "next90sim-CarFootball-272-1.3x.mp4",
+      "bytes": 841109,
+      "sourceExcerptSeconds": 0.6
+    }
+  ],
+  "pass": true
+}
