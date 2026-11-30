@@ -1,3 +1,10 @@
+## [2026-11-30] Claude · V271 — Araba Futbolu modu
+- Dal → main (ff). Canlı build 270 varsayıldı; ZIP V270'e göre.
+- Kullanıcı isteği: araba futbolu modu, normal mod + haftanın maçı seçeneği; topun/kalenin/filelerin/arenanın boyutu kaça kaç oynandığına göre; güzel top ve araba fiziği. Rocket League'in adı/görünümü kullanılmadı (özgün tasarım).
+- Dosyalar: carball-engine.js (Next90CarBall: create/arenaFor/skillOf), carball-scene.js (Next90CarBallScene, three r160), carball-ui.js (Next90CarBallStudio test API: contest/timeline/prepare/draw/snapshot), carball.html. Zaman çizelgesi gol sonrası 0,5× tekrar ekler (timeline.at/toVideo).
+- Ölçüm: 1 dk maç ~1,75 gol; 2 dk 2v2 ~2–3; iki taraf da kazanıyor; deterministik. Ekran görüntüleriyle kontrol (scratch cb2-sheet).
+- Bilinen sınırlar: arabalar duvarda sürmüyor (zeminde kalır, duvara çarpar); yakın kamerada araba skor bandını kısmen kesebilir.
+
 ## [2026-11-29] Claude · V270 — üst direk/karşı karşıya sıra, karşı karşıya mekanik ve kamera
 - Dal → main (ff). Canlı build 269 varsayıldı (kullanıcı V269'u yükledi); ZIP V269'a göre.
 - Kullanıcı: takım modunda sıra Greenwood'a (ilk atışçıya) dönüyordu; karşı karşıyada oyuncu kalecinin içinden geçiyor, kalecinin kolları ters bükülüyor, çalım/top sürme kötü, alt skor tablosu oyuncuları kesiyor.

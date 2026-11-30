@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## V271 · 2026-11-30
+- Yeni mod: **Araba Futbolu / Car Football** (`carball.html`; `assets/carball-engine.js`, `carball-scene.js`, `carball-ui.js`). Özgün araba-futbolu (bir oyunun kopyası değil): kapalı, yuvarlatılmış cam duvarlı arena; 1v1–5v5. Arena (54×38 m → 104×68 m), kale (10,5 → 16,9 m geniş), file derinliği ve top (r 1,0 → 1,36 m) biçime göre büyür; arabalar sabit boyut.
+- Fizik (60 Hz, tohumlu): top yerçekimi/sürtünme/sekme/yuvarlanma, duvar-zemin yuvarlatması (SDF), direk ve üst direk silindirleri, kale içi file sınırları; araba gaz/direksiyon (hıza bağlı dönüş, yanal tutuş), turbo (doldurma pedleri), zıplama, ikinci zıplamada takla (dodge), havada turbo; araba–top yönlü kutu teması + vuruş "punch"ı, araba–araba çarpışması; derin temas ve sıra adaleti düzeltmeleri.
+- Yapay zekâ: roller (hücum / destek / son adam; 1v1'de savunmaya dönüş), topun 2–3 sn tahmini, arkadan yaklaşıp kaleye nişan, tehlikede uzaklaştırma, kurtarış pozisyonu, havadan vuruş, takla ile şut. Beceri oyuncunun rolü/puanı ve takım gücünden.
+- Maç: 1/1,5/2/3 dk, geri sayımlı santra, gol sonrası ağır çekim tekrar, eşitlikte altın gol uzatması. Gol: golcü + asist, kendi kalesine, şut hızı.
+- Görüntü: takım forma renginde arabalar (çizgi = ikinci renk, tavanda numara, sabit boyutlu isim etiketi, dönen tekerler, turbo alevi, takla), futbol desenli top + dönüş, fileler topa göre esner, takım renkli tribün ve taraftar sevinci, LED panolar, yayın/kuşbakışı/yan kamera, skor tablosu + saat + "ARABA FUTBOLU · 2v2" etiketi, gol bandı, tekrar etiketi, BAŞLA/GO. Ses: düdük, top vuruşu (sentez), direk (crossbar-sound), gol coşkusu. MP4 1080×1920/60.
+- Ana sayfa bağlantısı ve haftanın maçı sekmesi "Araba futbolu" (analiz 11 önde; yedek/kadro dışı/yıldızlar seçilebilir).
+- Test: tests/carball.cjs.
+
 ## V270 · 2026-11-29
 - Üst direk ve karşı karşıya takım modunda sıra ilk 5'ten sonra başa dönmüyor; penaltılardaki gibi 6., 7. … oyuncuyla devam ediyor (freekick-engine crossbar, shootout-engine).
 - Karşı karşıya: oyuncu ile kaleci iç içe geçmez (separate: dalan/yatan kaleci yerinde, oyuncu kenara; aksi hâlde kaleci yol verir; kaleci her zaman oyuncunun kale tarafında). Kaleci duruşu kaleye dik (dalış pozlarındaki ters bükülme giderildi), ayaktan almada el temas noktası yok. Top sürme hızı gerçekçi (4,4–5,8 m/s; kayıtlı top sürme üst gövdesi devreye girer). Kaleciyi çalımlamada geniş kesme. Kamera yükseltildi ve aşağı bakıyor: oyuncu ve kaleci skor tablosu bandının üstünde; sonuç çekimi yandan. Gol oranı ~%43–46.

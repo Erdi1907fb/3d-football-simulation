@@ -1,0 +1,11 @@
+'use strict';
+// V271 Car football: arena scaling, fairness, physics sanity, goals and rules.
+const A=require('node:assert/strict'),C=require('../assets/carball-engine.js');
+let prev=null;for(const n of[1,2,3,4,5]){const a=C.arenaFor(n);if(prev){A(a.L>prev.L&&a.W>prev.W&&a.goalW>prev.goalW&&a.ballR>prev.ballR,'arena, goal and ball grow with the format');}prev=a;}
+const wins=[0,0];let goals=0,games=0;
+for(const n of[1,2,3]){for(let s=1;s<=4;s++){const m=C.create({seed:s*17+n,perSide:n,seconds:60});games++;goals+=m.goals.length;A.equal(m.cars.length,2*n);A.equal(m.goals.filter(g=>g.team===0).length,m.score[0]);A.equal(m.goals.filter(g=>g.team===1).length,m.score[1]);if(m.winner!=null)wins[m.winner]++;
+ const Ar=m.arena;for(let t=0;t<m.duration;t+=.25){const f=m.frameAt(t);for(const v of[f.ball.x,f.ball.y,f.ball.z])A(Number.isFinite(v));A(f.ball.y>=Ar.ballR-.05,'ball above the floor');A(Math.abs(f.ball.z)<=Ar.W/2+.1,'ball inside the side walls');A(Math.abs(f.ball.x)<=Ar.L/2+Ar.goalD+.1,'ball inside the arena or goal');for(const c of f.cars){A(Math.abs(c.z)<=Ar.W/2+.2&&(Math.abs(c.x)<=Ar.L/2+.2||(Math.abs(c.z)<Ar.goalW/2&&Math.abs(c.x)<=Ar.L/2+Ar.goalD+.2)),'cars stay in the arena (a car may defend inside its goal)');A(c.speed<=34,'speed limit');}}
+ for(const g of m.goals){const f=m.frameAt(g.at);A(Math.abs(f.ball.x)>Ar.L/2,'goal only beyond the line');A(Math.abs(f.ball.z)<Ar.goalW/2);}}}
+A(goals/games>.8&&goals/games<12,'goals per game '+goals/games);A(wins[0]>0&&wins[1]>0,'both sides can win');
+const det=C.create({seed:5,perSide:2,seconds:30}),again=C.create({seed:5,perSide:2,seconds:30});A.deepEqual(det.score,again.score);A.equal(det.duration,again.duration);
+console.log(JSON.stringify({pass:true,games,goalsPerGame:+(goals/games).toFixed(2),wins}));
