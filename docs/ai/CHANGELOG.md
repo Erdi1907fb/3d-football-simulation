@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## V273 · 2026-11-30
+- Araba futbolunda1v1–5v5üç yakın aksiyon kamerası; uzak savunmacı tüm sahaya açılmayı zorlamaz. Zaman tabanlı yumuşak hedef/zoom.
+- Sürücü adı/numarası keskin27pxekran metniyle; çakışma düzeni. Ön izleme1080p.
+- Oynatıcının altında ayrı video hızı kutusu:1,0×–3,0×/0,1adım, her seçenekte süre ve düğmede hız. Fizik/skor/ses zaman ölçeği korunur.
+
 ## V272 · 2026-11-30
 - Araba futbolunda geri direksiyon/ileri-geri kararsızlığı, kale çıkışı ve toparlanma; dönüş/çekiş ve takım yerleşimi. Top/arabaların korumalı kadrajı, daha küçük/çakışmayan isimler, üç kamera korunur.
 - Gerçek ortak futbolcu, forma ve kafa sistemiyle sürücüler; iç/deplasman/alternatif seçimi, drift/arabadan çıkış/toplu sevinç/yakın final. Hazırlama/forma yükleme/export sırasında kontrol kilidi ve forma hata denetimi.

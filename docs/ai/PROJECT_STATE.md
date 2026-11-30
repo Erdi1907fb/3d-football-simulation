@@ -1,3 +1,6 @@
+## V273 · yakın araba futbolu ve net isimler
+Kullanıcı V272 genel kadrajını fazla uzak buldu: üç kamera tüm uzak savunmacılar yerine top ve yakın mücadeleyi izler;1v1–5v5 ölçülerine uyarlanır. Önceden hesaplanan yumuşak zaman planı aynı kaydın ön izleme/geri sarma/MP4 yolunda kullanılır. Sürücü isimleri artık27pxkeskin ekran metni; ön izleme1080p. MP4hızı oynatıcının altındaki ayrı görünür kutuda1,0–3,0×/0,1adım ve süreyle gösterilir. Sürüş, saha boyutları, analiz/skor ve gerçek sürücü kutlaması korunur. Kanıt/sınırlar: research/carball-close-v273.
+
 ## V272 · araba futbolu ve düzenlenebilir vuruş sıraları
 Cloud V271 üzerine: kale ağzında geri/ileri kararsızlığı ve sıkışmayı çözen fiziksel sürüş/çıkış/toparlanma; korunmuş duvar sürüşü ve gerçek gol fiziği. Top+arabaları kadrajda tutan üç kamera, küçük isimler, gerçek ortak futbolcu/forma/kafayla arabadan çıkıp toplu sevinç ve yakın final. Carball1–3×MP4hızı, kontrol kilidi ve yükleme doğrulaması. FK/üst direk/karşı karşıya11kişilik sıra ve penaltı dahil ortak karşılıklı slot değişimi. Osimhen gerçek kafası mevcut ve üst direkte doğrulandı. Maç saati play-only; tekrarda gol anındaki süre ve skor sabit. Test/kapsam/sınırlar research/carball-studios-v272 içinde; main push Hostinger dağıtımı değildir.
 
@@ -35,7 +38,7 @@ T-400 eksik FM27/PES kafaları sırada: seçici RFH alımı ve tek pilot doğrul
 - Yeni Mixamo/Quaternius locomotion paketi çalışma zamanına eklenmedi; mevcut ortak futbol animasyon otoritesi korunur. Kaynak modellerin kredileri/hashleri ASSET-LICENSES ve head-import içinde; topluluk yüz paketleri CC0 olarak etiketlenmez.
 - Doğrulama/örnekler: docs/ai/research/heads-v243/README.md. Kaynak converter ve compressed manifest tarayıcıda tek ortak runtime kullanır; henüz model bulunmayan kimlikler için mevcut oyuncu fotoğrafı geçerlidir. Yeni dış hareket klipleri entegre edilmiş sayılmaz.
 
-> Son güncelleme: **V272** · 2026-11-30 · Codex — araba futbolu ve vuruş sıraları
+> Son güncelleme: **V273** · 2026-11-30 · Codex — araba futbolu ve vuruş sıraları
 > Bu dosya projenin “şu anki gerçeği”dir. Mimari ya da durum değiştiğinde güncelle.
 > Tarih kuralı: belgelerdeki tarihler o sürümün `main` commit zamanının **UTC** tarihidir (`git log --date=short`).
 

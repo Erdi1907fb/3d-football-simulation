@@ -1,3 +1,6 @@
+## D067 · 2026-11-30 · V273 yakın aksiyon kadrajı
+Kullanıcı V272 tüm-araba-fit çözümünü fazla uzak buldu. Canlı kamera için bütün arabaları görünür tutma şartı kaldırıldı; top/yakın mücadele esastır, uzak araba kadraj dışında kalabilir. Yakın kamera hedefi ve zoom maç zamanında önceden yumuşatılır. İsimler3Dtextureyerine çıktı tuvalinde sabit27px; 1080p ön izleme seçildi. Saha fiziği/ölçekleri değişmez. Hız seçimi kullanıcı isteğiyle0,1adımlı ve oynatıcının hemen altındadır.
+
 ## D066 · 2026-11-30 · V272 araba futbolu ve sıra otoriteleri
 Kale sıkışması ışınlama/reset/sonuç değiştirme ile çözülmez; geri direksiyon ve histerezis, çıkış rotası, fiziksel toparlanma kullanılır. C++/WASM simülatörü bu küçük düzeltmeye büyük bağımlılık olarak eklenmez. Driver görselleri bağımsız silindirlerden ortak futbolcu/forma/kafa/rig sistemine taşınır; kaynak ölçümler aynı. Sıra seçimleri tek ortak yardımcıyla karşılıklı değişir; fizik motoru kullanıcı sırasını11tekil kadro kimliğiyle doğrular. Maç saati motorun aktif saati, tekrar göstergesi gol anının sabit saatidir. Süre/hız seçimi skor yeniden üretmez.
 

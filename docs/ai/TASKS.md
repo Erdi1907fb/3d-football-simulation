@@ -10,6 +10,7 @@ Sahip: `claude` · `codex` · `—` (boş, ilk alan alır). Bir görevi alırken
 
 | ID | Görev | Durum | Sahip | Notlar / files |
 |---|---|---|---|---|
+| T-415 | Araba futbolu 1v1–5v5 yakın aksiyon kameraları, net sürücü isimleri ve görünür 0,1× adımlı video hızı | in-progress (V273) | codex | files: carball-camera, carball-scene/UI/html, browser camera test; distant defenders must not force a whole-field shot. |
 | T-414 | Araba futbolunda oyun dışı/tekrar/yerleşme/kutlamada saat donsun | done (V272) | codex | Engine active clock already play-only; freeze replay HUD at goal clock and score; verify phase boundaries. |
 | T-410 | Araba futbolu sıkışma, takım sürüşü, temas ve kamera/isim iyileştirmesi; ücretsiz kaynak incelemesi | done (V272) | codex | files: carball-engine, carball-scene, carball-ui, tests; preserve physical goals and deterministic replay. |
 | T-411 | Araba futbolu video hızı ve gerçek forma/yüzle sürücü kutlaması | done (V272) | codex | files: carball UI/scene/html, common Scene/kit/head integration; home/away/third, final close framing. |
