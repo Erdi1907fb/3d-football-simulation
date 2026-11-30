@@ -1,0 +1,12 @@
+{
+  "errors": [],
+  "formats": [],
+  "kits": [],
+  "speed": {
+    "value": "2",
+    "label": "Süre: 77 sn",
+    "unchanged": true
+  },
+  "softwareWebGL": true,
+  "pass": true
+}

@@ -18,7 +18,7 @@ const TECH=Object.fromEntries(Object.entries(KIND).map(([k,label])=>[k,{label}])
 
 function create(options){
  const rng=random(options.seed),rosters=options.lineups,duel=options.mode==='duel';if(!Array.isArray(rosters)||rosters.length!==2)throw Error('Choose both sides');
- const eligible=rosters.map(t=>FK.takers(t)),squads=rosters.map(t=>FK.completeEleven(t));if(eligible.some(t=>t.length<4))throw Error('Each side needs at least four outfield players');
+ const eligible=rosters.map((t,i)=>FK.orderedTakers(t,options.orders?.[i])),squads=rosters.map(t=>FK.completeEleven(t));if(eligible.some(t=>t.length<4))throw Error('Each side needs at least four outfield players');
  const keepers=options.keepers||squads.map(ps=>ps.find(p=>natural(p).includes('GK'))||ps[0]);if(keepers.some(p=>!p?.id))throw Error('Choose both goalkeepers');
  const shooters=options.shooters||eligible.map(t=>t[0]);if(shooters.some(p=>!p?.id))throw Error('Choose both shooters');
  if(!duel&&options.shooters)eligible.forEach((list,i)=>{const at=list.findIndex(p=>String(p.id)===String(shooters[i].id));if(at>0)list.unshift(list.splice(at,1)[0]);else if(at<0)list.unshift(shooters[i]);});

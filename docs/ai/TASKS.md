@@ -10,6 +10,11 @@ Sahip: `claude` · `codex` · `—` (boş, ilk alan alır). Bir görevi alırken
 
 | ID | Görev | Durum | Sahip | Notlar / files |
 |---|---|---|---|---|
+| T-414 | Araba futbolunda oyun dışı/tekrar/yerleşme/kutlamada saat donsun | done (V272) | codex | Engine active clock already play-only; freeze replay HUD at goal clock and score; verify phase boundaries. |
+| T-410 | Araba futbolu sıkışma, takım sürüşü, temas ve kamera/isim iyileştirmesi; ücretsiz kaynak incelemesi | done (V272) | codex | files: carball-engine, carball-scene, carball-ui, tests; preserve physical goals and deterministic replay. |
+| T-411 | Araba futbolu video hızı ve gerçek forma/yüzle sürücü kutlaması | done (V272) | codex | files: carball UI/scene/html, common Scene/kit/head integration; home/away/third, final close framing. |
+| T-412 | Üst direk 11 kişilik düzenlenebilir sıra ve tüm vuruş modlarında yinelenmesiz yer değiştirme | done (V272) | codex | files: freekick-ui, penalty-ui, shared order helper, tests; XI/bench selection and swap. |
+| T-413 | Üst direk modunda bildirilen oyuncu yüzü eksikliği/kimlik yüklemesini doğrula | done (V272) | codex | User confirmed Victor Osimhen. Existing identity 228296 / real head 126895 visible with full body in actual crossbar browser check; no new asset needed. |
 | T-409 | Turnuva adını ayak tenisi/bowling sonuçlarında TR ve EN diline göre göster | done (V252) | codex | V252 shared dictionary + TR/EN results/dropdowns;44unit cases and4real result canvases PASS. |
 | T-408 | Mohamed Salah gövdesindeki gereksiz kilolu görünümü doğrula/düzelt | done (V252) | codex | V252 identity-reviewed slim render; source175.3cm/78kg/head/kit unchanged, user overrides win; front/side browser evidence. |
 | T-407 | Haftalık penaltıda düzenlenebilir/boş bırakılabilir senaryo seed alanı | done (V252) | codex | V252 visible upper input + apply/Enter/new buttons; browser explicit replay and protected fixture unchanged PASS. |

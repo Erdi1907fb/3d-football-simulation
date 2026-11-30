@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "swap": true,
+  "bench": true,
+  "sourceUnchanged": true,
+  "counts": {
+    "crossbar": 9,
+    "freekick": 12,
+    "shootout": 10
+  }
+}

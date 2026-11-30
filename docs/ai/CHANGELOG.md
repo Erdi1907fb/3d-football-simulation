@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## V272 · 2026-11-30
+- Araba futbolunda geri direksiyon/ileri-geri kararsızlığı, kale çıkışı ve toparlanma; dönüş/çekiş ve takım yerleşimi. Top/arabaların korumalı kadrajı, daha küçük/çakışmayan isimler, üç kamera korunur.
+- Gerçek ortak futbolcu, forma ve kafa sistemiyle sürücüler; iç/deplasman/alternatif seçimi, drift/arabadan çıkış/toplu sevinç/yakın final. Hazırlama/forma yükleme/export sırasında kontrol kilidi ve forma hata denetimi.
+- Araba futbolu1–3×indirme hızı ve süre göstergesi; tekrar tabelasında gol anındaki süre/skor donar. Oyun dışı evreler maç saatinden düşmez.
+- Üst direk/serbest vuruş/karşı karşıyada düzenlenebilir11kişilik vuruş sırası; penaltı dahil dolu sıraya seçim karşılıklı yer değiştirir. Aynı helper sürücü ve turnuva oyuncu seçimlerinde de kullanılır.
+- Osimhen üst direk gerçek kafa yüklemesi doğrulandı; mevcut model/veri korunur. Kaynak incelemesi ve ölçümler research/carball-studios-v272 içinde.
+
+- Doğrulama: 92/92 genel paket; son sunum değişikliklerinden sonra ilgili araba testleri ve tarayıcı kontrolleri tekrar PASS. 1×/2× kısa 1080p60 MP4 kesitleri çözüldü.
+
 ## V271 · 2026-11-30
 - Yeni mod: **Araba Futbolu / Car Football** (`carball.html`; `assets/carball-engine.js`, `carball-scene.js`, `carball-ui.js`). Özgün araba-futbolu (bir oyunun kopyası değil): kapalı, yuvarlatılmış cam duvarlı arena; 1v1–5v5. Arena (54×38 m → 104×68 m), kale (10,5 → 16,9 m geniş), file derinliği ve top (r 1,0 → 1,36 m) biçime göre büyür; arabalar sabit boyut.
 - Fizik (60 Hz, tohumlu): top yerçekimi/sürtünme/sekme/yuvarlanma, duvar-zemin yuvarlatması (SDF), direk ve üst direk silindirleri, kale içi file sınırları; araba gaz/direksiyon (hıza bağlı dönüş, yanal tutuş), turbo (doldurma pedleri), zıplama, ikinci zıplamada takla (dodge), havada turbo; araba–top yönlü kutu teması + vuruş "punch"ı, araba–araba çarpışması; derin temas ve sıra adaleti düzeltmeleri.

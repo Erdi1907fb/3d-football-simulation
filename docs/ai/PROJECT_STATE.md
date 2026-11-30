@@ -1,3 +1,6 @@
+## V272 · araba futbolu ve düzenlenebilir vuruş sıraları
+Cloud V271 üzerine: kale ağzında geri/ileri kararsızlığı ve sıkışmayı çözen fiziksel sürüş/çıkış/toparlanma; korunmuş duvar sürüşü ve gerçek gol fiziği. Top+arabaları kadrajda tutan üç kamera, küçük isimler, gerçek ortak futbolcu/forma/kafayla arabadan çıkıp toplu sevinç ve yakın final. Carball1–3×MP4hızı, kontrol kilidi ve yükleme doğrulaması. FK/üst direk/karşı karşıya11kişilik sıra ve penaltı dahil ortak karşılıklı slot değişimi. Osimhen gerçek kafası mevcut ve üst direkte doğrulandı. Maç saati play-only; tekrarda gol anındaki süre ve skor sabit. Test/kapsam/sınırlar research/carball-studios-v272 içinde; main push Hostinger dağıtımı değildir.
+
 ## V252 · futnet sayı, görünür penaltı kodu ve yerelleştirme
 İlk geçerli alıcı sekmesinden sonra kaçan top artık yanlış aut veya yanlış tarafa puan üretmez. Gerçek ilk aut korunur. Haftalık penaltı üstte düzenlenebilir senaryo kodu/yeni senaryo/analiz düğmelerini gösterir; korunan gerçek maç analizi aynı kalır. Salah ortak render gövdesinde daha ince görünür, kaynak boy/kilo ve3.073kafa hash'i değişmez. Ayak tenisi/bowling sonuçlarında bilinen turnuva adı TR/EN sözlükten gelir, özel ad ve sabit taraf sırası korunur. 79/79tam Node/PHPpaketi PASS, build252filesMatch=true. Tarayıcı/ünite kanıtı ve sınırlamalar research/studio-fixes-v252 içindedir.
 
@@ -32,7 +35,7 @@ T-400 eksik FM27/PES kafaları sırada: seçici RFH alımı ve tek pilot doğrul
 - Yeni Mixamo/Quaternius locomotion paketi çalışma zamanına eklenmedi; mevcut ortak futbol animasyon otoritesi korunur. Kaynak modellerin kredileri/hashleri ASSET-LICENSES ve head-import içinde; topluluk yüz paketleri CC0 olarak etiketlenmez.
 - Doğrulama/örnekler: docs/ai/research/heads-v243/README.md. Kaynak converter ve compressed manifest tarayıcıda tek ortak runtime kullanır; henüz model bulunmayan kimlikler için mevcut oyuncu fotoğrafı geçerlidir. Yeni dış hareket klipleri entegre edilmiş sayılmaz.
 
-> Son güncelleme: **V252** · 2026-11-26 · Codex — sayı, senaryo kodu, Salah ve dil
+> Son güncelleme: **V272** · 2026-11-30 · Codex — araba futbolu ve vuruş sıraları
 > Bu dosya projenin “şu anki gerçeği”dir. Mimari ya da durum değiştiğinde güncelle.
 > Tarih kuralı: belgelerdeki tarihler o sürümün `main` commit zamanının **UTC** tarihidir (`git log --date=short`).
 

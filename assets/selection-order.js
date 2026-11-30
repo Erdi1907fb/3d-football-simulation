@@ -1,0 +1,5 @@
+/* One selection per slot; choosing an occupied slot exchanges the two players. */
+(function(r,f){if(typeof module==='object'&&module.exports)module.exports=f();else r.Next90SelectionOrder=f();})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
+function swap(previous,index,value){const next=previous.slice(),other=previous.findIndex((v,i)=>i!==index&&v===value);if(other>=0)next[other]=previous[index];next[index]=value;return next;}
+const bound=new WeakMap();function bind(selects){selects=Array.from(selects);let previous=selects.map(s=>s.value);const sync=()=>{previous=selects.map(s=>s.value);};for(let i=0;i<selects.length;i++){const s=selects[i],old=bound.get(s);if(old)s.removeEventListener('change',old,true);const listener=()=>{const next=swap(previous,i,s.value);selects.forEach((s,k)=>{s.value=next[k];s.searchControl?.sync?.();});sync();};bound.set(s,listener);s.selectionOrderSync=sync;s.addEventListener('change',listener,true);}return{sync};}
+return{swap,bind};});
