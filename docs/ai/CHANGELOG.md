@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## V274 · 2026-11-30
+- Araba futbolunda öngörülü hava vuruşları, bir takımda tek planlı pilot, destek/savunma devamı, yönlenmiş hava hitbox ve fiziksel iniş.
+- Gol sonrası havada donma/boost açık kalması ve santrada eski hız durumu düzeltildi; oyun dışı saat akmaz.
+- Özgün32panelli top, takım forması renklerinde ayrıntılı coupe; gerçek kulüp arması, oyuncu adı/numarası, çift turbo/izler. Yakın kameralar ve21video hızı korunur.
+-94/94genel paket + son ilgili testler/fresh browser PASS; gerçek üç forma/beş biçim/üç kamera ve kısa1080p60MP4decode.
+- Aylık/Headers and Volleys: kaynaklı kural ve dört aşamalı uygulama planı; mod henüz kodlanmadı.
+
 ## V273 · 2026-11-30
 - Araba futbolunda1v1–5v5üç yakın aksiyon kamerası; uzak savunmacı tüm sahaya açılmayı zorlamaz. Zaman tabanlı yumuşak hedef/zoom.
 - Sürücü adı/numarası keskin27pxekran metniyle; çakışma düzeni. Ön izleme1080p.

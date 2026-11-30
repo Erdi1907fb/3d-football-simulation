@@ -1,0 +1,39 @@
+{
+  "baseBuilds": [
+    272,
+    273
+  ],
+  "build": 274,
+  "runtimeFiles": [
+    "assets/carball-camera.js",
+    "assets/carball-engine.js",
+    "assets/carball-scene.js",
+    "assets/carball-ui.js",
+    "assets/carball-visuals.js",
+    "assets/penalty-link.js",
+    "bowling.html",
+    "build.php",
+    "carball.html",
+    "competition.html",
+    "crossbar.html",
+    "face-coverage.html",
+    "football-lab.html",
+    "footvolley.html",
+    "freekick.html",
+    "fun.html",
+    "index.html",
+    "index.php",
+    "japon-kale.html",
+    "penalty.html",
+    "shootout.html"
+  ],
+  "extras": [
+    "assets/release-v274.json",
+    "VERSION",
+    "ASSET-LICENSES.md"
+  ],
+  "zipBytes": 118208,
+  "sha256": "de03cb04fee2eb1cefa449b2bb45cd0cc71b19373e4304d2714b9460c895dde6",
+  "bothBaseOverlaysMatchAll549RuntimeHashes": true,
+  "noNewModelOrTextureBinary": true
+}

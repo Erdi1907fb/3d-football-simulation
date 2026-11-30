@@ -1,0 +1,55 @@
+{
+  "goals": [
+    {
+      "at": 8.11666666666665,
+      "clockA": 5.133333206176758,
+      "clockB": 5.133333206176758,
+      "noBoost": true,
+      "moved": true
+    }
+  ],
+  "kickoffs": [
+    {
+      "at": 0,
+      "maxSpeed": 0
+    },
+    {
+      "at": 12.333333333333526,
+      "maxSpeed": 0
+    }
+  ],
+  "rendered": [
+    {
+      "id": 0,
+      "y": 0,
+      "expectedY": 0,
+      "flame": false
+    },
+    {
+      "id": 1,
+      "y": 0,
+      "expectedY": 0,
+      "flame": false
+    },
+    {
+      "id": 2,
+      "y": 0,
+      "expectedY": 0,
+      "flame": false
+    },
+    {
+      "id": 3,
+      "y": 0,
+      "expectedY": 0,
+      "flame": false
+    }
+  ],
+  "seed": 274,
+  "score": [
+    1,
+    0
+  ],
+  "pass": true,
+  "softwareWebGL": true,
+  "errors": []
+}

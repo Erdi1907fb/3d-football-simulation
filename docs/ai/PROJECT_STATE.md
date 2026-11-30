@@ -1,3 +1,6 @@
+## V274 · hava mücadeleleri, takım araçları; Aylık planı
+Planlı hava kesişimi, tek pilot/korunan savunma ve gerçek hava hitbox/itki/iniş. Gollerden sonra fiziksel süzülme, donuk saat; doğru santra sıfır hız durumu. Özgün32panelli top ve seçilen gerçek logo/ad/numara baskılı takım coupe'leri; çift turbo/iz. V273yakın kamera/hız/kutlama yüzleri korunur.94/94genel paket + son ilgili/fresh-browser kontrolleri PASS; araştırma ve aşama/sınırlar research/carball-aerial-v274 içinde. Aylık/Headers and Volleys yalnız araştırıldı/planlandı; uygulama başlamadı, ayrı plan research/aylik-plan-v274 içinde.
+
 ## V273 · yakın araba futbolu ve net isimler
 Kullanıcı V272 genel kadrajını fazla uzak buldu: üç kamera tüm uzak savunmacılar yerine top ve yakın mücadeleyi izler;1v1–5v5 ölçülerine uyarlanır. Önceden hesaplanan yumuşak zaman planı aynı kaydın ön izleme/geri sarma/MP4 yolunda kullanılır. Sürücü isimleri artık27pxkeskin ekran metni; ön izleme1080p. MP4hızı oynatıcının altındaki ayrı görünür kutuda1,0–3,0×/0,1adım ve süreyle gösterilir. Sürüş, saha boyutları, analiz/skor ve gerçek sürücü kutlaması korunur. Kanıt/sınırlar: research/carball-close-v273.
 
@@ -38,7 +41,7 @@ T-400 eksik FM27/PES kafaları sırada: seçici RFH alımı ve tek pilot doğrul
 - Yeni Mixamo/Quaternius locomotion paketi çalışma zamanına eklenmedi; mevcut ortak futbol animasyon otoritesi korunur. Kaynak modellerin kredileri/hashleri ASSET-LICENSES ve head-import içinde; topluluk yüz paketleri CC0 olarak etiketlenmez.
 - Doğrulama/örnekler: docs/ai/research/heads-v243/README.md. Kaynak converter ve compressed manifest tarayıcıda tek ortak runtime kullanır; henüz model bulunmayan kimlikler için mevcut oyuncu fotoğrafı geçerlidir. Yeni dış hareket klipleri entegre edilmiş sayılmaz.
 
-> Son güncelleme: **V273** · 2026-11-30 · Codex — araba futbolu ve vuruş sıraları
+> Son güncelleme: **V274** · 2026-11-30 · Codex — araba futbolu ve vuruş sıraları
 > Bu dosya projenin “şu anki gerçeği”dir. Mimari ya da durum değiştiğinde güncelle.
 > Tarih kuralı: belgelerdeki tarihler o sürümün `main` commit zamanının **UTC** tarihidir (`git log --date=short`).
 

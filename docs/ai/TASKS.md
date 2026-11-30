@@ -10,6 +10,8 @@ Sahip: `claude` · `codex` · `—` (boş, ilk alan alır). Bir görevi alırken
 
 | ID | Görev | Durum | Sahip | Notlar / files |
 |---|---|---|---|---|
+| T-416 | Araba futbolunda kontrollü hava mücadeleleri, takım kararları ve gerçek logo/ad/numaralı profesyonel araç/top/turbo görünümü | done (V274) | codex | files: carball-engine/scene/UI, carball assets and tests; preserve close cameras and speed controls, physical goals and recovery. |
+| T-417 | Aylık / Headers and Volleys kaynak, kural seçenekleri ve uygulanabilir mod planı | done (research only, V274) | codex | files: docs/ai/research; user explicitly requests planning only, no new mode implementation. |
 | T-415 | Araba futbolu 1v1–5v5 yakın aksiyon kameraları, net sürücü isimleri ve görünür 0,1× adımlı video hızı | done (V273) | codex | files: carball-camera, carball-scene/UI/html, browser camera test; distant defenders must not force a whole-field shot; user-requested90KB V272→V273 Hostinger overlay ZIP (no model/data reload). |
 | T-414 | Araba futbolunda oyun dışı/tekrar/yerleşme/kutlamada saat donsun | done (V272) | codex | Engine active clock already play-only; freeze replay HUD at goal clock and score; verify phase boundaries. |
 | T-410 | Araba futbolu sıkışma, takım sürüşü, temas ve kamera/isim iyileştirmesi; ücretsiz kaynak incelemesi | done (V272) | codex | files: carball-engine, carball-scene, carball-ui, tests; preserve physical goals and deterministic replay. |

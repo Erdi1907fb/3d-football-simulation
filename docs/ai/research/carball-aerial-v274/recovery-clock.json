@@ -1,0 +1,9 @@
+{
+  "pass": true,
+  "games": 30,
+  "maxGoalIdle": 0.75,
+  "goals": 45,
+  "contacts": 1798,
+  "pausedFrames": 2925,
+  "finaleChecks": 102
+}

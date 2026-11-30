@@ -1,3 +1,6 @@
+## D068 · 2026-11-30 · V274 kontrollü hava oyunu ve özgün hafif varlıklar
+Mevcut metre/60Hzmotoru korunur; yer/boost/açı/varış fiziken uygunsa bir takımda bir planlı hava pilotu ayrılır. Hava boost'una fazladan yapay yerçekimi telafisi yoktur; hitbox gövde yönelimini izler. Gol sonrası aynı fizik inişi sürdürürken saat durur. Genel taşıt/yıpranmış top paketleri yerine seçilen kit/arma/isim/numaraya uyarlanabilen özgün küçük varlık kodu kullanıldı; yeni ağır model/motor paketi yok. Aylık bu sürümde yalnız plan; kullanıcı önce bilgi istedi, runtime eklenmedi.
+
 ## D067 · 2026-11-30 · V273 yakın aksiyon kadrajı
 Kullanıcı V272 tüm-araba-fit çözümünü fazla uzak buldu. Canlı kamera için bütün arabaları görünür tutma şartı kaldırıldı; top/yakın mücadele esastır, uzak araba kadraj dışında kalabilir. Yakın kamera hedefi ve zoom maç zamanında önceden yumuşatılır. İsimler3Dtextureyerine çıktı tuvalinde sabit27px; 1080p ön izleme seçildi. Saha fiziği/ölçekleri değişmez. Hız seçimi kullanıcı isteğiyle0,1adımlı ve oynatıcının hemen altındadır.
 

@@ -258,3 +258,7 @@ canonical name and DOB, without duplicating the model. This is incomplete covera
 # V246 — additional selective FM27 / PES community heads
 
 181 additional models,55,589,176 compressed bytes;1,066 total models402,624,818bytes. Same public source/credits as V245: https://sortitoutsi.net/content/78621/fm27-real-3d-faces-v10-11164-3d-player-heads-in-match — melrosehlf conversion, SmokePatch / SP Football Life and contributing PES facemakers. These community assets are not labelled CC0. Source archive/member/hash and identity evidence remain in each manifest entry; per-release inventory in docs/ai/research/pitch-heads-v246/inventory.json. Only selected compressed geometry/textures ship, never the source game/plugin/archive. Meshoptimizer1.3.0 (MIT) is an offline build tool, not a runtime dependency.
+
+
+## V274 — original car-football coupe and stitched football
+`assets/carball-visuals.js`: original procedural club rally coupe (body/cabin/wheels/livery/twin boost jets), 32-panel truncated-icosahedron football and deterministic leather microtexture. Created for this project; no third-party mesh, texture or source copied. Club crest images reuse the existing catalog assets; their existing attribution/status is unchanged. Kenney Car Kit (CC0) and Poly Haven Football (CC0, Amal Kumar) were inspected as alternatives, but their files are not included. No new external runtime dependency.
