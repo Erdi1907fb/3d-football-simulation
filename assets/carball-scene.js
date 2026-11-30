@@ -69,7 +69,7 @@ function create(canvas,contest,opts){const A=contest.arena,kits=opts.kits,render
  for(const [x,z] of[[-1,-1],[-1,1],[1,-1],[1,1]]){const s=new T.SpotLight(0xf3f7ff,260,A.L*2,.55,.6,1.4);s.position.set(x*(A.L/2+10),A.H+16,z*(A.W/2+9));s.target.position.set(x*A.L*.15,0,z*A.W*.1);scene.add(s,s.target);}
  const floor=new T.Mesh(new T.PlaneGeometry(A.L+2*A.goalD,A.W),new T.MeshStandardMaterial({map:turfTexture(A),roughness:.92}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  const apron=new T.Mesh(new T.PlaneGeometry(A.L*3,A.W*3),new T.MeshStandardMaterial({color:0x1a2128,roughness:1}));apron.rotation.x=-Math.PI/2;apron.position.y=-.02;scene.add(apron);
- scene.add(wallMeshes(A,kits));const crowd=stands(A,kits,opts.crowd||'equal');scene.add(crowd);
+ scene.add(wallMeshes(A,kits));const crowd=window.Next90CarBallCrowd?window.Next90CarBallCrowd.create(scene,A,kits,opts.crowd||'equal',contest.seed):null;/* V272 articulated supporters, sections by venue */
  const goals=[goalMesh(A,-1,kits[0]),goalMesh(A,1,kits[1])];goals.forEach(g=>scene.add(g));
  // boost pads
  const padMeshes=contest.pads.map(p=>{const m=new T.Mesh(new T.CylinderGeometry(p.big?1.1:.55,p.big?1.25:.65,.08,24),new T.MeshStandardMaterial({color:0xffb23a,emissive:0xff9a1a,emissiveIntensity:p.big?1.6:1.1}));m.position.set(p.x,.04,p.z);scene.add(m);return m;});
@@ -84,7 +84,7 @@ function create(canvas,contest,opts){const A=contest.arena,kits=opts.kits,render
    const u=m.userData;for(const w of u.wheels)w.rotation.z=-c.wheel;const fl=c.boosting?1:0;u.flame.visible=u.core.visible=!!fl;if(fl){const flick=.85+.3*Math.sin(f.time*61+i);u.flame.scale.set(1,flick,1);u.core.scale.set(1,flick*1.1,1);}});
   for(const g of goals){for(const n of g.userData.nets){const p=n.mesh.geometry.attributes.position,base=n.base;for(let k=0;k<p.count;k++){const x=base[k*3],y=base[k*3+1],z=base[k*3+2],d=Math.hypot(x-b.x,y-b.y,z-b.z),push=d<A.ballR*2.6?(1-d/(A.ballR*2.6))*.8:0;const sx=g.userData.sign;p.setXYZ(k,x+sx*push*.9,y+(push*.15),z+(z-b.z)*push*.2);}p.needsUpdate=true;}}
   contest.pads.forEach((p,i)=>{padMeshes[i].material.emissiveIntensity=(p.big?1.6:1.1)*(.75+.25*Math.sin(f.time*3+i));});
-  const fans=crowd.userData.fans,inst=crowd.userData.inst,m4=new T.Matrix4();for(let i=0;i<fans.length;i++){const fan=fans[i],cheer=celebrate&&celebrate.team===fan.team?Math.abs(Math.sin(celebrate.age*9+fan.phase))*.55:Math.max(0,Math.sin(f.time*1.6+fan.phase))*.04;m4.makeTranslation(fan.x,fan.y+.45+cheer,fan.z);inst.setMatrixAt(i,m4);}inst.instanceMatrix.needsUpdate=true;
+  crowd?.update(f.time,celebrate);
   camera.position.set(...cam.position);camera.fov=cam.fov;camera.updateProjectionMatrix();camera.lookAt(...cam.aim);}
  function render(){renderer.render(scene,camera);}
  function dispose(){renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();const m=o.material;if(m){(Array.isArray(m)?m:[m]).forEach(x=>{x.map?.dispose?.();x.dispose?.();});}});}

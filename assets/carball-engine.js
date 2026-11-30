@@ -96,10 +96,14 @@ function create(options={}){
    else{const sx=lerp(ball.x,ownGoal.x,.42),sz=clamp(ball.z*.5+(c.slot%2?1:-1)*A.W*.18,-A.W*.42,A.W*.42);plan={kind:'support',x:sx,z:sz};const pad=pads.filter(p=>p.ready<=time&&p.big).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];if(c.boost<40&&pad&&Math.hypot(pad.x-c.x,pad.z-c.z)<A.L*.3)plan={kind:'pad',x:pad.x,z:pad.z};}
    // aim noise (execution) shrinks with skill
    const e=(1-sk.drive)*1.6;c.ai.noise={x:(rng()-.5)*e,z:(rng()-.5)*e};c.ai.plan=plan;}}
- function control(c,time){const p=c.ai.plan;if(!p)return{throttle:0,steer:0};const tx=p.x+c.ai.noise.x,tz=p.z+c.ai.noise.z,dx=tx-c.x,dz=tz-c.z,dist=Math.hypot(dx,dz),ang=wrap(Math.atan2(dz,dx)-c.yaw),sk=c.skill,inp={throttle:1,steer:clamp(ang*2.6,-1,1),boost:false,jump:false,dodge:false};
+ function control(c,time){const p=c.ai.plan;if(!p)return{throttle:0,steer:0};let tx=p.x+c.ai.noise.x,tz=p.z+c.ai.noise.z;
+  /* V272: never drive through the ball toward your own goal — when the ball lies on the straight path and we are on its wrong side, go round it on our side */
+  {const d=c.team===0?1:-1,wrongSide=(c.x-ball.x)*d>-.5,sx=tx-c.x,sz=tz-c.z,l2=sx*sx+sz*sz||1,u=clamp(((ball.x-c.x)*sx+(ball.z-c.z)*sz)/l2,0,1),px=c.x+sx*u-ball.x,pz=c.z+sz*u-ball.z,clear=A.ballR+2.4;
+   if(wrongSide&&u>0&&u<1&&Math.hypot(px,pz)<clear&&ball.y<A.ballR+2.5){const side=Math.sign(c.z-ball.z)||(c.slot%2?1:-1),wz=clamp(ball.z+side*(A.ballR+4.2),-A.W/2+2.2,A.W/2-2.2);tx=ball.x-d*1.2;tz=Math.abs(wz-ball.z)<A.ballR+3?ball.z-side*(A.ballR+4.2):wz;c.ai.detour=true;}else c.ai.detour=false;}
+  const dx=tx-c.x,dz=tz-c.z,dist=Math.hypot(dx,dz),ang=wrap(Math.atan2(dz,dx)-c.yaw),sk=c.skill,inp={throttle:1,steer:clamp(ang*2.6,-1,1),boost:false,jump:false,dodge:false};
   if(Math.abs(ang)>2.2&&dist<10){inp.throttle=-1;inp.steer=-inp.steer;}else if(Math.abs(ang)>1.2)inp.throttle=.55;
   if(p.kind==='guard'||p.kind==='support'){if(dist<2.5){inp.throttle=0;}else if(dist<7)inp.throttle=.5;}
-  const urgent=p.kind==='hit'||p.kind==='save';if(urgent&&Math.abs(ang)<.35&&dist>6&&c.boost>8&&c.onGround)inp.boost=rng()<.55+sk.drive*.4;if(p.kind==='pad'&&Math.abs(ang)<.3)inp.boost=false;
+  const urgent=(p.kind==='hit'||p.kind==='save')&&!c.ai.detour;if(urgent&&Math.abs(ang)<.35&&dist>6&&c.boost>8&&c.onGround)inp.boost=rng()<.55+sk.drive*.4;if(p.kind==='pad'&&Math.abs(ang)<.3)inp.boost=false;
   // contact moves: jump/aerial at a high ball, dodge into a low ball when close and lined up
   const b=ball,bd=Math.hypot(b.x-c.x,b.z-c.z),toBall=wrap(Math.atan2(b.z-c.z,b.x-c.x)-c.yaw);
   if(urgent&&c.onGround&&bd<4.6+A.ballR&&Math.abs(toBall)<.5&&b.y<A.ballR+1.4&&c.jumpReady<=0&&rng()<.18+sk.aim*.35){inp.jump=true;c.ai.dodgeAt=time+.08;}
@@ -130,7 +134,7 @@ function create(options={}){
    {const order=(Math.round(time*60)%2)?cars.slice().reverse():cars;for(const c of order)carBall(c,time);}/* fair: no team always resolves last */
    const hit=stepBall(A,ball,DT,null);if(hit&&hit.speed>4)events.push({type:hit.post?'post':hit.net?'net':'bounce',at:time,speed:+hit.speed.toFixed(1),x:ball.x,y:ball.y,z:ball.z});
    // goal: the whole ball over the line inside the mouth
-   if(Math.abs(ball.x)>A.L/2+A.ballR&&Math.abs(ball.z)<A.goalW/2&&ball.y<A.goalH){const scoredOn=ball.x>0?1:0,team=1-scoredOn;score[team]++;const scorer=lastTouch&&lastTouch.team===team?cars[lastTouch.car]:null,own=lastTouch&&lastTouch.team!==team?cars[lastTouch.car]:null,assist=scorer&&prevTouch&&prevTouch.team===team&&prevTouch.car!==scorer.id&&time-prevTouch.t<6?cars[prevTouch.car]:null,shotSpeed=Math.hypot(ball.vx,ball.vy,ball.vz);
+   if(Math.abs(ball.x)>A.L/2+A.ballR&&Math.abs(ball.z)<A.goalW/2&&ball.y<A.goalH){const scoredOn=ball.x>0?1:0,team=1-scoredOn;score[team]++;const credit=touches.slice().reverse().find(t=>t.team===team&&time-t.t<4)/* V272: a shot deflected in by a defender is credited to the shooter */,scorer=credit?cars[credit.car]:null,own=!credit&&lastTouch&&lastTouch.team!==team?cars[lastTouch.car]:null,assist=scorer&&prevTouch&&prevTouch.team===team&&prevTouch.car!==scorer.id&&time-prevTouch.t<6?cars[prevTouch.car]:null,shotSpeed=Math.hypot(ball.vx,ball.vy,ball.vz);
     events.push({type:'goal',at:time,clock,team,scorer:scorer?.id??null,scorerName:scorer?.player?.name||null,own:!!own,ownBy:own?.id??null,assist:assist?.id??null,assistName:assist?.player?.name||null,speed:+(shotSpeed*3.6).toFixed(0),score:score.slice(),overtime});
     phase='goal';phaseT=0;if(overtime)winner=team;}
    if(clock>=seconds&&!overtime&&phase==='play'){if(Math.abs(ball.y)<A.ballR+.5||clock>=seconds+3){/* buzzer when the ball is grounded or after 3 s of grace */if(score[0]!==score[1]){winner=score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else{overtime=true;events.push({type:'overtime',at:time});phase='kickoff';phaseT=0;kickoffPositions();pred=predict();}}}

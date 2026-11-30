@@ -6,6 +6,8 @@
 - Yapay zekâ: roller (hücum / destek / son adam; 1v1'de savunmaya dönüş), topun 2–3 sn tahmini, arkadan yaklaşıp kaleye nişan, tehlikede uzaklaştırma, kurtarış pozisyonu, havadan vuruş, takla ile şut. Beceri oyuncunun rolü/puanı ve takım gücünden.
 - Maç: 1/1,5/2/3 dk, geri sayımlı santra, gol sonrası ağır çekim tekrar, eşitlikte altın gol uzatması. Gol: golcü + asist, kendi kalesine, şut hızı.
 - Görüntü: takım forma renginde arabalar (çizgi = ikinci renk, tavanda numara, sabit boyutlu isim etiketi, dönen tekerler, turbo alevi, takla), futbol desenli top + dönüş, fileler topa göre esner, takım renkli tribün ve taraftar sevinci, LED panolar, yayın/kuşbakışı/yan kamera, skor tablosu + saat + "ARABA FUTBOLU · 2v2" etiketi, gol bandı, tekrar etiketi, BAŞLA/GO. Ses: düdük, top vuruşu (sentez), direk (crossbar-sound), gol coşkusu. MP4 1080×1920/60.
+- Taraftar (`assets/carball-crowd.js`): 10 sıralı dolu tribün, eklemli taraftar (kafa/saç/ten tonları, forma renginde gövde, alkış/kollar havada/eller başta, atkı), sallanan bayraklar, meşale + duman + ışık, güvenlik koridorunda görevliler. Bölümler: 1. takımın sahası / 2. takımın sahası (ev sahibi çoğunlukta, deplasman bölümü uzak kale arkası) / tarafsız saha eşit (her takım kendi kale arkasından orta çizgiye). Haftanın maçında varsayılan ev sahibinin sahası.
+- Yapay zekâ: topun yanlış tarafındaki araba topu kendi kalesine itmesin diye etrafından dolaşır; savunmacıdan sekip giren şut son 4 sn içinde topa dokunan hücumcuya yazılır (kendi kalesine oranı ~%33 → ~%8).
 - Ana sayfa bağlantısı ve haftanın maçı sekmesi "Araba futbolu" (analiz 11 önde; yedek/kadro dışı/yıldızlar seçilebilir).
 - Test: tests/carball.cjs.
 
