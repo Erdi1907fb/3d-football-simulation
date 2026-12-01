@@ -14,3 +14,8 @@ w.set('snow');assert.equal(w.type,'snow');assert(grass.emissive.r>.12&&grass.emi
 w.set('clear');assert.equal(grass.color.getHex(),0x44aa44);assert.equal(grass.emissive.getHex(),0);assert.equal(grass.roughness,.9);assert.equal(light.intensity,2);assert.equal(s.fog.density,.0022);assert.equal(s.children.filter(o=>o.material?.uniforms?.uTime).length,0,'clear removes particles');
 for(const v of['rain','snow','clear','bogus'])assert(W.TYPES.includes(W.setPreference(v)));
 console.log(JSON.stringify({PASS:true,particles:out,restoresClear:true,adoptsLateKits:true,types:W.TYPES}));
+
+// Reversed smoothstep edges are undefined GLSL and caused driver-dependent precipitation.
+const weatherSource=require('fs').readFileSync(require.resolve('../assets/weather'),'utf8');for(const m of weatherSource.matchAll(/smoothstep\(([0-9.]+),([0-9.]+),/g))require('assert')(Number(m[1])<Number(m[2]),'defined precipitation fade edges');
+
+const overcastScene=new T.Scene();overcastScene.background=new T.Color(0x112233);overcastScene.fog=new T.Fog(0x0a1521,175,350);const overcast=W.create(overcastScene,{weather:'snow'});overcast.update(0);assert.equal(overcastScene.background.getHex(),0x9aabbf);assert(overcastScene.fog.far>150,'winter keeps distant fans legible');overcast.set('clear');overcast.update(1);assert.equal(overcastScene.background.getHex(),0x112233);assert.equal(overcastScene.fog.far,350);overcast.dispose();

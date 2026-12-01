@@ -1,0 +1,42 @@
+{
+  "errors": [],
+  "weather": [
+    {
+      "type": "snow",
+      "background": 10136511,
+      "near": 52.5,
+      "far": 148.75
+    },
+    {
+      "type": "rain",
+      "background": 1976113,
+      "near": 49.875,
+      "far": 141.3125
+    },
+    {
+      "type": "clear",
+      "background": 660769,
+      "near": 166.25,
+      "far": 332.5
+    }
+  ],
+  "camera": [
+    {
+      "choice": "broadcast",
+      "stateless": true,
+      "poseStable": true
+    },
+    {
+      "choice": "side",
+      "stateless": true,
+      "poseStable": true
+    },
+    {
+      "choice": "high",
+      "stateless": true,
+      "poseStable": true
+    }
+  ],
+  "finalWeatherAdjustment": true,
+  "pass": true
+}

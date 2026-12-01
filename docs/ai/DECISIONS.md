@@ -387,3 +387,7 @@ Turnuva team.id=studio-providerId kalır. kitCatalogId yalnız manifest çözüm
 ## 2026-11-24 · T-396 · Hızlı sunum, aynı fizik
 - Fizik motoru tekrar ayarlanmaz. Her roll tüm fizik karelerini ve temaslarını korur; sunum son temastan en az.70sn sonra boş kuyruğu keser. Puanların byte/sonuç eşitliği önceki V241 referansından doğrulanır. Kullanıcının beğendiği final kartı/seslere dokunulmaz.
 - Labut kamerası topun yeni konumunu izlemek yerine sabit pin alanını güvenli HUD izdüşümüne sığdırır. Salonu gösteren açı da devrilmede labutlara keser; rastgele/süreye bağlı smoothing yoktur.
+
+
+## 2026-12-01 · V275 · Aylık house rules and common physics
+User explicitly changed the V274 research-only scope to implementation. Use a new rule/recording module around existing BallAero and OpenFootball rather than a new football physics solver. Each selected person owns their months, kit and face across keeper swaps. Rule variants are exposed as house rules; no universal official scoring claim. Final two allow own lift, explicitly labelled, without silently forcing penalties. No fabricated winner if the playing-time cap expires. New geometry/code is original and reuses local shared assets; no heavyweight third-party download. Carball weather presentation uses common Weather and doesn't silently change its already balanced car/ball simulation. Goal replays use the goal being replayed to identify cheering fans despite rewound physics time.

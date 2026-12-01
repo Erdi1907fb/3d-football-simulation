@@ -1,3 +1,7 @@
+## V275 · Aylık / Headers and Volleys + carball weather
+Standalone aylik.html, assets/aylik-engine.js (UMD/rules/shared BallAero), aylik-scene.js (shared actors/heads/kits/animation/weather) and aylik-ui.js (individual selections, configurable months/swaps/elimination, seed, preview and21speeds1–3×1080p60MP4).3–10players; personal months survive role changes; no fabricated champion at a time cap. Linked in home navigation/Fun Arena. This supersedes older “Aylık paused” notes below. Optional shoulder tricks/penalty final/weekly integration remain future work.
+Carball has a weather selector; existing crowd reacts throughout actual goal replays and true-winner finale. Shared precipitation GLSL edges are defined; snow gusts/depth/flake variation improved. Existing weather surface/footstep physics, V274 aerials/close cameras and protected prediction data retained. Current evidence/limits in HANDOFF and research/aylik-weather-v275.
+
 ## V274 · hava mücadeleleri, takım araçları; Aylık planı
 Planlı hava kesişimi, tek pilot/korunan savunma ve gerçek hava hitbox/itki/iniş. Gollerden sonra fiziksel süzülme, donuk saat; doğru santra sıfır hız durumu. Özgün32panelli top ve seçilen gerçek logo/ad/numara baskılı takım coupe'leri; çift turbo/iz. V273yakın kamera/hız/kutlama yüzleri korunur.94/94genel paket + son ilgili/fresh-browser kontrolleri PASS; araştırma ve aşama/sınırlar research/carball-aerial-v274 içinde. Aylık/Headers and Volleys yalnız araştırıldı/planlandı; uygulama başlamadı, ayrı plan research/aylik-plan-v274 içinde.
 

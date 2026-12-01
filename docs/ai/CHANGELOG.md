@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V275 · 2026-12-01
+- Ayrı Aylık / Headers and Volleys modu:3–10oyuncu, kişisel gerçek forma/yüz, düzenlenebilir ay/puan/eleme/kaleci kuralları ve senaryo kodu.
+- Ortak top fiziği/oyuncu sistemleri, sürekli top alma/kaleci değişimi, aktif saat, net anlatım ve kişisel ay tablosu;1,0–3,0×1080p60MP4.
+- Araba futbolunda açık/yağmurlu/karlı hava seçimi; gerçek gol tekrarında kaybolan taraftar sevinci düzeltildi.
+- Ortak yağmur/kar shader sınırları ve katmanlı kar görünümü iyileştirildi; yeni büyük varlık paketi yok.
+
 ## V274 · 2026-11-30
 - Araba futbolunda öngörülü hava vuruşları, bir takımda tek planlı pilot, destek/savunma devamı, yönlenmiş hava hitbox ve fiziksel iniş.
 - Gol sonrası havada donma/boost açık kalması ve santrada eski hız durumu düzeltildi; oyun dışı saat akmaz.

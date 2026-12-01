@@ -59,7 +59,7 @@ function create(canvas,contest,opts){const A=contest.arena,kits=opts.kits,render
  // V272 drivers (they climb out to celebrate) and drift smoke
  const drivers=[],driverTeams=(opts.teams||contest.teams).map((t,i)=>({...t,kit:kits[i]}));let headManager=null,kitManager=null,disposed=false;
  const driverReady=Promise.all([window.SekmeFullBody.loadAssets(),window.SekmeCharacters.loadAssets(),window.SekmeCharacters.loadBuilds?.()]).then(async()=>{if(disposed)return;kitManager=window.SekmeKitRuntime.create(driverTeams);for(const c of contest.cars){const a=window.SekmeScene.createPlayer(c.team,c.slot+1,false,driverTeams,c.player);window.SekmeFullBody.attach(a);window.SekmeCharacters.apply(a,c.player);window.SekmeFullBody.setLOD(a,true);kitManager.register(a);a.root.visible=false;scene.add(a.root);drivers.push(a);}await kitManager.prepare();if(disposed)return;for(const a of drivers){window.SekmeFullBody.apply(a);window.SekmeFullBody.sync(a);}headManager=window.SekmeFaces.create({T,actors:drivers,teams:driverTeams,headIdentities:contest.cars.map(c=>c.player)});await headManager.ready;for(const a of drivers){window.SekmeCharacters.apply(a,a.identity);window.SekmeFullBody.apply(a);window.SekmeFullBody.sync(a);}headManager.updateLOD(camera);});
- const ready=Promise.all([turfReady,driverReady]);
+ let weather=null;const ready=Promise.all([turfReady,driverReady]).then(()=>{if(disposed)return;turf.userData.broadcastSurface=true;weather=window.Next90Weather?.create(scene,{quality:opts.quality||'balanced',weather:opts.weather||'clear'});weather?.update(0);});
  const smokeMap=canvasTex(64,64,(x,W,H)=>{const gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(235,235,235,.85)');gr.addColorStop(1,'rgba(235,235,235,0)');x.fillStyle=gr;x.fillRect(0,0,W,H);}),smoke=contest.cars.map(()=>Array.from({length:8},()=>{const sp=new T.Sprite(new T.SpriteMaterial({map:smokeMap,transparent:true,opacity:0,depthWrite:false}));scene.add(sp);return sp;}));
  const boostTrails=cars.map(()=>Array.from({length:7},()=>{const m=new T.Mesh(new T.SphereGeometry(.10,6,4),new T.MeshBasicMaterial({color:0x7de5ff,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));scene.add(m);return m;}));
  const camera=new T.PerspectiveCamera(50,canvas.width/canvas.height,.1,A.L*8);
@@ -74,7 +74,7 @@ function create(canvas,contest,opts){const A=contest.arena,kits=opts.kits,render
   boostTrails.forEach((trail,i)=>trail.forEach((m,k)=>{const age=(k+1)*.035,past=contest.frameAt(Math.max(0,f.time-age)).cars[i];m.visible=past.boosting&&f.phase==='play';if(m.visible){const F=past.fwd||{x:Math.cos(past.yaw),y:0,z:Math.sin(past.yaw)},U=past.up||{x:0,y:1,z:0};m.position.set(past.x-F.x*1.95+U.x*.42,past.y-F.y*1.95+U.y*.42,past.z-F.z*1.95+U.z*.42);m.scale.setScalar(1+(1-k/7)*1.4);m.material.opacity=.38*(1-k/7);}}));
   for(const g of goals){for(const n of g.userData.nets){const p=n.mesh.geometry.attributes.position,base=n.base;for(let k=0;k<p.count;k++){const x=base[k*3],y=base[k*3+1],z=base[k*3+2],d=Math.hypot(x-b.x,y-b.y,z-b.z),push=d<A.ballR*2.6?(1-d/(A.ballR*2.6))*.8:0;const sx=g.userData.sign;p.setXYZ(k,x+sx*push*.9,y+(push*.15),z+(z-b.z)*push*.2);}p.needsUpdate=true;}}
   contest.pads.forEach((p,i)=>{padMeshes[i].material.emissiveIntensity=(p.big?1.6:1.1)*(.75+.25*Math.sin(f.time*3+i));});
-  crowd?.update(f.time,celebrate);
+  crowd?.update(f.time,celebrate);weather?.update(f.time);renderer.toneMappingExposure=1.22*(weather?.exposure()||1);
   camera.position.set(...cam.position);camera.fov=cam.fov;camera.updateProjectionMatrix();camera.lookAt(...cam.aim);camera.updateMatrixWorld();
   // Live framing is planned around the action, not every distant defender.
   // Keep the existing final/replay safety fit, using only nearby cars during replays.
@@ -84,7 +84,7 @@ function create(canvas,contest,opts){const A=contest.arena,kits=opts.kits,render
 
  function clamp01(x){return Math.max(0,Math.min(1,x));}
  function render(){renderer.render(scene,camera);}
- function dispose(){disposed=true;headManager?.dispose();for(const a of drivers){scene.remove(a.root);window.SekmeFullBody.dispose(a);window.SekmeCharacters.dispose(a);a.numberTexture?.dispose();a.shortNumberTexture?.dispose();}kitManager?.dispose();renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();const m=o.material;if(m){(Array.isArray(m)?m:[m]).forEach(x=>{x.map?.dispose?.();x.dispose?.();});}});}
- return{renderer,scene,camera,drivers,cars,ball,get headInfo(){return headManager?.info?.realHeads;},get faceInfo(){return headManager?.info;},get kitInfo(){return kitManager?.info;},setSize,update,render,dispose,canvas,ready};}
+ function dispose(){disposed=true;weather?.dispose();headManager?.dispose();for(const a of drivers){scene.remove(a.root);window.SekmeFullBody.dispose(a);window.SekmeCharacters.dispose(a);a.numberTexture?.dispose();a.shortNumberTexture?.dispose();}kitManager?.dispose();renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();const m=o.material;if(m){(Array.isArray(m)?m:[m]).forEach(x=>{x.map?.dispose?.();x.dispose?.();});}});}
+ return{renderer,scene,camera,drivers,cars,ball,get headInfo(){return headManager?.info?.realHeads;},get faceInfo(){return headManager?.info;},get kitInfo(){return kitManager?.info;},get weather(){return weather;},get crowd(){return crowd;},setWeather(kind){weather?.set(kind);},setSize,update,render,dispose,canvas,ready};}
 window.Next90CarBallScene={create};
 })();

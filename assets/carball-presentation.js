@@ -7,4 +7,6 @@ function buildTimeline(c){const segs=[];let cursor=0,v=0;const RATE=.5;for(const
  // smoothed ball track for the broadcast camera (±0.5 s window, 30 Hz)
  const track=[];for(let t=0;t<=c.duration;t+=1/30){let sx=0,sz=0,sy=0,w=0;for(let k=-15;k<=15;k++){const f=c.frameAt(clamp(t+k/30,0,c.duration)).ball,ww=Math.cos(k/16*Math.PI/2)**2;sx+=f.x*ww;sz+=f.z*ww;sy+=f.y*ww;w+=ww;}track.push({x:sx/w,y:sy/w,z:sz/w});}
  return{segs,total,track,at(vt){vt=clamp(vt,0,total);let s=segs[segs.length-1];for(const q of segs)if(vt>=q.v0&&vt<q.v0+(q.to-q.from)/q.rate+1e-9){s=q;break;}return{seg:s,sim:clamp(s.from+(vt-s.v0)*s.rate,s.from,s.to)};},trackAt(t){const x=clamp(t*30,0,track.length-1),i=Math.floor(x),u=x-i,a=track[i],b=track[Math.min(track.length-1,i+1)];return{x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:lerp(a.z,b.z,u)};},toVideo(sim){for(const q of segs)if(q.kind==='live'&&sim>=q.from&&sim<=q.to)return q.v0+(sim-q.from);return null;}};}
-return{timeline:buildTimeline,scoreboard};});
+// Crowd presentation follows the goal being replayed, even when simulation time rewinds.
+function celebration(f,seg,c){if(f.phase==='celebrate'&&c.winner!=null)return{team:c.winner,age:2};if(seg.kind==='replay'&&seg.goal)return{team:seg.goal.team,age:2};const g=c.goals.slice().reverse().find(q=>f.time>=q.at&&f.time<q.at+7);return g?{team:g.team,age:f.time-g.at}:null;}
+return{timeline:buildTimeline,scoreboard,celebration};});

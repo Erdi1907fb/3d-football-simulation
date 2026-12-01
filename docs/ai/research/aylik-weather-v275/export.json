@@ -1,0 +1,13 @@
+{
+  "pass": true,
+  "job": {
+    "speed": 1.3,
+    "withAudio": true,
+    "sourceDuration": 0.2
+  },
+  "bytes": 5189486,
+  "type": "video/mp4",
+  "name": "next90sim-Aylik-3495435468-1.3x.mp4",
+  "softwareWebGL": true,
+  "sourceExcerptSeconds": 0.2
+}

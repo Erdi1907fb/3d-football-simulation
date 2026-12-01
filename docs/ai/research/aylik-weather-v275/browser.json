@@ -1,0 +1,180 @@
+{
+  "errors": [],
+  "softwareWebGL": true,
+  "players": [
+    {
+      "n": 3,
+      "ids": [
+        "276221",
+        "228296",
+        "fm-737857"
+      ],
+      "kits": {
+        "requested": [
+          "assets/kits/2026-27/fenerbahce-away.webp",
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/besiktas-home.webp"
+        ],
+        "loaded": 3,
+        "failed": [],
+        "disposed": false
+      },
+      "heads": {
+        "available": 3073,
+        "loaded": 3,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "seed": "COUNT-3"
+    },
+    {
+      "n": 10,
+      "ids": [
+        "276221",
+        "228296",
+        "fm-737857",
+        "173896",
+        "fm-316544",
+        "fm-902710",
+        "283682",
+        "305542",
+        "240209",
+        "266575"
+      ],
+      "kits": {
+        "requested": [
+          "assets/kits/2026-27/fenerbahce-away.webp",
+          "assets/kits/2026-27/galatasaray-home.webp",
+          "assets/kits/2026-27/besiktas-home.webp",
+          "assets/kits/2026-27/trabzonspor-home.webp",
+          "assets/kits/2026-27/fenerbahce-home.webp"
+        ],
+        "loaded": 5,
+        "failed": [],
+        "disposed": false
+      },
+      "heads": {
+        "available": 3073,
+        "loaded": 10,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "seed": "COUNT-10"
+    }
+  ],
+  "first": {
+    "seed": 1400575621,
+    "winner": 1,
+    "faces": {
+      "eligible": 4,
+      "loaded": true,
+      "customHeads": 4,
+      "rosterMatches": 4,
+      "verifiedHeights": 4,
+      "source": "MPFB CC0 anatomical base; source-photo face surface, not scanned likenesses",
+      "disposed": false,
+      "realHeads": {
+        "available": 3073,
+        "loaded": 4,
+        "failed": [],
+        "disposed": false,
+        "source": "PES / FM27 community real 3D heads"
+      },
+      "portraitCoverage": {
+        "clubs": 180,
+        "players": 4600,
+        "matched": 4507,
+        "downloaded": 4507,
+        "missing": 93,
+        "bsdMatched": 4065
+      },
+      "photographicHeads": 4
+    },
+    "kits": {
+      "requested": [
+        "assets/kits/2026-27/fenerbahce-home.webp",
+        "assets/kits/2026-27/galatasaray-home.webp",
+        "assets/kits/2026-27/besiktas-home.webp",
+        "assets/kits/2026-27/trabzonspor-home.webp"
+      ],
+      "loaded": 4,
+      "failed": [],
+      "disposed": false
+    },
+    "players": [
+      "Mason Greenwood",
+      "Victor Osimhen",
+      "Dušan Vlahović",
+      "Mohamed Salah"
+    ],
+    "speeds": [
+      "1",
+      "1.1",
+      "1.2",
+      "1.3",
+      "1.4",
+      "1.5",
+      "1.6",
+      "1.7",
+      "1.8",
+      "1.9",
+      "2",
+      "2.1",
+      "2.2",
+      "2.3",
+      "2.4",
+      "2.5",
+      "2.6",
+      "2.7",
+      "2.8",
+      "2.9",
+      "3"
+    ]
+  },
+  "carball": {
+    "goal": {
+      "type": "goal",
+      "at": 10.733333333333446,
+      "clock": 7.749999999999978,
+      "team": 1,
+      "scorer": 2,
+      "scorerName": "Victor Osimhen",
+      "own": false,
+      "ownBy": null,
+      "assist": null,
+      "assistName": null,
+      "speed": 46,
+      "score": [
+        0,
+        1
+      ],
+      "overtime": false
+    },
+    "replayCelebration": {
+      "team": 1,
+      "age": 2
+    },
+    "changedMatrixEntries": 2447,
+    "fanCount": 4900,
+    "weatherOptions": [
+      "clear",
+      "rain",
+      "snow"
+    ],
+    "clear": {
+      "type": "clear",
+      "particles": 0
+    },
+    "rain": {
+      "type": "rain",
+      "particles": 11900
+    },
+    "snow": {
+      "type": "snow",
+      "particles": 4200
+    }
+  },
+  "pass": true
+}

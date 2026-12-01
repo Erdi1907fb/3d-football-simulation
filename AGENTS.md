@@ -21,7 +21,7 @@ Uzun vadeli futbol geliştirmesinde `docs/ai/FOOTBALL-ROADMAP.md` ve TASKS T-286
 - Statik web sitesi + küçük PHP yardımcıları (Hostinger, `public_html`). Derleme adımı yok;
   tarayıcı `assets/*.js` dosyalarını doğrudan yükler. Three.js r15x (`assets/vendor/three.min.js`).
 - Giriş sayfaları: `index.html` (maç merkezi, normal 11’e 11 maç), `penalty.html`
-  (Penaltı Stüdyosu), `freekick.html` (Serbest Vuruş Stüdyosu, V108), `crossbar.html` (Üst Direk Meydan Okuması, V269; freekick-ui varyantı), `shootout.html` (Kaleciyle Karşı Karşıya, V269; shootout-engine + freekick-ui varyantı), `carball.html` (Araba Futbolu, V271; bağımsız sahne), `football-lab.html`,
+  (Penaltı Stüdyosu), `freekick.html` (Serbest Vuruş Stüdyosu, V108), `crossbar.html` (Üst Direk Meydan Okuması, V269; freekick-ui varyantı), `shootout.html` (Kaleciyle Karşı Karşıya, V269; shootout-engine + freekick-ui varyantı), `carball.html` (Araba Futbolu, V271; bağımsız sahne), `aylik.html` (V275; Headers and Volleys, ortak BallAero/oyuncu varlıkları), `football-lab.html`,
   `face-coverage.html`. Sunucu tarafı: `*.php`, `server/*.php`, `cron.php`.
 - Hedef çıktı: 1080×1920, 60 FPS, MP4 dikey video (Reels/Shorts). Masaüstü ve mobil ön izleme
   ve indirme akışı bozulmamalı.

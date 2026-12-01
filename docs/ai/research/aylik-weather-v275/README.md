@@ -1,0 +1,31 @@
+# V275 — Aylık / Headers and Volleys, weather and real goal reactions
+
+User explicitly authorised implementation after the V274 research-only plan. This release adds a standalone `aylik.html`, linked from the home navigation and Fun Arena. The V274 researched sources and local-variant caveat remain in `../aylik-plan-v274/README.md`.
+
+## Implementation
+
+- 3–10 individually selected players, any club/national roster including substitutes, plus the existing stars/icons collection. Each player independently chooses a kit team, available home/away/third kit, and number. Actual shared Scene.createPlayer, FullBody, Characters, PlayerHeads/Faces, KitRuntime and CelebrationPack are used; no new model/portrait pack.
+- Editable elimination limit, header/volley/bicycle/other finish values, own keep-up bonus and cap, miss/invalid penalty, direct keeper-out penalty. Classic, balanced and one-month presets. First keeper by selected slot or seeded draw; subsequent keeper by least months, rotation or seeded draw. Clean-catch/out swaps and woodwork exception are configurable. Own lift can be disabled, with **explicitly labelled own-lift allowance for the final two**; no hidden penalty-shootout transition.
+- Persistent personal months and elimination: a keeper change never transfers months. Airborne shot validity, full-ball goal-line crossing, last shooter vs last toucher, clean airborne catch vs bounced gather, physical parry and woodwork. One decision per rally. No goal quota, searched shot result or forced champion. Multiple survivors at the active time limit are reported as unfinished.
+- Shared BallAero integration at120Hz and shared OpenFootball outer/inner net response. Seeded contact decisions use roster rating on its actual0–10 or0–100scale; missing skill uses an entertainment prior. Not a calibrated real-match forecast; no writes to protected prediction data. Original view geometry; no independent football aerodynamic solver.
+- Dead ball retrieval and keeper changes retain continuous player/ball movement and pause active clock. Runoff boards are physically outside the live pitch and act only after an out. Clear/rain/snow use the common weather controller. Same recorded30Hz frames are interpolated for preview, seek and MP4.
+- Three close cameras, output-resolution names, current keeper, actual latest decision, persistent month ledger in the portrait safe band, winner celebration. Editable seed; empty generates a fresh seed; fixed seed reproduces the same game.21export speeds1.0–3.0 by0.1,1080×1920/60FPS through existing VideoCore, shared goal cheer, generated leather kick and existing crossbar clang.
+- Carball gains clear/rain/snow selection using the same weather controller. The goal crowd was already articulated, but replay time rewind disabled its goal lookup. The presentation now explicitly carries the replayed goal's team through the replay; true winners also sustain final crowd cheering. No cheer before a goal, no cheer assigned to an opponent. Neutral Aylık terraces can celebrate any valid goal.
+- Shared rain/splash/snow GLSL now uses defined, ascending smoothstep edges. Snow has size/depth variation, sixfold flake shading and deterministic layered gusts. Existing rain colour, light, wet-kit response, snow footsteps and surface physics are preserved. No new background audio loop.
+
+## Verification
+
+See `aylik-rules.json`, `browser.json`, `full-suite.json` and `build.json`. Browser evidence uses Chromium/SwiftShader, not a physical phone or user GPU. The MP4 check is a bounded real excerpt through the actual export/audio pipeline, not a full-length export certification. Photos are actual simulator canvases, not generated concept images.
+
+## Next iteration / limits
+
+This is the first playable Aylık version. It does not implement shoulder/nutmeg trick scores, a separate penalty final, or weekly fixture integration. Those were optional later ideas in the research, not silently exposed as working toggles. Keeper/field animation reuses common football models and IK; a dedicated motion-capture pack is not added. No promise of scanned faces for catalogue players whose original model is absent. Time and safety limits remain honest; never force a champion.
+
+Hostinger update: extract the overlay ZIP over existing V272/V273/V274 `public_html`, preserving its directories. Only code/entry pages/version manifest change; no kits, heads, rosters, protected forecasts, private data or large videos are included. Verify `/build.php` returns build275 and filesMatch:true. Main push does not deploy Hostinger.
+
+### Final results and stages
+- Full Node/PHP suite:95/95PASS (full-suite.json). This ran before the final visual fog/sky legibility adjustment and last shared gather/ground-feet polish. Those were followed by fresh weather/graphics/shader tests, fresh Aylık rules and the actual final browser check. Three camera/pose seek checks PASS; final clear/rain/snow round-trip and English Fun Arena navigation PASS (final-check.json). No errors in either successful browser matrix.
+- Actual UI export at1.3×,0.2s source excerpt:10H.264frames at1080×1920/60FPS, AAC9frames,0.170667s container. ffmpeg decode PASS, audio RMS0.03105 / peak0.17886, not an empty audio track. The quality-preserving software fallback produced5,189,486bytes for this very short clip; this is **not a full-match size/performance certification**. Default native encoder selection is unchanged.
+- Browser MP4 test transfers a base64 blob instead of a per-byte JS number array. The initial test harness exhausted its2GBNode heap while serialising an array; the bounded isolated test succeeded. This instrumentation issue is not reported as a completed full-length export.
+- Final snow review caught overly dense linear fog against the dark original sky, hiding the stands. Fog near/far were relaxed and overcast sky colour follows the weather, restoring the exact original clear colour. Fresh final screenshots and final-check.json document the correction. Existing Exp2 fog/surface/footstep response is preserved.
+- Overlay ZIP is roughly141KB; all553V275manifest hashes reconstruct from each of V272/V273/V274 plus the ZIP. No model/roster/private-data upload needed.
