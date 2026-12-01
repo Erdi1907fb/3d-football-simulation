@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## V278 · 2026-12-01
+- Araba futbolunda uzun takım adları skorla çakışmaz; dikey güvenli bandı/yatay saat görünürlüğü düzeltildi.
+- Ayak basketbolunda kazanan önce kendi taraftarına döner, sonra kutlar; yakın takım taraftarları coşkuyla zıplar/alkışlar, final reaksiyon zamanı ilerler.
+- 1,2 GB tekrar yüklemeden küçük, tek PHPgüncelleyici: asıl dosyaların üstüne yazar, önce doğrular/yedekler, hatada geri alır, başarıda kendini siler. Modeller ve özel veriler korunur.
+
 ## V277 · 2026-12-01
 - Ayak Basketbolu: ayrı eğlence modu ve haftanın maçlarına sekme; takım/oyuncu1v1–5v5kapışmaları.
 - Atış sayısı/sırası, oyuncu/forma/numara,1veya2–3puan, mesafe/teknik, hava/kamera/iki oran ve1–3×MP4.

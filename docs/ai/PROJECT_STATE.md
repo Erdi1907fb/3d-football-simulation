@@ -1,3 +1,6 @@
+## V278 · tabela / taraftar / tek dosyalı Hostinger güncellemesi
+Araba futbolunda takım adları/skor/logolar bağımsız ölçülü hücrelerdedir; uzun adlar taşmaz, iki oran ve dikey güvenli bandı korunur. Ayak basketbolunda ilerleyen gerçek final reaksiyon saati, yürüyüşten sonra kendi taraftarına dönüş ve ortak sevinç; saha kenarında48takım renkli seyircinin alkış/zıplama/atkı hareketi ve birlikte final kamerası. Atış/analiz/skor aynı. V276/V277üstüne30dosyalık küçük SHA256 özet doğrulamalı PHPkurucu: kanonik üzerine yazma, ön doğrulama, özel yedek/kısmi hata geri dönüşü, başarıda kendini silme. Anahtar yalnız özel sohbettedir. Kanıt ve kurulum: `research/ui-hotfix-v278/README.md`; mainpushcanlı Hostingerkurulumu değildir.
+
 ## V277 · Ayak Basketbolu
 Yeni footbasket.html: açık hava pota kapışması; takım/serbest oyuncu, taraf başına1–5kişi, düzenlenebilir kişi başı atış/sıra/numara/forma, yakın-uzak/1veya2–3puan, otomatik-aşırtma-ayaküstü, hava/kamera/iki oran/senaryo ve21video hızı. Haftalık maçta yeni sekme aynı kadro/turnuva kimliğini alır; gerçek11v11analiz değişmez. Ortak BallAero/oyuncu ve video sistemleriyle gerçek pano/çember/tam aşağı geçiş, sahte basket/kazanan yok. Seçili kaleci de saha oyuncusu olarak kendi kimliğiyle oynar. Kanıt/sınırlar en üst HANDOFF ve research/footbasket-v277 içindedir.
 

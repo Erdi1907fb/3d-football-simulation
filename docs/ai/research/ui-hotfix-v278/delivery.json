@@ -1,0 +1,19 @@
+{
+  "build": 278,
+  "compatibleBase": [
+    "V276",
+    "V277"
+  ],
+  "payloadFiles": 30,
+  "newModelBytes": 0,
+  "artifacts": {
+    "next90-update-v278.php": {
+      "bytes": 294513,
+      "sha256": "cd77360dcf8cb047c4e66b453c1af0a1b20d5db848cd28adcf4d8ccb1371a804"
+    },
+    "next90-update-v278.zip": {
+      "bytes": 220928,
+      "sha256": "67e1a7477c7884be63169974e0314aa48c8fa2da766adcc42caa6c91b7e1d514"
+    }
+  }
+}

@@ -44,13 +44,15 @@ function panel(x,y,w,h,c,r=10){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y
 function text(s,x,y,size,color='#fff',align='left',max=2000,weight='bold'){ctx.font=`${weight} ${size}px Arial, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(s),x,y,max);}
 function crest(i,x,y,s){const img=crests[i];if(img?.complete&&img.naturalWidth)ctx.drawImage(img,x-s/2,y-s/2,s,s);else{ctx.fillStyle=hex(kits[i].shirt);ctx.beginPath();ctx.arc(x,y,s/2.3,0,7);ctx.fill();}}
 function fmtClock(sec,ot){sec=Math.max(0,sec);const m=Math.floor(sec/60),s=Math.floor(sec%60);return(ot?'+':'')+m+':'+String(s).padStart(2,'0');}
-function overlay(f,seg,vt){const W=screen.width,H=screen.height,u=W/1080;ctx.save();ctx.scale(u,u);const HH=H/u,top=Math.round(HH*.675);
+function overlay(f,seg,vt){const W=screen.width,H=screen.height,u=W/1080;ctx.save();ctx.scale(u,u);const HH=H/u,layout=Next90CarBallPresentation.hudLayout(W,H),top=layout.top;
  text('next90sim',54,70,30,'#ffffffd8','left');
  // scoreboard
- const y=top+120;panel(60,y,960,150,'#06121df2',14);for(const i of[0,1]){const cx=i?720:360;crest(i,i?900:180,y+75,74);text(teamsInfo[i].name,i?855:225,y+52,34,'#fff',i?'right':'left',300);ctx.fillStyle=hex(kits[i].shirt);ctx.fillRect(i?1006:60,y,14,150);}
- const board=Next90CarBallPresentation.scoreboard(f,seg,contest),boardScore=board.score; text(boardScore[0]+'  –  '+boardScore[1],540,y+62,66,'#fff','center');const ot=board.overtime,clockSec=board.seconds;text((ot?tr('ALTIN GOL · ','GOLDEN GOAL · '):'')+fmtClock(clockSec,ot),540,y+120,28,ot?'#ffcf5a':'#b8d0da','center');
+ const y=layout.y;panel(layout.left,y,layout.width,150,'#06121df2',14);
+ function cell(value,box,max,min){const fit=Next90CarBallPresentation.fitText(value,box.w,(label,size)=>{ctx.font=`bold ${size}px Arial, sans-serif`;return ctx.measureText(label).width;},max,min);ctx.save();ctx.beginPath();ctx.rect(box.x,box.y-box.h/2,box.w,box.h);ctx.clip();text(fit.label,box.x+box.w/2,box.y,fit.size,'#fff','center');ctx.restore();}
+ for(const i of[0,1]){crest(i,layout.crests[i],y+75,64);cell(teamsInfo[i].name,layout.names[i],34,22);ctx.fillStyle=hex(kits[i].shirt);ctx.fillRect(i?layout.left+layout.width-14:layout.left,y,14,150);}
+ const board=Next90CarBallPresentation.scoreboard(f,seg,contest),boardScore=board.score;cell(boardScore[0]+' – '+boardScore[1],layout.score,66,36);const ot=board.overtime,clockSec=board.seconds;text((ot?tr('ALTIN GOL · ','GOLDEN GOAL · '):'')+fmtClock(clockSec,ot),layout.center,y+120,28,ot?'#ffcf5a':'#b8d0da','center');
  // mode badge
- const label=tr('ARABA FUTBOLU · ','CAR FOOTBALL · ')+contest.perSide+'v'+contest.perSide;ctx.font='bold 25px Arial';const bw=ctx.measureText(label).width+80;panel(540-bw/2,y+164,bw,42,'#06121dee',8);ctx.fillStyle='#d7263d';ctx.beginPath();ctx.arc(540-bw/2+25,y+185,6,0,7);ctx.fill();text(label,550,y+186,25,'#eef4ef','center');
+ const label=tr('ARABA FUTBOLU · ','CAR FOOTBALL · ')+contest.perSide+'v'+contest.perSide;ctx.font='bold 25px Arial';const bw=ctx.measureText(label).width+80;panel(layout.center-bw/2,y+164,bw,42,'#06121dee',8);ctx.fillStyle='#d7263d';ctx.beginPath();ctx.arc(layout.center-bw/2+25,y+185,6,0,7);ctx.fill();text(label,layout.center+10,y+186,25,'#eef4ef','center');
  // goal banner / replay tag / kickoff countdown / final
  const goal=contest.goals.slice().reverse().find(g=>f.time>=g.at&&f.time<g.at+4.3);
  if(seg.kind==='replay'){panel(60,top-10,420,58,'#c6283af0',10);text(tr('TEKRAR · AĞIR ÇEKİM','REPLAY · SLOW MOTION'),80,top+19,28,'#fff','left');}

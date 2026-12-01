@@ -1,3 +1,7 @@
+## V278 · Kullanıcının yeni isteği
+- T-424 · done · codex · files: assets/carball-presentation.js, assets/carball-ui.js, tools/deploy/, tools/make-hostinger-update.cjs, root HTML/cache/builds, tests/ui-hotfix.cjs, tests/hostinger-update.cjs · Araba futbolu uzun takım adlarını skor alanından ayır, iki video oranını doğrula; kopya çıkarmadan dosyaları değiştiren kolay Hostinger güncelleyici.
+- T-425 · done · codex · files: assets/footbasket-engine.js, assets/footbasket-venue.js, assets/footvolley-ui.js, tests/browser-ui-hotfix.cjs · Ayak basketbolunda gerçek kazananın kendi taraftarına dönerek sevinmesi ve canlı taraftar animasyonu.
+
 ## V277 · Kullanıcının yeni isteği
 - T-423 · done · codex · Ayak basketbolu: gerçek top/pota fiziği, açık hava sahnesi, bireysel/takım 1v1/2v2/5kişilik atış kadrosu, tam seçim/forma/hava/seed/MP4 ayarları ve haftanın maçları.
 
