@@ -1,3 +1,8 @@
+## V276 · Kullanıcının yeni isteği
+- T-422 · done · codex · Ayak tenisi lig/kupa:1v1/2v2/3v3, lig ilk5ve4–4beraberlik, kupa fiziksel kazanan; ortak akış ve mod/turnuva kimlikli iki oran kapak. files: footvolley engine/shared presentation, competition integration and tests.
+- T-420 · done · codex · Araba futbolunu lig/kupa stüdyosuna ortak akış, süre/kadro, tablo/geçmiş, iki oran ve bölüm indirmeleriyle ekle. files: competition engine/UI/renderer/html, carball presentation/view adapters and tests.
+- T-421 · done · codex · Penaltı ligi/kupası mevcut entegrasyonunu görünür ve tam kullanılabilir yap; lig5’er atış sonrası beraberlik/1puan, kupa kazanan çıkana kadar. files: competition engine/UI/renderer/html, penalty integration tests.
+
 > **2026-11-26: V251 — 3,073 gerçek kafa; tüm180kulüp kapsam raporu. Çizgi regresyonu PASS; gerçek kaynak/kimlik eksikleri T-400 içinde açık.**
 
 ## V275 · Kullanıcının yeni isteği

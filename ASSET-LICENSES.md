@@ -262,3 +262,6 @@ canonical name and DOB, without duplicating the model. This is incomplete covera
 
 ## V274 — original car-football coupe and stitched football
 `assets/carball-visuals.js`: original procedural club rally coupe (body/cabin/wheels/livery/twin boost jets), 32-panel truncated-icosahedron football and deterministic leather microtexture. Created for this project; no third-party mesh, texture or source copied. Club crest images reuse the existing catalog assets; their existing attribution/status is unchanged. Kenney Car Kit (CC0) and Poly Haven Football (CC0, Amal Kumar) were inspected as alternatives, but their files are not included. No new external runtime dependency.
+
+## V276 — shared sports presentation, no new external assets
+`assets/carball-audio.js` reuses the project's existing original procedural leather-ball contact sound, extracted from `carball-ui.js`; no recording or third-party audio was added. Car celebration/futnet presentation modules likewise extract existing project code. Competition sports reuse existing club crest, kit, head, character, crowd, court and car assets with their existing attribution/status unchanged. Evidence WebP images are screenshots rendered from this project.

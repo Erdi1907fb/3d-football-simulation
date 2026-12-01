@@ -1,0 +1,37 @@
+{
+  "errors": [],
+  "cases": [],
+  "exports": [],
+  "standalone": [
+    {
+      "file": "footvolley.html",
+      "pass": true
+    },
+    {
+      "file": "bowling.html",
+      "pass": true
+    }
+  ],
+  "softwareWebGL": true,
+  "penaltyIdentities": {
+    "rows": [
+      {
+        "team": "432",
+        "chosen": "222922",
+        "actor": "222922",
+        "first": "228296",
+        "taker": "228296"
+      },
+      {
+        "team": "436",
+        "chosen": "275128",
+        "actor": "275128",
+        "first": "fm-1230287",
+        "taker": "fm-1230287"
+      }
+    ],
+    "kicks": 10
+  },
+  "focusedPenaltyIdentity": true,
+  "pass": true
+}

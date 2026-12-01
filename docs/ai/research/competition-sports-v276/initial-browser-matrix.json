@@ -1,0 +1,231 @@
+{
+  "errors": [],
+  "modes": [
+    {
+      "status": "Turnuva haz\u0131r. Ayn\u0131 sim\u00fclasyonu iki video bi\u00e7iminde alabilirsin.",
+      "field": "carball",
+      "content": null,
+      "format": "league",
+      "matches": [
+        {
+          "score": [
+            0,
+            0
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            0,
+            0
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            1,
+            1
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            0,
+            1
+          ],
+          "winner": "432"
+        },
+        {
+          "score": [
+            0,
+            0
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            0,
+            0
+          ],
+          "winner": null
+        }
+      ],
+      "parts": 4,
+      "speeds": 21,
+      "liveTable": true,
+      "series": {
+        "enabled": true,
+        "season": 3,
+        "titles": {
+          "83": 0,
+          "86": 0,
+          "432": 0,
+          "436": 0
+        }
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/barcelona-home.webp",
+          "assets/kits/2026-27/galatasaray-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      }
+    },
+    {
+      "status": "Turnuva haz\u0131r. Ayn\u0131 sim\u00fclasyonu iki video bi\u00e7iminde alabilirsin.",
+      "field": "footvolley",
+      "content": null,
+      "format": "league",
+      "matches": [
+        {
+          "score": [
+            4,
+            4
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            4,
+            4
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            1,
+            5
+          ],
+          "winner": "83"
+        },
+        {
+          "score": [
+            5,
+            1
+          ],
+          "winner": "436"
+        },
+        {
+          "score": [
+            4,
+            4
+          ],
+          "winner": null
+        },
+        {
+          "score": [
+            5,
+            2
+          ],
+          "winner": "86"
+        }
+      ],
+      "parts": 4,
+      "speeds": 21,
+      "liveTable": true,
+      "series": {
+        "enabled": true,
+        "season": 3,
+        "titles": {
+          "83": 0,
+          "86": 0,
+          "432": 0,
+          "436": 0
+        }
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/barcelona-home.webp",
+          "assets/kits/2026-27/galatasaray-home.webp"
+        ],
+        "loaded": 2,
+        "failed": [],
+        "disposed": false
+      }
+    },
+    {
+      "status": "Turnuva haz\u0131r. Ayn\u0131 sim\u00fclasyonu iki video bi\u00e7iminde alabilirsin.",
+      "field": "five",
+      "content": "penalties",
+      "format": "league",
+      "matches": [
+        {
+          "score": [
+            2,
+            4
+          ],
+          "winner": "432",
+          "kicks": 10
+        },
+        {
+          "score": [
+            3,
+            3
+          ],
+          "winner": null,
+          "kicks": 10
+        },
+        {
+          "score": [
+            5,
+            4
+          ],
+          "winner": "86",
+          "kicks": 10
+        },
+        {
+          "score": [
+            4,
+            4
+          ],
+          "winner": null,
+          "kicks": 10
+        },
+        {
+          "score": [
+            4,
+            3
+          ],
+          "winner": "83",
+          "kicks": 10
+        },
+        {
+          "score": [
+            4,
+            4
+          ],
+          "winner": null,
+          "kicks": 10
+        }
+      ],
+      "parts": 4,
+      "speeds": 21,
+      "liveTable": true,
+      "series": {
+        "enabled": true,
+        "season": 3,
+        "titles": {
+          "83": 0,
+          "86": 0,
+          "432": 0,
+          "436": 0
+        }
+      },
+      "kit": {
+        "requested": [
+          "assets/kits/2026-27/barcelona-gk_home.webp",
+          "assets/kits/2026-27/barcelona-home.webp",
+          "assets/kits/2026-27/galatasaray-gk_third.webp",
+          "assets/kits/2026-27/galatasaray-third.webp"
+        ],
+        "loaded": 4,
+        "failed": [],
+        "disposed": false
+      }
+    }
+  ],
+  "softwareWebGL": true,
+  "validationScope": "Three competition modes passed; initial trailing standalone harness omitted home/away and timed out. Resolved separately in final delivery test."
+}

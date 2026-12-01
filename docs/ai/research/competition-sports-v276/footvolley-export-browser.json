@@ -1,0 +1,48 @@
+{
+  "errors": [],
+  "progress": [
+    "EXPORT job {\"speed\":1,\"orientation\":\"landscape\",\"offset\":13.211538461538488,\"duration\":170.66666666667015}",
+    "EXPORT progress 0",
+    "EXPORT prepare 0",
+    "EXPORT draw 0",
+    "EXPORT progress 0.1125",
+    "EXPORT prepare 0.016666666666666666",
+    "EXPORT draw 0.016666666666666666",
+    "EXPORT progress 0.225",
+    "EXPORT prepare 0.03333333333333333",
+    "EXPORT draw 0.03333333333333333",
+    "EXPORT progress 0.3375",
+    "EXPORT prepare 0.05",
+    "EXPORT draw 0.05",
+    "EXPORT progress 0.45",
+    "EXPORT prepare 0.06666666666666667",
+    "EXPORT draw 0.06666666666666667",
+    "EXPORT progress 0.5625",
+    "EXPORT prepare 0.08333333333333333",
+    "EXPORT draw 0.08333333333333333",
+    "EXPORT progress 0.675",
+    "EXPORT prepare 0.1",
+    "EXPORT draw 0.1",
+    "EXPORT progress 0.7875",
+    "EXPORT prepare 0.11666666666666667",
+    "EXPORT draw 0.11666666666666667",
+    "EXPORT progress 0.9",
+    "EXPORT frames complete",
+    "EXPORT core complete"
+  ],
+  "softwareWebGL": true,
+  "export": {
+    "bytes": 3142605,
+    "audioVerified": true,
+    "part": "round-1",
+    "speed": 1.3,
+    "job": {
+      "speed": 1,
+      "orientation": "landscape",
+      "offset": 13.211538461538488,
+      "duration": 170.66666666667015
+    },
+    "status": "Sesli MP4 hazır."
+  },
+  "pass": true
+}

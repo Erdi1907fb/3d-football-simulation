@@ -1,0 +1,126 @@
+{
+  "errors": [],
+  "cases": [
+    {
+      "texts": [
+        {
+          "value": "Next90Sim",
+          "x": 116,
+          "y": 254
+        },
+        {
+          "value": "Sezon 3",
+          "x": 884,
+          "y": 254
+        },
+        {
+          "value": "4 TAKIM.",
+          "x": 56,
+          "y": 318
+        },
+        {
+          "value": "TEK KUPA.",
+          "x": 56,
+          "y": 394
+        },
+        {
+          "value": "AYAK TEN\u0130S\u0130 \u00b7 2v2",
+          "x": 56,
+          "y": 573
+        },
+        {
+          "value": "UEFA \u015eampiyonlar Ligi Kupas\u0131",
+          "x": 174,
+          "y": 464
+        },
+        {
+          "value": "TEK MA\u00c7LI ELEME",
+          "x": 56,
+          "y": 828
+        },
+        {
+          "value": "YARI F\u0130NAL \u00b7 F\u0130NAL",
+          "x": 56,
+          "y": 869
+        },
+        {
+          "value": "F\u0130NAL\u0130 KAZAN. KUPAYI KALDIR.",
+          "x": 56,
+          "y": 910
+        }
+      ],
+      "ballHeightInPhoto": null,
+      "orientation": "portrait",
+      "mode": "footvolley",
+      "champion": "432"
+    },
+    {
+      "texts": [
+        {
+          "value": "Next90Sim",
+          "x": 124,
+          "y": 68
+        },
+        {
+          "value": "Sezon 3",
+          "x": 588,
+          "y": 68
+        },
+        {
+          "value": "4 TAKIM.",
+          "x": 64,
+          "y": 152
+        },
+        {
+          "value": "TEK KUPA.",
+          "x": 64,
+          "y": 238
+        },
+        {
+          "value": "AYAK TEN\u0130S\u0130 \u00b7 2v2",
+          "x": 64,
+          "y": 294
+        },
+        {
+          "value": "UEFA \u015eampiyonlar Ligi",
+          "x": 198,
+          "y": 348
+        },
+        {
+          "value": "Kupas\u0131",
+          "x": 198,
+          "y": 384
+        },
+        {
+          "value": "TEK MA\u00c7LI ELEME",
+          "x": 64,
+          "y": 818
+        },
+        {
+          "value": "YARI F\u0130NAL \u00b7 F\u0130NAL",
+          "x": 64,
+          "y": 859
+        },
+        {
+          "value": "F\u0130NAL\u0130 KAZAN. KUPAYI KALDIR.",
+          "x": 64,
+          "y": 900
+        }
+      ],
+      "ballHeightInPhoto": null,
+      "orientation": "landscape",
+      "mode": "footvolley",
+      "champion": "432"
+    }
+  ],
+  "exports": [],
+  "standalone": [],
+  "softwareWebGL": true,
+  "futnetLabels": {
+    "labels": [
+      "Raphinha"
+    ],
+    "actor": "Raphinha"
+  },
+  "scope": "Actual2v2futnet covers/champion/recorded hitter passed; mixed2v2MP4 attempt reached240ssoftware-render timeout and produced no certified output. See isolated1v1export browser report."
+}

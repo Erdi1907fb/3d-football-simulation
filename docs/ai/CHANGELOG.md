@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V276 · 2026-12-01
+- Lig/kupa stüdyosuna araba futbolu1v1–5v5ve ayak tenisi1v1–3v3; penaltı ligi/kupası görünür tam seçimlerle.
+- Araba aktif süre seçimi; lig beraberliği, kupada altın gol. Ayak tenisi ligde4–4beraberlik, kupada ilk5; penaltı liginde5’er atış sonrası1’er puan.
+- Oyuncu/forma seçimi, canlı tablo, sezon/kupa geçmişi, iki video oranı, hafta/tur indirmeleri ve21hız seçimi ortak akışta.
+- Gerçek sahne ve takım/turnuva/mod kimlikli iki oran kapak; gerçek şampiyon kutlaması, seçili yedek penaltı oyuncularının doğru yüz/gövdesi.
+
 ## V275 · 2026-12-01
 - Ayrı Aylık / Headers and Volleys modu:3–10oyuncu, kişisel gerçek forma/yüz, düzenlenebilir ay/puan/eleme/kaleci kuralları ve senaryo kodu.
 - Ortak top fiziği/oyuncu sistemleri, sürekli top alma/kaleci değişimi, aktif saat, net anlatım ve kişisel ay tablosu;1,0–3,0×1080p60MP4.

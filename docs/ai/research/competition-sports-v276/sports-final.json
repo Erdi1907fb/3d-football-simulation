@@ -1,0 +1,210 @@
+{
+  "carball": [
+    {
+      "n": 1,
+      "score": [
+        1,
+        0
+      ],
+      "liveTable": true
+    },
+    {
+      "n": 2,
+      "score": [
+        0,
+        1
+      ],
+      "liveTable": true
+    },
+    {
+      "n": 3,
+      "score": [
+        0,
+        0
+      ],
+      "liveTable": true
+    },
+    {
+      "n": 4,
+      "score": [
+        1,
+        2
+      ],
+      "liveTable": true
+    },
+    {
+      "n": 5,
+      "score": [
+        1,
+        0
+      ],
+      "liveTable": true
+    },
+    {
+      "format": "league",
+      "matches": 6,
+      "parts": 3
+    },
+    {
+      "format": "cup",
+      "matches": 3,
+      "parts": 2
+    }
+  ],
+  "futnet": [
+    {
+      "n": 1,
+      "format": "league",
+      "results": [
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          3
+        ]
+      ]
+    },
+    {
+      "n": 1,
+      "format": "cup",
+      "results": [
+        [
+          3,
+          5
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    {
+      "n": 2,
+      "format": "league",
+      "results": [
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    {
+      "n": 2,
+      "format": "cup",
+      "results": [
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          5,
+          4
+        ]
+      ]
+    },
+    {
+      "n": 3,
+      "format": "league",
+      "results": [
+        [
+          4,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    {
+      "n": 3,
+      "format": "cup",
+      "results": [
+        [
+          5,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ]
+    }
+  ],
+  "penalties": [
+    {
+      "draw": [
+        4,
+        4
+      ],
+      "kicks": 10
+    }
+  ],
+  "pass": true
+}

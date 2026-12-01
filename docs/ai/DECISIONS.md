@@ -1,3 +1,6 @@
+## D069 · 2026-12-01 · V276 spor entegrasyonu ve lig beraberliği
+Yeni bağımsız turnuva/video motoru yok: mevcut Competition.prepare/fixtures/standings/exportParts/exportSlice kullanılır. Araba/futnet fizik kayıtları kendi mevcut motorlarından, sunum aynı ortak modüllerden gelir; seçilen oyuncu ve forma kayıt üzerinde saklanır. Lig beraberlik bayrakları opt-in'dir, bağımsız modların varsayılan kuralları değişmez. Futnet4–4anında durur, kupada5–4geçerlidir; penaltı ligi tam10atışı bitirir. Sezon şampiyonunun görsel kutlaması son maçın fizik sonucunu değiştirmez. Tek renderer sahipliği ve ihtiyaç dışı car tracking verisinin üretilmemesi mobil bellek yükünü sınırlar.
+
 ## D068 · 2026-11-30 · V274 kontrollü hava oyunu ve özgün hafif varlıklar
 Mevcut metre/60Hzmotoru korunur; yer/boost/açı/varış fiziken uygunsa bir takımda bir planlı hava pilotu ayrılır. Hava boost'una fazladan yapay yerçekimi telafisi yoktur; hitbox gövde yönelimini izler. Gol sonrası aynı fizik inişi sürdürürken saat durur. Genel taşıt/yıpranmış top paketleri yerine seçilen kit/arma/isim/numaraya uyarlanabilen özgün küçük varlık kodu kullanıldı; yeni ağır model/motor paketi yok. Aylık bu sürümde yalnız plan; kullanıcı önce bilgi istedi, runtime eklenmedi.
 

@@ -107,6 +107,7 @@ function attackTarget(team,kind,sigma=.5){const opp=players.filter(q=>q.team!==t
 
  function receivedBounce(){return lastBounce?.inside&&lastBounce.at>(lastTouch?.at??-1)&&sideOf(lastBounce.x)!==lastTeam?lastBounce:null;}
  function point(win,reason){score[win]++;lastPoint={team:win,reason,at:t,by:lastTouch};emit('point',t,{team:win,reason,score:score.slice()});phase='point';pauseUntil=t+2.3;for(const p of players){if(p.team===win)p.celebrate={at:t};else p.sad={at:t};}if(serveTeam!==win){serveTeam=win;serverSlot[win]++;}
+  if(options.allowDrawAt===4&&setsToWin===1&&score[0]===4&&score[1]===4){ended=true;winner=null;setLog.push(score.slice());pauseUntil=t+5.2;emit('finish',t+1.4,{winner:null,draw:true,score:score.slice(),sets:setScore.slice()});return;}
   if(score[win]>=target){setScore[win]++;setLog.push(score.slice());emit('set',t,{team:win,score:score.slice(),sets:setScore.slice()});if(setScore[win]>=setsToWin){ended=true;winner=win;pauseUntil=t+5.2;emit('finish',t+1.4,{winner:win,sets:setScore.slice()});}else{score[0]=score[1]=0;pauseUntil=t+3.0;}}}
 
  /* Move timing (lead before contact, total length). Contact happens at lead/total of the move phase. */
@@ -145,5 +146,5 @@ function attackTarget(team,kind,sigma=.5){const opp=players.filter(q=>q.team!==t
  const finaleAt=events.find(e=>e.type==='finish')?.at??t;
  function sample(time){time=clamp(time,0,frames.at(-1).t);let lo=0,hi=frames.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(frames[m].t<=time)lo=m;else hi=m-1;}const a=frames[lo],c=frames[Math.min(lo+1,frames.length-1)],u=c.t>a.t?clamp((time-a.t)/(c.t-a.t),0,1):0,mix=(x,y)=>x+(y-x)*u;
   return{...a,t:time,ball:a.ball&&c.ball?{x:mix(a.ball.x,c.ball.x),y:mix(a.ball.y,c.ball.y),z:mix(a.ball.z,c.ball.z)}:a.ball,players:a.players.map((p,i)=>{const q=c.players[i];let dh=q.heading-p.heading;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;return{...p,x:mix(p.x,q.x),z:mix(p.z,q.z),heading:p.heading+dh*u,speed:mix(p.speed,q.speed),gait:mix(p.gait,q.gait),steps:mix(p.steps,q.steps),vx:mix(p.vx,q.vx),vz:mix(p.vz,q.vz),accel:mix(p.accel,q.accel)};})};}
- return{seed,perSide:n,court:C,rules:{touches:rule.touches,once:rule.once,bounces:1,target,setsToWin},sides,players:players.map(p=>({team:p.team,slot:p.slot,identity:p.identity})),events,frames,duration:frames.at(-1).t,finaleAt,winner,setLog,sets:setScore.slice(),score:score.slice(),sample,version:'footvolley-v2'};}
+ return{seed,perSide:n,court:C,rules:{touches:rule.touches,once:rule.once,bounces:1,target,setsToWin,...(options.allowDrawAt===4?{drawAt:4}:{})},sides,players:players.map(p=>({team:p.team,slot:p.slot,identity:p.identity})),events,frames,duration:frames.at(-1).t,finaleAt,winner,setLog,sets:setScore.slice(),score:score.slice(),sample,version:'footvolley-v2'};}
 return{netContact,netStep,create,court,rules,NET};});

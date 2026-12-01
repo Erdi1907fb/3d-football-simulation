@@ -1,0 +1,12 @@
+{
+  "errors": [],
+  "checks": [
+    {
+      "mode": "carball",
+      "fov": 42,
+      "driverOut": true,
+      "champion": "432"
+    }
+  ],
+  "pass": true
+}

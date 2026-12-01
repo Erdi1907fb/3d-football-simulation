@@ -2,9 +2,10 @@
 (function(r,f){if(typeof module==='object'&&module.exports)module.exports=f(require('./player-label'),require('./japon-broadcast'));else r.Next90CompetitionLabels=f(r.SekmePlayerLabel,r.Next90JaponBroadcast);})(typeof globalThis!=='undefined'?globalThis:this,function(PlayerLabel,ArenaBroadcast){'use strict';
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
  function name(player){return String(player?.playerName||player?.name||player?.playingName||player?.shirtName||player?.shortName||'').replace(/[\u0000-\u001f\u007f]/g,'').trim();}
- function select(state,{frame,time=0,events=[],penaltyFrame}={}){
+ function select(state,{frame,time=0,events=[],penaltyFrame,futnetFrame}={}){
   if(!state||state.phase==='ceremony'||state.phase==='finished'||state.competitionCeremony)return[];
   const tag=(id,kind)=>{const p=state.players.find(p=>p.id===id);return p&&!p.dismissed&&!p.substitutionHidden&&(p.keeper||!p.fall&&!p.tackle)&&name(p)?[{id:p.id,playerId:p.playerId,name:name(p),kind}]:[];};
+  if(futnetFrame){const lt=futnetFrame.lastTouch;if(!lt||time<lt.at||time-lt.at>1.5)return[];const p=state.players.filter(p=>!p.dismissed&&!p.substitutionHidden)[lt.actor];return p?tag(p.id,'touch'):[];}
   if(penaltyFrame){const f=penaltyFrame;if(f.finished||time>f.kick.resolvedAt+.9)return[];return tag(f.goalkeeper.dive>.05?(1-f.kick.team)*11:state.players.find(p=>p.playerId===f.kick.shooter.id)?.id,f.goalkeeper.dive>.05?'keeper':'kick');}
   if(frame){if(frame.finished)return[];const slots=time<ArenaBroadcast.INTRO?(frame.owner>=0?[frame.owner]:[]):ArenaBroadcast.labelSlots({events},frame,time);if(slots.length)return tag(slots[0],frame.players[slots[0]]?.keeper?'keeper':'possession');
    const last=events.filter(e=>e.at<=time&&time-e.at<1.15&&['pass','shot','keeper_distribution'].includes(e.type)).at(-1);if(last){if(last.type==='pass'&&Number.isInteger(last.receiverIndex)){const p=frame.players[last.receiverIndex];if(p&&Math.hypot(p.x-frame.ball.x,p.z-frame.ball.z)<2.5)return tag(last.receiverIndex,'receiver');}return tag(last.actorIndex,'kick');}return[];

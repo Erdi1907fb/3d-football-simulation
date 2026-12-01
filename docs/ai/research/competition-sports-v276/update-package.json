@@ -1,0 +1,71 @@
+{
+  "version": 276,
+  "bytes": 245318,
+  "files": [
+    "VERSION",
+    "assets/aylik-engine.js",
+    "assets/aylik-scene.js",
+    "assets/aylik-ui.js",
+    "assets/broadcast.js",
+    "assets/carball-audio.js",
+    "assets/carball-camera.js",
+    "assets/carball-celebration.js",
+    "assets/carball-crowd.js",
+    "assets/carball-engine.js",
+    "assets/carball-presentation.js",
+    "assets/carball-scene.js",
+    "assets/carball-ui.js",
+    "assets/carball-visuals.js",
+    "assets/competition-broadcast.js",
+    "assets/competition-engine.js",
+    "assets/competition-labels.js",
+    "assets/competition-renderer.js",
+    "assets/competition-ui.js",
+    "assets/footvolley-engine.js",
+    "assets/footvolley-presentation.js",
+    "assets/footvolley-ui.js",
+    "assets/penalty-link.js",
+    "assets/release-v276.json",
+    "assets/weather.js",
+    "aylik.html",
+    "bowling.html",
+    "build.php",
+    "carball.html",
+    "competition.html",
+    "crossbar.html",
+    "face-coverage.html",
+    "football-lab.html",
+    "footvolley.html",
+    "freekick.html",
+    "fun.html",
+    "index.html",
+    "index.php",
+    "japon-kale.html",
+    "penalty.html",
+    "shootout.html"
+  ],
+  "noModelsOrPrivateData": true,
+  "reconstruction": [
+    {
+      "base": 272,
+      "files": 556,
+      "mismatches": []
+    },
+    {
+      "base": 273,
+      "files": 556,
+      "mismatches": []
+    },
+    {
+      "base": 274,
+      "files": 556,
+      "mismatches": []
+    },
+    {
+      "base": 275,
+      "files": 556,
+      "mismatches": []
+    }
+  ],
+  "zipByteHashesVerified": true
+}

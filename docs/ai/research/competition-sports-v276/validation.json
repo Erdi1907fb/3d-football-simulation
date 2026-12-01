@@ -1,0 +1,18 @@
+{
+  "version": 276,
+  "passWithinRecordedScopes": true,
+  "generalTests": 96,
+  "generalPass": true,
+  "build": 276,
+  "filesMatch": true,
+  "browserErrorsFinal": [],
+  "sportsRules": "sports-final.json",
+  "championCamera": "champion-camera-browser.json",
+  "penaltyIdentitiesAndStandalone": "penalty-standalone-browser.json",
+  "boundedUiMp4s": [
+    "carball-mp4-probe.json",
+    "footvolley-mp4-probe.json"
+  ],
+  "timeLimitsAndDeviceLimits": "README.md",
+  "zipByteHashesVerified": true
+}
