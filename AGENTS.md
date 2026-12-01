@@ -362,3 +362,9 @@ dosyalardır.
 - Temas fiziğinde mikrometre konum / 10 mikrometre-saniye hız ızgarası ve yuvarlatılmış sin/cos, farklı JS ortamlarında çok küçük farkların sonraki skoru değiştirmesini önler. Bunu gerekçesiz kaldırma; Node/Chromium parity testi var. 60 Hz kayıt + ek temas anları, keskin sekmelerde duvar içinden interpolasyonu önler.
 - Ayrı masa arenası tam futbol sahasının üzerine kurulmaz. Ortak createPlayer/FullBody/Faces/KitRuntime, CarBallCrowd, CelebrationPack üst gövde hareketleri, Weather, ResultCard ve VideoCore kullanılır. Sevinçte de figür çubuğunu terk edemez. Çözünürlük sabittir; ön izleme/MP4 aynı kayıt ve draw yolundan geçer.
 - Haftanın maçında `DuelAnalysis.importFixture` yalnız yerel kopya kullanır; korunan 11v11 tahmin/kadro verisine yazılmaz. Eğlence ağırlığı kalibre edilmiş gerçek langırt tahmini değildir. Boş/yeni kod fizik kaydını değiştirir, aynı kadronun veri analizi korunur.
+
+## V280 — Dev Langırt kamera/gol devam notu
+- Dönüş halindeki kafaları karelik zoom hedefi yapma. `cameraPlan` sabit hacim ve bütün sürekli koordinatları kullanır; `sampleCamera` ile yoğun süreklilik/seek testi vardır. Sabit native1080p/AA korunur.
+- `floorHeight` hem çizilen masa geometrisi hem fizik/çubuk yüksekliğidir; `bedStep` ortak BallAero üzerinde yerçekimi uygular. `rollingStopSpeed=0` yalnız bu yatak içindir; diğer modların varsayılan durma eşiğini değiştirme.
+- `netStep` gol sonrası file cebinde topu söndürür; sert geri sekmeyi geri getirme. Takılma durumunda kısa, saat-duran görünür yeniden başlatma var, topa gizli kaçış kuvveti yok.
+- Türkçede LANGIRT ARENASI; video HUD altında diziliş/fizik açıklaması tekrar eklenmez. Küçük PHP teslimi yukarıdaki kalıcı kullanıcı tercihidir; CHANGELOG yalnız geçmiş kaydıdır, kurucunun kendisi değildir.

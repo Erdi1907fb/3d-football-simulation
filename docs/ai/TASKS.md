@@ -1,3 +1,6 @@
+## V280 · Kullanıcının yeni isteği
+- T-428 · done · codex · Dev Langırt görüntü/kamera kararlılığı, net top/gol cebi, sıkışmasız fizik, sade anlatım ve Türkçe arena adı; küçük PHP teslimi ve Claude güncelleme protokolü. files: foosball engine/scene/ui, tests, docs/release.
+
 ## V279 · Kullanıcının yeni isteği
 - T-427 · done · codex · Sürümden bağımsız küçük PHP güncelleme üretimi; değişen kod dosyaları, yeni dosya oluşturma, özel yol reddi/documentroot kontrolü/rollback ve gerçek HTTP form testleri. V279 paketi 189462 bayt; özel kod repoya dahil değil.
 - T-426 · done · codex · Dev Langırt: ayrı arena/11v11 çubuk fiziği, düzenlenebilir diziliş/XI/forma, tüm mod ayarları, haftalık analiz, görüntü ve küçük PHP güncellemesi. files: foosball modules/html, shared navigation/weekly/duel-analysis, installer generator/template, tests/docs.

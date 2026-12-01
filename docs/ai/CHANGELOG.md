@@ -1,3 +1,9 @@
+## V280 · Dev Langırt kamera, top ve gol
+- Anlık dönen figüre bağlı zoom yerine sürekli kamera yolu; netlik için sabit boyut/AA ve ayrılmış zemin katmanı.
+- Biraz daha belirgin top, düşük sekmeli file cebi ve esneme, daha anlaşılır gol görünümü.
+- Hafif eğimli düşük dirençli masa ve takılmada kısa yeniden başlangıç; korunan analiz/saat/gerçek skor.
+- Türkçe Langırt Arenası yazıları; gereksiz diziliş/fizik alt metni kaldırıldı. V279 üstüne küçük PHP kurucu.
+
 # CHANGELOG
 
 ## V279 · Dev Langırt

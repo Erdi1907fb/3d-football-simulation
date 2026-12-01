@@ -1,3 +1,6 @@
+## V280 · Dev Langırt düzeltmeleri
+Taçlı tabla geometrisi, file esnemesi, kamera planı ve Türkçe arena Canvas yazısı özgün kod değişiklikleridir. Yeni model, görsel veya ses paketi eklenmedi; mevcut varlıkların kaynakları aşağıdaki gibidir.
+
 ## V279 · Dev Langırt / Giant Foosball
 - Yeni masa arenası, çubuk/bağlantı/kale/tribün çatısı geometrisi ve Canvas zemin/tabela kaplamaları bu proje için özgün prosedürel çalışmadır. Kısa masa teması sesi de özgün sentezdir; yeni ücretli veya üçüncü taraf varlık paketi eklenmedi.
 - Oyuncu gövdeleri, gerçek kafalar, formalar, kramponlar, top, taraftar rig'i, ortak gol/vuruş sesleri ve hava efektleri mevcut ortak varlıklardan kullanılır; aşağıdaki mevcut kaynak/lisans kayıtları geçerlidir. Kulüp/turnuva logoları mevcut katalogdan gelir.
