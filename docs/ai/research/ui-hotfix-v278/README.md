@@ -7,7 +7,7 @@
 
 ## Hostinger kurulumu — tek kurucu
 1. `next90-update-v278.zip` dosyasını `public_html` içine yükleyip çıkarın. İçinden yalnız `next90-update-v278.php` çıkar.
-2. Sohbette verilen özel `.../next90-update-v278.php#KURULUM_KODU` bağlantısını açın. Kod otomatik dolar ve adres çubuğundan kaldırılır.
+2. Sohbetteki özel kurulum kodu dosyasını indirin. `.../next90-update-v278.php` sayfasını açıp dosyadaki tek satırı kod alanına yapıştırın. Kod kamuya açık ZIP/GitHubiçinde değildir. Alternatif fragmentkodlu bağlantı desteği test edilmiştir; kodun sohbet metnine dökülmesi otomatik güvenlik kontrolünce reddedildiğinden teslimat özel dosya bağlantısıyladır.
 3. **Güncellemeyi uygula** düğmesine basın. V278/doğrulandı mesajını bekleyin. Esas HTML/JS/PHPdosyaları üzerine yazılır; `(1)` kopyası kullanılmaz/oluşturulmaz. Başarılı PHPkurucusu kendini siler. ZIP’i sonra silebilirsiniz.
 4. Başarı sayfasındaki araba/ayak basketbolu bağlantıları yeni `build=278` ile açılır. `build.php` sonucu `build:278,filesMatch:true` olmalı.
 
