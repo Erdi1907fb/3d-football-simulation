@@ -1,3 +1,6 @@
+## V277 · Kullanıcının yeni isteği
+- T-423 · done · codex · Ayak basketbolu: gerçek top/pota fiziği, açık hava sahnesi, bireysel/takım 1v1/2v2/5kişilik atış kadrosu, tam seçim/forma/hava/seed/MP4 ayarları ve haftanın maçları.
+
 ## V276 · Kullanıcının yeni isteği
 - T-422 · done · codex · Ayak tenisi lig/kupa:1v1/2v2/3v3, lig ilk5ve4–4beraberlik, kupa fiziksel kazanan; ortak akış ve mod/turnuva kimlikli iki oran kapak. files: footvolley engine/shared presentation, competition integration and tests.
 - T-420 · done · codex · Araba futbolunu lig/kupa stüdyosuna ortak akış, süre/kadro, tablo/geçmiş, iki oran ve bölüm indirmeleriyle ekle. files: competition engine/UI/renderer/html, carball presentation/view adapters and tests.

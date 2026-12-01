@@ -1,0 +1,13 @@
+{
+  "version": 277,
+  "generalPass": true,
+  "generalTests": 97,
+  "finalPhysicsPass": true,
+  "browserMatrixPass": true,
+  "weeklyContactSeedAndBoundedMp4Pass": true,
+  "latestBankAndTextPass": true,
+  "build": 277,
+  "filesMatch": true,
+  "stagesAndLimits": "README.md",
+  "zipByteHashesVerified": true
+}

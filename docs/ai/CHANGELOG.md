@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V277 · 2026-12-01
+- Ayak Basketbolu: ayrı eğlence modu ve haftanın maçlarına sekme; takım/oyuncu1v1–5v5kapışmaları.
+- Atış sayısı/sırası, oyuncu/forma/numara,1veya2–3puan, mesafe/teknik, hava/kamera/iki oran ve1–3×MP4.
+- Ortak gerçek top/oyuncu sistemi; pano/çember/pole/çit temasları, tam aşağı geçişte basket, gerçek skor/kutlama ve sesler.
+- Seçili kalecilerin ortak sanal stüdyo kadrosunda doğal kimliği korunur; yeni senaryo veriye dayalı analiz ağırlıklarını değiştirmez.
+
 ## V276 · 2026-12-01
 - Lig/kupa stüdyosuna araba futbolu1v1–5v5ve ayak tenisi1v1–3v3; penaltı ligi/kupası görünür tam seçimlerle.
 - Araba aktif süre seçimi; lig beraberliği, kupada altın gol. Ayak tenisi ligde4–4beraberlik, kupada ilk5; penaltı liginde5’er atış sonrası1’er puan.

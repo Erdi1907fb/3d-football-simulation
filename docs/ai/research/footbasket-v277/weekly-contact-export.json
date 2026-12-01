@@ -1,0 +1,42 @@
+{
+  "errors": [],
+  "softwareWebGL": true,
+  "contact": {
+    "id": "176948",
+    "chosen": "176948",
+    "number": "77",
+    "contact": {
+      "leg": 0,
+      "weight": 1,
+      "error": 0,
+      "target": [
+        7.3149999999999995,
+        0.122,
+        -0.75
+      ],
+      "actual": [
+        7.315000000000001,
+        0.122,
+        -0.7500000000000002
+      ]
+    },
+    "analysis": 4134988705
+  },
+  "newScenario": {
+    "seed": 1313611297,
+    "analysis": 4134988705
+  },
+  "export": {
+    "bytes": 902640,
+    "audioVerified": true,
+    "filename": "next90sim-AyakBasketbolu-1313611297-1.3x.mp4",
+    "job": {
+      "duration": 53.372151299804045,
+      "offset": 1.55,
+      "sourceSeed": 1313611297
+    }
+  },
+  "pass": true,
+  "fixtureSourceSha256": "f228b171eaabd686ca4a0a0160edfe6e7fc63e4bc4af9259a2eb335b452e2c4b",
+  "protectedFixtureUnchanged": true
+}

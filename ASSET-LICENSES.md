@@ -265,3 +265,6 @@ canonical name and DOB, without duplicating the model. This is incomplete covera
 
 ## V276 — shared sports presentation, no new external assets
 `assets/carball-audio.js` reuses the project's existing original procedural leather-ball contact sound, extracted from `carball-ui.js`; no recording or third-party audio was added. Car celebration/futnet presentation modules likewise extract existing project code. Competition sports reuse existing club crest, kit, head, character, crowd, court and car assets with their existing attribution/status unchanged. Evidence WebP images are screenshots rendered from this project.
+
+## V277 — original Foot Basketball court and impacts
+`assets/footbasket-venue.js` creates the outdoor rubber court/grain texture, painted court, hoops/backboards/rope nets, fencing, benches and light poles procedurally for this project. `footbasket-audio.js` adds original synthesized rim/panel impacts; football kicks and crowd reactions reuse the existing game recordings and attribution. Existing football/athletes/heads/kits/crests/weather are reused unchanged. No third-party model, recording, paid asset or new external dependency was added. Evidence images are screenshots of the actual project renderer.

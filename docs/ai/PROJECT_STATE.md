@@ -1,3 +1,6 @@
+## V277 · Ayak Basketbolu
+Yeni footbasket.html: açık hava pota kapışması; takım/serbest oyuncu, taraf başına1–5kişi, düzenlenebilir kişi başı atış/sıra/numara/forma, yakın-uzak/1veya2–3puan, otomatik-aşırtma-ayaküstü, hava/kamera/iki oran/senaryo ve21video hızı. Haftalık maçta yeni sekme aynı kadro/turnuva kimliğini alır; gerçek11v11analiz değişmez. Ortak BallAero/oyuncu ve video sistemleriyle gerçek pano/çember/tam aşağı geçiş, sahte basket/kazanan yok. Seçili kaleci de saha oyuncusu olarak kendi kimliğiyle oynar. Kanıt/sınırlar en üst HANDOFF ve research/footbasket-v277 içindedir.
+
 ## V276 · ortak lig/kupa stüdyosunda üç ek spor
 Araba futbolu1v1–5v5/30–300aktif sn, ayak tenisi1v1–3v3, penaltılar. Aynı fikstür/tablo/kupa/sezon/kapak/iki oran ve hafta-tur bazında21video hızı yolu. Lig: araba normal sürede beraberlik; ayak tenisi ilk5ve4–4beraberlik; penaltı5’er atış sonrası beraberlik. Eşitlik1puan/gerçek atılan-yenilen. Kupa: gerçek kazanan, ayak tenisinde5–4geçerli; arabada altın gol ve yalnız güvenlik sınırında ortak fiziksel penaltı. Gerçek seçilen oyuncu/forma/kafa ve gerçek şampiyon kutlaması. Korunan gerçek analiz/kadro ve mevcut modlar korunur. Kanıt ve sınırlar en üst HANDOFF / research/competition-sports-v276.
 

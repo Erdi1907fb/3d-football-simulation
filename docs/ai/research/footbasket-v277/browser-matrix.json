@@ -1,0 +1,315 @@
+{
+  "errors": [],
+  "cases": [
+    {
+      "orientation": "portrait",
+      "score": [
+        8,
+        3
+      ],
+      "points": [
+        {
+          "x": -0.3595174808630326,
+          "y": -0.019326758383398347,
+          "z": 0.8961197822606035
+        },
+        {
+          "x": 0.3384166310370241,
+          "y": 0.25970660666490736,
+          "z": 0.8962336879231915
+        }
+      ],
+      "t": 3.283661136926324,
+      "camera": "broadcast"
+    },
+    {
+      "orientation": "portrait",
+      "score": [
+        8,
+        3
+      ],
+      "points": [
+        {
+          "x": -0.2864381560500232,
+          "y": -0.07078100286758428,
+          "z": 0.8918267545705172
+        },
+        {
+          "x": 0.027516396918616286,
+          "y": 0.30460157804696203,
+          "z": 0.903346468781198
+        }
+      ],
+      "t": 3.283661136926324,
+      "camera": "baseline"
+    },
+    {
+      "orientation": "portrait",
+      "score": [
+        8,
+        3
+      ],
+      "points": [
+        {
+          "x": -0.217897988110267,
+          "y": 0.051675649063298905,
+          "z": 0.9593369967424638
+        },
+        {
+          "x": 0.07485854529029584,
+          "y": 0.18888204058392033,
+          "z": 0.9594005710085558
+        }
+      ],
+      "t": 3.283661136926324,
+      "camera": "wide"
+    },
+    {
+      "orientation": "landscape",
+      "score": [
+        8,
+        3
+      ],
+      "points": [
+        {
+          "x": -0.10735376242686412,
+          "y": -0.1262773137320714,
+          "z": 0.8572831673114101
+        },
+        {
+          "x": 0.18868941395117741,
+          "y": 0.24780426158442342,
+          "z": 0.8574878952611066
+        }
+      ],
+      "t": 3.283661136926324,
+      "camera": "broadcast"
+    },
+    {
+      "orientation": "landscape",
+      "score": [
+        8,
+        3
+      ],
+      "points": [
+        {
+          "x": -0.0776920598185839,
+          "y": -0.19952095643322415,
+          "z": 0.848737973559199
+        },
+        {
+          "x": 0.055866397589505054,
+          "y": 0.30354111373638604,
+          "z": 0.8694495435167493
+        }
+      ],
+      "t": 3.283661136926324,
+      "camera": "baseline"
+    },
+    {
+      "orientation": "landscape",
+      "score": [
+        8,
+        3
+      ],
+      "points": [
+        {
+          "x": -0.06535979404147137,
+          "y": -0.060679865512943264,
+          "z": 0.9160265017223412
+        },
+        {
+          "x": 0.1062649645203316,
+          "y": 0.19354685826211576,
+          "z": 0.9162447992473556
+        }
+      ],
+      "t": 3.283661136926324,
+      "camera": "wide"
+    }
+  ],
+  "selections": [
+    {
+      "n": "1",
+      "rows": 2
+    },
+    {
+      "n": "2",
+      "rows": 4
+    },
+    {
+      "n": "3",
+      "rows": 6
+    },
+    {
+      "n": "4",
+      "rows": 8
+    },
+    {
+      "n": "5",
+      "rows": 10
+    }
+  ],
+  "initial": {
+    "score": [
+      8,
+      3
+    ],
+    "rules": {
+      "perPlayer": 2,
+      "throws": 4,
+      "scoring": "distance",
+      "distance": "mixed",
+      "technique": "auto"
+    },
+    "chosen": [
+      [
+        "276221",
+        "fm-316544"
+      ],
+      [
+        "228296",
+        "266575"
+      ]
+    ],
+    "analysis": {
+      "mode": "footbasket",
+      "players": [
+        [
+          {
+            "id": "276221",
+            "name": "Mason Greenwood",
+            "skill": 7.3126,
+            "technique": 0.7654000000000001,
+            "control": 0.86,
+            "passing": 0.75,
+            "finishing": 0.73,
+            "rating": 7.42,
+            "role": "RW",
+            "fields": [],
+            "basis": "role-and-roster-rating",
+            "verified": false
+          },
+          {
+            "id": "fm-316544",
+            "name": "İrfan Kahveci",
+            "skill": 7.2974,
+            "technique": 0.7654000000000001,
+            "control": 0.86,
+            "passing": 0.75,
+            "finishing": 0.73,
+            "rating": 7.38,
+            "role": "RW",
+            "fields": [],
+            "basis": "role-and-roster-rating",
+            "verified": false
+          }
+        ],
+        [
+          {
+            "id": "228296",
+            "name": "Victor Osimhen",
+            "skill": 7.630400000000001,
+            "technique": 0.7598,
+            "control": 0.8,
+            "passing": 0.63,
+            "finishing": 0.84,
+            "rating": 8.33,
+            "role": "ST",
+            "fields": [],
+            "basis": "role-and-roster-rating",
+            "verified": false
+          },
+          {
+            "id": "266575",
+            "name": "Yunus Akgün",
+            "skill": 7.490600000000001,
+            "technique": 0.7972,
+            "control": 0.87,
+            "passing": 0.85,
+            "finishing": 0.72,
+            "rating": 7.47,
+            "role": "AM",
+            "fields": [],
+            "basis": "role-and-roster-rating",
+            "verified": false
+          }
+        ]
+      ],
+      "strength": [
+        7.305,
+        7.560500000000001
+      ],
+      "winShare": [
+        0.4396149269889029,
+        0.5603850730110971
+      ],
+      "basis": "entertainment-model-not-calibrated",
+      "signature": 2268640235,
+      "label": "role priors + available player attributes / roster rating"
+    }
+  },
+  "five": {
+    "rules": {
+      "perPlayer": 1,
+      "throws": 5,
+      "scoring": "distance",
+      "distance": "mixed",
+      "technique": "auto"
+    },
+    "score": [
+      2,
+      5
+    ],
+    "identities": [
+      [
+        "276221",
+        "fm-316544",
+        "240209",
+        "322813",
+        "306789"
+      ],
+      [
+        "228296",
+        "266575",
+        "fm-1504343",
+        "322538",
+        "258917"
+      ]
+    ],
+    "actors": [
+      "276221",
+      "fm-316544",
+      "240209",
+      "322813",
+      "306789",
+      "228296",
+      "266575",
+      "fm-1504343",
+      "322538",
+      "258917"
+    ]
+  },
+  "players": {
+    "score": [
+      6,
+      10
+    ],
+    "rules": {
+      "perPlayer": 5,
+      "throws": 5,
+      "scoring": "distance",
+      "distance": "mixed",
+      "technique": "auto"
+    },
+    "names": [
+      [
+        "Lionel Messi"
+      ],
+      [
+        "Cristiano Ronaldo"
+      ]
+    ]
+  },
+  "pass": true
+}
