@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## V279 · Dev Langırt
+- Ayrı stadyumlu dev masa: 11v11, 8diziliş, bağlı çubuklarda kayma/360dönüş ve gerçek ayak/gövde/şaft/duvar/köşe/kale temasları.
+- Her konuma oyuncu/numara seçimi ve karşılıklı takas, gerçek ortak kafalar/formalar; tribün/hava/süre/3kamera/2oran/21hız ve ortak MP4/ses indirmesi.
+- Eğlence Arenası ve haftanın maçları; veri analizi korunarak yeni senaryolar. Duraklamada durmuş saat, gerçek skor; sevinçte hareketli taraftarlar ve çubuğa bağlı ortak üst gövde animasyonları.
+- Çalıştırma ortamları arasında temas hassasiyeti düzeltildi; küçük PHP güncelleme üreticisi sürümden bağımsızlaştırıldı ve özel dosya/root güvenlik kontrolleri güçlendirildi.
+
 ## V278 · 2026-12-01
 - Araba futbolunda uzun takım adları skorla çakışmaz; dikey güvenli bandı/yatay saat görünürlüğü düzeltildi.
 - Ayak basketbolunda kazanan önce kendi taraftarına döner, sonra kutlar; yakın takım taraftarları coşkuyla zıplar/alkışlar, final reaksiyon zamanı ilerler.

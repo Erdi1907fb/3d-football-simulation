@@ -6,7 +6,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function hash(value){let n=2166136261;for(const c of String(value))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;}
 function profile(player,mode='footvolley'){
  const role=player.naturalRoles?.[0]||player.roles?.[0]||player.position||'CM',base=OE.attributes(player,AI.profile(player,role,{strength:75})),raw=Number(player.rating),rating=Number.isFinite(raw)&&raw>0?clamp(raw>10?raw/10:raw,5,9.5):null;
- const technique=mode==='footbasket'?base.control*.22+base.passing*.34+base.finishing*.44:mode==='bowling'?base.control*.36+base.passing*.46+base.finishing*.18:base.control*.45+base.passing*.25+base.finishing*.20+base.aerial*.10;
+ const technique=mode==='foosball'?(role==='GK'?base.keeping*.55+base.control*.20+base.passing*.25:['CB','LB','RB','LWB','RWB'].includes(role)?base.defending*.30+base.control*.30+base.passing*.30+base.finishing*.10:base.control*.40+base.passing*.35+base.finishing*.25):mode==='footbasket'?base.control*.22+base.passing*.34+base.finishing*.44:mode==='bowling'?base.control*.36+base.passing*.46+base.finishing*.18:base.control*.45+base.passing*.25+base.finishing*.20+base.aerial*.10;
  const skill=clamp(5+(technique-.35)*5+(rating==null?0:(rating-6.8)*.38),5,9.5),fields=base.attributeFields||[];
  return{skill,technique,control:base.control,passing:base.passing,finishing:base.finishing,rating,role,fields,basis:fields.length?'explicit-attributes':rating!=null?'role-and-roster-rating':'role-prior',verified:base.verified===true};
 }

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /* One-time, authenticated, self-contained update. No network/ZIP extension required. */
-const UPDATE_BUILD = 278;
+const UPDATE_BUILD = @@BUILD@@;
 const INSTALL_KEY_HASH = '@@KEY_HASH@@';
 const PAYLOAD_HASH = '@@PAYLOAD_HASH@@';
 const PAYLOAD = '@@PAYLOAD@@';
@@ -17,6 +17,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
  try {
   if (!hash_equals(INSTALL_KEY_HASH, hash('sha256', (string)($_POST['key'] ?? '')))) throw new RuntimeException('Kurulum kodu yanlış. Sohbetteki güncelleme bağlantısını kullanın.');
   if (!is_file($root.'/index.html') || !is_dir($root.'/assets')) throw new RuntimeException('Bu dosyayı sitenin public_html klasörüne koyun; alt klasörde çalıştırmayın.');
+  $documentRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
+  if ($documentRoot !== '' && realpath($documentRoot) !== realpath($root)) throw new RuntimeException('Bu dosyayı sitenin kök public_html klasörüne yükleyin; bir kopya veya alt klasörde güncelleme uygulanmadı.');
   $lock = fopen($root.'/.next90-update.lock', 'c');
   if (!$lock || !flock($lock, LOCK_EX|LOCK_NB)) throw new RuntimeException('Başka bir güncelleme sürüyor. Biraz sonra tekrar deneyin.');
   $zip = base64_decode(PAYLOAD, true);
@@ -26,13 +28,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
   $files = $payload['files']; $manifest = $payload['manifest'];
   // Reject a stale update before staging any file.
   if (preg_match('/V(\d+)/i', (string)@file_get_contents($root.'/VERSION'), $v) && (int)$v[1] > UPDATE_BUILD) throw new RuntimeException('Sitede daha yeni sürüm var; bu eski güncelleme uygulanmadı.');
-  // A V276/V277 installation is sufficient. Never replace missing models or private data.
+  // A V@@BASE@@ installation is sufficient. Never replace missing models or private data.
   $missing = [];
   foreach ($manifest as $rel => $hash) {
    if (isset($files[$rel])) continue;
    if (!is_file($root.'/'.$rel) || !hash_equals($hash, (string)@hash_file('sha256', $root.'/'.$rel))) $missing[] = $rel;
   }
-  if ($missing) throw new RuntimeException('Mevcut kurulumda bu küçük paketin dışındaki dosyalar farklı veya eksik. Hiçbir dosya değiştirilmedi. İlk dosyalar: '.implode(', ', array_slice($missing, 0, 5)).'. V276/V277 tam kurulumunun bulunduğu public_html klasörünü kullanın.');
+  if ($missing) throw new RuntimeException('Mevcut kurulumda bu küçük paketin dışındaki dosyalar farklı veya eksik. Hiçbir dosya değiştirilmedi. İlk dosyalar: '.implode(', ', array_slice($missing, 0, 5)).'. V@@BASE@@ tam kurulumunun bulunduğu public_html klasörünü kullanın.');
   // Backups live outside the public site; do not expose PHP configuration source.
   $parent = dirname($root); $backupBase = $parent.'/.next90-backups';
   if (is_link($backupBase)) throw new RuntimeException('Yedek klasörü güvenli değil.');
@@ -63,7 +65,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
    if (function_exists('opcache_invalidate')) opcache_invalidate($f['dest'],true);
   }
   foreach ($manifest as $rel => $hash) if (!hash_equals($hash,(string)hash_file('sha256',$root.'/'.$rel))) throw new RuntimeException('Son doğrulama başarısız: '.$rel);
-  $success = true; $message = 'V278 kuruldu ve dosyalar doğrulandı. Asıl dosyalar güncellendi; kopya dosya oluşturulmadı. Modeller, yüzler ve özel veriler korunuyor. Önceki dosyalar public_html dışında yedeklendi.';
+  $success = true; $message = 'V@@BUILD@@ kuruldu ve dosyalar doğrulandı. Asıl dosyalar güncellendi; kopya dosya oluşturulmadı. Modeller, yüzler ve özel veriler korunuyor. Önceki dosyalar public_html dışında yedeklendi.';
   // Delete the installer only after the verified commit; downloaded ZIP can also be removed.
   if (!@unlink(__FILE__)) $message .= ' Güvenlik için bu güncelleyici PHP dosyasını Dosya Yöneticisi’nden silin.';
  } catch (Throwable $e) {
@@ -76,4 +78,4 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
   if (is_resource($lock)) { flock($lock,LOCK_UN);fclose($lock); }
  }
 }
-?><!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Next90Sim V278 güncelleme</title><style>body{margin:0;background:#0b1b24;color:#edf6f3;font:18px/1.6 system-ui}main{max-width:600px;margin:8vh auto;padding:30px}h1{font-size:30px}input,button{box-sizing:border-box;width:100%;padding:16px;margin:10px 0;border:1px solid #87bdab;border-radius:10px;font:inherit}button{background:#b2e6d4;color:#10261f;font-weight:700;cursor:pointer}.message{padding:20px;background:#173644;border-radius:12px;overflow-wrap:anywhere}a{color:#b2e6d4}</style><main><h1>Next90Sim · V278</h1><?php if ($message):?><p class="message"><?=escape($message)?></p><?php endif;?><?php if ($success):?><p><a href="carball.html?build=278">Araba futbolunu aç</a> · <a href="footbasket.html?build=278">Ayak basketbolunu aç</a></p><p><a href="build.php?check=278">Sürümü doğrula</a></p><?php else:?><p>Bu güncelleme mevcut dosyaların üzerine güvenli şekilde yazar. 1,2 GB’lık model paketini tekrar yüklemeniz gerekmez.</p><form method="post" autocomplete="off"><label for="key">Sohbetteki kurulum kodu</label><input id="key" name="key" type="password" required><button>Güncellemeyi uygula</button></form><script nonce="<?=escape($nonce)?>">const key=location.hash.slice(1);if(/^[a-f0-9]{24}$/.test(key)){document.getElementById('key').value=key;history.replaceState(null,'',location.pathname);}</script><?php endif;?></main></html>
+?><!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Next90Sim V@@BUILD@@ güncelleme</title><style>body{margin:0;background:#0b1b24;color:#edf6f3;font:18px/1.6 system-ui}main{max-width:600px;margin:8vh auto;padding:30px}h1{font-size:30px}input,button{box-sizing:border-box;width:100%;padding:16px;margin:10px 0;border:1px solid #87bdab;border-radius:10px;font:inherit}button{background:#b2e6d4;color:#10261f;font-weight:700;cursor:pointer}.message{padding:20px;background:#173644;border-radius:12px;overflow-wrap:anywhere}a{color:#b2e6d4}</style><main><h1>Next90Sim · V@@BUILD@@</h1><?php if ($message):?><p class="message"><?=escape($message)?></p><?php endif;?><?php if ($success):?><p><a href="@@LANDING@@?build=@@BUILD@@">Güncellenen modu aç</a> · <a href="index.html?build=@@BUILD@@">Maç merkezini aç</a></p><p><a href="build.php?check=@@BUILD@@">Sürümü doğrula</a></p><?php else:?><p>Bu güncelleme mevcut dosyaların üzerine güvenli şekilde yazar. 1,2 GB’lık model paketini tekrar yüklemeniz gerekmez.</p><form method="post" autocomplete="off"><label for="key">Sohbetteki kurulum kodu</label><input id="key" name="key" type="password" required><button>Güncellemeyi uygula</button></form><script nonce="<?=escape($nonce)?>">const key=location.hash.slice(1);if(/^[a-f0-9]{24}$/.test(key)){document.getElementById('key').value=key;history.replaceState(null,'',location.pathname);}</script><?php endif;?></main></html>

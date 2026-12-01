@@ -1,3 +1,7 @@
+## V279 · Dev Langırt / Giant Foosball
+- Yeni masa arenası, çubuk/bağlantı/kale/tribün çatısı geometrisi ve Canvas zemin/tabela kaplamaları bu proje için özgün prosedürel çalışmadır. Kısa masa teması sesi de özgün sentezdir; yeni ücretli veya üçüncü taraf varlık paketi eklenmedi.
+- Oyuncu gövdeleri, gerçek kafalar, formalar, kramponlar, top, taraftar rig'i, ortak gol/vuruş sesleri ve hava efektleri mevcut ortak varlıklardan kullanılır; aşağıdaki mevcut kaynak/lisans kayıtları geçerlidir. Kulüp/turnuva logoları mevcut katalogdan gelir.
+
 ## V264 · sprint gait from ACCAD (2026-11-27)
 - `assets/mocap-gaits.js` sprint curves now come from **ACCAD Open Motion Project, The Ohio State University**
   (Male1_C03_Run, Male2_C3_Run, Female1_C03_Run; https://accad.osu.edu/research/motion-lab/system-data) —

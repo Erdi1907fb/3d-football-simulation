@@ -1,3 +1,7 @@
+## V279 · Kullanıcının yeni isteği
+- T-427 · done · codex · Sürümden bağımsız küçük PHP güncelleme üretimi; değişen kod dosyaları, yeni dosya oluşturma, özel yol reddi/documentroot kontrolü/rollback ve gerçek HTTP form testleri. V279 paketi 189462 bayt; özel kod repoya dahil değil.
+- T-426 · done · codex · Dev Langırt: ayrı arena/11v11 çubuk fiziği, düzenlenebilir diziliş/XI/forma, tüm mod ayarları, haftalık analiz, görüntü ve küçük PHP güncellemesi. files: foosball modules/html, shared navigation/weekly/duel-analysis, installer generator/template, tests/docs.
+
 ## V278 · Kullanıcının yeni isteği
 - T-424 · done · codex · files: assets/carball-presentation.js, assets/carball-ui.js, tools/deploy/, tools/make-hostinger-update.cjs, root HTML/cache/builds, tests/ui-hotfix.cjs, tests/hostinger-update.cjs · Araba futbolu uzun takım adlarını skor alanından ayır, iki video oranını doğrula; kopya çıkarmadan dosyaları değiştiren kolay Hostinger güncelleyici.
 - T-425 · done · codex · files: assets/footbasket-engine.js, assets/footbasket-venue.js, assets/footvolley-ui.js, tests/browser-ui-hotfix.cjs · Ayak basketbolunda gerçek kazananın kendi taraftarına dönerek sevinmesi ve canlı taraftar animasyonu.

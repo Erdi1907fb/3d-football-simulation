@@ -1,0 +1,145 @@
+{
+  "cases": [
+    {
+      "code": 279,
+      "seed": 1803609192,
+      "home": "3-5-2",
+      "away": "4-3-3",
+      "weather": "clear",
+      "score": [
+        1,
+        0
+      ],
+      "frames": 4502,
+      "pass": true,
+      "sha256": "8985f82799c9dd222809869f6a6b2e366dc47006673ac037cb85519d60e300ab"
+    },
+    {
+      "code": 280,
+      "seed": 576712316,
+      "home": "3-5-2",
+      "away": "4-3-3",
+      "weather": "clear",
+      "score": [
+        0,
+        0
+      ],
+      "frames": 4301,
+      "pass": true,
+      "sha256": "86be05434e3cbf1f469bbd90c169df482605627c5c6f54e748cc18c0ddb54eed"
+    },
+    {
+      "code": 281,
+      "seed": 3678942881,
+      "home": "3-5-2",
+      "away": "4-3-3",
+      "weather": "clear",
+      "score": [
+        0,
+        0
+      ],
+      "frames": 4397,
+      "pass": true,
+      "sha256": "92bd7b12d084bd0cf0ea40ddf2bd723f999269b03115aa223ea0b23443fd62e3"
+    },
+    {
+      "code": 791,
+      "seed": 1361589603,
+      "home": "4-3-3",
+      "away": "3-5-2",
+      "weather": "clear",
+      "score": [
+        1,
+        0
+      ],
+      "frames": 4509,
+      "pass": true,
+      "sha256": "6578a45f523dae7bb04a28bda87967b20398287e52a7330e862ebceb83090a92"
+    },
+    {
+      "code": 1195,
+      "seed": 4168167157,
+      "home": "4-2-3-1",
+      "away": "5-4-1",
+      "weather": "clear",
+      "score": [
+        1,
+        0
+      ],
+      "frames": 4883,
+      "pass": true,
+      "sha256": "caecc47f3ad7775cc6b2526800123c2283b898ffeab02b1a412d28c812bbb9d3"
+    },
+    {
+      "code": 127,
+      "seed": 2802144488,
+      "home": "4-2-3-1",
+      "away": "3-4-3",
+      "weather": "rain",
+      "score": [
+        1,
+        0
+      ],
+      "frames": 4604,
+      "pass": true,
+      "sha256": "17bc2dd7130643dc5a9e5340ad07f8faafe1a54b36185d46d969453ad55291fd"
+    },
+    {
+      "code": 280,
+      "seed": 97072383,
+      "home": "3-5-2",
+      "away": "4-3-3",
+      "weather": "rain",
+      "score": [
+        1,
+        0
+      ],
+      "frames": 4561,
+      "pass": true,
+      "sha256": "4d2a551ad7bc8cfac410cf7bd91b8a962d570e8855027ae76f965624be5dfc59"
+    },
+    {
+      "code": 280,
+      "seed": 358484576,
+      "home": "3-5-2",
+      "away": "4-3-3",
+      "weather": "snow",
+      "score": [
+        1,
+        1
+      ],
+      "frames": 5194,
+      "pass": true,
+      "sha256": "11903456c3f8b8713bf43181e0458baafa17732215dc7e8649fdc27fce4b95c0"
+    },
+    {
+      "code": 279,
+      "seed": 675475616,
+      "home": "4-3-3",
+      "away": "4-3-3",
+      "weather": "snow",
+      "score": [
+        0,
+        2
+      ],
+      "frames": 5250,
+      "pass": true,
+      "sha256": "bd8502b0cc3bd57784b1e2ad48c010c180afca89599ac38149d8ca17e90ac3dd"
+    },
+    {
+      "code": 98271,
+      "seed": 1572180801,
+      "home": "3-4-3",
+      "away": "5-3-2",
+      "weather": "clear",
+      "score": [
+        1,
+        1
+      ],
+      "frames": 4962,
+      "pass": true,
+      "sha256": "95e2e7d102672febc4e7ff081ef2124873b9e6b3147729a2bf45a9fa471cb177"
+    }
+  ],
+  "pass": true
+}
