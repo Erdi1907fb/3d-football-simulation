@@ -1,0 +1,30 @@
+{
+ "pass": true,
+ "stages": [
+  {
+   "count": 4,
+   "teams": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "count": 3,
+   "teams": [
+    0,
+    1,
+    3
+   ]
+  },
+  {
+   "count": 2,
+   "teams": [
+    0,
+    3
+   ]
+  }
+ ],
+ "coverage": "physical 4→3→2 layouts, identities, restart cut, replay, real goal meshes/surface, local disposal, camera, unchanged points mode"
+}

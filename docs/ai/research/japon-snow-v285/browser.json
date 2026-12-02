@@ -1,0 +1,37 @@
+{
+ "errors": [],
+ "modes": [],
+ "six": {
+  "count": 6,
+  "finish": "overtime",
+  "winner": 1,
+  "eliminations": 5,
+  "allBackedByGoal": true,
+  "snow": true,
+  "greenBands": 0,
+  "weather": "snow"
+ },
+ "transitions": [
+  {
+   "count": 6,
+   "snow": true
+  },
+  {
+   "count": 5,
+   "snow": true
+  },
+  {
+   "count": 4,
+   "snow": true
+  },
+  {
+   "count": 3,
+   "snow": true
+  },
+  {
+   "count": 2,
+   "snow": true
+  }
+ ],
+ "pass": true
+}
