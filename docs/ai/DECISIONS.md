@@ -1,3 +1,6 @@
+## D-076 · V283 skor çeşitliliği sonuç arayarak değil temas/tepkiyle
+Kalecinin240Hzkusursuz hizası ve açıdan bağımsız yanal vuruş hedefi çok fazla0-0üretiyordu. Ayak temasını gerçek kale vektörüne taşıyan çubuk kayması, rol/nitelik/tohum gecikmeli gözlem ve bounded tempo/form kullanılır. Aynı code aynı kaydı verir; Scenario.draw/sonuç-redraw/gol kotası yok. Popülasyon regresyon eşikleri runtime skor şartı değildir. Gerçek maç tahmini/analizi değişmez. Sıkışma denetimi hızdan bağımsız dar x/z/y hacmini de kapsar; ölü top açık kısa servisle döner, canlı topa kaçış itkisi eklenmez.
+
 ## D-075 · V281 Langırt kutlaması sunumdan yönetilir
 Kayıtlı fizik ve sonuç değiştirilmez. Finale-only bir sunum frame’i kazananın çubuk açı/kaymasını ve taraftara bakışını üretir; ortak CelebrationPack sadece üst gövdeyi oynatır. Gerçek ölçekli bel pivotu şafta sabitlenir; figürler yürüyemez. V280kamera ekseni sabit kalır, hedef kendi tribününe yumuşak kayar; sonuç3.8s sonra. Beraberlikte sunum dönüşü/tribün reaksiyonu yok, tam sonuç hemen; son gol reaksiyonu finalde taşınmaz. İsimli kısa anlatım gerçek son temastan ve çubuğun GKrolünden türetilir; kaleci olmayan blok kurtarış diye uydurulmaz. CanlıV279bulunduğu için küçük paket --base279ile iki sürümü birlikte taşır; installer testleri explicit NEXT90_UPDATE_BASE ile aynı kurulu sürümü simüle eder.
 

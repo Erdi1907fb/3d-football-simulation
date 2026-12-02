@@ -1,0 +1,13 @@
+{
+  "pass": true,
+  "baseBuild": 282,
+  "fragmentAutofill": true,
+  "keyRemovedFromURL": true,
+  "nativeFormPOST": true,
+  "selfDeleted": true,
+  "build": {
+    "build": 283,
+    "filesMatch": true,
+    "mismatches": []
+  }
+}

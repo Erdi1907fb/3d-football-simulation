@@ -1,0 +1,5 @@
+{
+  "targetedChecksPassed": true,
+  "fullSuiteRerun": false,
+  "reason": "Continuing the user urgent narrow hotfix workflow; baseline V281 full100 passed, V282 targeted checks passed. V283:120-match distribution,24flow,64formation,10exact browser parity,12production camera,presentation,actual goal render and installer HTTP. Goal visual run preceded only the final airborne-pocket detection refinement; final rule covered by flow/unit/parity."
+}

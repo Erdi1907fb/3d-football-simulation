@@ -1,3 +1,9 @@
+## V283 · Langırt gol çeşitliliği ve sıkışma
+- Şut yönü gerçek top-kale geometrisiyle, kaleci tepkisi rol/nitelik/seed gecikmesiyle hesaplanır. Doğal tempo/form varyasyonu; skor seçme yok.
+-120aynı denemede0-051→19,3+gol8→42,21farklıskor. Düşük skorlar korunur.
+- Yanal erişimsiz, yüksek hızda dar alan ve havada takılan top için genişletilmiş açık yeniden başlangıç.
+- Hedefli fizik/akış/seed/kamera/gerçek kurulum kontrolleri PASS; tam102geneltest bu hızlı akışta tekrarlanmadı. Base282küçükPHP.
+
 ## V282 · Hızlı langırt akışı
 - Merkez erişim boşluğu, yavaş sürüklenme ve çubuk hizalama/vuruş zamanı düzeltildi.
 - İlk servis/gol sonrası/ölü top beklemeleri kısaltıldı; başlamış çubuk dönüşleri kesilmez.

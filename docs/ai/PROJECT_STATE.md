@@ -1,3 +1,6 @@
+## V283 · Langırt skor çeşitliliği ve hızlı/havadaki sıkışma
+Fiziksel köşe hedefli şut/rol-nitelik-tohum bazlı kaleci tepkisi ve sınırlı tempo-form varyasyonu; skor kotası/sonuç araması yok. Aynı120denemede0-051→19,3+gol8→42, farklıskor10→21; düşük skorlar korunur. Gerçek lateral erişim,1.4m alanda hızlı titreşme ve havada darhacimde kilitlenme de yakalanır;24akışta en uzun sabithacim.871s. Analiz/kadro/görünüm/final korunur. Hedefli120/24/64/10parity/12kamera/kurulum doğrulaması; tam102genelpaket acil akışta tekrarlanmadı. Base282küçükPHP; ayrıntı HANDOFF/research/foosball-v283.
+
 ## V282 · Acil langırt akışı
 İki orta saha çubuklu yerleşimde merkez boşluğu7.2→4m; yavaş/erişimsiz canlı top için kısa açık deadball, hizalama/vuruş zamanı ve servis beklemeleri iyileştirildi. Başlamış dönüşler resetle kesilmez. Aynı24senaryoda en uzun erişimsiz bekleme15.68→0.93s; gerçek skor/clock/seed/analiz korunur. Kullanıcının acil talebiyle dar kapsamlı64/24/10parity/12kamera/presentation/installer kontrolleri; tam101suite tekrarlanmadı. V281üzerine küçük PHP; ayrıntı HANDOFF/research/foosball-v282.
 

@@ -1,0 +1,10 @@
+{
+  "build": 283,
+  "base": 282,
+  "zipBytes": 135342,
+  "phpBytes": 182028,
+  "zipSha256": "da296fcac00dc242c9a0d25f03816cbb120d645f1602924c1735ba7cc9cf2407",
+  "phpSha256": "3a8c3e4c9f621bf90ff707ae0a1a714e24305bd2a633de32337b041d2a171095",
+  "singleRootPhp": true,
+  "modelsReused": true
+}

@@ -1,3 +1,6 @@
+## V283 · Langırt skor çeşitliliği
+- T-431 · done · codex · Aşırı0-0/1-0 dağılımını fiziksel şut hedefleme/kaleci tepki ve seed senaryo çeşitliliğiyle düzelt; düşük skorlar korunsun, gol kotası yok; hızlı/yerden yüksek darhacim sıkışmaları da giderildi; küçük PHP. files: foosball-engine/tests/docs/release.
+
 ## V282 · Acil langırt akışı
 - T-430 · done · codex · Uzun aksiyonsuz sürüklenme/erişim boşlukları ve beklemeler; hızlı dar kapsamlı fizik/seed/kurulum doğrulaması ve küçük PHP teslimi. files: foosball-engine, tests, release/docs.
 
