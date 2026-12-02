@@ -1,3 +1,8 @@
+## V282 · Hızlı langırt akışı
+- Merkez erişim boşluğu, yavaş sürüklenme ve çubuk hizalama/vuruş zamanı düzeltildi.
+- İlk servis/gol sonrası/ölü top beklemeleri kısaltıldı; başlamış çubuk dönüşleri kesilmez.
+-24aynı senaryoda erişimsiz bekleme15.68→0.93s. Dar kapsamlı fizik/seed/kamera/kurulum doğrulaması, küçük PHP teslimi; tam101suite acil talepte tekrarlanmadı.
+
 ## V281 · Langırt kazanan/taraftar kutlaması
 - Kazananın tüm çubuklarıyla360dönüş, belden bağlı figürler, taraftara dönüş, ortak sevinç ve kendi tribününe yumuşak kamera/etiket.
 - Beraberlikte anında sonuç, final sevinci yok; kazanan sonucu3.8s sonra.

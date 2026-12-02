@@ -1,3 +1,6 @@
+## V282 · Acil langırt akışı
+- T-430 · done · codex · Uzun aksiyonsuz sürüklenme/erişim boşlukları ve beklemeler; hızlı dar kapsamlı fizik/seed/kurulum doğrulaması ve küçük PHP teslimi. files: foosball-engine, tests, release/docs.
+
 ## V281 · Kullanıcının yeni isteği
 - T-429 · done · codex · Langırt kazanan/taraftar finali, çubuğa bağlı toplu dönüş/sevinç, beraberlikte doğrudan sonuç, aksiyona yakın isimler ve sade şut/kurtarış; küçük PHP güncellemesi. files: foosball scene/UI/presentation, tests, docs/release.
 

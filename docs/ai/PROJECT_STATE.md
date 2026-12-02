@@ -1,3 +1,6 @@
+## V282 · Acil langırt akışı
+İki orta saha çubuklu yerleşimde merkez boşluğu7.2→4m; yavaş/erişimsiz canlı top için kısa açık deadball, hizalama/vuruş zamanı ve servis beklemeleri iyileştirildi. Başlamış dönüşler resetle kesilmez. Aynı24senaryoda en uzun erişimsiz bekleme15.68→0.93s; gerçek skor/clock/seed/analiz korunur. Kullanıcının acil talebiyle dar kapsamlı64/24/10parity/12kamera/presentation/installer kontrolleri; tam101suite tekrarlanmadı. V281üzerine küçük PHP; ayrıntı HANDOFF/research/foosball-v282.
+
 ## V281 · Langırt taraftar finali ve kısa anlatım
 Sunum-only foosball-presentation: kazanan çubuklar topluca360döner, oyuncular kendi taraftarına dönüp ortak sevinç yapar, kamera/oyuncu isimleri ve taraftar etiketi gösterilir. Sonuç3.8s; beraberlikte ilk final karesinde tam kart ve kutlama yok. Gerçek ölçekli bel pivotu şafta bağlı. Topa yakın canlı isimler korunur; isimli Şut/Kurtarış/Blok. Fizik/seed/analiz/süre korunur. V279canlı üzerine V280düzeltmeleri dahil küçük PHP; V280üzerine de doğrulandı. En yeni test/teslim bilgisi HANDOFF ve research/foosball-v281.
 

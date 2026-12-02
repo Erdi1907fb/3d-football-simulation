@@ -1,0 +1,5 @@
+{
+  "targetedChecksPassed": true,
+  "fullSuiteRerun": false,
+  "reason": "User explicitly requested a very fast narrow hotfix; base V281 full100 suite passed. Changed engine validated by 64 formation pairs, 24 measured flow cases, 10 exact Chromium parity cases and 12 production camera cases, celebration rules and actual installer HTTP test."
+}
