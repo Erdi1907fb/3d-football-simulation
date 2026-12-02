@@ -1,3 +1,6 @@
+## V285 · Acil altı takımlı Japon Kale
+Gol olmadan süre/kura ile eleme kaldırıldı; varsayılan gerçek gollerle eleme/uzatma. Kısa süre sınırı tamamlanmayan elemede sahte şampiyon üretmez. Topun beyaz HUD halkası kaldırıldı, kış turuncu top korunur. Çokgene kırpılmış tam kar yüzeyi, koyu çizgiler, karda gizlenen çim şeritleri ve bütün saha küçülmelerinde kar. Acil hedefli doğrulama; tam105paket tekrarlanmadı. Küçük PHP: research/japon-snow-v285.
+
 ## V284 · Hava seçimi, langırt akışı ve ayak basketbolu tribünü
 Tüm ortak/bağımsız modlarda seçili havanın eski kar ayarıyla değiştirilmesi giderildi; durmuş ön izleme değişimi gösterir. Yüksek kamera kar/sis görünürlüğü ve kış topu ayrımı iyileştirildi. Langırt ikili döngü ve uzun temassız beklemeleri kısa yeniden başlangıçla keser; skor kotası yok. Ayak basketboluna eşit/ev sahibi çoğunluğu/deplasman çoğunluğu, doğru seyirci tepkisi ve taraftar payına göre ses eklenir. Analiz/seed korunur. Küçük tek-PHP teslimi; main push Hostinger kurulumu değildir. Kanıtlar: research/weather-crowd-v284.
 

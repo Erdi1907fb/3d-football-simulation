@@ -1,3 +1,4 @@
+- T-435 · done · codex · Acil altı takımlı Japon Kale: gol olmadan süreyle eleme kaldır, top HUD halkası kaldır, gerçek karlı zemin ve okunur çizgiler; küçük PHP ve main. files: japon-engine/ui/arena/html, tests/docs/release.
 ## V284 · Hava otoritesi, görünürlük, akış ve ayak basket tribünü
 - T-432 · done · codex · Tüm sayfa/modlarda seçili hava=gerçek sahne; eski kar tercihi sızıntısı, async/switch/clear temizleme ve karda görünürlük. files: weather/scene/UI modülleri, tests/docs/release.
 - T-433 · done · codex · Langırt ikili pas döngüsü/ilerlemeyen uzun takılma, iki saniyeyi aşan boş akış; gerçek gol/analiz korunarak düzelt. files: foosball-engine/flow tests.

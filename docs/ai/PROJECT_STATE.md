@@ -1,3 +1,6 @@
+## V285 · Japon Kale gerçek kar / gol bazlı eleme
+V284üstüne acil Japon düzeltmesi: timed deadline gol olmadan elemez; default overtime, sınırlı süre tamamlanmıyorsa eksik sonuç. Turuncu kış topunda HUD halka yok. Çokgen kar zemini çim/bıçak/şeritlerin üstünü kaplar; karda pale çizgiler koyu; açıkta eski yüzey geri.6→2tüm aşamalar currentweather kullanır. Hedefli test ve küçükPHP raporu research/japon-snow-v285; V285tam105geneltest iddiası yok.
+
 ## V284 · Seçili hava / langırt akışı / ayak basketbolu tribünü
 Ortak hava tercihi sayfa kapsamlıdır; açıkça verilen yerel hava değiştirilemez. Eski global kar sızıntısı ve Japonun hazır olduktan sonra tercihi üstüne yazması giderildi. Açık havaya geçiş durmuş ön izlemeyi temizler; fizik tekrar hazırlanır. Kar zemine bağlı, küçük taneli ve yüksek kamerada sis görüşü kapatmaz; kış topu turuncudur. Ayak basketbolunda eşit/ev/deplasman tribünü, doğru takım renk/tepki ve taraftar payına göre ortak tezahürat seviyesi vardır; score/analiz değişmez. Langırt tekrarlayan iki çubuk/uzun temassız topu kısa saat-duran servisle açar. Yeni büyük varlık yok. Son test/teslim bilgisi HANDOFF ve research/weather-crowd-v284 içinde.
 
