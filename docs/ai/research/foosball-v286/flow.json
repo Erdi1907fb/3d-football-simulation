@@ -1,0 +1,4 @@
+{"sample":"24 seeds x 90s, 4-3-3, Fenerbahce-Galatasaray",
+ "baseV285":{"goalsPerMatch":1.92,"deadPerMatch":37.71,"longestSlowSeconds":0.70},
+ "V286":{"goalsPerMatch":2.00,"deadPerMatch":28.63,"longestSlowSeconds":0.42},
+ "tests":{"foosball-flow":"PASS maxVolume<1.1","foosball-progress":"PASS","foosball-variety":"PASS","foosball-presentation":"PASS","foosball-camera":"PASS","browser-foosball":"PASS","browser-foosball-goal":"PASS","browser-foosball-finale":"PASS","browser-foosball-parity":"PASS"}}

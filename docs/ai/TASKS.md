@@ -1,3 +1,4 @@
+- T-443 · done · claude · V286 Langırt kalite adımı: tek isim etiketi (vuran/kurtaran/etkileşecek), 1 sn altı sıkışma (masa eğimi + hapis penceresi + topuk vuruşu), gol fazı 2.8 sn. Sıradaki adımlar: T-444 kar tüm modlar (V287), T-445 video kalitesi/FPS/IG (V288), T-446 11v11 tek ayak kayma + pas/dribbling + mod hata taraması.
 - T-435 · done · codex · Acil altı takımlı Japon Kale: gol olmadan süreyle eleme kaldır, top HUD halkası kaldır, gerçek karlı zemin ve okunur çizgiler; küçük PHP ve main. files: japon-engine/ui/arena/html, tests/docs/release.
 ## V284 · Hava otoritesi, görünürlük, akış ve ayak basket tribünü
 - T-432 · done · codex · Tüm sayfa/modlarda seçili hava=gerçek sahne; eski kar tercihi sızıntısı, async/switch/clear temizleme ve karda görünürlük. files: weather/scene/UI modülleri, tests/docs/release.

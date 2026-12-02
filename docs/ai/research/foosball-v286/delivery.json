@@ -1,0 +1,8 @@
+{
+ "build": 286,
+ "base": 285,
+ "files": {
+  "next90-update-v286.php": {"bytes": 199608, "sha256": "ba7a830c4c6dadae20d7855654b0b3233046f4f3ff0aff1aebaa60340041e2c9"},
+  "next90-update-v286.zip": {"bytes": 149082, "sha256": "a847036f60e89c8040631ce6e4adeb79f3f4c8d852ab2eecacaec6e20bee4bd5"}
+ }
+}

@@ -1,3 +1,6 @@
+## V286 · Langırt: tek isim etiketi, sıkışmayan top, net gol anı
+Oyun sırasında yalnızca topa vuran / kurtaran / topla buluşacak oyuncunun ismi görünür. Yavaşlayan veya köşede kalan top masa eğimiyle önü dönük çubuğa yuvarlanır; dar alanda .45 sn'de kurtarılır, 1 sn'yi geçmeden akış sürer. Yeniden başlatmalar %24 azaldı, gol ortalaması korundu. Gol anı 2.8 sn ekranda kalır. Küçük tek-PHP: research/foosball-v286.
+
 ## V285 · Acil altı takımlı Japon Kale
 Gol olmadan süre/kura ile eleme kaldırıldı; varsayılan gerçek gollerle eleme/uzatma. Kısa süre sınırı tamamlanmayan elemede sahte şampiyon üretmez. Topun beyaz HUD halkası kaldırıldı, kış turuncu top korunur. Çokgene kırpılmış tam kar yüzeyi, koyu çizgiler, karda gizlenen çim şeritleri ve bütün saha küçülmelerinde kar. Acil hedefli doğrulama; tam105paket tekrarlanmadı. Küçük PHP: research/japon-snow-v285.
 

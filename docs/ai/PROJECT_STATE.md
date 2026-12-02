@@ -1,3 +1,5 @@
+## V286 · Langırt tek etiket / sıkışma / gol anı
+Langırt: tek isim etiketi; masa eğimi yönlendirmesi + 1 sn altı hapis penceresi + topuk vuruşu; gol fazı 2.8 sn. Deadball 37.7→28.6/90 sn, gol ort. korunur. Sıradaki: V287 kar (tüm modlar), V288 video kalitesi. Rapor research/foosball-v286.
 ## V285 · Japon Kale gerçek kar / gol bazlı eleme
 V284üstüne acil Japon düzeltmesi: timed deadline gol olmadan elemez; default overtime, sınırlı süre tamamlanmıyorsa eksik sonuç. Turuncu kış topunda HUD halka yok. Çokgen kar zemini çim/bıçak/şeritlerin üstünü kaplar; karda pale çizgiler koyu; açıkta eski yüzey geri.6→2tüm aşamalar currentweather kullanır. Hedefli test ve küçükPHP raporu research/japon-snow-v285; V285tam105geneltest iddiası yok.
 
