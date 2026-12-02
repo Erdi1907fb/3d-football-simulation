@@ -42,9 +42,9 @@ Sahip: `claude` · `codex` · `—` (boş, ilk alan alır). Bir görevi alırken
 
 | ID | Fikir | Durum | Sahip | Notlar |
 |---|---|---|---|---|
-| T-420 | **Neon Gece Maçı**: stadyum karanlık; çizgiler, top, direkler ve forma şeritleri neon parlar, top ışık izi bırakır, her gol ışık patlaması | todo | — | Kullanıcı: "Gece maçını unutma, bir kenara yaz." Normal maç/5v5 akışı aynı kalır; yalnız görsel tema (ışık, emissive malzemeler, iz, gol efekti). |
-| T-421 | **Köşeden orta + vole yarışması**: köşeden orta gelir, seçilen oyuncular vole çeker, kalede rakip takımın kalecisi | todo | — | Kullanıcı: "bunu bir cebe koy." Penaltı/serbest vuruş stüdyosu gibi takım/düello/2v2, 5 atış + tekli uzatma. Kafa/vole vuruşu V267'de 11v11'e eklendi. |
-| T-422 | **Langırt (dev langırt)** | done (V281–V283) | codex | Kullanıcının beğendiği fikir; Codex ekledi. |
+| T-440 | **Neon Gece Maçı**: stadyum karanlık; çizgiler, top, direkler ve forma şeritleri neon parlar, top ışık izi bırakır, her gol ışık patlaması | todo | — | Kullanıcı: "Gece maçını unutma, bir kenara yaz." Normal maç/5v5 akışı aynı kalır; yalnız görsel tema (ışık, emissive malzemeler, iz, gol efekti). |
+| T-441 | **Köşeden orta + vole yarışması**: köşeden orta gelir, seçilen oyuncular vole çeker, kalede rakip takımın kalecisi | todo | — | Kullanıcı: "bunu bir cebe koy." Penaltı/serbest vuruş stüdyosu gibi takım/düello/2v2, 5 atış + tekli uzatma. Kafa/vole vuruşu V267'de 11v11'e eklendi. |
+| T-442 | **Langırt (dev langırt)** | done (V281–V283) | codex | Kullanıcının beğendiği fikir; Codex ekledi. |
 
 ## Güncel öncelik: görüntü kararlılığı ve gerçek oyuncu kafaları
 
