@@ -1,3 +1,6 @@
+## V281 · Kullanıcının yeni isteği
+- T-429 · done · codex · Langırt kazanan/taraftar finali, çubuğa bağlı toplu dönüş/sevinç, beraberlikte doğrudan sonuç, aksiyona yakın isimler ve sade şut/kurtarış; küçük PHP güncellemesi. files: foosball scene/UI/presentation, tests, docs/release.
+
 ## V280 · Kullanıcının yeni isteği
 - T-428 · done · codex · Dev Langırt görüntü/kamera kararlılığı, net top/gol cebi, sıkışmasız fizik, sade anlatım ve Türkçe arena adı; küçük PHP teslimi ve Claude güncelleme protokolü. files: foosball engine/scene/ui, tests, docs/release.
 

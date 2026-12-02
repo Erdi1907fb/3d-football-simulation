@@ -1,3 +1,6 @@
+## V281 · Langırt taraftar finali ve kısa anlatım
+Sunum-only foosball-presentation: kazanan çubuklar topluca360döner, oyuncular kendi taraftarına dönüp ortak sevinç yapar, kamera/oyuncu isimleri ve taraftar etiketi gösterilir. Sonuç3.8s; beraberlikte ilk final karesinde tam kart ve kutlama yok. Gerçek ölçekli bel pivotu şafta bağlı. Topa yakın canlı isimler korunur; isimli Şut/Kurtarış/Blok. Fizik/seed/analiz/süre korunur. V279canlı üzerine V280düzeltmeleri dahil küçük PHP; V280üzerine de doğrulandı. En yeni test/teslim bilgisi HANDOFF ve research/foosball-v281.
+
 ## V280 · Dev Langırt görüntü ve akış düzeltmesi
 Kesintisiz 30 Hz kamera yolu/60 FPS interpolasyonu; dönen oyuncu kafaları zoomu tetiklemez. Sabit çözünürlük/AA; zemin katmanı ayrılmış, çubuk parlaklığı azaltılmış, top biraz büyütülüp zemine oturtulmuş. Türkçe arena yazısı ve sade HUD. Ortak BallAero üzerinde çok hafif taçlı zemin/yerçekimi ve düşük yuvarlanma direnci; kilitlenmede kısa saat-duran yeniden başlangıç. File arkası düşük sekme+sönüm+görsel esneme, 2.8 saniye gol görünümü. Son test ve kurulum kanıtları en üst HANDOFF/research/foosball-v280. Güncelleme yöntemi AGENTS kalıcı tercihi, üretici araç ve özel kodla küçük PHP olarak sürer.
 

@@ -1,3 +1,6 @@
+## V281 · Langırt sunumu
+Çubuk kutlama/pivot/kamera ve TR/EN anlatım kodu özgündür. Ortak CelebrationPack, CarBallCrowd ve mevcut futbolcu/yüz/forma varlıkları yeniden kullanılır; yeni model/ses paketi eklenmedi.
+
 ## V280 · Dev Langırt düzeltmeleri
 Taçlı tabla geometrisi, file esnemesi, kamera planı ve Türkçe arena Canvas yazısı özgün kod değişiklikleridir. Yeni model, görsel veya ses paketi eklenmedi; mevcut varlıkların kaynakları aşağıdaki gibidir.
 

@@ -1,0 +1,221 @@
+{
+  "errors": [],
+  "cases": [
+    {
+      "winner": 0,
+      "seed": 3009832008,
+      "score": [
+        1,
+        0
+      ],
+      "at": 35.31666666666781,
+      "exactSeek": true,
+      "waistMaxError": 4.440892098500626e-16,
+      "screens": [
+        {
+          "ui": {
+            "time": 36.716666666667805,
+            "labels": [
+              {
+                "actor": 4,
+                "team": 0,
+                "label": "22 · L. Mercan"
+              },
+              {
+                "actor": 0,
+                "team": 0,
+                "label": "31 · Ederson"
+              },
+              {
+                "actor": 3,
+                "team": 0,
+                "label": "3 · A. Brown"
+              }
+            ],
+            "supporters": "Fenerbahçe · Taraftarları",
+            "result": false,
+            "feedback": "Fenerbahçe · Taraftarıyla kutluyor"
+          },
+          "info": {
+            "final": true,
+            "winner": 0,
+            "age": 1.3999999999999986,
+            "celebrate": true,
+            "resultAt": 3.8,
+            "showResult": false,
+            "standPan": 0,
+            "reaction": {
+              "team": 0,
+              "age": 1.3999999999999986
+            }
+          },
+          "file": "final-0-1.4.png"
+        },
+        {
+          "ui": {
+            "time": 38.616666666667804,
+            "labels": [
+              {
+                "actor": 4,
+                "team": 0,
+                "label": "22 · L. Mercan"
+              },
+              {
+                "actor": 0,
+                "team": 0,
+                "label": "31 · Ederson"
+              },
+              {
+                "actor": 3,
+                "team": 0,
+                "label": "3 · A. Brown"
+              }
+            ],
+            "supporters": "Fenerbahçe · Taraftarları",
+            "result": false,
+            "feedback": "Fenerbahçe · Taraftarıyla kutluyor"
+          },
+          "info": {
+            "final": true,
+            "winner": 0,
+            "age": 3.299999999999997,
+            "celebrate": true,
+            "resultAt": 3.8,
+            "showResult": false,
+            "standPan": 1,
+            "reaction": {
+              "team": 0,
+              "age": 3.299999999999997
+            }
+          },
+          "file": "final-0-3.3.png"
+        },
+        {
+          "ui": {
+            "time": 39.81666666666781,
+            "labels": [
+              {
+                "actor": 4,
+                "team": 0,
+                "label": "22 · L. Mercan"
+              },
+              {
+                "actor": 0,
+                "team": 0,
+                "label": "31 · Ederson"
+              },
+              {
+                "actor": 3,
+                "team": 0,
+                "label": "3 · A. Brown"
+              }
+            ],
+            "supporters": null,
+            "result": true,
+            "feedback": "MAÇ TAMAMLANDI"
+          },
+          "info": {
+            "final": true,
+            "winner": 0,
+            "age": 4.5,
+            "celebrate": true,
+            "resultAt": 3.8,
+            "showResult": true,
+            "standPan": 1,
+            "reaction": {
+              "team": 0,
+              "age": 4.5
+            }
+          },
+          "file": "final-0-4.5.png"
+        }
+      ],
+      "physicsUnchanged": true
+    },
+    {
+      "winner": 1,
+      "seed": 1609189630,
+      "score": [
+        0,
+        1
+      ],
+      "at": 36.12500000000178,
+      "exactSeek": true,
+      "waistMaxError": 8.881784197001252e-16,
+      "screens": [
+        {
+          "ui": {
+            "time": 39.42500000000178,
+            "labels": [
+              {
+                "actor": 12,
+                "team": 1,
+                "label": "7 · R. Sallai"
+              }
+            ],
+            "supporters": "Galatasaray · Taraftarları",
+            "result": false,
+            "feedback": "Galatasaray · Taraftarıyla kutluyor"
+          },
+          "info": {
+            "final": true,
+            "winner": 1,
+            "age": 3.299999999999997,
+            "celebrate": true,
+            "resultAt": 3.8,
+            "showResult": false,
+            "standPan": 1,
+            "reaction": {
+              "team": 1,
+              "age": 3.299999999999997
+            }
+          },
+          "file": "final-1-3.3.png"
+        }
+      ],
+      "physicsUnchanged": true
+    },
+    {
+      "winner": null,
+      "seed": 1406171602,
+      "score": [
+        0,
+        0
+      ],
+      "at": 31.40833333333187,
+      "exactSeek": true,
+      "waistMaxError": 4.440892098500626e-16,
+      "screens": [
+        {
+          "ui": {
+            "time": 31.418333333331873,
+            "labels": [],
+            "supporters": null,
+            "result": true,
+            "feedback": "MAÇ TAMAMLANDI"
+          },
+          "info": {
+            "final": true,
+            "winner": null,
+            "age": 0.010000000000001563,
+            "celebrate": false,
+            "resultAt": 0,
+            "showResult": true,
+            "standPan": 0,
+            "reaction": null
+          },
+          "file": "final-draw-0.01.png"
+        }
+      ],
+      "physicsUnchanged": true
+    }
+  ],
+  "video": {
+    "bytes": 3138041,
+    "method": "software-worker",
+    "extension": "mp4",
+    "width": 1080,
+    "height": 1920
+  },
+  "pass": true
+}

@@ -1,3 +1,9 @@
+## V281 · Langırt kazanan/taraftar kutlaması
+- Kazananın tüm çubuklarıyla360dönüş, belden bağlı figürler, taraftara dönüş, ortak sevinç ve kendi tribününe yumuşak kamera/etiket.
+- Beraberlikte anında sonuç, final sevinci yok; kazanan sonucu3.8s sonra.
+- Topa yakın isimler korunur; kısa isimli Şut/Kurtarış/Blok ve EN karşılıkları. Fizik/analiz/süre değişmez.
+- Canlı V279için V280iyileştirmeleri de içeren tek küçük PHP paketi; V280kurulumu da desteklenir.
+
 ## V280 · Dev Langırt kamera, top ve gol
 - Anlık dönen figüre bağlı zoom yerine sürekli kamera yolu; netlik için sabit boyut/AA ve ayrılmış zemin katmanı.
 - Biraz daha belirgin top, düşük sekmeli file cebi ve esneme, daha anlaşılır gol görünümü.

@@ -1,65 +1,69 @@
 {
- "version": "V280",
- "ranAt": "2026-12-01T23:16:22.889Z",
+ "version": "V281",
+ "ranAt": "2026-12-02T09:41:21.243Z",
+ "rerunOf": "2026-12-02T09:26:32.220Z",
+ "rerunFiles": [
+  "foosball-presentation.cjs"
+ ],
  "results": [
   {
    "test": "foosball.cjs",
    "pass": true,
-   "seconds": 9.2,
+   "seconds": 5.3,
    "summary": ""
   },
   {
    "test": "ui-hotfix.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.2,
    "summary": ""
   },
   {
    "test": "footbasket.cjs",
    "pass": true,
-   "seconds": 0.6,
+   "seconds": 0.3,
    "summary": ""
   },
   {
    "test": "competition-sports.cjs",
    "pass": true,
-   "seconds": 25.6,
+   "seconds": 10.3,
    "summary": ""
   },
   {
    "test": "aylik.cjs",
    "pass": true,
-   "seconds": 2,
+   "seconds": 1.1,
    "summary": ""
   },
   {
    "test": "temporal-quality.cjs",
    "pass": true,
-   "seconds": 13.9,
+   "seconds": 6.8,
    "summary": ""
   },
   {
    "test": "player-heads.cjs",
    "pass": true,
-   "seconds": 0.5,
+   "seconds": 0.1,
    "summary": ""
   },
   {
    "test": "head-body-fit.cjs",
    "pass": true,
-   "seconds": 24.1,
+   "seconds": 14,
    "summary": ""
   },
   {
    "test": "head-coverage.cjs",
    "pass": true,
-   "seconds": 13.4,
+   "seconds": 8.6,
    "summary": ""
   },
   {
    "test": "head-integrity.cjs",
    "pass": true,
-   "seconds": 4.6,
+   "seconds": 3.2,
    "summary": ""
   },
   {
@@ -71,91 +75,91 @@
   {
    "test": "body-shapes.cjs",
    "pass": true,
-   "seconds": 2.7,
+   "seconds": 1.7,
    "summary": ""
   },
   {
    "test": "mocap-gait.cjs",
    "pass": true,
-   "seconds": 1,
+   "seconds": 0.7,
    "summary": ""
   },
   {
    "test": "body-proportions.cjs",
    "pass": true,
-   "seconds": 1.8,
+   "seconds": 1.2,
    "summary": ""
   },
   {
    "test": "mocap-football.cjs",
    "pass": true,
-   "seconds": 1.9,
+   "seconds": 1,
    "summary": ""
   },
   {
    "test": "result-order.cjs",
    "pass": true,
-   "seconds": 0.9,
+   "seconds": 0.6,
    "summary": ""
   },
   {
    "test": "scenario-seed.cjs",
    "pass": true,
-   "seconds": 7.4,
+   "seconds": 2.6,
    "summary": ""
   },
   {
    "test": "studio-fixes.cjs",
    "pass": true,
-   "seconds": 1.7,
+   "seconds": 0.7,
    "summary": ""
   },
   {
    "test": "pitch-colour.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.1,
    "summary": ""
   },
   {
    "test": "bowling-presentation.cjs",
    "pass": true,
-   "seconds": 0.7,
+   "seconds": 0.4,
    "summary": ""
   },
   {
    "test": "bowling.cjs",
    "pass": true,
-   "seconds": 1.9,
+   "seconds": 0.9,
    "summary": ""
   },
   {
    "test": "bowling-fast-flow.cjs",
    "pass": true,
-   "seconds": 1.5,
+   "seconds": 0.8,
    "summary": ""
   },
   {
    "test": "duel-analysis.cjs",
    "pass": true,
-   "seconds": 1.7,
+   "seconds": 1.4,
    "summary": ""
   },
   {
    "test": "normal-finishing.cjs",
    "pass": true,
-   "seconds": 40.3,
+   "seconds": 24.6,
    "summary": ""
   },
   {
    "test": "footvolley-net.cjs",
    "pass": true,
-   "seconds": 1.9,
+   "seconds": 1,
    "summary": ""
   },
   {
    "test": "competition-export-parts.cjs",
    "pass": true,
-   "seconds": 2.5,
+   "seconds": 1.3,
    "summary": ""
   },
   {
@@ -173,43 +177,43 @@
   {
    "test": "v188-fixes.cjs",
    "pass": true,
-   "seconds": 57.4,
+   "seconds": 29.9,
    "summary": ""
   },
   {
    "test": "competition-japon.cjs",
    "pass": true,
-   "seconds": 42.5,
+   "seconds": 20.9,
    "summary": ""
   },
   {
    "test": "competition-kits.cjs",
    "pass": true,
-   "seconds": 31.5,
+   "seconds": 15.7,
    "summary": ""
   },
   {
    "test": "ios-encoder.cjs",
    "pass": true,
-   "seconds": 0.8,
+   "seconds": 0.6,
    "summary": ""
   },
   {
    "test": "competition-stadium.cjs",
    "pass": true,
-   "seconds": 1.4,
+   "seconds": 0.7,
    "summary": ""
   },
   {
    "test": "competition-cover.cjs",
    "pass": true,
-   "seconds": 2.9,
+   "seconds": 2.2,
    "summary": ""
   },
   {
    "test": "arena-backpass.cjs",
    "pass": true,
-   "seconds": 10,
+   "seconds": 6.2,
    "summary": ""
   },
   {
@@ -221,13 +225,13 @@
   {
    "test": "competition-seasons.cjs",
    "pass": true,
-   "seconds": 1.2,
+   "seconds": 0.6,
    "summary": ""
   },
   {
    "test": "competition-branding.cjs",
    "pass": true,
-   "seconds": 11.3,
+   "seconds": 9.7,
    "summary": ""
   },
   {
@@ -239,7 +243,7 @@
   {
    "test": "competition-labels.cjs",
    "pass": true,
-   "seconds": 2.3,
+   "seconds": 2,
    "summary": ""
   },
   {
@@ -251,19 +255,19 @@
   {
    "test": "competition.cjs",
    "pass": true,
-   "seconds": 74.2,
+   "seconds": 58.2,
    "summary": ""
   },
   {
    "test": "penalty-goal-evidence.cjs",
    "pass": true,
-   "seconds": 1.5,
+   "seconds": 1.7,
    "summary": ""
   },
   {
    "test": "arena-action.cjs",
    "pass": true,
-   "seconds": 3.9,
+   "seconds": 4.1,
    "summary": ""
   },
   {
@@ -275,67 +279,67 @@
   {
    "test": "football-fixes.cjs",
    "pass": true,
-   "seconds": 45.5,
+   "seconds": 37.6,
    "summary": ""
   },
   {
    "test": "natural-studios.cjs",
    "pass": true,
-   "seconds": 3.1,
+   "seconds": 1.6,
    "summary": ""
   },
   {
    "test": "free-football.cjs",
    "pass": true,
-   "seconds": 21,
+   "seconds": 16.7,
    "summary": ""
   },
   {
    "test": "free-football-realism.cjs",
    "pass": true,
-   "seconds": 63.7,
+   "seconds": 54.6,
    "summary": ""
   },
   {
    "test": "monte-carlo.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.4,
    "summary": ""
   },
   {
    "test": "crossbar-shootout.cjs",
    "pass": true,
-   "seconds": 9.1,
+   "seconds": 8.4,
    "summary": ""
   },
   {
    "test": "carball.cjs",
    "pass": true,
-   "seconds": 7,
+   "seconds": 6.9,
    "summary": ""
   },
   {
    "test": "carball-recovery.cjs",
    "pass": true,
-   "seconds": 17.4,
+   "seconds": 17.8,
    "summary": ""
   },
   {
    "test": "carball-camera.cjs",
    "pass": true,
-   "seconds": 6.5,
+   "seconds": 6.1,
    "summary": ""
   },
   {
    "test": "carball-aerial.cjs",
    "pass": true,
-   "seconds": 15.3,
+   "seconds": 15.5,
    "summary": ""
   },
   {
    "test": "selection-order.cjs",
    "pass": true,
-   "seconds": 2.2,
+   "seconds": 1.8,
    "summary": ""
   },
   {
@@ -353,7 +357,7 @@
   {
    "test": "arena-clock.cjs",
    "pass": true,
-   "seconds": 19,
+   "seconds": 17.8,
    "summary": ""
   },
   {
@@ -371,79 +375,79 @@
   {
    "test": "contact-motion.cjs",
    "pass": true,
-   "seconds": 1,
+   "seconds": 1.1,
    "summary": ""
   },
   {
    "test": "teamwork.cjs",
    "pass": true,
-   "seconds": 10.1,
+   "seconds": 11.9,
    "summary": ""
   },
   {
    "test": "arena-elimination.cjs",
    "pass": true,
-   "seconds": 15.9,
+   "seconds": 15.5,
    "summary": ""
   },
   {
    "test": "footvolley.cjs",
    "pass": true,
-   "seconds": 14.7,
+   "seconds": 12.5,
    "summary": ""
   },
   {
    "test": "shader-precision.cjs",
    "pass": true,
-   "seconds": 0,
+   "seconds": 0.1,
    "summary": ""
   },
   {
    "test": "futsal-five.cjs",
    "pass": true,
-   "seconds": 46.6,
+   "seconds": 39.9,
    "summary": ""
   },
   {
    "test": "arena-balance.cjs",
    "pass": true,
-   "seconds": 8,
+   "seconds": 4.5,
    "summary": ""
   },
   {
    "test": "arena-football.cjs",
    "pass": true,
-   "seconds": 13,
+   "seconds": 8.1,
    "summary": ""
   },
   {
    "test": "arena-broadcast-flow.cjs",
    "pass": true,
-   "seconds": 13.3,
+   "seconds": 5.3,
    "summary": ""
   },
   {
    "test": "arena-duels.cjs",
    "pass": true,
-   "seconds": 75.9,
+   "seconds": 42.9,
    "summary": ""
   },
   {
    "test": "national-coverage.cjs",
    "pass": true,
-   "seconds": 1,
+   "seconds": 0.3,
    "summary": ""
   },
   {
    "test": "arena-rush.cjs",
    "pass": true,
-   "seconds": 70.5,
+   "seconds": 37.6,
    "summary": ""
   },
   {
    "test": "small-sided.cjs",
    "pass": true,
-   "seconds": 13,
+   "seconds": 11.9,
    "summary": ""
   },
   {
@@ -455,43 +459,43 @@
   {
    "test": "japon-camera.cjs",
    "pass": true,
-   "seconds": 18.2,
+   "seconds": 18.5,
    "summary": ""
   },
   {
    "test": "japon-kale.cjs",
    "pass": true,
-   "seconds": 25.8,
+   "seconds": 27.6,
    "summary": ""
   },
   {
    "test": "commentary.cjs",
    "pass": true,
-   "seconds": 3.9,
+   "seconds": 4,
    "summary": ""
   },
   {
    "test": "freekick.cjs",
    "pass": true,
-   "seconds": 21.7,
+   "seconds": 25,
    "summary": ""
   },
   {
    "test": "penalty.cjs",
    "pass": true,
-   "seconds": 5.2,
+   "seconds": 5,
    "summary": ""
   },
   {
    "test": "duo.cjs",
    "pass": true,
-   "seconds": 4.6,
+   "seconds": 3.8,
    "summary": ""
   },
   {
    "test": "celebrations.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.4,
    "summary": ""
   },
   {
@@ -509,7 +513,7 @@
   {
    "test": "kickoff-referee.cjs",
    "pass": true,
-   "seconds": 24.7,
+   "seconds": 25,
    "summary": ""
   },
   {
@@ -527,7 +531,7 @@
   {
    "test": "national-competitions.php",
    "pass": true,
-   "seconds": 0.2,
+   "seconds": 0.3,
    "summary": "{\"PASS\":true,\"forecasts\":[\"Armenia 1.26-1.17 Cyprus\",\"Türkiye 0.98-1.61 Belgium\",\"Albania 1.62-0.9 Finland\",\"Czechia 0.49-2.66 Spain\",\"England 2.42-0.5 Croatia\",\"Italia 1.01-1.52 France\"],\"turkiyeBelgium\":{\"home\":2,\"away\":4},\"xg\":{\"home\":0.9770247077337944,\"away\":1.6117217771333712},\"turkiyeXI\":[\"Uğurcan Çakır\",\"Ozan Kabak\",\"Abdülkerim Bardakcı\",\"Zeki Çelik\",\"İsmail Yüksek\",\"Salih Özcan\",\"Eren Elmalı\",\"Ferdi Kadıoğlu\",\"Yunus Akgün\",\"Aral Şimşir\",\"Hakan Çalhanoğlu\"],\"unl\":52,\"intl\":11,\"sample\":[\"Armenia v Cyprus\",\"Türkiye v Belgium\",\"Albania v Finland\",\"Czechia v Spain\"]}"
   },
   {
@@ -551,13 +555,13 @@
   {
    "test": "presentation.cjs",
    "pass": true,
-   "seconds": 3.6,
+   "seconds": 3.8,
    "summary": ""
   },
   {
    "test": "variation.cjs",
    "pass": true,
-   "seconds": 8.1,
+   "seconds": 7.5,
    "summary": ""
   },
   {
@@ -587,13 +591,19 @@
   {
    "test": "search-test.cjs",
    "pass": true,
-   "seconds": 0.1,
+   "seconds": 0,
    "summary": ""
   },
   {
    "test": "engine-test.cjs",
    "pass": true,
-   "seconds": 117.4,
+   "seconds": 120.7,
+   "summary": ""
+  },
+  {
+   "test": "foosball-presentation.cjs",
+   "pass": true,
+   "seconds": 0.4,
    "summary": ""
   }
  ],

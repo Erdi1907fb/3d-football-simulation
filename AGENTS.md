@@ -368,3 +368,8 @@ dosyalardır.
 - `floorHeight` hem çizilen masa geometrisi hem fizik/çubuk yüksekliğidir; `bedStep` ortak BallAero üzerinde yerçekimi uygular. `rollingStopSpeed=0` yalnız bu yatak içindir; diğer modların varsayılan durma eşiğini değiştirme.
 - `netStep` gol sonrası file cebinde topu söndürür; sert geri sekmeyi geri getirme. Takılma durumunda kısa, saat-duran görünür yeniden başlatma var, topa gizli kaçış kuvveti yok.
 - Türkçede LANGIRT ARENASI; video HUD altında diziliş/fizik açıklaması tekrar eklenmez. Küçük PHP teslimi yukarıdaki kalıcı kullanıcı tercihidir; CHANGELOG yalnız geçmiş kaydıdır, kurucunun kendisi değildir.
+
+## V281 — Langırt kazanan finali
+- `foosball-presentation.js` yalnız finale ait görünür çubuk dönüşü/kayma/yaw ve kısa anlatımdır; fizik/sonuç/analiz/seed/süreyi değiştirme. Gerçek oyuncu bel pivotu şafta sabittir; sevinçte body/waist/leg konumları restore edilir.
+- Kazanan kendi tribününe döner, kamera sabit eksende taraftarı gösterir, isimler/klüp taraftar etiketi görünür, ortak sonuç3.8s sonra. Beraberlikte anında sonuç, final taraftar/oyuncu kutlaması yok. Canlı isimler topa yakın kalır; isimli Şut/Kurtarış/Blok, Çubuk şutu yazılmaz.
+- Küçük PHP testlerinde kurulu temel sürüm build-1değilse `NEXT90_UPDATE_BASE=<kurulu-sürüm>` ver. Üretici --base ile aynı olmalı. V281canlıV279üzerine V280düzeltmelerini de kapsar; V280üzerine de test edildi.

@@ -1,0 +1,129 @@
+{
+  "pass": true,
+  "cases": 12,
+  "productionThreeCamera": true,
+  "bothWinners": true,
+  "exactSeek": true,
+  "results": [
+    {
+      "seed": 1,
+      "winner": 1,
+      "w": 1080,
+      "h": 1920,
+      "choice": "broadcast",
+      "step": 0.37591695098381067,
+      "turn": 2.9802322387695312e-08,
+      "acceleration": 0.035049043896439945
+    },
+    {
+      "seed": 1,
+      "winner": 1,
+      "w": 1080,
+      "h": 1920,
+      "choice": "end",
+      "step": 0.44606137635239407,
+      "turn": 4.2146848510894035e-08,
+      "acceleration": 0.038559432907569226
+    },
+    {
+      "seed": 1,
+      "winner": 1,
+      "w": 1080,
+      "h": 1920,
+      "choice": "wide",
+      "step": 0.527011859396328,
+      "turn": 2.9802322387695312e-08,
+      "acceleration": 0.026582845081847148
+    },
+    {
+      "seed": 1,
+      "winner": 1,
+      "w": 1920,
+      "h": 1080,
+      "choice": "broadcast",
+      "step": 0.3873824503581713,
+      "turn": 0,
+      "acceleration": 0.03347163549156759
+    },
+    {
+      "seed": 1,
+      "winner": 1,
+      "w": 1920,
+      "h": 1080,
+      "choice": "end",
+      "step": 0.3041383841871423,
+      "turn": 4.2146848510894035e-08,
+      "acceleration": 0.03042936244842474
+    },
+    {
+      "seed": 1,
+      "winner": 1,
+      "w": 1920,
+      "h": 1080,
+      "choice": "wide",
+      "step": 0.3279181736468628,
+      "turn": 2.9802322387695312e-08,
+      "acceleration": 0.016025459157236546
+    },
+    {
+      "seed": 3,
+      "winner": 0,
+      "w": 1080,
+      "h": 1920,
+      "choice": "broadcast",
+      "step": 0.4143678169673822,
+      "turn": 4.2146848510894035e-08,
+      "acceleration": 0.026210574620849168
+    },
+    {
+      "seed": 3,
+      "winner": 0,
+      "w": 1080,
+      "h": 1920,
+      "choice": "end",
+      "step": 0.4239439294946627,
+      "turn": 4.2146848510894035e-08,
+      "acceleration": 0.03825397440031615
+    },
+    {
+      "seed": 3,
+      "winner": 0,
+      "w": 1080,
+      "h": 1920,
+      "choice": "wide",
+      "step": 0.5253447892962511,
+      "turn": 2.9802322387695312e-08,
+      "acceleration": 0.031168250289245077
+    },
+    {
+      "seed": 3,
+      "winner": 0,
+      "w": 1920,
+      "h": 1080,
+      "choice": "broadcast",
+      "step": 0.4033612462720876,
+      "turn": 0,
+      "acceleration": 0.026207951168728344
+    },
+    {
+      "seed": 3,
+      "winner": 0,
+      "w": 1920,
+      "h": 1080,
+      "choice": "end",
+      "step": 0.414445690225532,
+      "turn": 4.2146848510894035e-08,
+      "acceleration": 0.026046324040622248
+    },
+    {
+      "seed": 3,
+      "winner": 0,
+      "w": 1920,
+      "h": 1080,
+      "choice": "wide",
+      "step": 0.30186984260413013,
+      "turn": 2.9802322387695312e-08,
+      "acceleration": 0.02027947431992008
+    }
+  ]
+}
