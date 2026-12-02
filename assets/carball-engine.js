@@ -91,7 +91,7 @@ function skillOf(p,teamStrength){const roles=p?.naturalRoles?.length?p.naturalRo
 
 // ---------------------------------------------------------------- match
 function create(options={}){
- const n=clamp(Math.round(options.perSide)||2,1,5),A=arenaFor(n),rng=random(options.seed),open=(()=>{const r=random((options.seed>>>0)^0x5bd1e995),a=r();/* match character: tight (.7) … open end-to-end (1.9) */return a<.3?.7+r()*.25:a<.65?.95+r()*.3:1.25+r()*.65;})(),seconds=clamp(Number(options.seconds)||120,30,300),sides=options.sides||[{},{}];
+ const n=clamp(Math.round(options.perSide)||2,1,5),A=arenaFor(n),rng=random(options.seed),open=(()=>{const r=random((options.seed>>>0)^0x5bd1e995),a=r();/* match character: tight (.7) … open end-to-end (1.9) */return a<.22?.7+r()*.25:a<.5?.95+r()*.3:1.3+r()*.8;})(),seconds=clamp(Number(options.seconds)||120,30,300),sides=options.sides||[{},{}];
  const teams=[0,1].map(t=>({name:sides[t].name||('Team '+(t+1)),strength:sides[t].strength,players:(sides[t].players||[]).slice(0,n)}));
  const cars=[];for(let t=0;t<2;t++)for(let i=0;i<n;i++){const p=teams[t].players[i]||{id:t+'-'+i,name:(teams[t].name||'')+' '+(i+1)},sk=skillOf(p,teams[t].strength);cars.push({id:cars.length,team:t,slot:i,player:p,skill:sk,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,roll:0,flip:0,flipAxis:null,onGround:true,onWall:false,up:{x:0,y:1,z:0},fwd:{x:1,y:0,z:0},airTime:0,canDodge:false,jumpReady:0,boost:33,boosting:false,wheel:0,speed:0,events:[],ai:{role:'support',react:.05+(1-sk.drive)*.2,next:0,plan:null,noise:{x:0,z:0}}});}
  const ball={x:0,y:A.ballR,z:0,vx:0,vy:0,vz:0},pads=padsFor(A),score=[0,0],events=[],frames=[],touches=[];let clock=0,phase='kickoff',phaseT=0,overtime=false,lastTouch=null,prevTouch=null,winner=null;
