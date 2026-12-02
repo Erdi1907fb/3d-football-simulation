@@ -1,0 +1,35 @@
+{
+ "build": 284,
+ "baseBuild": 283,
+ "pass": true,
+ "nodePhpChecks": 105,
+ "fullBatchChecks": 104,
+ "supplementalChecks": [
+  "foosball-progress.cjs"
+ ],
+ "rerunFixedCheck": [
+  "foosball-presentation.cjs"
+ ],
+ "browserWeatherPages": 12,
+ "competitionFields": [
+  "five",
+  "carball",
+  "footvolley",
+  "penalties",
+  "eleven"
+ ],
+ "crowdModes": [
+  "equal",
+  "home",
+  "away"
+ ],
+ "snowCameraViews": 3,
+ "exactNodeChromiumPhysicsCases": 10,
+ "actualPhpHttpInstaller": true,
+ "privateCodeNotInArtifacts": true,
+ "notTested": [
+  "physical phone/GPU matrix",
+  "all full-length MP4 films"
+ ],
+ "liveDeployment": "User applies the small PHP; GitHub push is not live installation."
+}

@@ -10,7 +10,7 @@ const {s,light,grass}=world(),w=W.create(s,{weather:'rain',quality:'balanced'});
 assert.equal(w.type,'rain');assert(light.intensity<2&&grass.roughness<.9&&s.fog.density>.0022,'rain look');
 const fx=s.children.filter(o=>o.material?.uniforms?.uTime);assert(fx.length===2&&fx.every(o=>o.material.uniforms.uTime.value===3.25),'time-driven');
 const kit=new T.MeshStandardMaterial({color:0xff0000,roughness:.9});kit.userData.weatherFabric=true;s.add(new T.Mesh(new T.BoxGeometry(),kit));for(let i=0;i<50;i++)w.update(3.3);assert(kit.roughness<.7,'late kit adopted (wet)');
-w.set('snow');assert.equal(w.type,'snow');assert(grass.emissive.r>.12&&grass.emissive.r<.3&&grass.emissive.b>grass.emissive.r,'light snow cover (lines stay visible)');assert(kit.roughness===.9,'snow keeps kits dry');
+w.set('snow');assert.equal(w.type,'snow');assert(grass.emissive.r>.02&&grass.emissive.r<.09&&grass.emissive.b>grass.emissive.r,'light snow cover (lines stay visible)');assert(kit.roughness===.9,'snow keeps kits dry');
 w.set('clear');assert.equal(grass.color.getHex(),0x44aa44);assert.equal(grass.emissive.getHex(),0);assert.equal(grass.roughness,.9);assert.equal(light.intensity,2);assert.equal(s.fog.density,.0022);assert.equal(s.children.filter(o=>o.material?.uniforms?.uTime).length,0,'clear removes particles');
 for(const v of['rain','snow','clear','bogus'])assert(W.TYPES.includes(W.setPreference(v)));
 console.log(JSON.stringify({PASS:true,particles:out,restoresClear:true,adoptsLateKits:true,types:W.TYPES}));

@@ -1,0 +1,731 @@
+{
+ "pass": true,
+ "cases": 72,
+ "maxUntouched": 1.6333333333332405,
+ "counts": {
+  "rally": 240,
+  "isolation": 678
+ },
+ "rows": [
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999194,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    2
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 3,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999194,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999185,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 6,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 7,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-3-3",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    3
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 3,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    3,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999194,
+   "score": [
+    1,
+    2
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 6,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    2
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 7,
+   "maxUntouched": 1.5416666666678935,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "3-5-2",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999948,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 3,
+   "maxUntouched": 1.4458333333332511,
+   "score": [
+    2,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    3,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 6,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    2,
+    0
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 7,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    2
+   ]
+  },
+  {
+   "weather": "clear",
+   "formation": "4-2-3-1",
+   "seed": 8,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    2,
+    2
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999185,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 3,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 6,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 7,
+   "maxUntouched": 1.4499999999999185,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-3-3",
+   "seed": 8,
+   "maxUntouched": 1.599999999999909,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    3,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 3,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    2
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 6,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 7,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    0,
+    2
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "3-5-2",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 2,
+   "maxUntouched": 1.6333333333332405,
+   "score": [
+    1,
+    2
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 3,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 5,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 6,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 7,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "rain",
+   "formation": "4-2-3-1",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999185,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    2,
+    3
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999185,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 3,
+   "maxUntouched": 1.4499999999999194,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999376,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999194,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 6,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 7,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    2
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-3-3",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 2,
+   "maxUntouched": 1.6041666666679433,
+   "score": [
+    2,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 3,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 4,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    2,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 5,
+   "maxUntouched": 1.445833333333379,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 6,
+   "maxUntouched": 1.4416666666666877,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 7,
+   "maxUntouched": 1.437500000001144,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "3-5-2",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 1,
+   "maxUntouched": 1.4499999999999194,
+   "score": [
+    3,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 2,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 3,
+   "maxUntouched": 1.445833333334484,
+   "score": [
+    1,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 4,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    3,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 5,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    1,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 6,
+   "maxUntouched": 1.4791666666678438,
+   "score": [
+    2,
+    1
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 7,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    0
+   ]
+  },
+  {
+   "weather": "snow",
+   "formation": "4-2-3-1",
+   "seed": 8,
+   "maxUntouched": 1.4499999999999176,
+   "score": [
+    0,
+    0
+   ]
+  }
+ ]
+}

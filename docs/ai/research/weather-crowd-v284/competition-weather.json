@@ -1,0 +1,42 @@
+{
+ "errors": [],
+ "modes": [],
+ "fields": [
+  {
+   "field": "five",
+   "type": "clear",
+   "particles": 0,
+   "disabled": true,
+   "value": "clear"
+  },
+  {
+   "field": "carball",
+   "type": "clear",
+   "particles": 0,
+   "disabled": true,
+   "value": "clear"
+  },
+  {
+   "field": "footvolley",
+   "type": "clear",
+   "particles": 0,
+   "disabled": true,
+   "value": "clear"
+  },
+  {
+   "field": "penalties",
+   "type": "clear",
+   "particles": 0,
+   "disabled": true,
+   "value": "clear"
+  },
+  {
+   "field": "eleven",
+   "type": "clear",
+   "particles": 0,
+   "disabled": true,
+   "value": "clear"
+  }
+ ],
+ "pass": true
+}

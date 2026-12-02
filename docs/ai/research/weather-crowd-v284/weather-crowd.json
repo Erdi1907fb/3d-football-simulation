@@ -1,0 +1,187 @@
+{
+  "errors": [],
+  "modes": [
+    {
+      "page": "foosball",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "selectionChangesImmediately": true,
+      "restored": {
+        "weather": "clear",
+        "particles": 0,
+        "scene": "clear"
+      }
+    },
+    {
+      "page": "japon-kale",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "selectionChangesImmediately": true,
+      "restored": {
+        "weather": "clear",
+        "particles": 0,
+        "scene": "clear"
+      }
+    },
+    {
+      "page": "carball",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "selectionChangesImmediately": true,
+      "restored": {
+        "weather": "clear",
+        "particles": 0,
+        "scene": "clear"
+      }
+    },
+    {
+      "page": "aylik",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "selectionChangesImmediately": true,
+      "restored": {
+        "weather": "clear",
+        "particles": 0,
+        "scene": "clear"
+      }
+    },
+    {
+      "page": "footvolley",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "selectionChangesImmediately": true,
+      "restored": {
+        "weather": "clear",
+        "particles": 0,
+        "scene": "clear"
+      }
+    },
+    {
+      "page": "footbasket",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "selectionChangesImmediately": true,
+      "restored": {
+        "weather": "clear",
+        "particles": 0,
+        "scene": "clear"
+      }
+    },
+    {
+      "page": "bowling",
+      "initial": {
+        "value": "clear",
+        "weather": "clear",
+        "particles": 0
+      },
+      "indoorAlwaysClear": true
+    },
+    {
+      "page": "index",
+      "programmaticRecipeSync": true
+    },
+    {
+      "page": "penalty",
+      "programmaticRecipeSync": true
+    },
+    {
+      "page": "freekick",
+      "programmaticRecipeSync": true
+    },
+    {
+      "page": "crossbar",
+      "programmaticRecipeSync": true
+    },
+    {
+      "page": "shootout",
+      "programmaticRecipeSync": true
+    }
+  ],
+  "crowd": [
+    {
+      "mode": "home",
+      "counts": [
+        36,
+        12
+      ],
+      "cheering": 12,
+      "winner": 1,
+      "score": [
+        5,
+        7
+      ],
+      "signature": 2268640235,
+      "gains": [
+        0.31000000000000005,
+        0.17,
+        0.31000000000000005,
+        0.17,
+        0.17,
+        0.34
+      ]
+    },
+    {
+      "mode": "away",
+      "counts": [
+        12,
+        36
+      ],
+      "cheering": 36,
+      "winner": 1,
+      "score": [
+        5,
+        7
+      ],
+      "signature": 2268640235,
+      "gains": [
+        0.17,
+        0.31000000000000005,
+        0.17,
+        0.31000000000000005,
+        0.31000000000000005,
+        0.6200000000000001
+      ]
+    },
+    {
+      "mode": "equal",
+      "counts": [
+        24,
+        24
+      ],
+      "cheering": 24,
+      "winner": 1,
+      "score": [
+        5,
+        7
+      ],
+      "signature": 2268640235,
+      "gains": [
+        0.24000000000000002,
+        0.24000000000000002,
+        0.24000000000000002,
+        0.24000000000000002,
+        0.24000000000000002,
+        0.48000000000000004
+      ]
+    }
+  ],
+  "pass": true
+}

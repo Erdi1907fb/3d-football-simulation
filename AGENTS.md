@@ -373,3 +373,8 @@ dosyalardır.
 - `foosball-presentation.js` yalnız finale ait görünür çubuk dönüşü/kayma/yaw ve kısa anlatımdır; fizik/sonuç/analiz/seed/süreyi değiştirme. Gerçek oyuncu bel pivotu şafta sabittir; sevinçte body/waist/leg konumları restore edilir.
 - Kazanan kendi tribününe döner, kamera sabit eksende taraftarı gösterir, isimler/klüp taraftar etiketi görünür, ortak sonuç3.8s sonra. Beraberlikte anında sonuç, final taraftar/oyuncu kutlaması yok. Canlı isimler topa yakın kalır; isimli Şut/Kurtarış/Blok, Çubuk şutu yazılmaz.
 - Küçük PHP testlerinde kurulu temel sürüm build-1değilse `NEXT90_UPDATE_BASE=<kurulu-sürüm>` ver. Üretici --base ile aynı olmalı. V281canlıV279üzerine V280düzeltmelerini de kapsar; V280üzerine de test edildi.
+
+## V284 — hava otoritesi ve basket tribünü
+- Açık weather verilen scene yerel seçime bağlıdır; Weather.setPreference yalnız followsPreference sahnelerini etkiler. v2sayfa anahtarı kullanılır; eski v1global Snow taşınmaz. Programatik preference değişimi data-weather kontrolünü de senkronlar. Japon ensureScene sonu yerel arenaWeather kullanır.
+- Hava değişince durmuş kareyi çiz, sonra fizik/exportu invalidate et. Async bağımsız sahne weatherWant tutar. Karın Y hacmini kamera yüksekliğine bağlama; yüksek kamerada sis ile sahayı beyazlatma. Clear bütün parçacık/malzeme/breath/spray etkisini temizlemeli.
+- Basket crowd yalnız sunum alanıdır; seed/analiz/atış fiziğine girmez. Orijinal game cheer kaydı korunur, event audioGain taraftar payına göre preview/MP4 için aynıdır. Yakın tribünde majority75/25, neutral50/50; fan yönü fiziksel bölümden, tepki gerçek takım sahipliğinden gelir.

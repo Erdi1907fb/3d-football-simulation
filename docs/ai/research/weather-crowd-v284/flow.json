@@ -1,0 +1,420 @@
+{
+ "pass": true,
+ "cases": 24,
+ "maxSlow": 0.7750000000000385,
+ "maxIdle": 0.416666666666643,
+ "maxBasin": 0.8666666666673564,
+ "maxVolume": 0.8666666666673564,
+ "shots": 1594,
+ "actualGoalsOnly": true,
+ "rows": [
+  {
+   "formation": "4-3-3",
+   "seed": 1,
+   "score": [
+    1,
+    1
+   ],
+   "shots": [
+    28,
+    28
+   ],
+   "maxSlow": 0.5583333333333016,
+   "maxIdle": 0.23333333333351902,
+   "maxBasin": 0.8458333333332853,
+   "maxVolume": 0.8458333333332853,
+   "restarts": 20
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 2,
+   "score": [
+    0,
+    2
+   ],
+   "shots": [
+    19,
+    23
+   ],
+   "maxSlow": 0.5750000000004576,
+   "maxIdle": 0.416666666666643,
+   "maxBasin": 0.8458333333340065,
+   "maxVolume": 0.8458333333340065,
+   "restarts": 29
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 3,
+   "score": [
+    0,
+    0
+   ],
+   "shots": [
+    23,
+    21
+   ],
+   "maxSlow": 0.5750000000004576,
+   "maxIdle": 0,
+   "maxBasin": 0.8541666666673464,
+   "maxVolume": 0.8541666666673464,
+   "restarts": 24
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 4,
+   "score": [
+    0,
+    0
+   ],
+   "shots": [
+    28,
+    22
+   ],
+   "maxSlow": 0.5749999999999682,
+   "maxIdle": 0,
+   "maxBasin": 0.862499999999951,
+   "maxVolume": 0.862499999999951,
+   "restarts": 23
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 5,
+   "score": [
+    1,
+    1
+   ],
+   "shots": [
+    20,
+    20
+   ],
+   "maxSlow": 0.5749999999999673,
+   "maxIdle": 0,
+   "maxBasin": 0.8583333333332845,
+   "maxVolume": 0.8583333333332845,
+   "restarts": 27
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 6,
+   "score": [
+    1,
+    0
+   ],
+   "shots": [
+    28,
+    26
+   ],
+   "maxSlow": 0.6208333333338274,
+   "maxIdle": 0,
+   "maxBasin": 0.8500000000006764,
+   "maxVolume": 0.8500000000006764,
+   "restarts": 21
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 7,
+   "score": [
+    0,
+    1
+   ],
+   "shots": [
+    20,
+    28
+   ],
+   "maxSlow": 0.5875000000004675,
+   "maxIdle": 0,
+   "maxBasin": 0.8541666666673464,
+   "maxVolume": 0.8541666666673464,
+   "restarts": 24
+  },
+  {
+   "formation": "4-3-3",
+   "seed": 8,
+   "score": [
+    1,
+    0
+   ],
+   "shots": [
+    16,
+    27
+   ],
+   "maxSlow": 0.5916666666671375,
+   "maxIdle": 0,
+   "maxBasin": 0.8500000000006764,
+   "maxVolume": 0.8500000000006764,
+   "restarts": 25
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 1,
+   "score": [
+    0,
+    3
+   ],
+   "shots": [
+    46,
+    42
+   ],
+   "maxSlow": 0,
+   "maxIdle": 0.38333333333331154,
+   "maxBasin": 0.5999999999999659,
+   "maxVolume": 0.5999999999999659,
+   "restarts": 20
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 2,
+   "score": [
+    0,
+    1
+   ],
+   "shots": [
+    31,
+    32
+   ],
+   "maxSlow": 0.5999999999999659,
+   "maxIdle": 0,
+   "maxBasin": 0.8333333333339965,
+   "maxVolume": 0.8333333333339965,
+   "restarts": 20
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 3,
+   "score": [
+    3,
+    0
+   ],
+   "shots": [
+    35,
+    35
+   ],
+   "maxSlow": 0.5208333333337478,
+   "maxIdle": 0,
+   "maxBasin": 0.8500000000006764,
+   "maxVolume": 0.8500000000006764,
+   "restarts": 21
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 4,
+   "score": [
+    1,
+    2
+   ],
+   "shots": [
+    37,
+    34
+   ],
+   "maxSlow": 0.5750000000000286,
+   "maxIdle": 0,
+   "maxBasin": 0.8458333333340065,
+   "maxVolume": 0.8458333333340065,
+   "restarts": 22
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 5,
+   "score": [
+    2,
+    1
+   ],
+   "shots": [
+    42,
+    37
+   ],
+   "maxSlow": 0.5750000000004576,
+   "maxIdle": 0,
+   "maxBasin": 0.8458333333340065,
+   "maxVolume": 0.8458333333340065,
+   "restarts": 23
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 6,
+   "score": [
+    2,
+    2
+   ],
+   "shots": [
+    49,
+    47
+   ],
+   "maxSlow": 0.574999999999477,
+   "maxIdle": 0,
+   "maxBasin": 0.8291666666659125,
+   "maxVolume": 0.8291666666659125,
+   "restarts": 17
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 7,
+   "score": [
+    0,
+    1
+   ],
+   "shots": [
+    31,
+    35
+   ],
+   "maxSlow": 0.591666666666633,
+   "maxIdle": 0,
+   "maxBasin": 0.8583333333340164,
+   "maxVolume": 0.8583333333340164,
+   "restarts": 18
+  },
+  {
+   "formation": "3-5-2",
+   "seed": 8,
+   "score": [
+    2,
+    1
+   ],
+   "shots": [
+    43,
+    43
+   ],
+   "maxSlow": 0.5750000000004576,
+   "maxIdle": 0,
+   "maxBasin": 0.8583333333340164,
+   "maxVolume": 0.8583333333340164,
+   "restarts": 20
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 1,
+   "score": [
+    1,
+    0
+   ],
+   "shots": [
+    32,
+    32
+   ],
+   "maxSlow": 0.5750000000004576,
+   "maxIdle": 0,
+   "maxBasin": 0.8416666666666188,
+   "maxVolume": 0.8416666666666188,
+   "restarts": 19
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 2,
+   "score": [
+    1,
+    1
+   ],
+   "shots": [
+    44,
+    42
+   ],
+   "maxSlow": 0.5750000000004576,
+   "maxIdle": 0,
+   "maxBasin": 0.8541666666673464,
+   "maxVolume": 0.8541666666673464,
+   "restarts": 20
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 3,
+   "score": [
+    2,
+    0
+   ],
+   "shots": [
+    41,
+    48
+   ],
+   "maxSlow": 0.2249999999999872,
+   "maxIdle": 0,
+   "maxBasin": 0.8374999999999524,
+   "maxVolume": 0.8374999999999524,
+   "restarts": 20
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 4,
+   "score": [
+    3,
+    0
+   ],
+   "shots": [
+    27,
+    31
+   ],
+   "maxSlow": 0.591666666666633,
+   "maxIdle": 0,
+   "maxBasin": 0.8541666666666181,
+   "maxVolume": 0.8541666666666181,
+   "restarts": 17
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 5,
+   "score": [
+    1,
+    1
+   ],
+   "shots": [
+    42,
+    41
+   ],
+   "maxSlow": 0.47916666666663943,
+   "maxIdle": 0,
+   "maxBasin": 0.8583333333340164,
+   "maxVolume": 0.8583333333340164,
+   "restarts": 20
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 6,
+   "score": [
+    2,
+    0
+   ],
+   "shots": [
+    38,
+    37
+   ],
+   "maxSlow": 0.5916666666671375,
+   "maxIdle": 0,
+   "maxBasin": 0.8666666666673564,
+   "maxVolume": 0.8666666666673564,
+   "restarts": 24
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 7,
+   "score": [
+    1,
+    2
+   ],
+   "shots": [
+    34,
+    34
+   ],
+   "maxSlow": 0.7750000000000385,
+   "maxIdle": 0,
+   "maxBasin": 0.8458333333332853,
+   "maxVolume": 0.8458333333332853,
+   "restarts": 17
+  },
+  {
+   "formation": "4-2-3-1",
+   "seed": 8,
+   "score": [
+    2,
+    2
+   ],
+   "shots": [
+    36,
+    39
+   ],
+   "maxSlow": 0.7416666666666245,
+   "maxIdle": 0,
+   "maxBasin": 0.833333333333286,
+   "maxVolume": 0.833333333333286,
+   "restarts": 19
+  }
+ ]
+}

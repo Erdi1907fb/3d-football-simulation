@@ -1,0 +1,18 @@
+{
+  "errors": [],
+  "modes": [],
+  "celebration": {
+    "winner": 1,
+    "score": [
+      5,
+      7
+    ],
+    "crowd": "away",
+    "counts": [
+      12,
+      36
+    ],
+    "cheering": 36
+  },
+  "pass": true
+}

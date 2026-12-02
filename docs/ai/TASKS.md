@@ -1,3 +1,8 @@
+## V284 · Hava otoritesi, görünürlük, akış ve ayak basket tribünü
+- T-432 · done · codex · Tüm sayfa/modlarda seçili hava=gerçek sahne; eski kar tercihi sızıntısı, async/switch/clear temizleme ve karda görünürlük. files: weather/scene/UI modülleri, tests/docs/release.
+- T-433 · done · codex · Langırt ikili pas döngüsü/ilerlemeyen uzun takılma, iki saniyeyi aşan boş akış; gerçek gol/analiz korunarak düzelt. files: foosball-engine/flow tests.
+- T-434 · done · codex · Ayak basket ev/deplasman/eşit tribün seçimi, doğru renk/tepki ve ses seviyesi. files: footbasket.html, footvolley-ui, footbasket-venue/audio, tests.
+
 ## V283 · Langırt skor çeşitliliği
 - T-431 · done · codex · Aşırı0-0/1-0 dağılımını fiziksel şut hedefleme/kaleci tepki ve seed senaryo çeşitliliğiyle düzelt; düşük skorlar korunsun, gol kotası yok; hızlı/yerden yüksek darhacim sıkışmaları da giderildi; küçük PHP. files: foosball-engine/tests/docs/release.
 

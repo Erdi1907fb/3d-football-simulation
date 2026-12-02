@@ -1,0 +1,8 @@
+{
+ "pass": true,
+ "pageScoped": true,
+ "explicitSelectionWins": true,
+ "clearRestores": true,
+ "groundAnchoredSnow": true,
+ "winterBall": true
+}

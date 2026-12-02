@@ -1,0 +1,16 @@
+{
+ "build": 284,
+ "baseBuild": 283,
+ "canonicalOverwrite": true,
+ "modelsIncluded": false,
+ "files": {
+  "next90-update-v284.php": {
+   "bytes": 543018,
+   "sha256": "d350f2e3218736761091bdc0a86987488b190410d6845c4c85f751bbe280773f"
+  },
+  "next90-update-v284.zip": {
+   "bytes": 408669,
+   "sha256": "de9ae508fac5f9b7bedcf19f97293a051cade5ee1185cc4d411fb800a9b79e62"
+  }
+ }
+}

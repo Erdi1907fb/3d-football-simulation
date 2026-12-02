@@ -1,3 +1,6 @@
+## V284 · Hava seçimi, langırt akışı ve ayak basketbolu tribünü
+Tüm ortak/bağımsız modlarda seçili havanın eski kar ayarıyla değiştirilmesi giderildi; durmuş ön izleme değişimi gösterir. Yüksek kamera kar/sis görünürlüğü ve kış topu ayrımı iyileştirildi. Langırt ikili döngü ve uzun temassız beklemeleri kısa yeniden başlangıçla keser; skor kotası yok. Ayak basketboluna eşit/ev sahibi çoğunluğu/deplasman çoğunluğu, doğru seyirci tepkisi ve taraftar payına göre ses eklenir. Analiz/seed korunur. Küçük tek-PHP teslimi; main push Hostinger kurulumu değildir. Kanıtlar: research/weather-crowd-v284.
+
 ## V283 · Langırt gol çeşitliliği ve sıkışma
 - Şut yönü gerçek top-kale geometrisiyle, kaleci tepkisi rol/nitelik/seed gecikmesiyle hesaplanır. Doğal tempo/form varyasyonu; skor seçme yok.
 -120aynı denemede0-051→19,3+gol8→42,21farklıskor. Düşük skorlar korunur.

@@ -1,3 +1,6 @@
+## V284 · Seçili hava / langırt akışı / ayak basketbolu tribünü
+Ortak hava tercihi sayfa kapsamlıdır; açıkça verilen yerel hava değiştirilemez. Eski global kar sızıntısı ve Japonun hazır olduktan sonra tercihi üstüne yazması giderildi. Açık havaya geçiş durmuş ön izlemeyi temizler; fizik tekrar hazırlanır. Kar zemine bağlı, küçük taneli ve yüksek kamerada sis görüşü kapatmaz; kış topu turuncudur. Ayak basketbolunda eşit/ev/deplasman tribünü, doğru takım renk/tepki ve taraftar payına göre ortak tezahürat seviyesi vardır; score/analiz değişmez. Langırt tekrarlayan iki çubuk/uzun temassız topu kısa saat-duran servisle açar. Yeni büyük varlık yok. Son test/teslim bilgisi HANDOFF ve research/weather-crowd-v284 içinde.
+
 ## V283 · Langırt skor çeşitliliği ve hızlı/havadaki sıkışma
 Fiziksel köşe hedefli şut/rol-nitelik-tohum bazlı kaleci tepkisi ve sınırlı tempo-form varyasyonu; skor kotası/sonuç araması yok. Aynı120denemede0-051→19,3+gol8→42, farklıskor10→21; düşük skorlar korunur. Gerçek lateral erişim,1.4m alanda hızlı titreşme ve havada darhacimde kilitlenme de yakalanır;24akışta en uzun sabithacim.871s. Analiz/kadro/görünüm/final korunur. Hedefli120/24/64/10parity/12kamera/kurulum doğrulaması; tam102genelpaket acil akışta tekrarlanmadı. Base282küçükPHP; ayrıntı HANDOFF/research/foosball-v283.
 
