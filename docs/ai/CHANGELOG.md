@@ -1,3 +1,6 @@
+## V287 · Kar tüm modlarda, daha yüksek video kalitesi, akan langırt, araba futbolu
+Kar her modda görünür; zemin yamalı karla kaplanır ama çizgiler/oyuncular okunur, top yalnız karda turuncu. 1080p60 video 50 Mbps (telefon 28), IG/YouTube yeniden sıkıştırmasına daha temiz kaynak; ayak basketbolunda ilk şut takılması için ön ısınma. Langırtta orta servis yalnız aut ve golden sonra; sıkışan top fiziksel olarak oyuncunun ayağına gelir, ikili ping-pong bitti. Araba futbolu 1v1–5v5: geri sayım yok ("BAŞLA!"), maçtan maça değişen skorlar (düşük skorlar da var), daha az kendi kalesine gol/ıska, kısık taraftar sesi. Küçük tek-PHP: research/v287.
+
 ## V286 · Langırt: tek isim etiketi, sıkışmayan top, net gol anı
 Oyun sırasında yalnızca topa vuran / kurtaran / topla buluşacak oyuncunun ismi görünür. Yavaşlayan veya köşede kalan top masa eğimiyle önü dönük çubuğa yuvarlanır; dar alanda .45 sn'de kurtarılır, 1 sn'yi geçmeden akış sürer. Yeniden başlatmalar %24 azaldı, gol ortalaması korundu. Gol anı 2.8 sn ekranda kalır. Küçük tek-PHP: research/foosball-v286.
 

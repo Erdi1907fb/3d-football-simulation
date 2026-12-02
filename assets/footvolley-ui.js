@@ -58,6 +58,8 @@ function hideFootball(){Next90FootvolleyPresentation.hideFootball(world,court);}
 function disposeScene(){footView=null;if(court){court.userData.view?.dispose();court=null;}world?.dispose();world=null;}
 
 const OX=0;let footView=null;
+/* V287: draw the first kick, the first basket/strike reaction and the finale once while preparing, so shader programs, skinned kick clips and crowd celebration states compile before playback; the first shot no longer hitches in preview or recording. */
+function warmShot(){if(!turnSport||!contest?.rolls?.length)return;const r=contest.rolls.find(x=>x.result?.scored)||contest.rolls[0],k=Number(r.kickAt??r.at);const ts=[k-.1,k+.35,Number(r.resolvedAt)+.3,Number(contest.finishAt)+3].filter(Number.isFinite);for(const t of ts){try{draw(Math.max(0,Math.min(contest.duration,t)));}catch(e){}}}
 function stateAt(t){return footView.stateAt(t);}
 function camera(f){footView.camera(f);const shot=$('fvCamera').value+'|'+landscape();cut=lastShot!==shot;lastShot=shot;}
 
@@ -108,7 +110,7 @@ function draw(t){if(!world||!contest)return false;const{s,f}=stateAt(t);if(baske
 function lockSettings(value){if($('fbNewScenario'))$('fbNewScenario').disabled=value;for(const e of document.querySelectorAll('#fvControls select,#fvControls input,#fvControls [data-order]'))e.disabled=value;}
 function clearReady(){result?.dispose?.();result=null;if(url)URL.revokeObjectURL(url);url=null;$('fvVideo').pause();$('fvVideo').removeAttribute('src');$('fvVideo').load();$('fvVideo').hidden=true;$('fvDownload').removeAttribute('href');$('fvDownload').hidden=true;}
 async function prepare(){if(busy)return;busy=true;audioPreview?.stop();lockSettings(true);playing=false;clock=0;$('fvBuild').disabled=true;status(tr('Maç hazırlanıyor…','Preparing match…'));try{const sd=sides();clearReady();disposeScene();chosen=sd.map(s=>s.players);const config={sides:sd,perSide:Number($('fvPer').value),points:Number($('fvPoints').value),setsToWin:Number($('fvSets').value),weather:bowling?'clear':$('fvWeather').value,...(basket?{perPlayer:Number($('fvPoints').value),distance:$('fvSets').value,technique:$('fbTechnique').value}:{}),scoring:$('fvScoring')?.value||'four-rolls'},seed=Next90Scenario.resolve($('fvSeed').value);showAnalysis(sd);contest=F.create({...config,seed});if(basket)contest.crowd=['equal','home','away'].includes($('fbCrowd')?.value)?$('fbCrowd').value:'equal';$('fvSeed').value=String(contest.seed);
-  if(!renderer){renderer=new T.WebGLRenderer({canvas:gl,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;SekmeGraphics.configureRenderer?.(renderer,T,'high');}size();await ensureScene();draw(0);
+  if(!renderer){renderer=new T.WebGLRenderer({canvas:gl,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;SekmeGraphics.configureRenderer?.(renderer,T,'high');}size();await ensureScene();draw(0);warmShot();draw(0);
   for(const id of['fvPlay','fvSeek','fvExport'])$(id).disabled=false;const sec=Math.round(contest.duration);status(tr('Hazır · ','Ready · ')+(turnSport?contest.score.join(' – '):contest.setLog.map(x=>x.join('-')).join(', '))+' · '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));}
  catch(e){console.error(e);status(tr('Hazırlanamadı: ','Could not prepare: ')+(e.message||e));}finally{busy=false;lockSettings(false);$('fvBuild').disabled=false;}}
 

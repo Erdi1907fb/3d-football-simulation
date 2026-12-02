@@ -1,3 +1,7 @@
+- T-444 · done · claude · V287 kar tüm modlar (yamalı örtü, görünür taneler, top yalnız karda turuncu).
+- T-445 · done · claude · V287 video kalitesi (1080p60 50 Mbps, tavan 60) + ayak basketbolu şut ön ısınması; cihazda FPS ölçümü yapılmadı.
+- T-447 · done · claude · V287 langırt: servis yalnız aut/gol, fiziksel besleme, ping-pong bitti; araba futbolu: BAŞLA, değişken skor, akıllı AI, taraftar sesi.
+- T-446 · todo · 11v11 tek ayak kayma, animasyon/pas/dribbling, mod bazlı hata taraması, tribün/kutlama.
 - T-443 · done · claude · V286 Langırt kalite adımı: tek isim etiketi (vuran/kurtaran/etkileşecek), 1 sn altı sıkışma (masa eğimi + hapis penceresi + topuk vuruşu), gol fazı 2.8 sn. Sıradaki adımlar: T-444 kar tüm modlar (V287), T-445 video kalitesi/FPS/IG (V288), T-446 11v11 tek ayak kayma + pas/dribbling + mod hata taraması.
 - T-435 · done · codex · Acil altı takımlı Japon Kale: gol olmadan süreyle eleme kaldır, top HUD halkası kaldır, gerçek karlı zemin ve okunur çizgiler; küçük PHP ve main. files: japon-engine/ui/arena/html, tests/docs/release.
 ## V284 · Hava otoritesi, görünürlük, akış ve ayak basket tribünü
