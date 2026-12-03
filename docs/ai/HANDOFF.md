@@ -1,3 +1,10 @@
+## [2026-12-03] Codex · V291 — ESPN 403 ve V290 dâhil birleşik ZIP
+
+- Canlı V289 durumunda ESPN aylık kaynakları 403, TFF ve tarihsel sezon kaynakları erişilebilirdi. Cron çalışması kaydı yoktu. ESPN'in engel nedeni erişilebilir tanı bilgilerinde açıklanmıyordu.
+- `site.web.api.espn.com` ikinci resmî skor adresi olarak eklendi. Sekiz lig/kupa yanıtı indirilip `pp_espn_month` ile doğrulandı. Önceki 403 denemeleri yeni adresi bir kez gecikmeden dener. Sonraki hatalar mevcut bekleme düzenine döner.
+- Sürümden gelen kopya 10 Aralık'a kadar 104 doğrulanmış maç içerir. 3–8 Aralık penceresinde beş yabancı lig ve Şampiyonlar Ligi için 58 maç bulunur. Canlı kaynak, mevcut maç kimliği, sonuç ve iptal koruması uygulanır. Önbellek yaşı kuralları geçerlidir.
+- `tests/espn-recovery.php`, PHP tahmin testleri ve kurucu testleri geçti. Birleşik paket gerçek V289 ve V290 Git kopyalarına uygulandı. Her iki kurulumda 568 dosya doğrulandı. İkinci ESPN adresinin canlı Hostinger erişimi kurulumdan önce doğrulanamadı.
+
 ## [2026-12-03] Codex · V290 — haftalık maçın dokuz mod sekmesi
 
 - Canlı V289 bültenindeki 9 TFF maçının hiçbirinde ESPN kimliği yoktu. V233 tabanından beri mod şeridi iki ESPN kimliğine bağlıydı. V286–V289 sekme tanımları ve şartı yerinde.

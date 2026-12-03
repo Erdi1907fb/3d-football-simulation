@@ -45,7 +45,7 @@ function pp_big_seed_apply(array $state,DateTimeImmutable $now):array {
 
 // Release-time verified schedule only. Existing server fixtures/results always win.
 function pp_schedule_seed_apply(array $state,DateTimeImmutable $now):array {
- $state=pp_replay_restoration_apply($state,$now);
+ $state=pp_live_schedule_recovery(pp_replay_restoration_apply($state,$now),$now);
  $seed=pp_read(__DIR__.'/window-seed-v74.json');$at=strtotime($seed['generatedAt']??'');if(!$at||$at>$now->getTimestamp()||$now->getTimestamp()-$at>7*86400)return $state;
  $matches=$state['matches']??[];$pairs=[];foreach($matches as$m)$pairs[pp_fixture_identity($m)][]=$m;
  foreach($seed['matches']??[]as$m){if(!pp_in_publication_window($m,$now)||!empty($m['result'])||strtotime($m['kickoff']??'')<=$now->getTimestamp()||isset($matches[$m['id']]))continue;

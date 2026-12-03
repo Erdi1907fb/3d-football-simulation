@@ -24,7 +24,7 @@ function pp_config(): array {
     $cfg['publication_policy'] = '3d-v74-all-fixtures-six-day-window';
     $cfg['live_sources_enabled'] = true;
     $cfg['mackolik_enabled'] = false;
-    $cfg['source_hosts'] = array_values(array_unique(array_merge($cfg['source_hosts'],['site.api.espn.com','www.tff.org','www.fotmob.com','en.wikipedia.org','www.transfermarkt.com'])));
+    $cfg['source_hosts'] = array_values(array_unique(array_merge($cfg['source_hosts'],['site.api.espn.com','site.web.api.espn.com','www.tff.org','www.fotmob.com','en.wikipedia.org','www.transfermarkt.com'])));
     // V136: tests never touch the live data directory.
     if (getenv('NEXT90_STORAGE_DIR')) $cfg['storage_dir'] = getenv('NEXT90_STORAGE_DIR');
     if (!is_dir($cfg['storage_dir']) && !mkdir($cfg['storage_dir'], 0750, true)) throw new RuntimeException('Storage could not be created');
@@ -292,9 +292,15 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
                 if(isset($old['error'])&&($attempts[$key]['ok']??true)===false)$checks[$key]['error']=$old['error'];continue;
             }
             try{
-                $doc=$fetch($job['url']);
+                $sourceUrl=$job['url'];
+                try{$doc=$fetch($sourceUrl);}
+                catch(RuntimeException $e){
+                    if($job['format']!=='espn-month'||!preg_match('/\b(?:403|429|5\d\d)\b/',$e->getMessage()))throw $e;
+                    $sourceUrl=pp_espn_scoreboard_alternate($sourceUrl);
+                    $doc=$fetch($sourceUrl);
+                }
                 if($job['format']==='espn-month'){
-                    $job['observedAt']=$now->format(DATE_ATOM);$matches=pp_espn_month($doc,$job);
+                    $job['observedAt']=$now->format(DATE_ATOM);$matches=pp_espn_month($doc,array_replace($job,['url'=>$sourceUrl]));
                     if(!$matches)foreach($state['matches']??[]as$known)if($known['competitionId']===$job['league']&&substr(str_replace('-','',$known['date']),0,6)===$job['month'])throw new RuntimeException('Empty live month conflicts with known season fixtures; cache retained');
                 }
                 elseif($job['format']==='tff-week')$matches=pp_tff_week($doc,$job);
@@ -309,8 +315,9 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
                 if(count(array_unique(array_column($matches,'id')))!==count($matches))throw new RuntimeException('Duplicate source fixtures; cache retained');
                 $sources[$key]=['url'=>$job['url'],'fetchedAt'=>$now->format(DATE_ATOM),'matches'=>$matches];$fresh++;
                 $latest=null;$past=0;$unknown=0;foreach($matches as $m){if(!$m['kickoff'])$unknown++;if($m['result']&&(!$latest||$m['date']>$latest))$latest=$m['date'];elseif(!$m['result']&&$m['date']<$now->modify('-2 days')->format('Y-m-d'))$past++;}
-                $checks[$key]=['status'=>'ok','fetchedAt'=>$now->format(DATE_ATOM),'matches'=>count($matches),'unknownKickoffs'=>$unknown,'latestResultDate'=>$latest,'unscoredPastFixtures'=>$past];$attempts[$key]=['epoch'=>$epoch,'ok'=>true];
+                $checks[$key]=['status'=>'ok','fetchedAt'=>$now->format(DATE_ATOM),'matches'=>count($matches),'unknownKickoffs'=>$unknown,'latestResultDate'=>$latest,'unscoredPastFixtures'=>$past]+($sourceUrl!==$job['url']?['sourceUrl'=>$sourceUrl]:[]);$attempts[$key]=['epoch'=>$epoch,'ok'=>true];
             }catch(Throwable $e){$checks[$key]=['status'=>isset($sources[$key])?'cached':'unavailable','error'=>substr($e->getMessage(),0,160),'fetchedAt'=>$sources[$key]['fetchedAt']??null];$attempts[$key]=['epoch'=>$epoch,'ok'=>false];if($key==='authorized')unset($sources[$key]);}
+            if(isset($job['transportRevision']))$attempts[$key]['transportRevision']=$job['transportRevision'];
         }
         $all=[];foreach($sources as $key=>$source){if(!isset($jobs[$key])){unset($sources[$key]);continue;}if(in_array($jobs[$key]['format'],['espn-month','tff-week'],true))continue;foreach($source['matches'] as $m){
             if($m['kickoff'])$m['date']=pp_bulletin_day(new DateTimeImmutable($m['kickoff']));

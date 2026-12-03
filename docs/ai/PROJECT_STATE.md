@@ -1,3 +1,7 @@
+## V291 · Haftalık ESPN fikstürleri
+
+Aylık skor servisi belirli HTTP hatalarında ikinci ESPN adresini dener. Aynı doğrulayıcı ve aynı maç kimliği kullanılır. Sürümle gelen kısa, doğrulanmış fikstür kopyası, canlı kaynak kaydı olmayan maçlar için devreye girer. Kopya yeni sonuç üretmez. Beş günlük yayın penceresi ve mevcut tahmin koruması geçerlidir.
+
 ## V290 · ESPN kimliği olmayan haftalık fikstürler
 
 Ana stüdyo maç hazırlandığında `SekmeClubRosters.fixtureIds` ile eksik sağlayıcı kimliğini kayıtlı kadro anahtarına çözer. Eşleme, mod geçişine verilen kopyada kullanılır. Fikstür, skor ve kadro verisi kaynağında değişmez.

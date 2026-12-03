@@ -9,16 +9,21 @@ function pp_live_jobs(array $cfg,DateTimeImmutable $now):array {
  foreach($months as$i=>$month)foreach($codes as$league=>$code){
   if(!isset($cfg['leagues'][$league])&&!($cfg[$league.'_enabled']??false))continue;
   $key=($i?'live-next/':'live/').$league;$year=(int)substr($month,0,4)-((int)substr($month,4,2)<7?1:0);
-  $jobs[$key]=['key'=>$key,'url'=>'https://site.api.espn.com/apis/site/v2/sports/soccer/'.$code.'/scoreboard?dates='.$month.'&limit=1000','format'=>'espn-month','league'=>$league,'code'=>$code,'month'=>$month,'season'=>$year.'-'.substr((string)($year+1),-2),'meta'=>['name'=>$cfg['leagues'][$league]['name']??$names[$league],'timezone'=>'UTC'],'current'=>true,'interval'=>1800];
+  $jobs[$key]=['key'=>$key,'url'=>'https://site.api.espn.com/apis/site/v2/sports/soccer/'.$code.'/scoreboard?dates='.$month.'&limit=1000','format'=>'espn-month','transportRevision'=>2,'league'=>$league,'code'=>$code,'month'=>$month,'season'=>$year.'-'.substr((string)($year+1),-2),'meta'=>['name'=>$cfg['leagues'][$league]['name']??$names[$league],'timezone'=>'UTC'],'current'=>true,'interval'=>1800];
  }
  // V131 national teams play only a few windows a year: the two previous months give the model real recent results.
- foreach(['unl'=>'uefa.nations','intl'=>'fifa.friendly'] as$league=>$code){if(!($cfg[$league.'_enabled']??false))continue;foreach([1,2] as$back){$month=$local->modify('first day of this month')->modify('-'.$back.' month')->format('Ym');$key='live-prev'.$back.'/'.$league;$year=(int)substr($month,0,4)-((int)substr($month,4,2)<7?1:0);$jobs[$key]=['key'=>$key,'url'=>'https://site.api.espn.com/apis/site/v2/sports/soccer/'.$code.'/scoreboard?dates='.$month.'&limit=1000','format'=>'espn-month','league'=>$league,'code'=>$code,'month'=>$month,'season'=>$year.'-'.substr((string)($year+1),-2),'meta'=>['name'=>$names[$league],'timezone'=>'UTC'],'current'=>false,'interval'=>86400];}}
+ foreach(['unl'=>'uefa.nations','intl'=>'fifa.friendly'] as$league=>$code){if(!($cfg[$league.'_enabled']??false))continue;foreach([1,2] as$back){$month=$local->modify('first day of this month')->modify('-'.$back.' month')->format('Ym');$key='live-prev'.$back.'/'.$league;$year=(int)substr($month,0,4)-((int)substr($month,4,2)<7?1:0);$jobs[$key]=['key'=>$key,'url'=>'https://site.api.espn.com/apis/site/v2/sports/soccer/'.$code.'/scoreboard?dates='.$month.'&limit=1000','format'=>'espn-month','transportRevision'=>2,'league'=>$league,'code'=>$code,'month'=>$month,'season'=>$year.'-'.substr((string)($year+1),-2),'meta'=>['name'=>$names[$league],'timezone'=>'UTC'],'current'=>false,'interval'=>86400];}}
  if(isset($cfg['leagues']['tr.1']))$jobs['tff/tr.1']=['key'=>'tff/tr.1','url'=>'https://www.tff.org/default.aspx?pageID=198','format'=>'tff-week','league'=>'tr.1','meta'=>['name'=>'Süper Lig · TFF','timezone'=>'Europe/Istanbul'],'current'=>true,'interval'=>1800];
  return $jobs;
 }
 // V124 national-team competitions: only nations in assets/national-teams.json; friendlies need at least one major nation.
 function pp_national_allowed(string $league,string $home,string $away):bool{static $n=null;if($n===null)$n=pp_read(__DIR__.'/../assets/national-teams.json');if(!in_array($league,['unl','intl'],true))return true;$list=$n[$league]??[];if(!in_array($home,$list,true)||!in_array($away,$list,true))return false;if($league==='unl')return true;$s=$n['strength']??[];return max((int)($s[$home]??0),(int)($s[$away]??0))>=72;}
 function pp_provider_name(string $name):string {static $a=null;if($a===null)$a=pp_read(__DIR__.'/../assets/provider-team-aliases.json');return $a[$name]??pp_team($name)['name'];}
+function pp_espn_scoreboard_alternate(string $url):string {
+ $prefix='https://site.api.espn.com/apis/site/v2/sports/soccer/';
+ if(!str_starts_with($url,$prefix))throw new RuntimeException('Unrecognized scoreboard URL');
+ return 'https://site.web.api.espn.com/apis/site/v2/sports/soccer/'.substr($url,strlen($prefix));
+}
 function pp_espn_month(array $doc,array $job):array {
  if(($doc['leagues'][0]['slug']??'')!==$job['code']||!isset($doc['events'])||!is_array($doc['events'])||count($doc['events'])>=1000)throw new RuntimeException('Wrong or truncated live competition feed');
  $out=[];$ids=[];
@@ -71,4 +76,29 @@ function pp_overlay_live(array $all,array $sources,array $jobs,array $checks):ar
   }
  }
  return $all;
+}
+
+// Restore a short, verified schedule while the hosting provider gets HTTP 403.
+// A current provider fixture, an existing score, or a cancellation wins over the snapshot.
+function pp_live_schedule_recovery(array $state,DateTimeImmutable $now):array {
+ static $seed=null;
+ $seed??=pp_read(__DIR__.'/../assets/espn-fixture-window-v291.json');
+ $at=strtotime($seed['generatedAt']??'');
+ $age=$at?$now->getTimestamp()-$at:PHP_INT_MAX;
+ if($age<0||$age>7*86400)return $state;
+ $matches=$state['matches']??[];$pairs=[];
+ foreach($matches as$id=>$m)$pairs[pp_fixture_identity($m)][]=$id;
+ foreach($seed['matches']??[]as$m){
+  if(!pp_in_publication_window($m,$now)||($m['result']??null)||strtotime($m['kickoff']??'')<=$now->getTimestamp())continue;
+  $pair=pp_fixture_identity($m);$id=$m['id'];$candidates=$pairs[$pair]??[];
+  // A pair can occur twice in a cup, so reuse only an unambiguous nearby identity.
+  $near=array_values(array_filter($candidates,fn($key)=>abs(strtotime($matches[$key]['date'])-strtotime($m['date']))<14*86400));
+  if(count($near)>1)continue;
+  $id=$near[0]??$id;$old=$matches[$id]??null;
+  if($old&&(!empty($old['result'])||pp_big_cancelled($old)||in_array($old['source']['name']??'',['ESPN','TFF','BSD'],true)))continue;
+  $m['id']=$id;$m['source']['cached']=true;$m['source']['fetchedAt']=$seed['generatedAt'];$m['source']['basis']='verified-release-window';
+  $matches[$id]=$m;
+  if(!in_array($id,$candidates,true))$pairs[$pair][]=$id;
+ }
+ $state['matches']=$matches;return $state;
 }

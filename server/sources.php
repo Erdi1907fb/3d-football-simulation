@@ -99,7 +99,8 @@ function pp_due_jobs(array $jobs, array $state, array $cfg, DateTimeImmutable $n
     $due=[];$epoch=$now->getTimestamp();
     foreach($jobs as $key=>$job){$fetched=strtotime($state['sources'][$key]['fetchedAt']??'1970-01-01');$attempt=(int)($state['refreshAttempts'][$key]['epoch']??0);$failed=($state['refreshAttempts'][$key]['ok']??true)===false;
         $adapterChanged=isset($state['sources'][$key]['url'])&&$state['sources'][$key]['url']!==$job['url'];
-        if($failed&&$epoch-$attempt<(int)$cfg['failure_retry_seconds'])continue;
+        $transportChanged=($job['transportRevision']??null)!==($state['refreshAttempts'][$key]['transportRevision']??null);
+        if($failed&&!$transportChanged&&$epoch-$attempt<(int)$cfg['failure_retry_seconds'])continue;
         if(!$adapterChanged&&$epoch-$fetched<pp_job_interval($job,$state,$cfg,$now))continue;
         // V141: sources whose cached fixtures fall in the next 6 days (or that were never fetched) come first.
         $soon=!isset($state['sources'][$key]);if(!$soon){$end=$now->modify('+6 days')->format('Y-m-d');$today=$now->format('Y-m-d');foreach($state['sources'][$key]['matches']??[]as$m)if(empty($m['result'])&&($m['date']??'')>=$today&&($m['date']??'')<=$end){$soon=true;break;}}

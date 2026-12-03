@@ -1,3 +1,6 @@
+## V291 · ESPN erişimi ve haftalık fikstürler
+Hostinger ESPN skor servisine 403 verdiğinde ikinci resmî ESPN adresi denenir. İki adres de kullanılamazsa doğrulanmış kısa fikstür penceresi yabancı ligleri ve Şampiyonlar Ligi'ni listeler. V289 tabanlı küçük güncelleme V290 mod sekmelerini de içerir.
+
 ## V290 · Haftanın maçı mod sekmeleri
 ESPN kimliği gelmeyen fikstürlerde takım, mevcut kadro kataloğundan eşlenir. 11v11 yanındaki dokuz mod tekrar açılır ve aynı maçın kadrolarını kullanır.
 
