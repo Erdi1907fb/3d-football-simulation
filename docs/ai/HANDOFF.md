@@ -5,6 +5,7 @@
 - Tüm sayfalara <script defer src="assets/mocap-transitions.js?v=288"> mocap-gaits'ten hemen sonra. ASSET-LICENSES.md'ye atıf eklendi.
 - Ölçüm (11v11 seed 3, aynı senaryo, scratchpad loco-audit.cjs; kare medyanı gövde eğimi rad): ivme +4: .231→.367, +3: .208→.304, −2: .031→.117, −4 (sert): −.095→−.237; dönüşte baş önden bakışı −.013→.266; duruş ayağı kayması 1.73→1.72 m/s (değişmedi). İzole yan koşu kayması (slide.cjs): 4.5 m/s yan 2.89→2.28, çapraz 4 m/s 3.29→2.74; 1.8/3 m/s ve düz koşu aynı.
 - Sıradaki: top fiziği (dönüşün sekmeye etkisi, ıslak/karlı zemin), omuz omuza/top kesme/kayarak müdahale animasyonları, alım anı ayak teması ölçümü.
+- Doğrulama: tam run-all 105/105 PASS. Hedefli: mocap-gait, contact-motion, mocap-football, presentation, arena-football.
 - Teslim: base 287, `/next90-update-v288.php`, özel kod yalnız /tmp/next90-v288-install-key.txt (+kullanıcıya özel dosya). main push canlı kurulum değildir.
 
 ## [2026-12-03] Claude · V287 — kar tüm modlar, video, langırt, araba futbolu, hareket/klip seçimi, fiziksel direk/üst direk
