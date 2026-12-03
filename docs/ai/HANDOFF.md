@@ -1,3 +1,11 @@
+## [2026-12-03] Claude · V292 — 5v5 penguen salınımı ve penaltı plase yönü
+
+- 5v5 seed 7 render ölçümü (t 4–14, 10 oyuncu): gövde roll medyanı 0,188→0,071 rad, roll hızı 1,41→0,50 rad/sn, pitch hızı 0,96→0,65 rad/sn. Kaynaklar: mocap yürüyüşünün altındaki klip katmanının adım başına tüm gövdeyi yatırması, bel roll'una gövde eğiminin %80 aktarılması, tek karede yön değiştiren `bodyLean`.
+- `athlete-motion`: mocap yürüyüşü varken klip roll'unun yalnız %25'i kalır; bel roll'u pelvis düşüşünün %28'i; dönüş yatışı ·0,55 / ±0,24; sert frende pitch sınırı. `turnRate` varsa `bodyLean` eklenmez. `arena-presentation` dönüş/ivme penceresi 0,2→0,3 sn.
+- Penaltı: atıcının yönü temas öncesi hedefe döner (plase/iç ayak %90, sert %55, dış ayak/aldatma %20). Plase vuruşta yön 1,57→1,35 (hedef 1,32); önceki hâlde oyuncu topa düz gelip dış ayakla vuruyormuş gibi görünüyordu.
+- `tests/competition-frames.cjs`: V289'da eklenen `strikeExact` sunum bayrağı eşlik karşılaştırmasından ayıklandı (V291 tabanında da başarısızdı).
+- Testler: mocap-gait, contact-motion, presentation, competition-frames, arena-football/duels/broadcast-flow, japon-kale, penalty, penalty-goal-evidence, crossbar-shootout geçti. Tam run-all birleşik sürümden önce çalıştırılacak. ZIP yok: kullanıcı ara sürümleri kurmayacak; son sürümde 291 tabanlı tek paket verilecek.
+
 ## [2026-12-03] Codex · V291 — ESPN 403 ve V290 dâhil birleşik ZIP
 
 - Canlı V289 durumunda ESPN aylık kaynakları 403, TFF ve tarihsel sezon kaynakları erişilebilirdi. Cron çalışması kaydı yoktu. ESPN'in engel nedeni erişilebilir tanı bilgilerinde açıklanmıyordu.

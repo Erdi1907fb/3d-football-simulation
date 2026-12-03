@@ -1,3 +1,7 @@
+## V292 · 5v5 salınımı ve penaltı yönü
+
+Mocap yürüyüşü varken klip katmanının gövde roll'u bastırılır; bel ve dönüş yatışı ölçülmüş değerlere indirildi. Penaltı atıcısı vuruş tekniğine göre temas öncesi hedefe döner.
+
 ## V291 · Haftalık ESPN fikstürleri
 
 Aylık skor servisi belirli HTTP hatalarında ikinci ESPN adresini dener. Aynı doğrulayıcı ve aynı maç kimliği kullanılır. Sürümle gelen kısa, doğrulanmış fikstür kopyası, canlı kaynak kaydı olmayan maçlar için devreye girer. Kopya yeni sonuç üretmez. Beş günlük yayın penceresi ve mevcut tahmin koruması geçerlidir.
