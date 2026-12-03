@@ -1,3 +1,7 @@
+## V293 · Duruş ayağı kilidi
+
+Motor adım sayısı vermediğinde adımlar gerçek adım uzunluğuyla biriktirilir. Yere basan ayak dünya konumunda kilitlenir ve kalkışta yumuşak bırakılır.
+
 ## V292 · 5v5 salınımı ve penaltı yönü
 
 Mocap yürüyüşü varken klip katmanının gövde roll'u bastırılır; bel ve dönüş yatışı ölçülmüş değerlere indirildi. Penaltı atıcısı vuruş tekniğine göre temas öncesi hedefe döner.

@@ -1,3 +1,11 @@
+## [2026-12-03] Claude · V293 — 11v11 ayak kayması (duruş ayağı kilidi)
+
+- Neden: 11v11 motoru `gaitSteps` vermiyordu; mocap yürüyüşü sabit 1,42 m adımla faz alıyor, kayıtlı ayak yolu gerçek adım uzunluğuyla ölçeklenmiyordu. Ayrıca hız değişimi, eğri koşu ve çapraz adım karışımı yolu yalnız ortalamada doğru tutuyordu.
+- `Athlete.steps`: seyahat metresinden hıza bağlı gerçek adım uzunluğuyla (arena hareket tablosuyla aynı yasa) adım sayısı biriktirir; geri sarma/kesmede yeniden başlar. `scene` motor adım vermediğinde bunu kullanır (5v5/Japon kendi tablosunu kullanmaya devam eder).
+- Duruş ayağı kilidi: yere basan ayak temas anından itibaren dünya x/z konumunu korur; ayak kalkarken kalan fark ilk 6 cm salınım yüksekliğinde söner (sıçrama yok). 0,32 m'yi aşan sapmada kilit bırakılır; IK erişim sınırı korunur.
+- Ölçüm: tek oyuncu (yan adım/çapraz/koşu) duruş kayması 1,5–2,8 → 0,01–0,05 m/sn. 11v11 seed 3, ilk 5 atak: medyan 1,22 → 0,14 m/sn, p90 3,26 → 0,67 m/sn.
+- Sahneye dokunan 20 test (mocap-gait, contact-motion, studio-ground, presentation, temporal-quality, head-body-fit, …) geçti. ZIP yok; birleşik 291 tabanlı paket son sürümde.
+
 ## [2026-12-03] Claude · V292 — 5v5 penguen salınımı ve penaltı plase yönü
 
 - 5v5 seed 7 render ölçümü (t 4–14, 10 oyuncu): gövde roll medyanı 0,188→0,071 rad, roll hızı 1,41→0,50 rad/sn, pitch hızı 0,96→0,65 rad/sn. Kaynaklar: mocap yürüyüşünün altındaki klip katmanının adım başına tüm gövdeyi yatırması, bel roll'una gövde eğiminin %80 aktarılması, tek karede yön değiştiren `bodyLean`.

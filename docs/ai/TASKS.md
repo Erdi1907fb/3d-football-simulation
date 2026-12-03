@@ -1,5 +1,6 @@
 - T-456 · done · claude · V292 5v5 gövde salınımı (klip roll, bel, yatış) ve penaltı plase yönü.
-- T-457 · todo · claude · V293 11v11 ayak kayması (duruş ayağı kilidi), V294+ top fiziği tutarlılığı, savunma animasyonları; 291 tabanlı birleşik paket.
+- T-458 · done · claude · V293 11v11 ayak kayması: adım sayacı ve duruş ayağı kilidi.
+- T-457 · todo · claude · V294+ top fiziği tutarlılığı, savunma animasyonları; 291 tabanlı birleşik paket.
 - T-455 · done · codex · ESPN 403 için alternatif skor servisi ve doğrulanmış geçici fikstür penceresi; V291 küçük güncelleme.
 - T-454 · done · codex · Ana sayfa haftanın maçı mod sekmeleri, sağlayıcı kimliği eksik fikstürler, V290 küçük Hostinger güncellemesi. files: app, club-rosters, tests/docs/release.
 - T-453 · done · codex · V289 ilk dokunuş, vuruş teması, açık kale, savunma/hava topu ve zemin. files: football-intent/intelligence/animation, possession/free-football, japon-engine/tactics, ball-aero/football-physics.
