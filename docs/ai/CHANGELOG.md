@@ -1,3 +1,6 @@
+## V290 · Haftanın maçı mod sekmeleri
+ESPN kimliği gelmeyen fikstürlerde takım, mevcut kadro kataloğundan eşlenir. 11v11 yanındaki dokuz mod tekrar açılır ve aynı maçın kadrolarını kullanır.
+
 ## V289 · İlk dokunuş, şut açısı ve temas
 11v11 serbest maç, 5v5 ve Japon Kale'de açık kale kararı kalecinin ve savunmacıların gerçek şut koridoruna bakar. Baskıda daha kısa top sürme ve ilk dokunuş, kayıtlı sol/sağ temas ayağı, gelişine vuruşta sınırlı gelen top etkisi, top yüksekliğine göre kafa/vole ve kaleci toparlanması. Serbest 11v11 ile arena top fiziğinde ıslak ve karlı zemin ile dönüşün sekmeye etkisi. Normal analizde yayımlanmış skor sözleşmesi korunur.
 

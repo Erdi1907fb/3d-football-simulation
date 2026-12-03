@@ -1,3 +1,10 @@
+## [2026-12-03] Codex · V290 — haftalık maçın dokuz mod sekmesi
+
+- Canlı V289 bültenindeki 9 TFF maçının hiçbirinde ESPN kimliği yoktu. V233 tabanından beri mod şeridi iki ESPN kimliğine bağlıydı. V286–V289 sekme tanımları ve şartı yerinde.
+- 9 maçın tamamında iki takım da mevcut kadro kataloğundan tekil eşlendi. Ana stüdyo sekmeleri maçta kullanılan güncel kadroyla açar. Kaynak bülten/analiz verisi yazılmaz.
+- Chromium, kimliği eksik Galatasaray–Çaykur Rizespor fikstürüyle 9 mod rotasını, dil değişimini ve 11v11'e dönüşü doğruladı. Hostinger kurucu testi V289 tabanında 567 dosya doğrulaması, geri alma, güvenli üzerine yazma ve kurucunun kendi dosyasını silmesini geçti.
+- Küçük güncelleme V289 → V290. ZIP'in kökünde `next90-update-v290.php` bulunur. Kurulum kodu kullanıcıya özel verilir. GitHub push Hostinger kurulumu değildir.
+
 ## [2026-12-03] Codex · V289 — futbol aksiyonları
 
 - Serbest 11v11, 5v5 ve Japon Kale: baskıda kısa taşıma/alım, kayıtlı temas ayağı ve vuruş noktası, açık kale koridoru, koşarak topa yaklaşma ve gelişine vuruş. 11v11 ceza sahasında taşıyıcı çizgiye sürüklenmeden açı açıyor. Aktif analiz skor sözleşmesi korundu.

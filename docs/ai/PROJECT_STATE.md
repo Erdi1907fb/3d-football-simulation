@@ -1,3 +1,7 @@
+## V290 · ESPN kimliği olmayan haftalık fikstürler
+
+Ana stüdyo maç hazırlandığında `SekmeClubRosters.fixtureIds` ile eksik sağlayıcı kimliğini kayıtlı kadro anahtarına çözer. Eşleme, mod geçişine verilen kopyada kullanılır. Fikstür, skor ve kadro verisi kaynağında değişmez.
+
 ## V289 · Futbol aksiyonları ve zemin tepkisi
 
 Serbest 11v11, 5v5 ve Japon Kale aynı şut koridoru ve temas geometrisinden yararlanır. Vuruş ve alım pozları kayıtlı temas konumunu kullanır. Serbest 11v11 fizik havası maç üretiminde alınır ve video tarifine yazılır. 5v5 ve Japon Kale hava girdisini mevcut arena motorundan alır. Sekmede dönüşün teğetsel etkisi müsabaka motorlarında etkinleştirildi. LaFAN1 verisi yerel karşılaştırmada kalır.
