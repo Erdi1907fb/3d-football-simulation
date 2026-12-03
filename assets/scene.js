@@ -671,7 +671,7 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
     if(v===2){armTarget(a,1,[.12,.54,.43]);a.arms[0].shoulder.rotation.set(-.1,0,-.15);a.arms[0].elbow.rotation.x=-.25;}
     if(v===3){armTarget(a,0,[-.04,.49,.20]);armTarget(a,1,[.04,.49,.20]);}}
    if(!official)CelebrationClips.apply(a,p,state);
-   if(!official){enhancement.pose(a,p,state);Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);Motion.strikeContact?.(a,p);Motion.receiveContact?.(a,p,state);}
+   if(!official){enhancement.pose(a,p,state);Motion.strikeApproach?.(a,p,state);Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);Motion.plantSupport?.(a,p,state);Motion.strikeContact?.(a,p);Motion.receiveContact?.(a,p,state);}
    // Final lower-body constraint also covers crouched celebration variants.
    // Use the exact transformed sole ellipsoid, avoiding a full actor Box3 scan.
    if(p.celebrate||p.photoPose){a.root.updateMatrixWorld(true);let floor=Infinity;for(const l of a.legs){const m=l.sole.matrixWorld.elements;floor=Math.min(floor,m[13]-Math.hypot(m[1],m[5],m[9]));}if(floor<.003)a.waist.position.y+=(.003-floor)/Math.max(.2,Math.abs(a.body.matrixWorld.elements[5]));}
