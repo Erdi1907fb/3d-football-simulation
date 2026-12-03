@@ -6,7 +6,7 @@
 - Ölçüm (11v11 seed 3, aynı senaryo, scratchpad loco-audit.cjs; kare medyanı gövde eğimi rad): ivme +4: .231→.367, +3: .208→.304, −2: .031→.117, −4 (sert): −.095→−.237; dönüşte baş önden bakışı −.013→.266; duruş ayağı kayması 1.73→1.72 m/s (değişmedi). İzole yan koşu kayması (slide.cjs): 4.5 m/s yan 2.89→2.28, çapraz 4 m/s 3.29→2.74; 1.8/3 m/s ve düz koşu aynı.
 - Sıradaki: top fiziği (dönüşün sekmeye etkisi, ıslak/karlı zemin), omuz omuza/top kesme/kayarak müdahale animasyonları, alım anı ayak teması ölçümü.
 - Doğrulama: tam run-all 105/105 PASS. Hedefli: mocap-gait, contact-motion, mocap-football, presentation, arena-football.
-- Teslim: base 287, `/next90-update-v288.php`, özel kod yalnız /tmp/next90-v288-install-key.txt (+kullanıcıya özel dosya). main push canlı kurulum değildir.
+- Teslim: canlı site hâlâ 286 olduğundan (V287 kurulmadı) paket BASE 286 (V287+V288 içerir): docs/ai/research/run-transitions-v288, installer testleri NEXT90_UPDATE_BASE=286 ile PASS. `/next90-update-v288.php`, özel kod yalnız /tmp/next90-v288-install-key.txt (+kullanıcıya özel dosya). main push canlı kurulum değildir.
 
 ## [2026-12-03] Claude · V287 — kar tüm modlar, video, langırt, araba futbolu, hareket/klip seçimi, fiziksel direk/üst direk
 - Kullanıcı tek sürümde (base 286) şunları istedi: kar tüm modlarda görünür + karlı ama göz almayan zemin; top YALNIZ karda turuncu (diğer havalarda kendi rengi); video kalitesi/IG/YouTube/FPS; langırtta orta servis YALNIZ top dışarı çıkınca veya golden sonra; ikili "tak tak" döngüsü bitsin; araba futbolunda (1v1–5v5) geri sayım yok, değişken skorlar, daha akıllı arabalar, kısık taraftar sesi.
