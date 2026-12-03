@@ -37,10 +37,12 @@ function localFinishPlan(c,positions,seed){
  if(owner===finisher){c.liveDeliveryAerial=false;return [];}
  const origin=actor(owner),end=actor(finisher),direct=dist(origin,end),routes=[{path:[owner,finisher],cost:direct+laneRisk(origin,end,opponents)*15+random()*8}];
  for(const mid of own){const j=mid.id%11;if(j===owner||j===finisher)continue;const a=dist(origin,mid),b=dist(mid,end);if(a<3||b<3||a>20||b>20||a+b>36)continue;routes.push({path:[owner,j,finisher],cost:(a+b)*.65+(laneRisk(origin,mid,opponents)+laneRisk(mid,end,opponents))*8+random()*8});}
+ /* V287: a crossing move prefers a route whose final ball comes from a wide player over 7 m, so the delivery can really be aerial (header/volley) when the shape allows it; ground routes stay possible when no wide passer is placed for it. No extra random draws. */
+ if(c.aerial)for(const route of routes){const p=route.path,from=actor(p[p.length-2]),to=actor(p[p.length-1]);if(Math.abs(from.z)>8.5&&dist(from,to)>7)route.cost-=16;}
  routes.sort((a,b)=>a.cost-b.cost);const path=routes[0].path,edges=path.slice(1).map((to,i)=>({from:path[i],to,d:dist(actor(path[i]),actor(to))})),durations=edges.map(e=>Math.max(.40,e.d/(13+e.d*.12))),sum=durations.reduce((a,b)=>a+b,0),control=edges.length===2?.23:0;
  // All routes fit their travel time. Receivers may control and carry before
  // the terminal shot; the ball is never forced to cross the field in 0.4 s.
- let time=.25+random()*.35;const out=[];c.liveDeliveryAerial=!!c.aerial&&Math.abs(actor(edges.at(-1).from).z)>12&&edges.at(-1).d>7;
+ let time=.25+random()*.35;const out=[];c.liveDeliveryAerial=!!c.aerial&&Math.abs(actor(edges.at(-1).from).z)>8.5&&edges.at(-1).d>7;/* V287: a lofted ball from the half-space (|z|>8.5) also counts */
  for(let i=0;i<edges.length;i++){const e=edges[i],aerial=c.liveDeliveryAerial&&i===edges.length-1;if(aerial)time=Math.max(time,3.8-durations[i]);const finish=aerial?3.8:Math.min(3.6,time+durations[i]);out.push([e.from,e.to,time,finish,aerial?2.4:.08]);time=finish+control;}
  return out;
 }
