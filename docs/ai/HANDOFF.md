@@ -1,3 +1,10 @@
+## [2026-12-03] Claude · V296 — kayarak müdahale pozu
+
+- Eski poz gövdeyi öne eğip (+0,55) hep sağ bacakla atlayış gibi görünüyordu. Yeni poz: gövde ~20° geride ve kıvrılan bacak tarafına yatık, topa yakın bacak uzun ve alçak, öbür bacak altta katlı, aynı taraftaki el yere doğru, serbest kol önde, baş topa bakar; en alçak nokta çime oturtulur. `root.userData.slideTackle` bacak ve ağırlığı kaydeder.
+- 11v11 seed 1/2/5 ölçümü: iki bot 0,07–0,08 m (önceden uzatılan bot 0,73 m havada), bel 0,85→0,57 m, gövde −0,34 rad.
+- presentation, studio-ground, contact-motion, head-body-fit, temporal-quality geçti; ardından tam run-all.
+- Kapsam dışı kalanlar: omuz mücadelesi/ayakta müdahale animasyonları, gol öncesi atak çeşitliliği (T-457).
+
 ## [2026-12-03] Claude · V295 — tüm modlarda tek çim yasası
 
 - Ölçüm (12 m/sn yer pası): ortak çekirdek 80 m, 11v11 şut çekirdeği 81 m, 5v5/Japon (sabit 1,9 m/sn² + kayma) 14 m yuvarlanıyordu. 2 m düşüşten sekme: 11v11 çekirdeği 0,40 m, ortak 0,64 m.

@@ -1,3 +1,7 @@
+## V296 · Kayarak müdahale
+
+Müdahale eden oyuncu kalçasının üstüne geriye yaslanarak topa yakın bacağıyla kayar.
+
 ## V295 · Ortak çim yasası
 
 Tüm futbol modları aynı yuvarlanma, sekme ve yer hava sürtünmesini kullanır.
