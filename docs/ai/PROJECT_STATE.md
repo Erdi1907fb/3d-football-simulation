@@ -1,5 +1,6 @@
-## V287 · Kar / video kalitesi / langırt akışı / araba futbolu
+## V287 · Kar / video / langırt / araba futbolu / hareket-klip seçimi / fiziksel çerçeve
 Kar örtüsü broadcastSurface malzemelerinde yamalı ve miktar ayarlı (snowCoverAmount); top yalnız karda turuncu. Video 1080p60 50 Mbps. Langırtta deadball yalnız 'out'; sıkışmada fiziksel besleme + ayak-aşağı blok. Araba futbolu tohum başına maç karakteri, geri sayımsız başlama, taraftar yatağı. Ayrıntı HANDOFF V287.
+Hareket: vuruş başına kickMemo ile destek ayağı kilidi (kayma medyanı .227→.002 m), klip tablosu 42 (yakın kontrol, 45/90° pas, göğüs/diz). Kale çerçevesi 11v11 ve arena (Japon/5v5) motorlarında ball-aero silindiri; direkten/üst direkten gol fiziksel.
 ## V286 · Langırt tek etiket / sıkışma / gol anı
 Langırt: tek isim etiketi; masa eğimi yönlendirmesi + 1 sn altı hapis penceresi + topuk vuruşu; gol fazı 2.8 sn. Deadball 37.7→28.6/90 sn, gol ort. korunur. Sıradaki: V287 kar (tüm modlar), V288 video kalitesi. Rapor research/foosball-v286.
 ## V285 · Japon Kale gerçek kar / gol bazlı eleme
