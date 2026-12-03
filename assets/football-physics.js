@@ -4,10 +4,10 @@
 // to the existing 120 Hz kernel; spin/Magnus and ground roll are unchanged.
 const STEP=1/120,R=.11,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function advance(b,dt=STEP){
- const surface=Aero.SURFACES[b.surface]||Aero.SURFACES.clear,air=b.y>R+.003||Math.abs(b.vy)>.12,sp3=Math.hypot(b.vx,b.vy,b.vz),drag=air?(Aero?.5*1.2*Math.PI*R*R/.43*Aero.dragCoefficient(sp3)*sp3*.55:.035):0,v=Math.hypot(b.vx,b.vz),mx=-(b.spin||0)*b.vz*.0035,mz=(b.spin||0)*b.vx*.0035;
- b.vx+=(mx-b.vx*drag)*dt;b.vz+=(mz-b.vz*drag)*dt;if(!air&&v>.01){const retained=Math.max(0,1-.62*surface.roll*dt/Math.max(.01,v))*Math.exp(-.035*dt);b.vx*=retained;b.vz*=retained;if(Math.hypot(b.vx,b.vz)<.10)b.vx=b.vz=0;}
+ const surface=Aero.SURFACES[b.surface]||Aero.SURFACES.clear,air=b.y>R+.003||Math.abs(b.vy)>.12,sp3=Math.hypot(b.vx,b.vy,b.vz),drag=.5*1.2*Math.PI*R*R/.43*Aero.dragCoefficient(sp3)*sp3*(air?.55:1)/* V295: a rolling ball meets the same air as the shared kernel */,v=Math.hypot(b.vx,b.vz),mx=-(b.spin||0)*b.vz*.0035,mz=(b.spin||0)*b.vx*.0035;
+ b.vx+=(mx-b.vx*drag)*dt;b.vz+=(mz-b.vz*drag)*dt;if(!air&&v>.01){const retained=Math.max(0,1-Aero.rollDecel(v,surface)*dt/Math.max(.01,v))/* V295 shared turf law */;b.vx*=retained;b.vz*=retained;if(Math.hypot(b.vx,b.vz)<.10)b.vx=b.vz=0;}
  b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt-(air?4.905*dt*dt:0);if(air)b.vy-=9.81*dt;
- if(b.y<R){const impact=Math.abs(b.vy),restitution=clamp(.34+impact*.008,.36,.48)*surface.bounce,grip=Math.min(.98,clamp(.94-impact*.012,.80,.92)*surface.grip);b.y=R;b.vy=impact>.45?impact*restitution:0;b.vx*=grip;b.vz*=grip;if(impact>.45&&(b.wx||b.wz)){const impulse=Aero.groundSpin(b,impact,grip);b.wx-=impulse.z*2.5/R;b.wz+=impulse.x*2.5/R;}}b.spin=(b.spin||0)*Math.exp(-dt*.40);return b;
+ if(b.y<R){const impact=Math.abs(b.vy),restitution=Aero.turfBounce(impact,surface)/* V295 shared rebound (was .36-.48: 0.40 m from a 2 m drop) */,grip=Math.min(.98,clamp(.94-impact*.012,.80,.92)*surface.grip);b.y=R;b.vy=impact>.45?impact*restitution:0;b.vx*=grip;b.vz*=grip;if(impact>.45&&(b.wx||b.wz)){const impulse=Aero.groundSpin(b,impact,grip);b.wx-=impulse.z*2.5/R;b.wz+=impulse.x*2.5/R;}}b.spin=(b.spin||0)*Math.exp(-dt*.40);return b;
 }
 function pass(a,b,u,duration,arc=0,spin=0){
  if(OpenFootball)return OpenFootball.passFlight(a,b,u,duration,arc,spin);u=clamp(u,0,1);const k=.28,q=(1-Math.exp(-k*u))/(1-Math.exp(-k)),lift=4*Math.max(Math.max(0,arc),arc>1?1.22625*duration*duration:0)*u*(1-u);
