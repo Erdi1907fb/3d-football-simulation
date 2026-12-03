@@ -1,3 +1,7 @@
+## V297 · Savunma temasları
+
+Ayakta blok müdahale, kayarak müdahale ve omuz omuza yaslanma ayrı pozlardır.
+
 ## V296 · Kayarak müdahale
 
 Müdahale eden oyuncu kalçasının üstüne geriye yaslanarak topa yakın bacağıyla kayar.

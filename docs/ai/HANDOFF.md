@@ -1,3 +1,9 @@
+## [2026-12-03] Claude · V297 — ayakta blok müdahale ve omuz omuza
+
+- Müdahale stili başlangıçta bir kez seçilir (`tackleMode`): 2,6 m/sn altında gelen savunmacı ayakta kalır, kalçayı indirir, uzak ayağı basar ve topu yakın ayağın iç yüzüyle bloklar (kalça dışa ~32°), kollar açık; hızlı gelen V296 kayarak müdahaleyi yapar. 11v11 seed 1–3, 6 atak: 116 ayakta / 167 kayarak kare, müdahale ortasında stil değişimi 0.
+- Omuz omuza: yan yana (yanal 0,45–1,05 m, öne/arkaya <0,55 m, aynı yönde) koşan rakipler omuzla yaslanır; iç kol aşağıda, dış kol açık. 2630 karede 126 eşleşme. `slideTackle`/`standingTackle` işaretleri artık her karede temizlenir.
+- presentation, studio-ground, contact-motion, head-body-fit, temporal-quality, competition-frames, arena-football geçti.
+
 ## [2026-12-03] Claude · V296 — kayarak müdahale pozu
 
 - Eski poz gövdeyi öne eğip (+0,55) hep sağ bacakla atlayış gibi görünüyordu. Yeni poz: gövde ~20° geride ve kıvrılan bacak tarafına yatık, topa yakın bacak uzun ve alçak, öbür bacak altta katlı, aynı taraftaki el yere doğru, serbest kol önde, baş topa bakar; en alçak nokta çime oturtulur. `root.userData.slideTackle` bacak ve ağırlığı kaydeder.
