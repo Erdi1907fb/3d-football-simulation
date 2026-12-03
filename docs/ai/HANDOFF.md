@@ -1,3 +1,11 @@
+## [2026-12-03] Codex · V288 üzerinde LaFAN1 yerel denemesi
+
+- Claude'un `f22f5fcf` V288 tabanıyla başlandı. Mevcut 100STYLE geçişleri, temas IK ve sunucu sürümü korundu.
+- Ubisoft LaFAN1 resmî arşiviyle 94 yürüyüş, 48 koşu ve 36 sprint döngüsü elde edildi. İçe aktarıcı ve loopback önizleme `tools/mocap/` altında. `LAFAN1.md` komutları ve ölçümü içerir.
+- Yazılımsal WebGL A/B görünümünde 96 karede eklem pozları farklı, kök yolu aynı. Duruşta krampon kayması (m/sn) yürüyüşte 0,28→0,34, koşuda 0,70→0,60 ve sprintte 1,37→1,35. Yerelde tavsiye edilen /mixed profili V288 yürüyüşünü korur.
+- Chromium'da 11v11 (22 oyuncu) ve 5v5 (10 oyuncu) denemelerinde aynı tohumla 40'ar örnek karede top ve oyuncu konumları, olay listeleri ve son skor eşleşti. Bu veri setinden top teması/fiziği veya maç karar sistemi türetilmedi.
+- Ham arşiv, eğriler ve video Git dışında tutuldu. İstemci dosyaları, canlı site ve sürüm paketi V288 üzerinden ilerler. LaFAN1 için sonraki adım karma profili farklı hareket hızlarında ve farklı cihazlarda yerel olarak ölçmek.
+
 ## [2026-12-03] Claude · V288 — ölçülmüş koşu geçişleri (100STYLE), dönüşte baş, çapraz adım
 - Kullanıcı ticari olmayan/türetme yasaklı verileri (LaFAN1, CC BY-NC-ND) de kullanmamı istedi; site herkese açık yayında ve videolar yayınlandığı için REDDEDİLDİ (lisans ihlali). Yerine CC BY 4.0 100STYLE kullanıldı. Codex: LaFAN/AMASS/Bandai NC-ND verilerini ekleme.
 - tools/mocap/extract-transitions.py (yeni): 100STYLE StartStop FR/FW/TR1, Neutral FR/FW/TR1, Rushed FR/TR1 BVH'lerinden (Zenodo zip'inden HTTP aralık isteğiyle, ~150 MB) kare başı ivme/dönüş hızı/gövde eğimi/kalça yüksekliği/adım/baş yönü; kutu medyanı tablolar → assets/mocap-transitions.js (3 KB, ham veri yok). Bulgular: kalkışta gövde +.33 rad (3.75 m/s²), frende neredeyse dik (−.05) ama kalça %6–8 alçalır; baş, dönüş hızı 1.6 rad/s'de ~.5 rad önden bakar.

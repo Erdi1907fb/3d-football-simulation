@@ -1,3 +1,7 @@
+## V288 · Yerel LaFAN1 hareket karşılaştırması
+
+`tools/mocap/extract-lafan1.py`, Ubisoft'un BVH arşivinden ileri yürüyüş, koşu ve sprint eğrilerini çıkarır. `tools/mocap/local-gait-preview.cjs` yalnızca loopback üzerinden üç önizleme sunar. `/stock/` normal V288, `/lafan1/` ise aynı oyunun üç ileri hareket eğrisini değiştiren yerel profildir. `/mixed/` V288 yürüyüşünü, LaFAN1 koşu ve sprintini kullanır. V288 geçişleri, yan ve geri adımlar, temas IK ve simülasyon motoru iki profilde ortaktır. Bu bir yayın sürümü değildir.
+
 ## V288 · Ölçülmüş koşu geçişleri
 athlete-motion, mocap-transitions.js (100STYLE StartStop/TR1) tablolarıyla ivme eğimi, kalça alçalması, dönüşte baş önden bakışı ve 3.2 m/s üstü çapraz yan koşu uygular.
 

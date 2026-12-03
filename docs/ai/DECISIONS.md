@@ -1,3 +1,7 @@
+## D-078 · LaFAN1 yerel hareket değerlendirmesi
+
+Ubisoft LaFAN1'in CC BY-NC-ND 4.0 koşulları yerel, ticari olmayan türetmeye izin verir. Arşiv, uyarlanmış eğriler ve deneme videosu repo ile sunucu paketlerinin dışında kalır. Uyarlama aracının kodu ve kullanım notu GitHub'dadır. Arşiv [Ubisoft](https://github.com/ubisoft/ubisoft-laforge-animation-dataset) kaynağından alınır ve dosya SHA-256 değeri yerel çıktıya yazılır. Yayın için ayrı izin gerekir. [Lisans metni](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.en)
+
 ## D-077 · V284 seçili hava, görünür kar ve tribün sesi
 Hava açıkça scene.create({weather}) ile verildiyse sayfanın yerel seçimi otoritedir; ortak preference yazımı bu sahneyi değiştiremez. Yalnız weather verilmeden oluşturulan normal maç/penaltı/FK sahneleri sayfaya özel v2 tercihini izler. Eski tek global v1 kar kaydı taşınmaz; index.html/index.php aynı anahtardır. Programatik render-recipe tercihi dropdownu da günceller. Hava değişiminde duran ön izleme aynı karede yeniden çizilir; eski fizik/export geçersizleşir ve yeniden Hazırla gerekir. Bowling kapalı salonda clear kalır.
 Kar yüksek kameranın Ykonumuna sarılmaz: dünya/masa zemini üstündeki hacimde yağar. Yakın taneler solar, boyut9px ile sınırlıdır; yüksek kamera için sis başlangıcı140m/far en az360m, yağmur85m/far en az265m; exp2sis yoğunluğu da sınırlıdır. Karda beyaz top paneli turuncu olur, clear tüm orijinal değerleri geri yükler. Çözünürlük/kamera/AA düşürülmez.
