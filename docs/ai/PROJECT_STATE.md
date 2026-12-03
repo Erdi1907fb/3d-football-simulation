@@ -1,3 +1,7 @@
+## V298 · Gol kaynakları
+
+Penaltı, serbest vuruş ve aşırtma oranları büyük lig istatistiklerine yaklaştırıldı.
+
 ## V297 · Savunma temasları
 
 Ayakta blok müdahale, kayarak müdahale ve omuz omuza yaslanma ayrı pozlardır.

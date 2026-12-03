@@ -1,3 +1,10 @@
+## [2026-12-03] Claude · V298 — gol kaynakları gerçek oranlarda
+
+- Fikstürlü 11v11 ölçümü (80 maç, 201 gol): penaltı gollerin %2'si, direkt serbest vuruş %7, ara pas bitirişlerinin tamamı aşırtma (%10 aşırtma). Atak türleri (pas–ver–koş, geri pas, ara pas, kanat ortası, çalım, üçüncü adam, kontra) zaten çeşitliydi.
+- Penaltı maçların %30'unda kalır (önceden %16), gol seçiminde penaltı ağırlığı ×3,3; serbest vuruş rutini maçların %28'inde (önceden %55); ara pas bitirişi %24 aşırtma, %30 sert, gerisi plase. Eşik değişiklikleri rng sırasını değiştirmez.
+- 120 maç: maç başına 0,32 penaltı, %68 gol; goller: penaltı %9, direkt serbest vuruş %3, korner %9 (büyük lig değerleri ~%10 / ~%3 / ~%10–15).
+- match.js'e bağlı 11 test geçti. Chromium'da konsept maç (İspanya 2010–Brezilya 2002) sprint ve şut karelerinde sayfa hatası yok.
+
 ## [2026-12-03] Claude · V297 — ayakta blok müdahale ve omuz omuza
 
 - Müdahale stili başlangıçta bir kez seçilir (`tackleMode`): 2,6 m/sn altında gelen savunmacı ayakta kalır, kalçayı indirir, uzak ayağı basar ve topu yakın ayağın iç yüzüyle bloklar (kalça dışa ~32°), kollar açık; hızlı gelen V296 kayarak müdahaleyi yapar. 11v11 seed 1–3, 6 atak: 116 ayakta / 167 kayarak kare, müdahale ortasında stil değişimi 0.
