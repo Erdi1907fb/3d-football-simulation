@@ -1,3 +1,5 @@
+- T-450 · done · claude · V288 ölçülmüş koşu geçişleri (100STYLE StartStop/TR1/CrossOver): kalkış eğimi, fren alçalması, dönüşte baş, çapraz adım.
+- T-451 · todo · top fiziği (dönüş-sekme etkileşimi, ıslak/karlı zemin), mücadele animasyonları.
 - T-444 · done · claude · V287 kar tüm modlar (yamalı örtü, görünür taneler, top yalnız karda turuncu).
 - T-445 · done · claude · V287 video kalitesi (1080p60 50 Mbps, tavan 60) + ayak basketbolu şut ön ısınması; cihazda FPS ölçümü yapılmadı.
 - T-447 · done · claude · V287 langırt: servis yalnız aut/gol, fiziksel besleme, ping-pong bitti; araba futbolu: BAŞLA, değişken skor, akıllı AI, taraftar sesi.

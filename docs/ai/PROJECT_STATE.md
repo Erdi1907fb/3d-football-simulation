@@ -1,3 +1,6 @@
+## V288 · Ölçülmüş koşu geçişleri
+athlete-motion, mocap-transitions.js (100STYLE StartStop/TR1) tablolarıyla ivme eğimi, kalça alçalması, dönüşte baş önden bakışı ve 3.2 m/s üstü çapraz yan koşu uygular.
+
 ## V287 · Kar / video / langırt / araba futbolu / hareket-klip seçimi / fiziksel çerçeve
 Kar örtüsü broadcastSurface malzemelerinde yamalı ve miktar ayarlı (snowCoverAmount); top yalnız karda turuncu. Video 1080p60 50 Mbps. Langırtta deadball yalnız 'out'; sıkışmada fiziksel besleme + ayak-aşağı blok. Araba futbolu tohum başına maç karakteri, geri sayımsız başlama, taraftar yatağı. Ayrıntı HANDOFF V287.
 Hareket: vuruş başına kickMemo ile destek ayağı kilidi (kayma medyanı .227→.002 m), klip tablosu 42 (yakın kontrol, 45/90° pas, göğüs/diz). Kale çerçevesi 11v11 ve arena (Japon/5v5) motorlarında ball-aero silindiri; direkten/üst direkten gol fiziksel.
