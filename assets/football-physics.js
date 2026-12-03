@@ -15,7 +15,7 @@ function pass(a,b,u,duration,arc=0,spin=0){
 }
 function at(path,time){const x=clamp(time/STEP,0,path.length-1),i=Math.min(path.length-2,Math.floor(x)),q=x-i,a=path[i],b=path[i+1];return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q,z:a.z+(b.z-a.z)*q};}
 function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1.05,probe=false,finish='placed',oneOnOne=false}){
- const desired=Math.max(.16,(52.65-start.x)/power),gravity=4.905*desired*desired,b={...start,vx:power,vz:(target.z-start.z)/desired,vy:(target.y-start.y+gravity)/desired,spin},raw=probe?[]:[{x:b.x,y:b.y,z:b.z}],frame=()=>{if(!probe)raw.push({x:b.x,y:b.y,z:b.z});};let netContact=false,result=null,contact=null,terminal=null,exit=null,saveStyle=null,keeperTouch=null,netContactAt=null,netPoint=null,previous={...b};if(finish==='chip'){b.vy+=Math.max(1.5,desired*2.2);}
+ const desired=Math.max(.16,(52.65-start.x)/power),gravity=4.905*desired*desired,b={...start,vx:power,vz:(target.z-start.z)/desired,vy:(target.y-start.y+gravity)/desired,spin},raw=probe?[]:[{x:b.x,y:b.y,z:b.z}],frame=()=>{if(!probe)raw.push({x:b.x,y:b.y,z:b.z});};let wood=null,woodHits=0,netContact=false,result=null,contact=null,terminal=null,exit=null,saveStyle=null,keeperTouch=null,netContactAt=null,netPoint=null,previous={...b};if(finish==='chip'){b.vy+=Math.max(1.5,desired*2.2);}
  for(let tick=1;tick<=Math.ceil(3.8/STEP);tick++){
   const t=tick*STEP;previous={...b};advance(b);const interpolate=x=>{const q=clamp((x-previous.x)/Math.max(.00001,b.x-previous.x),0,1);return{x,y:previous.y+(b.y-previous.y)*q,z:previous.z+(b.z-previous.z)*q};};
   if(!result){
@@ -27,11 +27,15 @@ function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1
      else if(saveStyle==='parryWide'){b.vx=6.5;b.vz=side*13;b.vy=1.4;}
      else if(saveStyle==='smother'){b.vx=b.vz=b.vy=0;}
      else{b.vx=-Math.max(2,Math.abs(b.vx)*.23);b.vz=side*(saveStyle==='foot'?8:4.5);b.vy=saveStyle==='foot'?.7:1.8;}}}
-   if(!result&&previous.x<52.5&&b.x>=52.5){const p=interpolate(52.5),post=Math.abs(Math.abs(p.z)-3.66)<R+.06&&p.y<2.55,bar=Math.abs(p.y-2.44)<R+.06&&Math.abs(p.z)<3.78;
-    if(post||bar){result='post';contact={...p,time:t,bar};b.x=52.48;b.vx=-Math.abs(b.vx)*.63;if(post)b.vz=-b.vz*.65;else b.vy=-Math.abs(b.vy)*.60;}
-    else if(Math.abs(p.z)<3.66-R&&p.y<2.44-R){result='goal';b.x=Math.max(52.62,b.x);contact={...p,x:52.62,time:t};}
-    else{result='wide';contact={...p,time:t};}
+   /* V287: the frame is a real collider (shared ball-aero cylinders). A ball that clips a post
+    * or the bar keeps flying: post-in, bar-down-in, back into play, out for a goal kick or a
+    * sideways deflection all come from the bounce itself. Score search still filters attempts. */
+   if(!result&&Aero?.woodwork&&b.x>51.9&&b.x<53.1){const hit=Aero.woodwork(b,.70);if(hit){woodHits++;if(!wood)wood={x:b.x,y:b.y,z:b.z,time:t,part:hit.part,side:hit.side||Math.sign(b.z)||1,bar:hit.part==='bar',speed:hit.speed};}}
+   if(!result&&previous.x<52.5&&b.x>=52.5){const p=interpolate(52.5);
+    if(Math.abs(p.z)<3.66-R&&p.y<2.44-R){result='goal';b.x=Math.max(52.62,b.x);contact={...p,x:52.62,time:t,woodwork:wood?{part:wood.part,time:wood.time,y:wood.y,z:wood.z}:null};}
+    else if(!wood){result='wide';contact={...p,time:t};}
    }
+   if(!result&&wood&&((b.vx<0&&b.x<52.2)||b.x>53.5||t-wood.time>.9)){result='post';contact={...wood};}
    if(!result&&b.x>53.5){result='wide';contact={x:b.x,y:b.y,z:b.z,time:t};}
   }
   if(result&&result!=='goal'&&OpenFootball?.outerNet)OpenFootball.outerNet(previous,b);
@@ -47,7 +51,7 @@ function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1
  result=result||'wide';if(probe)return{result,contact,impact:terminal||desired};const impact=terminal||desired,visible=[];
  for(let tick=0;tick<=Math.ceil(8/STEP);tick++){const time=tick*STEP,source=time<=.7?time/.7*impact:impact+time-.7;visible.push(at(raw,source));}
  if(result==='goal'){visible[Math.round(.7/STEP)].x=Math.max(52.62,visible[Math.round(.7/STEP)].x);}
- return {result,contact,impact,exit,saveStyle,keeperTouch,netPoint,netContactAt:netContactAt==null?null:.7+netContactAt-impact,frames:visible,step:STEP,trajectory:raw,verifiedPhysics:true};
+ return {result,contact,impact,woodwork:wood?{...wood,hits:woodHits,outcome:result==='goal'?(wood.bar?'bar-in':'post-in'):'out'}:null,exit,saveStyle,keeperTouch,netPoint,netContactAt:netContactAt==null?null:.7+netContactAt-impact,frames:visible,step:STEP,trajectory:raw,verifiedPhysics:true};
 }
 return{STEP,R,advance,pass,shot,at,containNet:OpenFootball.containNet,outerNet:OpenFootball.outerNet,rollDistance:OpenFootball.rollDistance,version:'grass-impact-roll-v101'};
 });
