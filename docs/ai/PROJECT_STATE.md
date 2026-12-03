@@ -1,3 +1,7 @@
+## V295 · Ortak çim yasası
+
+Tüm futbol modları aynı yuvarlanma, sekme ve yer hava sürtünmesini kullanır.
+
 ## V294 · Vuruş yüzü
 
 Temas IK'sı vuruş tekniğine göre ayağı açar (iç ayak) veya içe çevirir (dış ayak); temas noktası korunur.

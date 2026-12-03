@@ -129,7 +129,7 @@
  function finishingOpportunity(p,g,enemies){
   const nx=g.nx??1,nz=g.nz??0,width=g.width||7.32,depth=(g.x-p.x)*nx+(g.z-p.z)*nz,lateral=-(p.x-g.x)*nz+(p.z-g.z)*nx,distance=gap(p,g);
   const normal=width>=7,range=normal?18:9;if(depth<.35||depth>range||Math.abs(lateral)>width*.58||distance>range)return{clear:false};
-  const active=enemies.filter(live),keeper=active.find(q=>q.keeper),outfield=active.filter(q=>!q.keeper),near=outfield.some(q=>gap(p,q)<2&&((q.x-p.x)*(g.x-p.x)+(q.z-p.z)*(g.z-p.z))/distance>-.15);
+  const active=enemies.filter(live),keeper=active.find(q=>q.keeper),outfield=active.filter(q=>!q.keeper),near=outfield.some(q=>gap(p,q)<2.2/* V295: a defender square in front at 2 m is in the way */&&((q.x-p.x)*(g.x-p.x)+(q.z-p.z)*(g.z-p.z))/distance>-.15);
   const corridor=(target,q,radius)=>{const dx=target.x-p.x,dz=target.z-p.z,u=((q.x-p.x)*dx+(q.z-p.z)*dz)/(dx*dx+dz*dz);return u>0&&u<1.02&&Math.hypot(q.x-p.x-u*dx,q.z-p.z-u*dz)<radius;};
   const lanes=[-.32,0,.32].map(a=>({x:g.x-nz*width*a,z:g.z+nx*width*a})).filter(target=>!outfield.some(q=>corridor(target,q,.7)));
   const open=lanes.filter(target=>!keeper||!corridor(target,keeper,1.35));

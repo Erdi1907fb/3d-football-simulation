@@ -1,3 +1,10 @@
+## [2026-12-03] Claude · V295 — tüm modlarda tek çim yasası
+
+- Ölçüm (12 m/sn yer pası): ortak çekirdek 80 m, 11v11 şut çekirdeği 81 m, 5v5/Japon (sabit 1,9 m/sn² + kayma) 14 m yuvarlanıyordu. 2 m düşüşten sekme: 11v11 çekirdeği 0,40 m, ortak 0,64 m.
+- `BallAero.rollDecel` / `turfBounce`: çim sabit 0,9 m/sn² (× yüzey), hava sürtünmesi yerde de uygulanır; FIFA rampa testi 6,5 m (bant 4–10 m). `football-physics` aynı yuvarlanma, sekme ve yer hava sürtünmesini kullanır (havadaki 0,55 ölçeği şut çözücüsü için korundu). Japon/5v5 ortak yasaya geçti; pas hızı alıcıya 4,5–7 m/sn ulaşacak şekilde çözülür. Langırt ve bowling kendi sabit yüzeyini korur.
+- Yeni elemede kaleci kale ağzına döner (önceden çıkış derinliğini koruyordu). Önünde 2 m'deki savunmacı bitiricinin koridorunu kapatır (V289'dan beri başarısız `football-fixes` testi). `movement-passing` testi ortak yasaya güncellendi.
+- Tam run-all: 104/107 → kalan 3 hata düzeltildi ve tek tek yeniden geçti (football-fixes, arena-elimination, movement-passing), ayrıca japon-kale, competition-japon, arena-football/duels.
+
 ## [2026-12-03] Claude · V294 — iç ayak / dış ayak vuruş yüzü
 
 - Kök neden: `Athlete.action` içindeki iç ayak dönüşünün işareti tersti (+kalça yaw ayak ucunu oyuncunun soluna çevirir; sağ ayakta bu içe dönüş = dış ayak görüntüsü). Ayrıca bu dönüş yalnız temastan sonra (follow) başlıyordu ve `strikeContact` IK'sı bükümsüz çözdüğü için temas anında ayak her vuruşta düzdü. `placed`, `side-netting`, `roll` hiç iç ayak grubunda değildi.
