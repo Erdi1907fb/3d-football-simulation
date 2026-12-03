@@ -30,7 +30,7 @@ function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1
    /* V287: the frame is a real collider (shared ball-aero cylinders). A ball that clips a post
     * or the bar keeps flying: post-in, bar-down-in, back into play, out for a goal kick or a
     * sideways deflection all come from the bounce itself. Score search still filters attempts. */
-   if(!result&&Aero?.woodwork&&b.x>51.9&&b.x<53.1){const hit=Aero.woodwork(b,.70);if(hit){woodHits++;if(!wood)wood={x:b.x,y:b.y,z:b.z,time:t,part:hit.part,side:hit.side||Math.sign(b.z)||1,bar:hit.part==='bar',speed:hit.speed};}}
+   if(!result&&Aero?.woodwork&&b.x>51.9&&previous.x<53.1){let hit=null;/* swept in 4 sub-steps so a fast ball cannot skip the 17 cm contact band */for(let k=1;k<=4&&!hit;k++){const q={...b,x:previous.x+(b.x-previous.x)*k/4,y:previous.y+(b.y-previous.y)*k/4,z:previous.z+(b.z-previous.z)*k/4};hit=Aero.woodwork(q,.70);if(hit)Object.assign(b,q);}if(hit){woodHits++;if(!wood)wood={x:b.x,y:b.y,z:b.z,time:t,part:hit.part,side:hit.side||Math.sign(b.z)||1,bar:hit.part==='bar',speed:hit.speed};}}
    if(!result&&previous.x<52.5&&b.x>=52.5){const p=interpolate(52.5);
     if(Math.abs(p.z)<3.66-R&&p.y<2.44-R){result='goal';b.x=Math.max(52.62,b.x);contact={...p,x:52.62,time:t,woodwork:wood?{part:wood.part,time:wood.time,y:wood.y,z:wood.z}:null};}
     else if(!wood){result='wide';contact={...p,time:t};}
