@@ -2,7 +2,8 @@
 - T-458 · done · claude · V293 11v11 ayak kayması: adım sayacı ve duruş ayağı kilidi.
 - T-459 · done · claude · V294 iç/dış ayak vuruş yüzü (işaret düzeltmesi, temas bükümü), penaltı açılı koşu.
 - T-460 · done · claude · V295 ortak çim yasası, V296 kayarak müdahale pozu.
-- T-457 · todo · claude · omuz/ayakta müdahale animasyonları, gol öncesi atak çeşitliliği; top fiziği tutarlılığı, savunma animasyonları; 291 tabanlı birleşik paket.
+- T-461 · done · claude · V297 ayakta müdahale/omuz omuza, V298 gol kaynakları, V299 tarayıcı taraması.
+- T-462 · todo · penaltı stüdyosu kar zemin izi, ayak tenisi file fikstürü, stüdyo nokta fikstürü (V291'den kalan tarayıcı test hataları); top fiziği tutarlılığı, savunma animasyonları; 291 tabanlı birleşik paket.
 - T-455 · done · codex · ESPN 403 için alternatif skor servisi ve doğrulanmış geçici fikstür penceresi; V291 küçük güncelleme.
 - T-454 · done · codex · Ana sayfa haftanın maçı mod sekmeleri, sağlayıcı kimliği eksik fikstürler, V290 küçük Hostinger güncellemesi. files: app, club-rosters, tests/docs/release.
 - T-453 · done · codex · V289 ilk dokunuş, vuruş teması, açık kale, savunma/hava topu ve zemin. files: football-intent/intelligence/animation, possession/free-football, japon-engine/tactics, ball-aero/football-physics.

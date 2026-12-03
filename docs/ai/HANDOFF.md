@@ -1,3 +1,10 @@
+## [2026-12-03] Claude · V299 — modlar arası tarayıcı taraması
+
+- Chromium (SwiftShader) ile 14 tarayıcı testi: 5v5 sonuçları, Japon Kale 6 takım kar, 11v11 bitiriş, iOS 8 mod, langırt, araba futbolu, bowling, ayak basketbolu, turnuva (video dışa aktarma), aylık geçti. Konsept 11v11 maçında sprint/şut kareleri sayfa hatası olmadan çizildi.
+- V291 tabanında da aynı hatayla başarısız olan 3 test (regresyon değil, açık iş): `browser-studio-ground` (penaltı stüdyosu karda `scene.userData.studioGround` oluşmuyor), `browser-footvolley-net` (test fikstüründe fiziksel file teması yok), `browser-studio-fixes` ("Point fixture missing").
+- Bulut konteynerinde Codex'in sabit yolları yok: tarayıcı testleri için `/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules`, `/workspace/next90/app/node_modules` → `/opt/node-tools/node_modules`, `/workspace/deps/web-tools/php` → php bağlantıları ve 3000 portunda statik sunucu gerekiyor (repo dışı).
+- 291 tabanlı birleşik paket V292–V299'u kapsar; ZIP, kurulum sayfası ve kod yalnız kullanıcıya verildi, repoya eklenmedi. V295–V299 çalışma dalında; main'e alınmadı (kullanıcı "GitHub'a atma" dedi, kapsamı soruldu).
+
 ## [2026-12-03] Claude · V298 — gol kaynakları gerçek oranlarda
 
 - Fikstürlü 11v11 ölçümü (80 maç, 201 gol): penaltı gollerin %2'si, direkt serbest vuruş %7, ara pas bitirişlerinin tamamı aşırtma (%10 aşırtma). Atak türleri (pas–ver–koş, geri pas, ara pas, kanat ortası, çalım, üçüncü adam, kontra) zaten çeşitliydi.

@@ -1,3 +1,7 @@
+## V299 · Doğrulama
+
+Modlar arası tarayıcı taraması; yeni oyun davranışı yok.
+
 ## V298 · Gol kaynakları
 
 Penaltı, serbest vuruş ve aşırtma oranları büyük lig istatistiklerine yaklaştırıldı.
