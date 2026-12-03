@@ -1,3 +1,7 @@
+## V294 · Vuruş yüzü
+
+Temas IK'sı vuruş tekniğine göre ayağı açar (iç ayak) veya içe çevirir (dış ayak); temas noktası korunur.
+
 ## V293 · Duruş ayağı kilidi
 
 Motor adım sayısı vermediğinde adımlar gerçek adım uzunluğuyla biriktirilir. Yere basan ayak dünya konumunda kilitlenir ve kalkışta yumuşak bırakılır.

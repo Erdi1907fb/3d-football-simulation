@@ -1,3 +1,10 @@
+## [2026-12-03] Claude · V294 — iç ayak / dış ayak vuruş yüzü
+
+- Kök neden: `Athlete.action` içindeki iç ayak dönüşünün işareti tersti (+kalça yaw ayak ucunu oyuncunun soluna çevirir; sağ ayakta bu içe dönüş = dış ayak görüntüsü). Ayrıca bu dönüş yalnız temastan sonra (follow) başlıyordu ve `strikeContact` IK'sı bükümsüz çözdüğü için temas anında ayak her vuruşta düzdü. `placed`, `side-netting`, `roll` hiç iç ayak grubunda değildi.
+- `strikeContact`: temas penceresinde kalça, kalça→ayak bileği çizgisi etrafında döndürülür (temas noktası milimetre değişmez) ve bilek açılır. Ölçüm: sağ ayak plase −35,7° (dışa açık, iç yüz topa dönük), dış ayak +25,4°, düz/sert 0°; IK hatası 0.
+- `Athlete.action` takip dönüş işaretleri düzeltildi; plase/köşe/yerden vuruşlar iç ayak grubunda. Penaltı motoru `strikeStyle` olarak tekniği (aldatmanın dış ayak varyantı dâhil) verir; iç ayak plase/köşe koşuları 'straight' seçildiğinde bile ~10° açıyla gelir (rng sırası değişmedi, skor/sonuçlar aynı). V292'deki hedefe dönüşle birlikte.
+- Testler: penalty (4257 vuruş), penalty-goal-evidence, crossbar-shootout, freekick, contact-motion, mocap-football, competition-frames, studio-ground, presentation geçti. Tarayıcıda görsel penaltı karesi alınmadı; ölçüm sayısal.
+
 ## [2026-12-03] Claude · V293 — 11v11 ayak kayması (duruş ayağı kilidi)
 
 - Neden: 11v11 motoru `gaitSteps` vermiyordu; mocap yürüyüşü sabit 1,42 m adımla faz alıyor, kayıtlı ayak yolu gerçek adım uzunluğuyla ölçeklenmiyordu. Ayrıca hız değişimi, eğri koşu ve çapraz adım karışımı yolu yalnız ortalamada doğru tutuyordu.
