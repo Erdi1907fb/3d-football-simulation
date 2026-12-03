@@ -43,7 +43,7 @@ function strikeContact(a,p){delete a.root.userData.strikeContact;if(!p.kicking||
 // Contact targets are frozen observations; pose never pulls a foot after a departing ball.
 function receiveContact(actor,p,state){delete actor.root.userData.firstTouchPose;if(!p.receiving||p.keeper||p.headingBall)return;
  const point=p.receivePoint||state.ball;if(!point||point.y>.45||Math.hypot(point.x-p.x,point.z-p.z)>.95)return;
- const weight=receiveWeight(p,state),index=p.kickFoot==='left'?1:0;if(weight<.001)return;
+ const weight=receiveWeight(p,state),index=(p.receiveFoot||p.kickFoot)==='left'?1:0;if(weight<.001)return;
  const target=new T.Vector3(point.x,Math.max(.06,point.y-.025),point.z);actor.root.updateWorldMatrix(true,true);
  const error=solveLeg(actor,index,actor.waist.worldToLocal(target.clone()),weight);actor.root.updateWorldMatrix(true,true);
  actor.root.userData.firstTouchPose={foot:index,weight,error,target:target.toArray(),actual:actor.legs[index].boot.getWorldPosition(new T.Vector3()).toArray(),at:p.receiveContact??null};

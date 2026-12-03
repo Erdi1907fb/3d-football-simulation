@@ -4,7 +4,18 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),angle=(a,b)=>Math.atan2(Math.sin(
 function facing(p,ball,attacking,owner,dt){const speed=Math.hypot(p.vx||0,p.vz||0),run=Math.atan2(p.vx||0,p.vz||0),watch=Math.atan2(ball.x-p.x,ball.z-p.z),gap=Math.hypot(ball.x-p.x,ball.z-p.z),track=owner!==p.id&&gap<32,weight=track?(attacking?clamp((3.4-speed)/3.4,0,.7):clamp((6-speed)/5,.12,.96)):0;
  const target=speed>.22?run+angle(run,watch)*weight:watch,limit=(speed>5?3.2:5.5)*dt;return p.heading+clamp(angle(p.heading,target),-limit,limit);}
 function lead(p,receiver,pace=14){let t=.2,q={x:receiver.x,z:receiver.z};for(let i=0;i<3;i++){t=clamp(Math.hypot(q.x-p.x,q.z-p.z)/pace,.15,1.35);q={x:receiver.x+(receiver.vx||0)*t*.72,z:receiver.z+(receiver.vz||0)*t*.72};}return{x:clamp(q.x,-50,50),z:clamp(q.z,-32,32),arrival:t};}
-function control(p,ball,profile,enemies,dir){const close=enemies.filter(o=>!o.dismissed&&!o.keeper).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0],skill=clamp(profile?.control??.65,.1,1),away=close?Math.atan2(p.z-close.z,p.x-close.x):Math.atan2(p.vz||0,(p.vx||0)+dir*.01),progress=Math.atan2(p.vz||0,(p.vx||0)+dir*1.5),pressure=close?1-clamp(Math.hypot(close.x-p.x,close.z-p.z)/4,0,1):0,turn=angle(progress,away)*pressure*.65,heading=progress+turn,reach=.18+(1-skill)*.30+clamp(Math.hypot(p.vx||0,p.vz||0)/7,0,1)*.12;
- return{duration:.16+(1-skill)*.22,offset:{x:Math.cos(heading)*reach,z:Math.sin(heading)*reach},pressure,skill};}
+function contactFoot(p,ball){const lateral=(ball.x-p.x)*Math.cos(p.heading||0)-(ball.z-p.z)*Math.sin(p.heading||0);return lateral>.025?'left':lateral<-.025?'right':null;}
+function control(p,ball,profile,enemies,dir,incoming=0){let close=null,distance=4;
+ for(const o of enemies){if(o.dismissed||o.active===false||o.keeper)continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<distance){distance=d;close=o;}}
+ const skill=clamp(profile?.control??.65,.1,1),speed=Math.hypot(p.vx||0,p.vz||0),progress=Math.atan2(p.vz||0,(p.vx||0)+dir*1.5),away=close?Math.atan2(p.z-close.z,p.x-close.x):progress,pressure=1-distance/4;
+ const heading=progress+angle(progress,away)*pressure*.85,reach=(.24+(1-skill)*.24+clamp(speed/7,0,1)*.25)*(1-.58*pressure);
+ return{duration:clamp(.16+(1-skill)*.18+clamp(incoming/24,0,1)*.075,.16,.36),offset:{x:Math.cos(heading)*reach,z:Math.sin(heading)*reach},pressure,skill,foot:contactFoot(p,ball)};}
+function aerialContact(p,ball,vY){
+ const d=Math.hypot(p.x-ball.x,p.z-ball.z);
+ if(vY>1||d>.80)return null;
+ if(ball.y>=1.35&&ball.y<=2.10&&d<=.73)return 'header';
+ if(ball.y>=.72&&ball.y<=1.24)return 'volley';
+ return null;
+}
 function runAfterPass(p,receiver,ball,dir,role){if(['CB','GK'].includes(role))return null;const dx=receiver.x-p.x,dz=receiver.z-p.z,d=Math.hypot(dx,dz);if(d<4||d>20)return null;return{x:clamp(p.x+dir*(role==='DM'?3:6),-49,49),z:clamp(p.z+(Math.abs(dz)<2?(p.id%2?1:-1)*3:-Math.sign(dz)*2),-30,30)};}
-return{facing,lead,control,runAfterPass,angle};});
+return{facing,lead,control,contactFoot,aerialContact,runAfterPass,angle};});

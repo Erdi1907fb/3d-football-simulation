@@ -17,7 +17,14 @@ function knuckleForce(t,seed,speed){if(speed<14)return{y:0,z:0};const a=K*speed*
 // V113 surface response: wet turf skids (lower bounce, faster roll), snow grabs the ball
 // (low bounce, strong rolling resistance). Values are relative to dry broadcast turf.
 const SURFACES={clear:{bounce:1,roll:1,grip:1},rain:{bounce:.82,roll:.55,grip:1.07},snow:{bounce:.68,roll:2.1,grip:.86}};
-function state(p,v,w,opt={}){return{x:p.x,y:p.y??R,z:p.z,vx:v.x,vy:v.y,vz:v.z,wx:w?.x||0,wy:w?.y||0,wz:w?.z||0,t:0,knuckle:!!opt.knuckle,seed:opt.seed|0,bounces:0,rollingResistance:Number.isFinite(opt.rollingResistance)?opt.rollingResistance:.55,surface:SURFACES[opt.surface]||SURFACES.clear};}
+function groundSpin(b,impact,grip){
+ // A spinning ball's contact patch slides on the turf; bound the extra impulse by the impact.
+ const wx=b.wx||0,wz=b.wz||0,limit=Math.min(impact*.11,.85),scale=(1-grip)*.7;
+ const x=clamp(-R*wz*scale,-limit,limit),z=clamp(R*wx*scale,-limit,limit);
+ b.vx+=x;b.vz+=z;
+ return{x,z};
+}
+function state(p,v,w,opt={}){return{x:p.x,y:p.y??R,z:p.z,vx:v.x,vy:v.y,vz:v.z,wx:w?.x||0,wy:w?.y||0,wz:w?.z||0,t:0,knuckle:!!opt.knuckle,seed:opt.seed|0,bounces:0,groundSpin:opt.groundSpin===true,rollingResistance:Number.isFinite(opt.rollingResistance)?opt.rollingResistance:.55,surface:typeof opt.surface==='object'&&opt.surface?opt.surface:SURFACES[opt.surface]||SURFACES.clear};}
 // One integration step in free air or on the turf; returns events.
 function step(b,dt=STEP){
  const speed=Math.hypot(b.vx,b.vy,b.vz),air=b.y>R+.002||b.vy>.05;let ax=0,ay=0,az=0;
@@ -29,7 +36,7 @@ function step(b,dt=STEP){
  // Spin decays slowly in air (time constant ≈ 9 s) and quickly while rolling.
  const decay=Math.exp(-dt*(air?.11:2.2));b.wx*=decay;b.wy*=decay;b.wz*=decay;
  let event=null;
- if(b.y<R||b.continuousGround&&b.y<=R+1e-6){const impact=-b.vy,sf=b.surface||SURFACES.clear;b.y=R;if(impact>.6){const e=clamp(.62-impact*.012,.42,.6)*sf.bounce;b.vy=impact*e;const grip=Math.min(.97,clamp(.86-impact*.008,.72,.86)*sf.grip);b.vx*=grip;b.vz*=grip;b.bounces++;event={type:'ground',speed:impact};}else{b.vy=0;const v=Math.hypot(b.vx,b.vz);if(v>(b.rollingStopSpeed??.02)){/* V193 opt-in (arena): a ground-struck ball first skids on the turf (kinetic friction ~0.4 g) until it rolls at 5/7 of its speed, then rolling resistance */const skid=b.skid>0?Math.min(b.skid,3.9*sf.grip*dt):0;if(skid)b.skid-=skid;const keep=Math.max(0,1-((b.rollingResistance??.55)*sf.roll*dt+skid)/v);b.vx*=keep;b.vz*=keep;}else{b.vx=b.vz=0;b.skid=0;}}}
+ if(b.y<R||b.continuousGround&&b.y<=R+1e-6){const impact=-b.vy,sf=b.surface||SURFACES.clear;b.y=R;if(impact>.6){const e=clamp(.62-impact*.012,.42,.6)*sf.bounce;b.vy=impact*e;const grip=Math.min(.97,clamp(.86-impact*.008,.72,.86)*sf.grip);b.vx*=grip;b.vz*=grip;if(b.groundSpin&&(b.wx||b.wz)){const impulse=groundSpin(b,impact,grip);b.wx-=impulse.z*2.5/R;b.wz+=impulse.x*2.5/R;}b.bounces++;event={type:'ground',speed:impact};}else{b.vy=0;const v=Math.hypot(b.vx,b.vz);if(v>(b.rollingStopSpeed??.02)){/* V193 opt-in (arena): a ground-struck ball first skids on the turf (kinetic friction ~0.4 g) until it rolls at 5/7 of its speed, then rolling resistance */const skid=b.skid>0?Math.min(b.skid,3.9*sf.grip*dt):0;if(skid)b.skid-=skid;const keep=Math.max(0,1-((b.rollingResistance??.55)*sf.roll*dt+skid)/v);b.vx*=keep;b.vz*=keep;}else{b.vx=b.vz=0;b.skid=0;}}}
  return event;
 }
 // Woodwork: two uprights (vertical cylinders) and the crossbar (horizontal).
@@ -49,5 +56,5 @@ function solve(p,target,time,w,opt={}){let v={x:(target.x-p.x)/time,y:(target.y-
 // Samples a recorded path (array of {t,x,y,z}) at any time.
 function at(frames,time){if(!frames.length)return null;if(time<=frames[0].t)return{...frames[0]};const last=frames[frames.length-1];if(time>=last.t)return{x:last.x,y:last.y,z:last.z,t:time};let lo=0,hi=frames.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(frames[m].t<=time)lo=m;else hi=m;}const a=frames[lo],b=frames[hi],q=(time-a.t)/Math.max(1e-9,b.t-a.t);return{x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q,z:a.z+(b.z-a.z)*q,t:time};}
 function speedKmh(v){return Math.round(Math.hypot(v.x,v.y,v.z)*3.6);}
-return{SURFACES,R,MASS,STEP,G,GOAL_X,POST_Z,BAR_Y,POST_R,dragCoefficient,liftCoefficient,state,step,woodwork,fly,solve,at,speedKmh,version:'aero-v108'};
+return{SURFACES,R,MASS,STEP,G,GOAL_X,POST_Z,BAR_Y,POST_R,dragCoefficient,liftCoefficient,groundSpin,state,step,woodwork,fly,solve,at,speedKmh,version:'aero-v108'};
 });

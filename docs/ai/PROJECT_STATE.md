@@ -1,3 +1,7 @@
+## V289 · Futbol aksiyonları ve zemin tepkisi
+
+Serbest 11v11, 5v5 ve Japon Kale aynı şut koridoru ve temas geometrisinden yararlanır. Vuruş ve alım pozları kayıtlı temas konumunu kullanır. Serbest 11v11 fizik havası maç üretiminde alınır ve video tarifine yazılır. 5v5 ve Japon Kale hava girdisini mevcut arena motorundan alır. Sekmede dönüşün teğetsel etkisi müsabaka motorlarında etkinleştirildi. LaFAN1 verisi yerel karşılaştırmada kalır.
+
 ## V288 · Yerel LaFAN1 hareket karşılaştırması
 
 `tools/mocap/extract-lafan1.py`, Ubisoft'un BVH arşivinden ileri yürüyüş, koşu ve sprint eğrilerini çıkarır. `tools/mocap/local-gait-preview.cjs` yalnızca loopback üzerinden üç önizleme sunar. `/stock/` normal V288, `/lafan1/` ise aynı oyunun üç ileri hareket eğrisini değiştiren yerel profildir. `/mixed/` V288 yürüyüşünü, LaFAN1 koşu ve sprintini kullanır. V288 geçişleri, yan ve geri adımlar, temas IK ve simülasyon motoru iki profilde ortaktır. Bu bir yayın sürümü değildir.

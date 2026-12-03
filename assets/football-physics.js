@@ -4,18 +4,18 @@
 // to the existing 120 Hz kernel; spin/Magnus and ground roll are unchanged.
 const STEP=1/120,R=.11,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function advance(b,dt=STEP){
- const air=b.y>R+.003||Math.abs(b.vy)>.12,sp3=Math.hypot(b.vx,b.vy,b.vz),drag=air?(Aero?.5*1.2*Math.PI*R*R/.43*Aero.dragCoefficient(sp3)*sp3*.55:.035):0,v=Math.hypot(b.vx,b.vz),mx=-(b.spin||0)*b.vz*.0035,mz=(b.spin||0)*b.vx*.0035;
- b.vx+=(mx-b.vx*drag)*dt;b.vz+=(mz-b.vz*drag)*dt;if(!air&&v>.01){const retained=Math.max(0,1-.62*dt/Math.max(.01,v))*Math.exp(-.035*dt);b.vx*=retained;b.vz*=retained;if(Math.hypot(b.vx,b.vz)<.10)b.vx=b.vz=0;}
+ const surface=Aero.SURFACES[b.surface]||Aero.SURFACES.clear,air=b.y>R+.003||Math.abs(b.vy)>.12,sp3=Math.hypot(b.vx,b.vy,b.vz),drag=air?(Aero?.5*1.2*Math.PI*R*R/.43*Aero.dragCoefficient(sp3)*sp3*.55:.035):0,v=Math.hypot(b.vx,b.vz),mx=-(b.spin||0)*b.vz*.0035,mz=(b.spin||0)*b.vx*.0035;
+ b.vx+=(mx-b.vx*drag)*dt;b.vz+=(mz-b.vz*drag)*dt;if(!air&&v>.01){const retained=Math.max(0,1-.62*surface.roll*dt/Math.max(.01,v))*Math.exp(-.035*dt);b.vx*=retained;b.vz*=retained;if(Math.hypot(b.vx,b.vz)<.10)b.vx=b.vz=0;}
  b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt-(air?4.905*dt*dt:0);if(air)b.vy-=9.81*dt;
- if(b.y<R){const impact=Math.abs(b.vy),restitution=clamp(.34+impact*.008,.36,.48),grip=clamp(.94-impact*.012,.80,.92);b.y=R;b.vy=impact>.45?impact*restitution:0;b.vx*=grip;b.vz*=grip;}b.spin=(b.spin||0)*Math.exp(-dt*.40);return b;
+ if(b.y<R){const impact=Math.abs(b.vy),restitution=clamp(.34+impact*.008,.36,.48)*surface.bounce,grip=Math.min(.98,clamp(.94-impact*.012,.80,.92)*surface.grip);b.y=R;b.vy=impact>.45?impact*restitution:0;b.vx*=grip;b.vz*=grip;if(impact>.45&&(b.wx||b.wz)){const impulse=Aero.groundSpin(b,impact,grip);b.wx-=impulse.z*2.5/R;b.wz+=impulse.x*2.5/R;}}b.spin=(b.spin||0)*Math.exp(-dt*.40);return b;
 }
 function pass(a,b,u,duration,arc=0,spin=0){
  if(OpenFootball)return OpenFootball.passFlight(a,b,u,duration,arc,spin);u=clamp(u,0,1);const k=.28,q=(1-Math.exp(-k*u))/(1-Math.exp(-k)),lift=4*Math.max(Math.max(0,arc),arc>1?1.22625*duration*duration:0)*u*(1-u);
  return{x:a.x+(b.x-a.x)*q,z:a.z+(b.z-a.z)*q+spin*Math.sin(Math.PI*u),y:Math.max(R,a.y+(b.y-a.y)*u+lift)};
 }
 function at(path,time){const x=clamp(time/STEP,0,path.length-1),i=Math.min(path.length-2,Math.floor(x)),q=x-i,a=path[i],b=path[i+1];return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q,z:a.z+(b.z-a.z)*q};}
-function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1.05,probe=false,finish='placed',oneOnOne=false}){
- const desired=Math.max(.16,(52.65-start.x)/power),gravity=4.905*desired*desired,b={...start,vx:power,vz:(target.z-start.z)/desired,vy:(target.y-start.y+gravity)/desired,spin},raw=probe?[]:[{x:b.x,y:b.y,z:b.z}],frame=()=>{if(!probe)raw.push({x:b.x,y:b.y,z:b.z});};let wood=null,woodHits=0,netContact=false,result=null,contact=null,terminal=null,exit=null,saveStyle=null,keeperTouch=null,netContactAt=null,netPoint=null,previous={...b};if(finish==='chip'){b.vy+=Math.max(1.5,desired*2.2);}
+function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1.05,probe=false,finish='placed',oneOnOne=false,surface='clear',backspin=0}){
+ const desired=Math.max(.16,(52.65-start.x)/power),gravity=4.905*desired*desired,b={...start,vx:power,vz:(target.z-start.z)/desired,vy:(target.y-start.y+gravity)/desired,spin,surface,wx:-backspin*(target.z-start.z)/Math.max(.5,52.65-start.x),wz:backspin},raw=probe?[]:[{x:b.x,y:b.y,z:b.z}],frame=()=>{if(!probe)raw.push({x:b.x,y:b.y,z:b.z});};let wood=null,woodHits=0,netContact=false,result=null,contact=null,terminal=null,exit=null,saveStyle=null,keeperTouch=null,netContactAt=null,netPoint=null,previous={...b};if(finish==='chip'){b.vy+=Math.max(1.5,desired*2.2);}
  for(let tick=1;tick<=Math.ceil(3.8/STEP);tick++){
   const t=tick*STEP;previous={...b};advance(b);const interpolate=x=>{const q=clamp((x-previous.x)/Math.max(.00001,b.x-previous.x),0,1);return{x,y:previous.y+(b.y-previous.y)*q,z:previous.z+(b.z-previous.z)*q};};
   if(!result){

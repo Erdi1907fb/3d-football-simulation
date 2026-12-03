@@ -1,3 +1,7 @@
+## D-079 · V289 · Futbol temasları, açık kale ve zemin
+
+Şut fırsatı kalecinin merkeze uzaklığıyla değil, top ile kale ağzının farklı noktaları arasındaki koridorlarla hesaplanır. Uygun açı ve mesafede açık kale, fiziksel vuruşa öncelik verir. Top sürme, ilk temas, animasyon ve sonuç aynı kayıtlı konumu paylaşır. LaFAN1 hareketlerinin kamusal yayın kapsamı D-078'e bağlıdır. Sekme dönüşü yalnız bu değişikliği kullanan motorlarda açılır.
+
 ## D-078 · LaFAN1 yerel hareket değerlendirmesi
 
 Ubisoft LaFAN1'in CC BY-NC-ND 4.0 koşulları yerel, ticari olmayan türetmeye izin verir. Arşiv, uyarlanmış eğriler ve deneme videosu repo ile sunucu paketlerinin dışında kalır. Uyarlama aracının kodu ve kullanım notu GitHub'dadır. Arşiv [Ubisoft](https://github.com/ubisoft/ubisoft-laforge-animation-dataset) kaynağından alınır ve dosya SHA-256 değeri yerel çıktıya yazılır. Yayın için ayrı izin gerekir. [Lisans metni](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.en)

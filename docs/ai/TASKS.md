@@ -1,3 +1,4 @@
+- T-453 · done · codex · V289 ilk dokunuş, vuruş teması, açık kale, savunma/hava topu ve zemin. files: football-intent/intelligence/animation, possession/free-football, japon-engine/tactics, ball-aero/football-physics.
 - T-452 · done · codex · Ubisoft LaFAN1 arşivinden yerel yürüyüş/koşu/sprint, V288 ve karma önizleme; 11v11/5v5 fizik paritesi ve kısa WebGL karşılaştırması. files: tools/mocap, docs/ai.
 - T-450 · done · claude · V288 ölçülmüş koşu geçişleri (100STYLE StartStop/TR1/CrossOver): kalkış eğimi, fren alçalması, dönüşte baş, çapraz adım.
 - T-451 · todo · top fiziği (dönüş-sekme etkileşimi, ıslak/karlı zemin), mücadele animasyonları.

@@ -1,3 +1,11 @@
+## [2026-12-03] Codex · V289 — futbol aksiyonları
+
+- Serbest 11v11, 5v5 ve Japon Kale: baskıda kısa taşıma/alım, kayıtlı temas ayağı ve vuruş noktası, açık kale koridoru, koşarak topa yaklaşma ve gelişine vuruş. 11v11 ceza sahasında taşıyıcı çizgiye sürüklenmeden açı açıyor. Aktif analiz skor sözleşmesi korundu.
+- Hava topu için erişim, yükseklik ve geliş yönü kontrol edilir. Kalecinin kurtarıştan sonra kalkma süresi temasın zorluğuna bağlı. Topun sekmesinde spin etkisi yalnız futbol maçlarında açılır. Serbest 11v11 fizik havası video tarifine yazılır.
+- Açık kale, baskılı ilk kontrol, topa erişim, ıslak/kar yuvarlanma ve spin testleri `tests/football-action-contact.cjs` içinde. 11v11 son vuruş/realism, 5v5 (18 maç), arena düello, Japon Kale ve langırt (120 maç) hedefli testleri geçti. Serbest 11v11 seed 3 / 90 sn'de kafa vuruşu gözlendi.
+- Chromium ile normal, LaFAN1 ve karma önizleme profillerinde 11v11/5v5 aynı skor, olay listesi ve 40 örnek fizik karesi verdi. PHP manifest doğrulaması 567 dosyada geçti.
+- LaFAN1 yalnız yerel karşılaştırma. Kaynak veya türetilmiş veri sürüm manifestine eklenmedi. Hostinger kurulumu yapılmadı.
+
 ## [2026-12-03] Codex · V288 üzerinde LaFAN1 yerel denemesi
 
 - Claude'un `f22f5fcf` V288 tabanıyla başlandı. Mevcut 100STYLE geçişleri, temas IK ve sunucu sürümü korundu.
