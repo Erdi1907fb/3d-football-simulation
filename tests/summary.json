@@ -1,12 +1,12 @@
 {
- "version": "V286",
- "ranAt": "2026-12-02T22:18:59.007Z",
+ "version": "V287",
+ "ranAt": "2026-12-03T01:30:40.323Z",
  "results": [
   {
    "test": "foosball-progress.cjs",
    "pass": true,
-   "seconds": 9.5,
-   "summary": "{\"pass\":true,\"cases\":72,\"maxUntouched\":1.899999999999987,\"counts\":{\"rally\":120,\"isolation\":554},\"rows\":[{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":1,\"maxUntouched\":1.8999999999999657,\"score\":[2,0]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":2,\"maxUntouched\":1.899999999998272,\"score\":[0,1]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":3,\"maxUntouched\":1.8999999999998929,\"score\":[1,1]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":4,\"maxUntouched\":1.899999999999892,\"score\":[0,0]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":5,\"maxUntouched\":1.899999999999892,\"score\":[2,0]},{\"weather\":\"cl"
+   "seconds": 14.7,
+   "summary": "{\"pass\":true,\"cases\":72,\"maxUntouched\":7.0624999999995985,\"counts\":{\"rally\":0,\"isolation\":0},\"rows\":[{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":1,\"maxUntouched\":2.700000000000415,\"score\":[2,0]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":2,\"maxUntouched\":3.179166666666487,\"score\":[1,0]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":3,\"maxUntouched\":3.116666666669147,\"score\":[0,0]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":4,\"maxUntouched\":3.7166666666696244,\"score\":[1,2]},{\"weather\":\"clear\",\"formation\":\"4-3-3\",\"seed\":5,\"maxUntouched\":3.0583333333331604,\"score\":[0,0]},{\"weather\":\"clear"
   },
   {
    "test": "weather-authority.cjs",
@@ -23,14 +23,14 @@
   {
    "test": "foosball-variety.cjs",
    "pass": true,
-   "seconds": 23.1,
-   "summary": "{\"pass\":true,\"matches\":120,\"zero\":17,\"one\":22,\"threePlus\":50,\"fivePlus\":13,\"max\":6,\"mean\":2.325,\"uniqueScores\":[\"2-1\",\"1-1\",\"1-3\",\"1-0\",\"2-0\",\"0-2\",\"0-0\",\"0-1\",\"3-1\",\"1-2\",\"4-1\",\"1-4\",\"2-3\",\"3-0\",\"0-4\",\"4-2\",\"3-3\",\"2-2\",\"5-1\",\"3-2\",\"0-3\"],\"uniqueScenarioCodes\":32,\"analysisUnchanged\":true,\"actualGoalsOnly\":true,\"rows\":[{\"formation\":\"4-3-3\",\"seed\":1,\"score\":[2,1],\"shots\":[38,39],\"blocks\":[32,36]},{\"formation\":\"4-3-3\",\"seed\":2,\"score\":[1,1],\"shots\":[41,38],\"blocks\":[45,20]},{\"formation\":\"4-3-3\",\"seed\":3,\"score\":[1,3],\"shots\":[34,27],\"blocks\":[50,32]},{\"formation\":\"4-3-3\",\"seed\":4,\"score\":[1,0],\"s"
+   "seconds": 35.7,
+   "summary": "{\"pass\":true,\"matches\":120,\"zero\":13,\"one\":41,\"threePlus\":38,\"fivePlus\":7,\"max\":5,\"mean\":1.9833333333333334,\"uniqueScores\":[\"3-0\",\"1-1\",\"0-0\",\"1-3\",\"2-0\",\"1-0\",\"3-1\",\"1-2\",\"0-1\",\"2-1\",\"2-3\",\"0-2\",\"0-4\",\"2-2\",\"0-3\",\"1-4\",\"5-0\",\"3-2\"],\"uniqueScenarioCodes\":32,\"analysisUnchanged\":true,\"actualGoalsOnly\":true,\"rows\":[{\"formation\":\"4-3-3\",\"seed\":1,\"score\":[3,0],\"shots\":[48,45],\"blocks\":[46,33]},{\"formation\":\"4-3-3\",\"seed\":2,\"score\":[1,1],\"shots\":[35,41],\"blocks\":[29,12]},{\"formation\":\"4-3-3\",\"seed\":3,\"score\":[0,0],\"shots\":[41,41],\"blocks\":[30,17]},{\"formation\":\"4-3-3\",\"seed\":4,\"score\":[1,3],\"shots\":"
   },
   {
    "test": "foosball-flow.cjs",
    "pass": true,
-   "seconds": 4.6,
-   "summary": "{\"pass\":true,\"cases\":24,\"maxSlow\":0.3916666666666444,\"maxIdle\":0.2666666666666515,\"maxBasin\":0.9624999999999453,\"maxVolume\":0.9624999999999453,\"shots\":1441,\"actualGoalsOnly\":true,\"rows\":[{\"formation\":\"4-3-3\",\"seed\":1,\"score\":[2,0],\"shots\":[25,24],\"maxSlow\":0.1916666666668192,\"maxIdle\":0.10000000000007958,\"maxBasin\":0.9291666666674061,\"maxVolume\":0.9291666666674061,\"restarts\":20},{\"formation\":\"4-3-3\",\"seed\":2,\"score\":[0,1],\"shots\":[24,20],\"maxSlow\":0.3916666666666444,\"maxIdle\":0.18333333333347923,\"maxBasin\":0.941666666667416,\"maxVolume\":0.941666666667416,\"restarts\":18},{\"formation\":\"4-3-3\",\"see"
+   "seconds": 6.5,
+   "summary": "{\"pass\":true,\"cases\":24,\"maxSlow\":0.3375000000002686,\"maxIdle\":0.06666666666666288,\"maxBasin\":1.7083333333346928,\"maxVolume\":1.7083333333346928,\"shots\":1346,\"actualGoalsOnly\":true,\"rows\":[{\"formation\":\"4-3-3\",\"seed\":1,\"score\":[2,0],\"shots\":[31,29],\"maxSlow\":0.17083333333332362,\"maxIdle\":0.05000000000003979,\"maxBasin\":1.0833333333341955,\"maxVolume\":1.0833333333341955,\"restarts\":3},{\"formation\":\"4-3-3\",\"seed\":2,\"score\":[1,0],\"shots\":[24,27],\"maxSlow\":0.09999999999999432,\"maxIdle\":0.03333333333333144,\"maxBasin\":1.4791666666678438,\"maxVolume\":1.4791666666678438,\"restarts\":7},{\"formation\":\"4-3-3\",\""
   },
   {
    "test": "foosball-presentation.cjs",
@@ -41,13 +41,13 @@
   {
    "test": "foosball.cjs",
    "pass": true,
-   "seconds": 8.4,
-   "summary": "{\"pass\":true,\"formationPairs\":64,\"realBootAndSolidContacts\":true,\"wallAndGoalGeometry\":true,\"netPocket\":true,\"slopedBed\":true,\"shortStallRecovery\":true,\"clock\":true,\"determinism\":true,\"sharedWeather\":true,\"weeklyForecastUntouched\":true,\"modelAnalysis\":\"entertainment-model-not-calibrated\",\"rows\":[{\"seed\":1,\"score\":[2,0],\"shots\":[25,24],\"blocks\":[22,23],\"restarts\":20},{\"seed\":2,\"score\":[0,1],\"shots\":[24,20],\"blocks\":[35,17],\"restarts\":18},{\"seed\":3,\"score\":[1,1],\"shots\":[23,18],\"blocks\":[34,21],\"restarts\":21},{\"seed\":4,\"score\":[0,0],\"shots\":[20,16],\"blocks\":[37,21],\"restarts\":23},{\"seed\":5,\"scor"
+   "seconds": 12.4,
+   "summary": "{\"pass\":true,\"formationPairs\":64,\"realBootAndSolidContacts\":true,\"wallAndGoalGeometry\":true,\"netPocket\":true,\"slopedBed\":true,\"shortStallRecovery\":true,\"clock\":true,\"determinism\":true,\"sharedWeather\":true,\"weeklyForecastUntouched\":true,\"modelAnalysis\":\"entertainment-model-not-calibrated\",\"rows\":[{\"seed\":1,\"score\":[2,0],\"shots\":[31,29],\"blocks\":[22,28],\"restarts\":3},{\"seed\":2,\"score\":[1,0],\"shots\":[24,27],\"blocks\":[16,10],\"restarts\":7},{\"seed\":3,\"score\":[0,0],\"shots\":[29,29],\"blocks\":[12,11],\"restarts\":1},{\"seed\":4,\"score\":[1,2],\"shots\":[23,29],\"blocks\":[21,10],\"restarts\":4},{\"seed\":5,\"score\":["
   },
   {
    "test": "ui-hotfix.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.2,
    "summary": "{\"pass\":true,\"disjointScoreboard\":true,\"twoRatios\":true,\"bothWinners\":true,\"advancingCrowdClock\":true,\"turnBeforeCheering\":true,\"seek\":true}"
   },
   {
@@ -59,43 +59,43 @@
   {
    "test": "competition-sports.cjs",
    "pass": true,
-   "seconds": 14.1,
-   "summary": "{\"carball\":[{\"n\":1,\"score\":[1,0],\"liveTable\":true},{\"n\":2,\"score\":[0,1],\"liveTable\":true},{\"n\":3,\"score\":[0,0],\"liveTable\":true},{\"n\":4,\"score\":[1,2],\"liveTable\":true},{\"n\":5,\"score\":[1,0],\"liveTable\":true},{\"format\":\"league\",\"matches\":6,\"parts\":3},{\"format\":\"cup\",\"matches\":3,\"parts\":2}],\"futnet\":[{\"n\":1,\"format\":\"league\",\"results\":[[4,4],[4,4],[3,5],[1,5],[2,5],[5,3]]},{\"n\":1,\"format\":\"cup\",\"results\":[[3,5],[0,5],[3,5]]},{\"n\":2,\"format\":\"league\",\"results\":[[2,5],[2,5],[2,5],[3,5],[5,2],[3,5]]},{\"n\":2,\"format\":\"cup\",\"results\":[[4,5],[5,4],[5,4]]},{\"n\":3,\"format\":\"league\",\"results\":[[4,4],[2,5]"
+   "seconds": 14.9,
+   "summary": "{\"carball\":[{\"n\":1,\"score\":[0,0],\"liveTable\":true},{\"n\":2,\"score\":[0,0],\"liveTable\":true},{\"n\":3,\"score\":[1,0],\"liveTable\":true},{\"n\":4,\"score\":[0,1],\"liveTable\":true},{\"n\":5,\"score\":[0,0],\"liveTable\":true},{\"format\":\"league\",\"matches\":6,\"parts\":3},{\"format\":\"cup\",\"matches\":3,\"parts\":2}],\"futnet\":[{\"n\":1,\"format\":\"league\",\"results\":[[4,4],[4,4],[3,5],[1,5],[2,5],[5,3]]},{\"n\":1,\"format\":\"cup\",\"results\":[[3,5],[0,5],[3,5]]},{\"n\":2,\"format\":\"league\",\"results\":[[2,5],[2,5],[2,5],[3,5],[5,2],[3,5]]},{\"n\":2,\"format\":\"cup\",\"results\":[[4,5],[5,4],[5,4]]},{\"n\":3,\"format\":\"league\",\"results\":[[4,4],[2,5]"
   },
   {
    "test": "aylik.cjs",
    "pass": true,
-   "seconds": 1.2,
+   "seconds": 1.3,
    "summary": "{\"pass\":true,\"rows\":[{\"n\":3,\"seed\":1,\"goals\":7,\"winner\":2,\"duration\":58},{\"n\":3,\"seed\":2,\"goals\":6,\"winner\":1,\"duration\":50},{\"n\":3,\"seed\":275,\"goals\":6,\"winner\":0,\"duration\":46},{\"n\":4,\"seed\":1,\"goals\":10,\"winner\":2,\"duration\":63},{\"n\":4,\"seed\":2,\"goals\":11,\"winner\":3,\"duration\":100},{\"n\":4,\"seed\":275,\"goals\":10,\"winner\":0,\"duration\":81},{\"n\":6,\"seed\":1,\"goals\":16,\"winner\":1,\"duration\":165},{\"n\":6,\"seed\":2,\"goals\":14,\"winner\":5,\"duration\":129},{\"n\":6,\"seed\":275,\"goals\":17,\"winner\":0,\"duration\":112},{\"n\":10,\"seed\":1,\"goals\":27,\"winner\":0,\"duration\":261},{\"n\":10,\"seed\":2,\"goals\":26,\"winner\":9,\""
   },
   {
    "test": "temporal-quality.cjs",
    "pass": true,
-   "seconds": 8,
+   "seconds": 6,
    "summary": "{\"pass\":true,\"finalCamera\":true,\"tilesKeepWholeView\":true,\"physicsUnchanged\":true,\"unchangedViewCached\":true,\"desktopMsaa\":0,\"mobileMsaa\":0,\"buffersStable\":true}"
   },
   {
    "test": "player-heads.cjs",
    "pass": true,
-   "seconds": 0.2,
+   "seconds": 0.1,
    "summary": "{\"pass\":true,\"identity\":true,\"geometry\":true,\"neckRewind\":true,\"disposePending\":true,\"manifestRevalidated\":true}"
   },
   {
    "test": "head-body-fit.cjs",
    "pass": true,
-   "seconds": 86.1,
+   "seconds": 12.6,
    "summary": "{\"pass\":true,\"models\":3073,\"poses\":387,\"neckAttached\":true,\"kitPreserved\":true,\"skinMatched\":true,\"rewindExact\":true,\"lateBodyReady\":true}"
   },
   {
    "test": "head-coverage.cjs",
    "pass": true,
-   "seconds": 8.8,
+   "seconds": 8.3,
    "summary": "{\"pass\":true,\"rfh\":2737,\"sourceHashes\":true,\"portableEyes\":true,\"identityPlan\":true}"
   },
   {
    "test": "head-integrity.cjs",
    "pass": true,
-   "seconds": 3.9,
+   "seconds": 3.3,
    "summary": "{\"pass\":true,\"enabled\":3070,\"disabled\":3,\"repaired\":1}"
   },
   {
@@ -107,7 +107,7 @@
   {
    "test": "body-shapes.cjs",
    "pass": true,
-   "seconds": 1.2,
+   "seconds": 1,
    "summary": "{\"pass\":true,\"morphs\":23,\"kane\":[0.79,0.78,0.66,0.35,0.4,0.34,0.22,0.84,0.65],\"yamal\":[-0.79,-0.78,-0.66,-0.6,-0.22,-0.04,0.06,-0.84,-0.65]}"
   },
   {
@@ -119,13 +119,13 @@
   {
    "test": "body-proportions.cjs",
    "pass": true,
-   "seconds": 1.1,
+   "seconds": 0.9,
    "summary": "{\"pass\":true,\"leg\":1.33,\"arm\":1.2,\"scale\":0.8896,\"shares\":{\"hip\":0.468,\"knee\":0.246,\"shoulder\":0.775}}"
   },
   {
    "test": "mocap-football.cjs",
    "pass": true,
-   "seconds": 0.9,
+   "seconds": 0.8,
    "summary": "{\"pass\":true,\"clips\":[\"mPass:43\",\"mShot:52\",\"mPenalty:61\",\"mSaveHigh:73\",\"mSaveMid:55\",\"mSaveLow:67\",\"mCard:85\",\"mCeleb1:103\",\"mCeleb2:103\",\"mCeleb3:94\",\"mDefend1:187\",\"mDefend2:253\",\"mJuggle:55\",\"mDribble:91\"]}"
   },
   {
@@ -137,13 +137,13 @@
   {
    "test": "scenario-seed.cjs",
    "pass": true,
-   "seconds": 3.5,
-   "summary": "{\"pass\":true,\"uniqueSeeds\":12,\"scoreVariety\":{\"footvolley\":5,\"bowling\":11},\"analysisUnchanged\":true,\"replayExact\":true}"
+   "seconds": 3.6,
+   "summary": "{\"pass\":true,\"uniqueSeeds\":12,\"scoreVariety\":{\"footvolley\":5,\"bowling\":12},\"analysisUnchanged\":true,\"replayExact\":true}"
   },
   {
    "test": "studio-fixes.cjs",
    "pass": true,
-   "seconds": 0.7,
+   "seconds": 0.6,
    "summary": "{\"pass\":true,\"translations\":44,\"firstRightLanguage\":true,\"customNamePreserved\":true,\"salahLeanScale\":[0.8593492738696418,0.8147425171965049,0.8675763421831787],\"athleticScale\":[0.91420135518047,0.8147425171965049,0.9132382549296618],\"sourceMeasurementsUnchanged\":true,\"userOverridePreserved\":true}"
   },
   {
@@ -155,31 +155,31 @@
   {
    "test": "bowling-presentation.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.5,
    "summary": "{\"pass\":true,\"finales\":6,\"exportCueRms\":{\"kick\":0.09225346537473882,\"pin\":0.11371287363586056},\"homeAwayOrder\":true,\"gutterFloorAndEdge\":true}"
   },
   {
    "test": "bowling.cjs",
    "pass": true,
-   "seconds": 1,
+   "seconds": 1.1,
    "summary": "{\"pass\":true,\"games\":12,\"physicalPinfall\":46,\"contacts\":53,\"physicalStrike\":10,\"coverage\":\"shared ball, real contacts and gutters, 4-roll player allocation, classic four-frame strike/spare bonuses, live pending totals, ties, deterministic rewind\"}"
   },
   {
    "test": "bowling-fast-flow.cjs",
    "pass": true,
-   "seconds": 0.8,
+   "seconds": 0.9,
    "summary": "{\"pass\":true,\"cases\":12,\"averageSecondsSaved\":40.04166666666663,\"physicalFramesUnchanged\":true,\"scoreArithmeticUnchanged\":true,\"rewindExact\":true}"
   },
   {
    "test": "duel-analysis.cjs",
    "pass": true,
-   "seconds": 1.2,
+   "seconds": 1,
    "summary": "{\"pass\":true,\"coverage\":\"player attributes affect both models and actual tennis, deterministic selection seed, best technical defaults, current XI import/availability, immutable original data, stable boot identity\"}"
   },
   {
    "test": "normal-finishing.cjs",
    "pass": true,
-   "seconds": 29.8,
+   "seconds": 26.5,
    "summary": "{\"pass\":true,\"fixtures\":3,\"quick\":6,\"shots\":24,\"coverage\":\"clear chance readiness, facing/trailing defence, keeper goal-side cap, short visible release and continuous actor positions, published score preserved\"}"
   },
   {
@@ -191,7 +191,7 @@
   {
    "test": "competition-export-parts.cjs",
    "pass": true,
-   "seconds": 1.4,
+   "seconds": 1.3,
    "summary": "{\"pass\":true,\"cases\":54,\"parts\":166,\"coverage\":\"all fields/penalties, league2-6/cup4-8, fast/normal, season tail, exact contiguous round cuts, source seek, half-open audio and independent speed mapping; no result mutation\"}"
   },
   {
@@ -209,44 +209,44 @@
   {
    "test": "v188-fixes.cjs",
    "pass": true,
-   "seconds": 35,
-   "summary": "{\"pass\":true,\"wideShots\":2314,\"goals\":60,\"weather\":[\"clear\",\"snow\"],\"arena\":{\"games\":24,\"goalsPerGame\":2.21,\"goalless\":3,\"shotsPerGame\":7.8}}"
+   "seconds": 31.6,
+   "summary": "{\"pass\":true,\"wideShots\":2299,\"goals\":78,\"weather\":[\"clear\",\"snow\"],\"arena\":{\"games\":24,\"goalsPerGame\":2.08,\"goalless\":2,\"shotsPerGame\":7.9}}"
   },
   {
    "test": "competition-japon.cjs",
    "pass": true,
-   "seconds": 25.2,
-   "summary": "{\"pass\":true,\"league\":{\"weeks\":3,\"goals\":[[1,2,0,1],[1,0,0,0],[0,1,0,0]],\"champion\":\"432\"},\"cup\":{\"champion\":\"1895\",\"durations\":[34.7,28.1,78.1]}}"
+   "seconds": 22,
+   "summary": "{\"pass\":true,\"league\":{\"weeks\":3,\"goals\":[[0,3,0,1],[2,0,1,0],[0,1,0,0]],\"champion\":\"432\"},\"cup\":{\"champion\":\"435\",\"durations\":[28.2,30.2,60.8]}}"
   },
   {
    "test": "competition-kits.cjs",
    "pass": true,
-   "seconds": 20,
+   "seconds": 16.9,
    "summary": "{\"pass\":true,\"pairings\":12,\"fieldAndKeeperParity\":true,\"oldSavedAnalyses\":true,\"unchangedEventsAndPhysics\":true,\"historicIdentityPreserved\":true}"
   },
   {
    "test": "ios-encoder.cjs",
    "pass": true,
-   "seconds": 0.7,
+   "seconds": 0.6,
    "summary": "{\"pass\":true,\"iosEncoderBlocks\":3,\"frames\":246,\"globalTimestamps\":true,\"oneEncoderAtATime\":true,\"cancelAndFailureClose\":true,\"desktopUnchanged\":true,\"fullResolutionAndFps\":true}"
   },
   {
    "test": "competition-stadium.cjs",
    "pass": true,
-   "seconds": 0.7,
+   "seconds": 0.6,
    "summary": "{\"pass\":true,\"normalCameraUnmodified\":true,\"formats\":2,\"fields\":2,\"winnerSides\":2,\"silverBeforeGold\":true,\"fullTeamsVisible\":true,\"onlyChampionLifts\":true,\"trophyCarriedBeforeLift\":true}"
   },
   {
    "test": "competition-cover.cjs",
    "pass": true,
-   "seconds": 2,
+   "seconds": 1.8,
    "summary": "{\"pass\":true,\"coverCounts\":[2,3,4,5,6,8],\"ratios\":2,\"languages\":2,\"normalTopBroadcast\":true,\"goalSizes\":[4.4,5,6],\"backpassGeometry\":true,\"rankCaptionsOptIn\":true,\"seasonCoverOptIn\":true}"
   },
   {
    "test": "arena-backpass.cjs",
    "pass": true,
-   "seconds": 7,
-   "summary": "{\"pass\":true,\"regressionSeeds\":[6,10,12,14,15],\"own\":0,\"backpasses\":4,\"feet\":2,\"shots\":52,\"observedInterception\":true,\"groundDeceleration\":true,\"deterministic\":true}"
+   "seconds": 6.2,
+   "summary": "{\"pass\":true,\"regressionSeeds\":[6,10,12,14,15],\"own\":0,\"backpasses\":6,\"feet\":3,\"shots\":45,\"observedInterception\":true,\"groundDeceleration\":true,\"deterministic\":true}"
   },
   {
    "test": "ios-downloads.cjs",
@@ -257,38 +257,38 @@
   {
    "test": "competition-seasons.cjs",
    "pass": true,
-   "seconds": 0.7,
+   "seconds": 0.6,
    "summary": "{\"pass\":true,\"formats\":2,\"optionalDefaultOff\":true,\"noMatchChanges\":true,\"noMiddleScreens\":true,\"oneChampionIncrement\":true,\"inputImmutable\":true,\"rangeValidation\":true,\"zeroTrophyStart\":true,\"twoLayouts\":true}"
   },
   {
    "test": "competition-branding.cjs",
    "pass": true,
-   "seconds": 11.8,
+   "seconds": 11.2,
    "summary": "{\"pass\":true,\"leagueCounts\":[2,3,4,5,6,7,8],\"cup\":8,\"themes\":12,\"ratios\":2,\"actualEventStatistics\":true,\"qualificationByRank\":true,\"fixturePagination\":true,\"englishCards\":true}"
   },
   {
    "test": "studio-ground.cjs",
    "pass": true,
-   "seconds": 0.8,
+   "seconds": 0.9,
    "summary": "{\"pass\":true,\"seededSeekTrace\":true,\"contacts\":3,\"lowGatherCrouches\":true,\"airborneFeetExcluded\":true,\"visualOnly\":true}"
   },
   {
    "test": "competition-labels.cjs",
    "pass": true,
-   "seconds": 2.4,
+   "seconds": 2.5,
    "summary": "{\"pass\":true,\"selectiveOnly\":true,\"sharedNormalPolicy\":true,\"keeperAndReceiver\":true,\"noIntroNameWall\":true,\"penalties\":true,\"twoFormats\":true,\"besiktasOrkun\":true,\"physicalPenaltySamples\":36}"
   },
   {
    "test": "competition-frames.cjs",
    "pass": true,
-   "seconds": 10.9,
+   "seconds": 10.2,
    "summary": "{\"pass\":true,\"arenaPresentationParityFrames\":106,\"asyncFrameOrdering\":true,\"cancellation\":true,\"cancelledWorldCannotDisposeRetry\":true}"
   },
   {
    "test": "competition.cjs",
    "pass": true,
-   "seconds": 70.2,
-   "summary": "{\"pass\":true,\"league\":6,\"cup\":7,\"physicalShootouts\":1,\"normalAnalysisScore\":[1,3],\"normalLeagueMatches\":6,\"leagueSeconds\":380.31666666666666,\"cupSeconds\":492.2083333333333,\"coverage\":\"fixtures, ranking, conduct, seeded lots, roster validation, actual engines/replay, no future spoilers, continuous chapters, physical selected-five penalties, medals/trophy, equal fans, cancellation\"}"
+   "seconds": 62.6,
+   "summary": "{\"pass\":true,\"league\":6,\"cup\":7,\"physicalShootouts\":1,\"normalAnalysisScore\":[1,3],\"normalLeagueMatches\":6,\"leagueSeconds\":380.22499999999997,\"cupSeconds\":487.36666666666673,\"coverage\":\"fixtures, ranking, conduct, seeded lots, roster validation, actual engines/replay, no future spoilers, continuous chapters, physical selected-five penalties, medals/trophy, equal fans, cancellation\"}"
   },
   {
    "test": "penalty-goal-evidence.cjs",
@@ -299,37 +299,37 @@
   {
    "test": "arena-action.cjs",
    "pass": true,
-   "seconds": 4.1,
-   "summary": "{\"pass\":true,\"decisionSamples\":3100,\"counts\":[{\"shot\":579,\"carry\":200,\"pass\":221},{\"shot\":862,\"carry\":56,\"pass\":82}],\"longShots\":43,\"games\":8,\"shots\":44,\"nonGoals\":33,\"coverage\":\"context-sensitive shooting probability, pass/carry diversity, no forced outcomes, forward near-goal carrying, bounded tempo, deterministic actual 5v5/arena games\"}"
+   "seconds": 4.2,
+   "summary": "{\"pass\":true,\"decisionSamples\":3100,\"counts\":[{\"shot\":579,\"carry\":200,\"pass\":221},{\"shot\":862,\"carry\":56,\"pass\":82}],\"longShots\":43,\"games\":8,\"shots\":45,\"nonGoals\":32,\"coverage\":\"context-sensitive shooting probability, pass/carry diversity, no forced outcomes, forward near-goal carrying, bounded tempo, deterministic actual 5v5/arena games\"}"
   },
   {
    "test": "touchline-safe.cjs",
    "pass": true,
-   "seconds": 0.3,
+   "seconds": 0.2,
    "summary": "{\"pass\":true,\"frames\":1210,\"goalPoints\":38720,\"coverage\":\"2–6 live goal frames, portrait/landscape safe area, angle, continuity, deterministic seeking; unchanged safe HUD band\"}"
   },
   {
    "test": "football-fixes.cjs",
    "pass": true,
-   "seconds": 45,
-   "summary": "{\"pass\":true,\"openGoalSeeds\":120,\"goals\":35,\"returned\":2505,\"keeperControl\":true,\"grass\":{\"speed\":3.2133573376680378,\"distance\":10.807163070653427},\"legacy\":{\"speed\":4.951548210181898,\"distance\":12.641033347306418},\"eliminationMatches\":25,\"extended\":23,\"samples\":[{\"n\":3,\"seconds\":60,\"seed\":1,\"game\":97.74166666666666,\"winner\":1,\"goals\":3},{\"n\":3,\"seconds\":60,\"seed\":7,\"game\":42.525,\"winner\":2,\"goals\":6},{\"n\":3,\"seconds\":60,\"seed\":42,\"game\":88.49166666666666,\"winner\":1,\"goals\":5},{\"n\":3,\"seconds\":90,\"seed\":1,\"game\":97.74166666666666,\"winner\":1,\"goals\":3},{\"n\":3,\"seconds\":90,\"seed\":7,\"game\":42.525"
+   "seconds": 39.6,
+   "summary": "{\"pass\":true,\"openGoalSeeds\":120,\"goals\":35,\"returned\":2505,\"keeperControl\":true,\"grass\":{\"speed\":3.2133573376680378,\"distance\":10.807163070653427},\"legacy\":{\"speed\":4.951548210181898,\"distance\":12.641033347306418},\"eliminationMatches\":25,\"extended\":21,\"samples\":[{\"n\":3,\"seconds\":60,\"seed\":1,\"game\":64.48333333333333,\"winner\":1,\"goals\":6},{\"n\":3,\"seconds\":60,\"seed\":7,\"game\":41.09166666666667,\"winner\":2,\"goals\":6},{\"n\":3,\"seconds\":60,\"seed\":42,\"game\":63.88333333333333,\"winner\":0,\"goals\":7},{\"n\":3,\"seconds\":90,\"seed\":1,\"game\":64.48333333333333,\"winner\":1,\"goals\":6},{\"n\":3,\"seconds\":90,\"seed\":7,\"g"
   },
   {
    "test": "natural-studios.cjs",
    "pass": true,
-   "seconds": 1.7,
+   "seconds": 1.9,
    "summary": "{\"pass\":true,\"series\":100,\"kicks\":1084,\"freekicks\":178,\"outcomes\":{\"goal\":684,\"save\":351,\"wide\":23,\"post\":26},\"fkOutcomes\":{\"goal\":38,\"wall\":65,\"save\":33,\"wide\":26,\"post\":16},\"techniques\":[\"outside-foot\",\"roof\",\"placed\",\"driven\",\"power-rise\",\"inside-foot\",\"chip\",\"high-corner\",\"roll\",\"disguised\",\"central\",\"side-netting\"],\"naturalSelection\":true,\"physicalClassification\":true,\"finiteNoForcedRareEventQuota\":true}"
   },
   {
    "test": "free-football.cjs",
    "pass": true,
-   "seconds": 14.7,
+   "seconds": 13.2,
    "summary": "{\"pass\":true,\"seconds\":30,\"score\":[0,0],\"goals\":0,\"passes\":10,\"targetIndependent\":true,\"rewind\":true,\"compactNotFull90Minutes\":true}"
   },
   {
    "test": "free-football-realism.cjs",
    "pass": true,
-   "seconds": 39.6,
+   "seconds": 36.2,
    "summary": "{\"pass\":true,\"goals\":7,\"shots\":10,\"crosses\":8,\"aerial\":2,\"maxTeam\":1,\"maxScorer\":1}"
   },
   {
@@ -341,37 +341,37 @@
   {
    "test": "crossbar-shootout.cjs",
    "pass": true,
-   "seconds": 5.3,
+   "seconds": 5.4,
    "summary": "{\"pass\":true,\"crossbarRate\":0.281,\"shootoutGoal\":0.427,\"kinds\":[\"round\",\"save\",\"wide\",\"heavy\",\"post\",\"smother\",\"placed\",\"early\",\"chip\",\"over\",\"timeout\"]}"
   },
   {
    "test": "carball.cjs",
    "pass": true,
-   "seconds": 5.3,
-   "summary": "{\"pass\":true,\"games\":12,\"goalsPerGame\":1.58,\"wins\":[8,4]}"
+   "seconds": 5.1,
+   "summary": "{\"pass\":true,\"games\":12,\"goalsPerGame\":1.75,\"wins\":[6,6]}"
   },
   {
    "test": "carball-recovery.cjs",
    "pass": true,
-   "seconds": 11.7,
-   "summary": "{\"pass\":true,\"games\":30,\"maxGoalIdle\":0.75,\"goals\":45,\"contacts\":1798,\"pausedFrames\":2925,\"finaleChecks\":102}"
+   "seconds": 10.4,
+   "summary": "{\"pass\":true,\"games\":30,\"maxGoalIdle\":0.5,\"goals\":56,\"contacts\":1226,\"pausedFrames\":2650,\"finaleChecks\":110}"
   },
   {
    "test": "carball-camera.cjs",
    "pass": true,
    "seconds": 3.6,
-   "summary": "{\"formats\":[{\"n\":1,\"seed\":17,\"cameras\":[{\"choice\":\"broadcast\",\"points\":405,\"outside\":0,\"carWidth1080p\":{\"min\":109.90749136800171,\"median\":164.438433552724},\"maxCameraStepPer370ms\":15.850326398488393},{\"choice\":\"side\",\"points\":405,\"outside\":0,\"carWidth1080p\":{\"min\":91.02274568095675,\"median\":156.71192138589254},\"maxCameraStepPer370ms\":23.140018098940665},{\"choice\":\"high\",\"points\":405,\"outside\":0,\"carWidth1080p\":{\"min\":116.8211548664475,\"median\":162.8093232790826},\"maxCameraStepPer370ms\":17.624594603283093}]},{\"n\":1,\"seed\":272,\"cameras\":[{\"choice\":\"broadcast\",\"points\":389,\"outside\":0,\"carWidth10"
+   "summary": "{\"formats\":[{\"n\":1,\"seed\":17,\"cameras\":[{\"choice\":\"broadcast\",\"points\":372,\"outside\":0,\"carWidth1080p\":{\"min\":114.95053060539965,\"median\":181.35914999715683},\"maxCameraStepPer370ms\":17.48591332142168},{\"choice\":\"side\",\"points\":372,\"outside\":0,\"carWidth1080p\":{\"min\":93.56247899990875,\"median\":156.15066028096572},\"maxCameraStepPer370ms\":24.31873925744239},{\"choice\":\"high\",\"points\":372,\"outside\":0,\"carWidth1080p\":{\"min\":119.57027444524796,\"median\":158.8013832973552},\"maxCameraStepPer370ms\":20.98089311478868}]},{\"n\":1,\"seed\":272,\"cameras\":[{\"choice\":\"broadcast\",\"points\":417,\"outside\":0,\"carWidth10"
   },
   {
    "test": "carball-aerial.cjs",
    "pass": true,
-   "seconds": 11.2,
-   "summary": "{\"pass\":true,\"coastChecks\":3,\"games\":30,\"launches\":454,\"airContacts\":311,\"flying\":8660,\"total\":173688,\"boost\":3252,\"airFraction\":0.049859518216572245,\"rows\":[{\"n\":1,\"seed\":1,\"launches\":3,\"airContacts\":2,\"goals\":1,\"airFrames\":88,\"totalCarFrames\":1208},{\"n\":1,\"seed\":2,\"launches\":4,\"airContacts\":0,\"goals\":3,\"airFrames\":74,\"totalCarFrames\":1356},{\"n\":1,\"seed\":3,\"launches\":5,\"airContacts\":3,\"goals\":3,\"airFrames\":169,\"totalCarFrames\":1212},{\"n\":1,\"seed\":4,\"launches\":4,\"airContacts\":4,\"goals\":3,\"airFrames\":116,\"totalCarFrames\":1202},{\"n\":1,\"seed\":5,\"launches\":2,\"airContacts\":1,\"goals\":3,\"airFrames\":4"
+   "seconds": 12.1,
+   "summary": "{\"pass\":true,\"coastChecks\":2,\"games\":30,\"launches\":414,\"airContacts\":265,\"flying\":7545,\"total\":142162,\"boost\":2948,\"airFraction\":0.05307325445618379,\"rows\":[{\"n\":1,\"seed\":1,\"launches\":4,\"airContacts\":3,\"goals\":1,\"airFrames\":64,\"totalCarFrames\":1222},{\"n\":1,\"seed\":2,\"launches\":5,\"airContacts\":3,\"goals\":1,\"airFrames\":138,\"totalCarFrames\":1200},{\"n\":1,\"seed\":3,\"launches\":4,\"airContacts\":2,\"goals\":3,\"airFrames\":90,\"totalCarFrames\":1200},{\"n\":1,\"seed\":4,\"launches\":3,\"airContacts\":3,\"goals\":3,\"airFrames\":143,\"totalCarFrames\":1574},{\"n\":1,\"seed\":5,\"launches\":5,\"airContacts\":5,\"goals\":2,\"airFrames\":75"
   },
   {
    "test": "selection-order.cjs",
    "pass": true,
-   "seconds": 0.8,
+   "seconds": 0.9,
    "summary": "{\"pass\":true,\"swap\":true,\"bench\":true,\"sourceUnchanged\":true,\"counts\":{\"crossbar\":9,\"freekick\":12,\"shootout\":10}}"
   },
   {
@@ -389,8 +389,8 @@
   {
    "test": "arena-clock.cjs",
    "pass": true,
-   "seconds": 12.2,
-   "summary": "{\"pass\":true,\"pauses\":31,\"smallPauses\":15,\"multiPauses\":16,\"scope\":\"wall/video clock separate from 60s match clock; stop through actual restart; score-card identity and rewind\"}"
+   "seconds": 11.3,
+   "summary": "{\"pass\":true,\"pauses\":34,\"smallPauses\":16,\"multiPauses\":18,\"scope\":\"wall/video clock separate from 60s match clock; stop through actual restart; score-card identity and rewind\"}"
   },
   {
    "test": "audio-export.cjs",
@@ -401,31 +401,31 @@
   {
    "test": "football-intelligence.cjs",
    "pass": true,
-   "seconds": 1.3,
+   "seconds": 1,
    "summary": "{\"PASS\":true,\"arrivalAndMovingLanes\":true,\"uniqueCover\":true,\"observationOnly\":true,\"deterministicRewind\":true,\"physicalPenaltySaves\":61,\"physicalOverrides\":66,\"freeKickContacts\":18}"
   },
   {
    "test": "contact-motion.cjs",
    "pass": true,
-   "seconds": 0.7,
+   "seconds": 0.6,
    "summary": "{\"pass\":true,\"contacts\":4,\"coverage\":\"reachable left/right strike and frozen receive IK, no root/ball mutation, no departed-ball chasing, one keeper lift and bounded body correction\"}"
   },
   {
    "test": "teamwork.cjs",
    "pass": true,
-   "seconds": 6.8,
-   "summary": "{\"pass\":true,\"styles\":[\"balanced\",\"wide\",\"vertical\",\"combination\"],\"combinations\":839,\"recoveries\":1190,\"sector\":4188,\"passes\":37,\"coverage\":\"stable synthetic team styles, observed wall-pass and third-man jobs, mirror symmetry, separated support lanes, real arena pass points, sector/recovery cover, deterministic seeking\"}"
+   "seconds": 6,
+   "summary": "{\"pass\":true,\"styles\":[\"balanced\",\"wide\",\"vertical\",\"combination\"],\"combinations\":896,\"recoveries\":1204,\"sector\":4188,\"passes\":39,\"coverage\":\"stable synthetic team styles, observed wall-pass and third-man jobs, mirror symmetry, separated support lanes, real arena pass points, sector/recovery cover, deterministic seeking\"}"
   },
   {
    "test": "arena-elimination.cjs",
    "pass": true,
-   "seconds": 12.6,
+   "seconds": 11.2,
    "summary": "{\"pass\":true,\"stages\":[{\"count\":4,\"teams\":[0,1,2,3]},{\"count\":3,\"teams\":[0,1,3]},{\"count\":2,\"teams\":[0,3]}],\"coverage\":\"physical 4→3→2 layouts, identities, restart cut, replay, real goal meshes/surface, local disposal, camera, unchanged points mode\"}"
   },
   {
    "test": "footvolley.cjs",
    "pass": true,
-   "seconds": 9,
+   "seconds": 9.8,
    "summary": "{\"pass\":true,\"firstInNotOut\":88,\"genuineOutPreserved\":5,\"regressionSeed\":56}"
   },
   {
@@ -438,49 +438,49 @@
    "test": "futsal-five.cjs",
    "pass": true,
    "seconds": 26,
-   "summary": "{\"pass\":true,\"games\":18,\"patterns\":[\"driven\",\"knuckle\",\"curl\",\"rising\",\"chip\",\"free_kick\",\"placed\",\"one_touch\",\"header\"],\"kickoffs\":21,\"finales\":16,\"hands\":81,\"crosses\":5,\"goalSideCover\":0.987,\"counts\":{\"drop\":54,\"block\":19,\"possession\":541,\"decision\":767,\"shot\":184,\"board\":98,\"tackle\":449,\"pass\":301,\"goal\":57,\"net_contact\":57,\"kickoff_setup\":21,\"play_resumed\":57,\"kickoff\":21,\"turnover\":230,\"duel_win\":81,\"save\":62,\"skill\":105,\"skill_result\":103,\"foul\":18,\"free_kick\":2,\"keeper_catch\":19,\"keeper_distribution\":47,\"finish\":18,\"post\":6,\"keeper_control\":28,\"keeper_spill\":5,\"advantage\":16,\"loose_ball"
+   "summary": "{\"pass\":true,\"games\":18,\"patterns\":[\"driven\",\"knuckle\",\"curl\",\"rising\",\"chip\",\"free_kick\",\"placed\",\"one_touch\",\"header\"],\"kickoffs\":17,\"finales\":16,\"hands\":95,\"crosses\":4,\"goalSideCover\":0.994,\"counts\":{\"drop\":58,\"block\":20,\"possession\":549,\"decision\":755,\"shot\":192,\"board\":78,\"tackle\":466,\"pass\":288,\"goal\":57,\"net_contact\":57,\"kickoff_setup\":17,\"play_resumed\":57,\"kickoff\":17,\"turnover\":220,\"duel_win\":87,\"save\":67,\"skill\":107,\"skill_result\":106,\"foul\":20,\"free_kick\":6,\"keeper_catch\":28,\"keeper_distribution\":56,\"finish\":18,\"post\":12,\"keeper_control\":28,\"keeper_spill\":7,\"advantage\":14,\"ceiling\":"
   },
   {
    "test": "arena-balance.cjs",
    "pass": true,
-   "seconds": 4.9,
-   "summary": "{\"pass\":true,\"games\":6,\"cameraFrames\":3315,\"passes\":38,\"shots\":39,\"maxKeeperTurn\":3.2,\"maxPlayerTravel\":5.799,\"coverage\":\"medium action context, fixed central press box, actual save time, collision anticipation, forward options, elastic net release and ball-loaded cloth\"}"
+   "seconds": 4.5,
+   "summary": "{\"pass\":true,\"games\":6,\"cameraFrames\":3147,\"passes\":39,\"shots\":39,\"maxKeeperTurn\":3.2,\"maxPlayerTravel\":5.799,\"coverage\":\"medium action context, fixed central press box, actual save time, collision anticipation, forward options, elastic net release and ball-loaded cloth\"}"
   },
   {
    "test": "arena-football.cjs",
    "pass": true,
-   "seconds": 8.2,
-   "summary": "{\"pass\":true,\"games\":12,\"passes\":101,\"completed\":74,\"shotDistances\":[13.81,15.66,14.09,5.9,9.61,10.94,17.54,9.05,6.53,9.43,12.15,10.61,11.76,6.24,4.34,7.11,12.27,9.25,16.38],\"coverage\":\"rectangle, turn/acceleration limits, real ground friction, receive timing, shooting channels, wall-aware keepers, real bank passes, kick preparation, balanced opening, short truthful result\"}"
+   "seconds": 7.5,
+   "summary": "{\"pass\":true,\"games\":12,\"passes\":100,\"completed\":76,\"shotDistances\":[13.81,15.66,14.09,5.9,9.61,10.94,17.54,10.76,12.79,12.15,10.61,11.76,6.24,4.34,6.64,10.06],\"coverage\":\"rectangle, turn/acceleration limits, real ground friction, receive timing, shooting channels, wall-aware keepers, real bank passes, kick preparation, balanced opening, short truthful result\"}"
   },
   {
    "test": "arena-broadcast-flow.cjs",
    "pass": true,
-   "seconds": 5.9,
-   "summary": "{\"pass\":true,\"games\":10,\"netGoals\":17,\"finales\":10,\"skills\":{\"true\":12,\"false\":8},\"coverage\":\"selective names, one presser, skill outcomes, moving scored ball, shared net physics/waves and rewind, full-side safe framing, real supporter finales, uncompressed HUD text\"}"
+   "seconds": 5.5,
+   "summary": "{\"pass\":true,\"games\":10,\"netGoals\":18,\"finales\":10,\"skills\":{\"true\":12,\"false\":11},\"coverage\":\"selective names, one presser, skill outcomes, moving scored ball, shared net physics/waves and rewind, full-side safe framing, real supporter finales, uncompressed HUD text\"}"
   },
   {
    "test": "arena-duels.cjs",
    "pass": true,
-   "seconds": 49.1,
-   "summary": "{\"pass\":true,\"games\":45,\"moves\":[\"drag-back\",\"nutmeg\",\"step-over\",\"roulette\",\"body-feint\",\"elastico\",\"chop\"],\"counts\":{\"drop\":100,\"block\":39,\"possession\":1029,\"decision\":1354,\"shot\":332,\"board\":171,\"tackle\":846,\"pass\":559,\"goal\":87,\"net_contact\":86,\"kickoff_setup\":31,\"play_resumed\":86,\"kickoff\":31,\"turnover\":439,\"duel_win\":159,\"save\":125,\"skill\":163,\"skill_result\":161,\"finish\":45,\"post\":12,\"keeper_control\":45,\"keeper_distribution\":83,\"keeper_catch\":40,\"foul\":38,\"free_kick\":8,\"keeper_spill\":14,\"ceiling\":2,\"loose_ball\":9,\"advantage\":30},\"coverage\":\"real skill/contact defence, box fouls/restarts,"
+   "seconds": 45.7,
+   "summary": "{\"pass\":true,\"games\":45,\"moves\":[\"drag-back\",\"nutmeg\",\"roulette\",\"body-feint\",\"step-over\",\"elastico\",\"chop\"],\"counts\":{\"drop\":116,\"block\":36,\"possession\":1036,\"decision\":1347,\"shot\":349,\"board\":147,\"tackle\":863,\"pass\":554,\"goal\":105,\"net_contact\":104,\"kickoff_setup\":34,\"play_resumed\":105,\"kickoff\":34,\"turnover\":414,\"duel_win\":151,\"save\":132,\"skill\":156,\"skill_result\":152,\"finish\":45,\"post\":31,\"foul\":35,\"free_kick\":10,\"keeper_catch\":44,\"keeper_distribution\":88,\"keeper_control\":46,\"keeper_spill\":15,\"ceiling\":2,\"loose_ball\":11,\"advantage\":25},\"coverage\":\"real skill/contact defence, box fouls/rest"
   },
   {
    "test": "national-coverage.cjs",
    "pass": true,
-   "seconds": 0.4,
+   "seconds": 0.3,
    "summary": "{\"pass\":true,\"teams\":85,\"players\":2224,\"conceptTeams\":85,\"coverage\":\"all 85 catalogue nations: real provider squads, no fake official XI, kits/three variants, current concept teams, normal match completion, all studio shared selectors and local textures\"}"
   },
   {
    "test": "arena-rush.cjs",
    "pass": true,
-   "seconds": 42.9,
+   "seconds": 38.5,
    "summary": "{\"pass\":true,\"games\":25,\"scoreSignatures\":8,\"winners\":4,\"lateChances\":10,\"coverage\":\"2–6 teams x five exact durations, continuous playback, late physical action/varied scores, timed elimination honesty, TR/EN timelines, safety aisles/walls/stewards, continuous pitch paint\"}"
   },
   {
    "test": "small-sided.cjs",
    "pass": true,
-   "seconds": 15.1,
-   "summary": "{\"pass\":true,\"passes\":156,\"saves\":73,\"goals\":41,\"draws\":0,\"cameraFrames\":5237,\"coverage\":\"5v5/3-per-side, free outfield positions + mandatory GK, centre-drop variation, actual passes/saves/scorer slots, equal local crowd, contiguous terraces, goal-specific cheers, oblique safe and continuous tracking\"}"
+   "seconds": 13.7,
+   "summary": "{\"pass\":true,\"passes\":154,\"saves\":77,\"goals\":45,\"draws\":0,\"cameraFrames\":5193,\"coverage\":\"5v5/3-per-side, free outfield positions + mandatory GK, centre-drop variation, actual passes/saves/scorer slots, equal local crowd, contiguous terraces, goal-specific cheers, oblique safe and continuous tracking\"}"
   },
   {
    "test": "japon-net.cjs",
@@ -491,19 +491,19 @@
   {
    "test": "japon-camera.cjs",
    "pass": true,
-   "seconds": 20.2,
-   "summary": "{\"pass\":true,\"triples\":10,\"complete\":4,\"frames\":3640,\"coverage\":\"monotonic arena areas/goal sizes, matching visible+physical bounds, 10/9/12/15/18 actors, per-role shot identities, critical action and goal frame inside Shorts/Reels safe region, all three cameras, deterministic seeking, requested legends\"}"
+   "seconds": 22.4,
+   "summary": "{\"pass\":true,\"triples\":10,\"complete\":4,\"frames\":4045,\"coverage\":\"monotonic arena areas/goal sizes, matching visible+physical bounds, 10/9/12/15/18 actors, per-role shot identities, critical action and goal frame inside Shorts/Reels safe region, all three cameras, deterministic seeking, requested legends\"}"
   },
   {
    "test": "japon-kale.cjs",
    "pass": true,
-   "seconds": 27.4,
+   "seconds": 23.7,
    "summary": "{\"pass\":true,\"games\":50,\"coverage\":\"2–6 sides, two formats, exact goal score, round reset, elimination, ranking, physical goal plane, highlights, seeded rewind, open lanes\"}"
   },
   {
    "test": "commentary.cjs",
    "pass": true,
-   "seconds": 4,
+   "seconds": 4.4,
    "summary": "{\"pass\":true,\"coverage\":\"TR/EN, exact exported times, all goals/eliminations, actual actors, corner without invented header, SRT, deterministic variation\"}"
   },
   {
@@ -521,7 +521,7 @@
   {
    "test": "duo.cjs",
    "pass": true,
-   "seconds": 4.7,
+   "seconds": 4.8,
    "summary": "{\"PASS\":true,\"penaltySeries\":120,\"freeKickSeries\":120}"
   },
   {
@@ -545,19 +545,19 @@
   {
    "test": "kickoff-referee.cjs",
    "pass": true,
-   "seconds": 28.4,
+   "seconds": 28.9,
    "summary": "{\"PASS\":true,\"samples\":360,\"minGap\":12.51}"
   },
   {
    "test": "forecast.cjs",
    "pass": true,
-   "seconds": 1.7,
+   "seconds": 2.1,
    "summary": "{\"PASS\":true,\"conceptPairs\":300,\"probabilitySumMaxError\":1.1102230246251565e-15,\"homeAdvantageRespected\":1,\"season\":{\"schedule\":30,\"tablePoints\":80,\"seededSimulation\":true}}"
   },
   {
    "test": "forecast.php",
    "pass": true,
-   "seconds": 0.1,
+   "seconds": 0,
    "summary": "{\"PASS\":true,\"failures\":0,\"xg\":[4.5,0.22683355000699826],\"quality\":\"history\"}"
   },
   {
@@ -587,19 +587,19 @@
   {
    "test": "presentation.cjs",
    "pass": true,
-   "seconds": 4,
+   "seconds": 4.3,
    "summary": "{"
   },
   {
    "test": "variation.cjs",
    "pass": true,
-   "seconds": 5.2,
+   "seconds": 6,
    "summary": "{"
   },
   {
    "test": "recovery.cjs",
    "pass": true,
-   "seconds": 1,
+   "seconds": 0.9,
    "summary": "{"
   },
   {
@@ -611,13 +611,13 @@
   {
    "test": "remaster.cjs",
    "pass": true,
-   "seconds": 1,
+   "seconds": 1.1,
    "summary": "{\"PASS\":true,\"tacticalTargets\":270,\"intents\":[\"inverted-cover\",\"rest-defence\",\"overlap\",\"pivot\",\"half-space\",\"weak-side-width\",\"wide-offer\",\"overlap-offer\",\"back-line\",\"goal-side-cover\",\"front-screen\",\"midfield-line\",\"fullback-width\",\"screen-pivot\",\"far-post-run\"],\"mirrorInvariant\":true,\"reciprocalAvoidance\":true,\"coincidentBodiesRecovered\":true,\"materialGroups\":[{\"before\":20,\"after\":14},{\"before\":20,\"after\":13}],\"deployBindings\":\"normal/concept/penalty\",\"shaderContract\":true}"
   },
   {
    "test": "crests.cjs",
    "pass": true,
-   "seconds": 0.1,
+   "seconds": 0.2,
    "summary": "{\"PASS\":true,\"catalogTeams\":274,\"embeddedAssets\":294,\"lateImageRefresh\":true}"
   },
   {
@@ -629,7 +629,7 @@
   {
    "test": "engine-test.cjs",
    "pass": true,
-   "seconds": 144.6,
+   "seconds": 145.3,
    "summary": "{"
   }
  ],
