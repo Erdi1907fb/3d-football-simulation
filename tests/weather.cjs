@@ -19,3 +19,16 @@ console.log(JSON.stringify({PASS:true,particles:out,restoresClear:true,adoptsLat
 const weatherSource=require('fs').readFileSync(require.resolve('../assets/weather'),'utf8');for(const m of weatherSource.matchAll(/smoothstep\(([0-9.]+),([0-9.]+),/g))require('assert')(Number(m[1])<Number(m[2]),'defined precipitation fade edges');
 
 const overcastScene=new T.Scene();overcastScene.background=new T.Color(0x112233);overcastScene.fog=new T.Fog(0x0a1521,175,350);const overcast=W.create(overcastScene,{weather:'snow'});overcast.update(0);assert.equal(overcastScene.background.getHex(),0x9aabbf);assert(overcastScene.fog.far>150,'winter keeps distant fans legible');overcast.set('clear');overcast.update(1);assert.equal(overcastScene.background.getHex(),0x112233);assert.equal(overcastScene.fog.far,350);overcast.dispose();
+
+// A ball resting at one radius is in contact even without an arena-specific flag.
+const aero=require(root+'/assets/ball-aero.js'),rolls={};
+for(const surface of ['clear','rain','snow']){
+ const ball=aero.state({x:0,y:aero.R,z:0},{x:3.7,y:0,z:0},null,{surface});
+ for(let i=0;i<2400;i++)aero.step(ball);
+ assert.equal(ball.vx,0);
+ assert.equal(ball.y,aero.R);
+ rolls[surface]=ball.x;
+}
+assert(rolls.clear>=4&&rolls.clear<=10);
+assert(rolls.snow<rolls.clear&&rolls.clear<rolls.rain);
+console.log(JSON.stringify({pass:true,surfaceRollDistances:rolls}));

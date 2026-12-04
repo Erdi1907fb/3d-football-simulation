@@ -1,3 +1,10 @@
+## [2026-12-04] Codex · V300 — LaFAN1 ve karlı penaltı
+
+- Başlangıç `f356a119` V299. Özel LaFAN1 profili 48 koşu, 36 sprint ve 35 sıçramanın eğrileriyle yüklenir. Duruş ayağı kilidi ve temas çözümü korunur. Yana adımın ortalama gövde açısı 0,0759 → 0,0506 radyan. Adım ölçümündeki medyan yatay kayma sıfır.
+- Penaltıdaki kar, önceden ayak izi maskesinin üstüne çiziliyordu. Maske artık kar katmanından sonra uygulanıyor. Penaltı ve serbest vuruşta sekiz temas karesi, kar/yağmur geçişi ve geri sarma Chromium’da geçti. Ortak top motoru karda, yağmurda ve kuru zeminde top zemine oturduktan sonra yüzey direncini sürdürüyor.
+- Yazılımsal WebGL'de 11'e 11, 5'e 5, Japon Kale, penaltı, ayak tenisi, Dev Langırt, ayak basketbolu, futbol bowling'i, üst direk, karşı karşıya ve Aylık'ta gerçek LaFAN1 devrede görüldü. Karşılaşma senaryoları, kadrolar, forma/yüz altyapısı ve aktörün konum otoritesi mevcut kaynaklardan geliyor. Ayrı bir maç taktiği veya pas/atak çeşitliliği paketi bu sürümde oluşturulmadı.
+- Tek PHP, temiz V299 kopyasına kurularak 569 kanonik dosya, erişim kontrolü, profil ve kendini silme doğrulandı. Kurucu paketi [motion-v300](research/motion-v300/README.md) altında. Kurulum kodu sohbet üzerinden kullanıcıya verilir. GitHub'da açık profil bulunmaz.
+
 ## [2026-12-03] Claude · V299 — modlar arası tarayıcı taraması
 
 - Chromium (SwiftShader) ile 14 tarayıcı testi: 5v5 sonuçları, Japon Kale 6 takım kar, 11v11 bitiriş, iOS 8 mod, langırt, araba futbolu, bowling, ayak basketbolu, turnuva (video dışa aktarma), aylık geçti. Konsept 11v11 maçında sprint/şut kareleri sayfa hatası olmadan çizildi.

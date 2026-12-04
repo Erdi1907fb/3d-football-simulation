@@ -16,13 +16,30 @@ function footCycle(phase,speed){const run=smooth((speed-2)/3.5),duty=mix(.60,.29
 /* V256 motion-capture gait: phase-aligned curves from real recordings (100STYLE Neutral walk/jog/back/side, CC BY 4.0;
  * CMU subjects 9/35 running). The engine keeps root motion, phase and contacts; feet still land through IK on the
  * same stride, but their path, roll and the pelvis/trunk/arm motion follow a real person instead of sine waves. */
-const G=GAITS?.gaits||null,GN=GAITS?.samples||64,MIRROR={ltx:'rtx',rtx:'ltx',lty:'rty',rty:'lty',ltz:'rtz',rtz:'ltz',lpitch:'rpitch',rpitch:'lpitch',lswing:'rswing',rswing:'lswing',labd:'rabd',rabd:'labd',lelbow:'relbow',relbow:'lelbow'},NEG=new Set(['ltx','rtx','sway','pyaw','proll','tilt','tyaw']);
+const stock=GAITS?.gaits||null,GN=GAITS?.samples||64;
+let balance=null,hasBalance=false,G=stock;
+const finiteCurve=(values,n)=>Array.isArray(values)&&values.length===n&&values.every(v=>Number.isFinite(v)&&Math.abs(v)<=8);
+const captured={};
+function adoptProfile(profile){
+if(profile?.schema===1&&profile.samples===GN&&stock)for(const key of ['run','sprint']){
+ const gait=profile.gaits?.[key],curves=gait?.curves;
+ if(curves&&Object.keys(stock[key].curves).every(k=>finiteCurve(curves[k],GN)))captured[key]={...stock[key],curves:Object.fromEntries(Object.keys(stock[key].curves).map(k=>[k,curves[k]]))};
+}
+balance=profile?.jumpBalance;hasBalance=finiteCurve(balance?.lean,17)&&finiteCurve(balance?.arms,17);
+if(stock)G={...stock,...captured};
+updateAmplitude();
+}
+const MIRROR={ltx:'rtx',rtx:'ltx',lty:'rty',rty:'lty',ltz:'rtz',rtz:'ltz',lpitch:'rpitch',rpitch:'lpitch',lswing:'rswing',rswing:'lswing',labd:'rabd',rabd:'labd',lelbow:'relbow',relbow:'lelbow'},NEG=new Set(['ltx','rtx','sway','pyaw','proll','tilt','tyaw']);
 /* Sum one gait's curves into out (metres/radians). Forward/back curves store foot z in steps and x in hip heights; side
    curves the other way round (they were mirrored to "moving to the actor's right"); mirror=true flips them to the left. */
 function sample(key,u,out,w,scale,mirror=false){const c=G?.[key]?.curves;if(!c||w<=0)return;out['_w_'+key]=(out['_w_'+key]||0)+w;const x=(((u%1)+1)%1)*GN,i=Math.floor(x)%GN,j=(i+1)%GN,t=x-Math.floor(x);for(const k in c){const v=(c[k][i]+(c[k][j]-c[k][i])*t)*(scale[k[2]]&&k.length===3?scale[k[2]]:1),dst=mirror?(MIRROR[k]||k):k;out[dst]=(out[dst]||0)+(mirror&&NEG.has(k)?-v:v)*w;}}
 /* Each recording has its own foot sweep relative to the pelvis; normalise it so the sweep always equals the engine's
    stride amplitude (same planted-foot speed as before), keeping only the shape of the real motion. */
-const AMP={};if(G)for(const k in G){const c=G[k].curves,a=x=>(Math.max(...c[x])-Math.min(...c[x]))/2||1;AMP[k]={z:(a('ltz')+a('rtz'))/2,x:(a('ltx')+a('rtx'))/2};}
+const AMP={};function updateAmplitude(){if(G)for(const k in G){const c=G[k].curves,a=x=>(Math.max(...c[x])-Math.min(...c[x]))/2||1;AMP[k]={z:(a('ltz')+a('rtz'))/2,x:(a('ltx')+a('rtx'))/2};}}
+adoptProfile(globalThis.Next90PrivateMotion);
+const privateReady=typeof document!=='undefined'&&/(?:^|; *)next90_motion_enabled=1(?:;|$)/.test(document.cookie||'')&&typeof fetch==='function'
+ ?fetch('mocap-profile.php?profile=1',{credentials:'same-origin',cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(5000)}).then(r=>r.ok?r.json():null).then(p=>{if(p)adoptProfile(p);}).catch(()=>{})
+ :Promise.resolve();
 const SWING_MEAN=(g,s0)=>{let s=0,w=0;for(const k in G){const c=G[k].curves[s0+'swing'];s+=(c.reduce((a,b)=>a+b,0)/c.length)*(g['_w_'+k]||0);w+=g['_w_'+k]||0;}return w?s/w:0;},HEAD_MEAN=g=>{let s=0,w=0;for(const k in G){const c=G[k].curves.hpitch;s+=(c.reduce((a,b)=>a+b,0)/c.length)*(g['_w_'+k]||0);w+=g['_w_'+k]||0;}return w?s/w:(g.hpitch||0);},ramp=(v,a,b)=>clamp((v-a)/(b-a)),REST_PITCH=G?.walk?(G.walk.curves.lpitch[0]+G.walk.curves.rpitch[GN>>1])/2:0;
 /* V258 personal running style from the player's body profile (mass m, upper-body u, lower-body l in -1..1) plus a small
    stable per-player variation, so two players never run with the identical averaged gait. Presentation only. */
@@ -54,6 +71,9 @@ function apply(a,p,s){delete a.root.userData.athleteMotion;if(a.official||p.keep
   if(cross>.001){const r=gaitPose(speed,1,0,u,half,hipH,plantStep),len=Math.hypot(lateral,forward)||1,sn=lateral/len,cs=forward/len;for(const s0 of['l','r']){const x=r[s0+'tx']||0,z=r[s0+'tz']||0;g[s0+'tx']=mix(g[s0+'tx']||0,x*cs+z*sn,cross);g[s0+'tz']=mix(g[s0+'tz']||0,-x*sn+z*cs,cross);g[s0+'ty']=mix(g[s0+'ty']||0,r[s0+'ty']||0,cross);g[s0+'pitch']=mix(g[s0+'pitch']||0,r[s0+'pitch']||0,cross);}g.pyaw=mix(g.pyaw||0,Math.atan2(sn,Math.max(.2,cs))*.35,cross);g.crossover=cross;}
   a.waist.position.y=Next90BP.waist(mix(.915,.885,run))+(g.bob||0)*hipH;/* V262 measured: raising the pelvis toward real mid-stance knee flexion (41/56/65 deg walk/jog/sprint) makes the stance foot unreachable and slide (3 m/s 1.09 -> 1.50 m/s at +3 cm), so the height stays *//* real mid-stance knee flexion (~18 deg walking, ~40 deg running); the old .868/.818 crouched every runner at 57-71 deg */a.waist.position.x=(g.sway||0)*hipH;a.waist.rotation.y=(g.pyaw||0)*.9;a.waist.rotation.z=(g.proll||0)*.28+a.body.rotation.z*.16;/* V292: the captured value is the pelvis drop of each step; the trunk above it counter-balances and stays nearly level (.8 waddled the torso ~8 deg per step at 6 m/s: penguin gait) */a.body.rotation.x=(g.lean||0)*mix(.45,.7,run)*(1-.6*g.back)+g.back*.03;a.waist.position.y-=Math.abs(lateral)*.025;a.head.rotation.x=-a.body.rotation.x*.92+((g.hpitch||0)-HEAD_MEAN(g))*.5;/* V257: runners keep their gaze level; the recorded head angle includes a standing offset, so only its nod (mean removed) is used. Before this the head sank into the collar (white kits read as headless) */a.head.rotation.z=-a.waist.rotation.z*.45;
   const style=runStyle(a),turn=Number.isFinite(p.turnRate)?p.turnRate:0,acc=Number.isFinite(p.accel)?p.accel:0,bank=clamp(Math.atan(speed*turn/9.81)*.55,-.24,.24)*smooth(speed/2.5);/* V292 .8/.32 -> .55/.24: captured trunk roll is ~.13 rad at 3 m/s2 centripetal; arena players curve almost constantly *//* V258: bank into turns (centripetal lean), lean back when braking, forward when accelerating */a.body.rotation.z=a.body.rotation.z*.25-bank;/* V292: the clip layer under the mocap gait (dribble/jog captures) rolls the whole body per step; the gait owns locomotion here, so only a trace of it is kept */a.waist.rotation.z+=bank*.25;const tr=transition(p,speed);a.body.rotation.x+=TRANS?tr.pitch*.85:clamp(acc/9.81,-.6,.4)*.35;/* V288: real start lean (~19 deg at 3.75 m/s2) and an almost upright stop; braking and driving both sit lower (up to 7% of hip height) */a.waist.position.y-=tr.drop*hipH*.8;a.waist.position.y+=((g.bob||0)*hipH)*(style.bob-1);a.body.rotation.x*=style.lean;a.head.rotation.x=-a.body.rotation.x*.92+((g.hpitch||0)-HEAD_MEAN(g))*.5;
+  /* Preserve planted feet while damping the upper-body oscillation in slow side-on movement. */
+  const sideLoad=smooth(ramp(Math.abs(lateral),.32,.82))*(1-smooth(ramp(speed,2,4.2)));
+  a.body.rotation.z*=1-.32*sideLoad;a.waist.rotation.z*=1-.28*sideLoad;
   const lockReset=(()=>{const travel=(p.gait||0)*2.15/(2*Math.PI),L=a.root.userData.footLock,d=L?travel-L.travel:NaN,ok=Number.isFinite(d)&&d>-.01&&d<.8;a.root.userData.footLock={travel,k:ok?L.k:[null,null]};if(!ok)return true;a.root.updateMatrixWorld(true);return false;})(),FL=a.root.userData.footLock;
   const feet=[];for(let k=0;k<2;k++){const s0=k?'l':'r',leg=a.legs[k],side=k?1:-1,fy=Math.max(0,g[s0+'ty']||0)*style.lift,x=leg.hip.position.x+(g[s0+'tx']||0),heel=Math.max(0,-((g[s0+'pitch']||0)-REST_PITCH))*.17/* heel rises as the foot rolls onto the toes at push-off (ankle above the toe), keeping the stance foot within reach */,y=.080+fy+heel-a.waist.position.y;let z=g[s0+'tz']||0;{const reach=(leg.knee.position.length()+leg.boot.position.length())*.97,dy=y-leg.hip.position.y,dx=x-leg.hip.position.x,zmax=Math.sqrt(Math.max(.0001,reach*reach-dy*dy-dx*dx));if(Math.abs(z)>zmax)z=Math.sign(z)*zmax;/* never ask the IK for a foot the leg cannot reach (floating feet) */}let target=new T.Vector3(x,y,z);
    /* V293 stance lock: the gait path is only right on average (speed changes, curved runs, crossover blending), and every
@@ -62,7 +82,7 @@ function apply(a,p,s){delete a.root.userData.athleteMotion;if(a.official||p.keep
    if(!lockReset&&leg.hip.parent){const P=leg.hip.parent,w=P.localToWorld(target.clone()),L=FL.k[k];if(fy<.012){if(!L||!L.on)FL.k[k]={on:true,x:w.x,z:w.z,off:null};else if(Math.hypot(w.x-L.x,w.z-L.z)>.32*hsc)FL.k[k]={on:false,x:L.x,z:L.z,off:P.worldToLocal(new T.Vector3(L.x,w.y,L.z)).sub(target),fy:0};else target=P.worldToLocal(new T.Vector3(L.x,w.y,L.z));}else if(L){if(L.on)L.off=P.worldToLocal(new T.Vector3(L.x,w.y,L.z)).sub(target),L.on=false;if(L.off){const keep=1-smooth(fy/.06);if(keep<.01)FL.k[k]=null;else target.add(L.off.clone().multiplyScalar(keep));}}}
    {const reach=(leg.knee.position.length()+leg.boot.position.length())*.995,d=target.clone().sub(leg.hip.position);if(d.length()>reach)target=leg.hip.position.clone().addScaledVector(d.normalize(),reach);}M.solveLeg(a,k,target,1);leg.boot.quaternion.copy(leg.knee.quaternion).premultiply(leg.hip.quaternion).invert();leg.boot.rotation.x+=-((g[s0+'pitch']||0)-REST_PITCH)*.75;
    const arm=a.arms[k];const sw=g[s0+'swing']||0,mean=SWING_MEAN(g,s0);arm.shoulder.rotation.set(-((sw-mean)*.9*style.arm+mean*.35),0,side*(.05+(g[s0+'abd']||0)*.45+Math.abs(lateral)*.10));/* V257: keep the real swing but not its full backward offset/abduction: on our skin those raised the shoulder skin to the jaw and hid heads from the broadcast camera */arm.elbow.rotation.x=-((g[s0+'elbow']||0)+style.elbow*Math.min(1,run+.3));feet.push({stance:fy<.012,height:fy});}
-  M.blend(snap,weight);a.root.userData.athleteMotion={build:288,source:'mocap',transition:TRANS?{pitch:+transition(p,speed).pitch.toFixed(3),drop:+transition(p,speed).drop.toFixed(3)}:null,mode:(g.crossover||0)>.5?'crossover':Math.abs(lateral)>.55?'shuffle':forward<-.25?'backpedal':run>.6?'run':'jog',feet};return;}
+  M.blend(snap,weight);a.root.userData.athleteMotion={build:300,source:'mocap',capture:captured.run&&g.fwd>.2&&speed>1.4?'lafan1':null,transition:TRANS?{pitch:+transition(p,speed).pitch.toFixed(3),drop:+transition(p,speed).drop.toFixed(3)}:null,mode:(g.crossover||0)>.5?'crossover':Math.abs(lateral)>.55?'shuffle':forward<-.25?'backpedal':run>.6?'run':'jog',feet};return;}
  const snap=M.begin(a,'athleticLocomotion');a.waist.position.y=Next90BP.waist(mix(.868,.818,run))+Math.cos(cycle*2)*mix(.008,.018,run);a.waist.position.x=Math.sin(cycle)*mix(.014,.024,run);a.waist.rotation.y=Math.sin(cycle)*mix(.055,.10,run)*forward;a.waist.rotation.z=-Math.sin(cycle)*.025+a.body.rotation.z*.16;a.body.rotation.x=mix(.025,.15,run)*Math.max(0,forward)+Math.max(0,-forward)*.045;a.waist.position.y-=Math.abs(lateral)*.025;a.head.rotation.x=-.025*run;a.head.rotation.z=-a.waist.rotation.z*.45;
  const feet=[];for(let k=0;k<2;k++){const f=footCycle(phase+k*.5,speed),leg=a.legs[k],side=k?1:-1,x=leg.hip.position.x+f.forward*lateral*.7,z=f.forward*forward,y=.080+f.height-a.waist.position.y;M.solveLeg(a,k,new T.Vector3(x,y,z),1);leg.boot.quaternion.copy(leg.knee.quaternion).premultiply(leg.hip.quaternion).invert();leg.boot.rotation.x+=f.roll*(f.stance?.25:.6);const arm=a.arms[k];arm.shoulder.rotation.set(-Math.sin(cycle+k*Math.PI)*mix(.25,.62,run),0,side*(.10+Math.abs(lateral)*.12));arm.elbow.rotation.x=-mix(.45,1.15,run)-Math.max(0,Math.cos(cycle+k*Math.PI))*.14;feet.push({stance:f.stance,height:f.height});}
  M.blend(snap,weight);a.root.userData.athleteMotion={build:105,mode:Math.abs(lateral)>.55?'shuffle':forward<-.25?'backpedal':run>.6?'run':'jog',feet};}
@@ -93,4 +113,23 @@ function action(a,p,s){if(a.official||s.pregame||s.endSequence||p.celebrate||p.f
  * of the current speed, the same law the arena motion table uses. The gait then scales its recorded foot path to that
  * step, so phase and ground speed agree and the stance foot stays planted. A seek/replay cut restarts the count. */
 function steps(a,p){const travel=(p.gait||0)*2.15/(2*Math.PI),speed=clamp(p.speed||0,0,10),acc=Number.isFinite(p.accel)?p.accel:0,len=Math.max(.6,Math.min(2.1,.42+.2*speed))*(1-.18*Math.min(1,Math.abs(acc)/4)*Math.min(1,speed/1.5)),m=a.root.userData.stepCount,d=m?travel-m.travel:NaN;const n=Number.isFinite(d)&&d>-.01&&d<1.2?m.steps+Math.max(0,d)/len:travel/len;a.root.userData.stepCount={travel,steps:n};return n;}
-return{apply,action,movement,footCycle,swingArc,steps};});
+function capturedBalance(a,p,s){
+ delete a.root.userData.captureBalance;
+ if(!hasBalance||a.official||p.keeper||p.dive||p.fall||s?.pregame||s?.endSequence||p.celebrate||p.photoPose)return;
+ const mounted=Number.isFinite(p.rodAngle),netMove=p.fvMove&&Number.isFinite(p.fvMovePhase)&&p.fvMovePhase>0;
+ const jump=p.headingBall||p.jump>.04||netMove,kick=p.kicking&&Number.isFinite(p.kickPhase);
+ if(!mounted&&!jump&&!kick)return;
+ const phase=mounted?.5+.46*Math.sin(p.rodAngle):
+  p.headingBall?clamp(.5+(p.headingAge||0)):
+  netMove?clamp(p.fvMovePhase):
+  kick?clamp(p.kickPhase):.5;
+ const x=phase*16,i=Math.min(15,Math.floor(x)),q=x-i,sample=k=>mix(balance[k][i],balance[k][i+1],q);
+ const jumpFade=!p.headingBall&&!netMove&&!kick?smooth((p.jump-.04)/.18):1;
+ const weight=mounted?Math.abs(Math.sin(p.rodAngle))*.32:Math.sin(Math.PI*phase)*(jump?.56*jumpFade:.29);
+ if(weight<.002)return;
+ // Layer only upper-body balance while preserving engine-owned feet, contact targets and mount.
+ for(let k=0;k<a.arms.length;k++)a.arms[k].shoulder.rotation.z+=(k?1:-1)*clamp(sample('arms')-.25,-.20,.45)*weight;
+ if(!mounted)a.body.rotation.x+=clamp(sample('lean'),-.16,.20)*weight;
+ a.root.userData.captureBalance={source:'lafan1',phase};
+}
+return{apply,action,movement,footCycle,swingArc,steps,capturedBalance,privateReady,get privateProfile(){return hasBalance||!!captured.run;}};});

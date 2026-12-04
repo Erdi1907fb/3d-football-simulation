@@ -8,4 +8,17 @@ const old=JSON.parse(fs.readFileSync(root+`/assets/release-v${base}.json`)).file
 for(const rel of paths)if(rel.includes('..')||rel.startsWith('data/')||/(^|\/)(?:config\.php|\.env(?:\.|$)|[._-]?(?:private|secrets?|credentials?)(?:[.\/_-]|$))/i.test(rel)||!/^VERSION$|^[a-zA-Z0-9_-]+\.(html|php)$|^assets\/[a-zA-Z0-9_./-]+\.(js|css|json)$|^server\/(?:lib|live-sources|sources|big-matches|read-cache)\.php$/.test(rel))throw Error('Unapproved deployment path: '+rel);
 const files=Object.fromEntries(paths.map(p=>{const b=fs.readFileSync(root+'/'+p);if(current[p]&&sha(b)!==current[p])throw Error('Regenerate the release manifest: '+p);return[p,{sha256:sha(b),content:b.toString('base64')}];})),payload=zlib.gzipSync(JSON.stringify({files,manifest:current}),{level:9}),keyPath=process.env.NEXT90_UPDATE_KEY_FILE||`/tmp/next90-v${build}-install-key.txt`;
 const key=fs.existsSync(keyPath)?fs.readFileSync(keyPath,'utf8').trim():crypto.randomBytes(12).toString('hex');if(!/^[a-f0-9]{24}$/.test(key))throw Error('Bad private key');fs.writeFileSync(keyPath,key,{mode:0o600});
-const replacements={BUILD:String(build),BASE:String(base),LANDING:landing,KEY_HASH:sha(key),PAYLOAD_HASH:sha(payload),PAYLOAD:payload.toString('base64')},template=fs.readFileSync(root+'/tools/deploy/hostinger-update.php.in','utf8'),php=template.replace(/@@([A-Z_]+)@@/g,(_,k)=>{if(!(k in replacements))throw Error('Unknown template marker '+k);return replacements[k];});fs.mkdirSync(outDir,{recursive:true});const out=outDir+`/next90-update-v${build}.php`;fs.writeFileSync(out,php,{mode:0o644});console.log(JSON.stringify({build,base,file:path.relative(root,out),files:paths.length,bytes:Buffer.byteLength(php),secretFile:keyPath}));
+const motionFile=arg('--private-motion',null);
+const motion=motionFile?sealMotion(motionFile,key):{cipher:'',iv:'',tag:''};
+function sealMotion(file,key){
+ const source=fs.realpathSync(file);
+ if(source.startsWith(root+path.sep))throw Error('Private motion must be outside Git');
+ const profile=JSON.parse(fs.readFileSync(source,'utf8'));
+ if(profile.schema!==1||profile.samples!==64||!profile.gaits?.run||!profile.gaits?.sprint||!profile.jumpBalance)throw Error('Unsupported private motion profile');
+ const data=Buffer.from(JSON.stringify(profile));
+ if(data.length>150000)throw Error('Private motion profile is too large');
+ const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',crypto.createHash('sha256').update('next90-motion:'+key).digest(),iv);
+ const value=Buffer.concat([cipher.update(data),cipher.final()]);
+ return {cipher:value.toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64')};
+}
+const replacements={MOTION_CIPHER:motion.cipher,MOTION_IV:motion.iv,MOTION_TAG:motion.tag,BUILD:String(build),BASE:String(base),LANDING:landing,KEY_HASH:sha(key),PAYLOAD_HASH:sha(payload),PAYLOAD:payload.toString('base64')},template=fs.readFileSync(root+'/tools/deploy/hostinger-update.php.in','utf8'),php=template.replace(/@@([A-Z_]+)@@/g,(_,k)=>{if(!(k in replacements))throw Error('Unknown template marker '+k);return replacements[k];});fs.mkdirSync(outDir,{recursive:true});const out=outDir+`/next90-update-v${build}.php`;fs.writeFileSync(out,php,{mode:0o644});console.log(JSON.stringify({build,base,file:path.relative(root,out),files:paths.length,bytes:Buffer.byteLength(php),secretFile:keyPath}));

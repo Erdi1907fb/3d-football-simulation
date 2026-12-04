@@ -1,3 +1,7 @@
+## D-080 · V300 · LaFAN1 profili ve yetkili önizleme
+
+V288 yerel deneyinden sonra V300, kullanıcının özel video üretimi için profilin şifreli kurulumunu ekler. Ham BVH ve açık profil GitHub'a veya genel site dosyalarına konulmaz. Kurucu AES-256-GCM paketini özel kurulum koduyla açar. PHP profili belge kökü dışında saklar. Tarayıcı yalnız imzalı, süreli oturumla erişir. V299 simülasyon kökü, darbe ve skor otoritesi korunur. [Ubisoft veri kaynağı](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)
+
 ## D-079 · V289 · Futbol temasları, açık kale ve zemin
 
 Şut fırsatı kalecinin merkeze uzaklığıyla değil, top ile kale ağzının farklı noktaları arasındaki koridorlarla hesaplanır. Uygun açı ve mesafede açık kale, fiziksel vuruşa öncelik verir. Top sürme, ilk temas, animasyon ve sonuç aynı kayıtlı konumu paylaşır. LaFAN1 hareketlerinin kamusal yayın kapsamı D-078'e bağlıdır. Sekme dönüşü yalnız bu değişikliği kullanan motorlarda açılır.

@@ -1,9 +1,10 @@
+- T-463 · done · codex · V300 V299 tabanı, karlı penaltı, yetkili LaFAN1 animasyon profili ve doğrudan PHP. files: athlete-motion, scene, foosball-scene, aylik, studio-ground, ball-aero, mocap-profile, deploy, release, tests.
 - T-456 · done · claude · V292 5v5 gövde salınımı (klip roll, bel, yatış) ve penaltı plase yönü.
 - T-458 · done · claude · V293 11v11 ayak kayması: adım sayacı ve duruş ayağı kilidi.
 - T-459 · done · claude · V294 iç/dış ayak vuruş yüzü (işaret düzeltmesi, temas bükümü), penaltı açılı koşu.
 - T-460 · done · claude · V295 ortak çim yasası, V296 kayarak müdahale pozu.
 - T-461 · done · claude · V297 ayakta müdahale/omuz omuza, V298 gol kaynakları, V299 tarayıcı taraması.
-- T-462 · todo · penaltı stüdyosu kar zemin izi, ayak tenisi file fikstürü, stüdyo nokta fikstürü (V291'den kalan tarayıcı test hataları); top fiziği tutarlılığı, savunma animasyonları; 291 tabanlı birleşik paket.
+- T-462 · partial · Penaltı stüdyosu kar izi V300'de düzeltildi. Ayak tenisi file fikstürü ve stüdyo nokta fikstürü (V291'den kalan tarayıcı test hataları), top fiziği tutarlılığı, savunma animasyonları ve V291 tabanlı birleşik paket ayrıca ele alınacak.
 - T-455 · done · codex · ESPN 403 için alternatif skor servisi ve doğrulanmış geçici fikstür penceresi; V291 küçük güncelleme.
 - T-454 · done · codex · Ana sayfa haftanın maçı mod sekmeleri, sağlayıcı kimliği eksik fikstürler, V290 küçük Hostinger güncellemesi. files: app, club-rosters, tests/docs/release.
 - T-453 · done · codex · V289 ilk dokunuş, vuruş teması, açık kale, savunma/hava topu ve zemin. files: football-intent/intelligence/animation, possession/free-football, japon-engine/tactics, ball-aero/football-physics.

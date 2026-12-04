@@ -1,5 +1,7 @@
 # LaFAN1 yerel karşılaştırması
 
+Bu sayfa V288 yerel karşılaştırmasını anlatır. V300'ün yetkili tarayıcı kurulumu ve testleri ayrı belgelenmiştir. [V300](../../docs/ai/research/motion-v300/README.md)
+
 V288 ile aynı oyuncu iskeletinde ileri yürüyüş, koşu ve sprinti karşılaştırır. Düz ilerleyen, ileriye bakan poz bölümlerinden sol ayak temasıyla faz eşitlemesi yapar ve döngü medyanlarını mevcut ayak/kalça/gövde/kol eğrisi biçiminde üretir. Mevcut hız harmanlaması, temas IK'si, V288 kalkış/fren/dönüş tepkisi, yan ve geri adımlar ile hareketi yöneten maç motoru aynı kalır. Arşivde futbol topu teması veya şut fiziği için kullanılabilecek eşzamanlı top izi yoktur.
 
 Python 3.11 ve NumPy gerekir. Ubisoft deposundan `lafan1.zip` dosyasını indirip çalışma kopyasının dışına koy. [Ubisoft LaFAN1](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)

@@ -1,3 +1,7 @@
+## V300 · LaFAN1 koşu ve denge, karlı penaltı izi
+
+Ubisoft LaFAN1 koşu, sprint ve sıçrama örnekleri mevcut oyuncu iskeletine uyarlanır. Yavaş yana koşuda gövde salınımı azaltılır. Vuruş ve hava hareketleri beden dengesini kullanır, Dev Langırt'ın oyuncuları çubuklarına bağlı kalır. Penaltıda ayak izleri kar örtüsünün üzerinde görünür. Top yere oturduğunda hız kaybı kuru, ıslak ve karlı zemin katsayılarıyla sürer. V299 için tek PHP kurucusu özel profili yetkili tarayıcıya açar.
+
 ## V291 · ESPN erişimi ve haftalık fikstürler
 Hostinger ESPN skor servisine 403 verdiğinde ikinci resmî ESPN adresi denenir. İki adres de kullanılamazsa doğrulanmış kısa fikstür penceresi yabancı ligleri ve Şampiyonlar Ligi'ni listeler. V289 tabanlı küçük güncelleme V290 mod sekmelerini de içerir.
 

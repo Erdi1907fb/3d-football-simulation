@@ -282,3 +282,7 @@ canonical name and DOB, without duplicating the model. This is incomplete covera
 
 ## V277 — original Foot Basketball court and impacts
 `assets/footbasket-venue.js` creates the outdoor rubber court/grain texture, painted court, hoops/backboards/rope nets, fencing, benches and light poles procedurally for this project. `footbasket-audio.js` adds original synthesized rim/panel impacts; football kicks and crowd reactions reuse the existing game recordings and attribution. Existing football/athletes/heads/kits/crests/weather are reused unchanged. No third-party model, recording, paid asset or new external dependency was added. Evidence images are screenshots of the actual project renderer.
+
+## LaFAN1 özel hareket profili
+
+Kaynak Ubisoft La Forge Animation Dataset. Kurulumda kullanılan özel koşu ve sıçrama eğrileri AES-256-GCM ile paketlenir ve etkinleştirilen tarayıcıya sunulur. Ham veri ile şifrelenmemiş eğriler sürüm deposunda bulunmaz. [Kaynak ve lisans](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)

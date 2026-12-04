@@ -5,6 +5,9 @@ const UPDATE_BUILD = @@BUILD@@;
 const INSTALL_KEY_HASH = '@@KEY_HASH@@';
 const PAYLOAD_HASH = '@@PAYLOAD_HASH@@';
 const PAYLOAD = '@@PAYLOAD@@';
+const MOTION_CIPHER = '@@MOTION_CIPHER@@';
+const MOTION_IV = '@@MOTION_IV@@';
+const MOTION_TAG = '@@MOTION_TAG@@';
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
@@ -15,7 +18,16 @@ function escape(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UT
 $root = __DIR__; $message = ''; $success = false; $backup = null; $staged = []; $committed = []; $lock = null;
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
  try {
-  if (!hash_equals(INSTALL_KEY_HASH, hash('sha256', (string)($_POST['key'] ?? '')))) throw new RuntimeException('Kurulum kodu yanlış. Sohbetteki güncelleme bağlantısını kullanın.');
+  $key=(string)($_POST['key']??'');
+  if (!hash_equals(INSTALL_KEY_HASH, hash('sha256',$key))) throw new RuntimeException('Kurulum kodu yanlış. Sohbetteki güncelleme bağlantısını kullanın.');
+  $motion=null;
+  if(MOTION_CIPHER!==''){
+   if(!function_exists('openssl_decrypt'))throw new RuntimeException('Özel hareket profili için PHP OpenSSL gerekli.');
+   $bytes=openssl_decrypt(base64_decode(MOTION_CIPHER,true),'aes-256-gcm',hash('sha256','next90-motion:'.$key,true),OPENSSL_RAW_DATA,base64_decode(MOTION_IV,true),base64_decode(MOTION_TAG,true));
+   if($bytes===false)throw new RuntimeException('Özel hareket profili açılamadı.');
+   $motion=json_decode($bytes,true,512,JSON_THROW_ON_ERROR);
+   if(($motion['schema']??null)!==1)throw new RuntimeException('Özel hareket profili doğrulanamadı.');
+  }
   if (!is_file($root.'/index.html') || !is_dir($root.'/assets')) throw new RuntimeException('Bu dosyayı sitenin public_html klasörüne koyun; alt klasörde çalıştırmayın.');
   $documentRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
   if ($documentRoot !== '' && realpath($documentRoot) !== realpath($root)) throw new RuntimeException('Bu dosyayı sitenin kök public_html klasörüne yükleyin; bir kopya veya alt klasörde güncelleme uygulanmadı.');
@@ -65,6 +77,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
    if (function_exists('opcache_invalidate')) opcache_invalidate($f['dest'],true);
   }
   foreach ($manifest as $rel => $hash) if (!hash_equals($hash,(string)hash_file('sha256',$root.'/'.$rel))) throw new RuntimeException('Son doğrulama başarısız: '.$rel);
+  if($motion!==null){
+   $dir=dirname($root).'/.next90-private-motion';
+   if(is_link($dir)||is_link($dir.'/profile.json')||(!is_dir($dir)&&!mkdir($dir,0700)))throw new RuntimeException('Özel hareket profili için site dışında güvenli klasör oluşturulamadı.');
+   $sessionKey=bin2hex(random_bytes(32));
+   $data=json_encode(['installHash'=>INSTALL_KEY_HASH,'sessionKey'=>$sessionKey,'profile'=>$motion],JSON_THROW_ON_ERROR);
+   $tmp=tempnam($dir,'.profile-');
+   if($tmp===false)throw new RuntimeException('Özel hareket profili hazırlanamadı.');
+   try{
+    if(!chmod($tmp,0600)||file_put_contents($tmp,$data,LOCK_EX)!==strlen($data)||!rename($tmp,$dir.'/profile.json'))throw new RuntimeException('Özel hareket profili kaydedilemedi.');
+   }finally{if(is_file($tmp))unlink($tmp);}
+   $expiry=time()+86400;$options=['expires'=>$expiry,'path'=>'/','secure'=>true,'samesite'=>'Strict'];
+   setcookie('next90_motion_auth',$expiry.'.'.hash_hmac('sha256',(string)$expiry,$sessionKey),$options+['httponly'=>true]);
+   setcookie('next90_motion_enabled','1',$options);
+  }
   $success = true; $message = 'V@@BUILD@@ kuruldu ve dosyalar doğrulandı. Asıl dosyalar güncellendi; kopya dosya oluşturulmadı. Modeller, yüzler ve özel veriler korunuyor. Önceki dosyalar public_html dışında yedeklendi.';
   // Delete the installer only after the verified commit; downloaded ZIP can also be removed.
   if (!@unlink(__FILE__)) $message .= ' Güvenlik için bu güncelleyici PHP dosyasını Dosya Yöneticisi’nden silin.';

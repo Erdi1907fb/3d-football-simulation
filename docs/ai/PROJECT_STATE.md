@@ -1,3 +1,7 @@
+## V300 · Özel LaFAN1 hareket profili
+
+V299 tabanı. 11'e 11, 5'e 5, Japon Kale ve ortak stüdyoların koşu ile denge katmanı, yetkili tarayıcıda LaFAN1 kayıtlarından alınan eğrileri kullanır. Dev Langırt'ta çubuğa göre üst gövde, Aylık'ta takip adımları ve hava hareketi aynı katmanı kullanır. Profil kullanılamadığında standart pozlar kullanılabilir. Kaleci teması, maç verisi ve takımlar mevcut motorlardan gelir. Ortak top motoru artık zemine tam oturmuş toplara da gerçek yüzey direncini uygular. Penaltıda ayak izi gölgelendiricisi karın üstünde uygulanır.
+
 ## V299 · Doğrulama
 
 Modlar arası tarayıcı taraması; yeni oyun davranışı yok.

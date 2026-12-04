@@ -79,8 +79,55 @@ def archive_gaits(archive):
     return result, clip_counts
 
 
+def jump_balance(archive):
+    """Measure upper-body trends around real two-foot jump peaks."""
+    segments = []
+    with ZipFile(archive) as zip_file, tempfile.TemporaryDirectory() as tmp:
+        clip = Path(tmp) / "jump.bvh"
+        for member in sorted(zip_file.namelist()):
+            if not re.fullmatch(r"jumps1_subject\d+\.bvh", Path(member).name):
+                continue
+            clip.write_bytes(zip_file.read(member))
+            joints, data, dt = GAITS.parse_bvh(clip)
+            y = data[:, 1] / 100
+            span = round(.36 / dt)
+            peaks = []
+            for frame in range(span, len(y) - span):
+                if y[frame] != max(y[frame-span:frame+span+1]):
+                    continue
+                if y[frame] - max(y[frame-span], y[frame+span]) < .17:
+                    continue
+                if not peaks or frame - peaks[-1] > 2*span:
+                    peaks.append(frame)
+            index = {name: GAITS.idx(joints, joint) for name, joint in JOINTS.items()}
+            for frame in peaks[:16]:
+                points, _ = GAITS.fk(joints, data[frame-span:frame+span+1])
+                parts = {key: points[:, value] for key, value in index.items()}
+                hip = parts["Hips"]
+                side = parts["LeftHip"] - parts["RightHip"]
+                side[:, 1] = 0
+                side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6)
+                forward = np.stack([-side[:, 2], np.zeros(len(side)), side[:, 0]], axis=1)
+                torso = parts["Neck"] - hip
+                lean = np.arctan2(np.sum(torso * forward, axis=1), torso[:, 1])
+                arm = np.mean([
+                    np.arctan2(np.abs(np.sum((parts[k+"Elbow"]-parts[k+"Shoulder"])*side, axis=1)),
+                               np.abs((parts[k+"Elbow"]-parts[k+"Shoulder"])[:, 1])+.04)
+                    for k in ("Left","Right")
+                ], axis=0)
+                phase = np.linspace(0, len(lean)-1, 17)
+                segment = [np.interp(phase, np.arange(len(v)), v) for v in (lean, arm)]
+                if np.isfinite(segment).all():
+                    segments.append(segment)
+    if len(segments) < 4:
+        raise ValueError("Too few valid jumps for a balance profile")
+    lean, arms = np.median(segments, axis=0)
+    return {"count": len(segments), "lean": lean.round(4).tolist(), "arms": arms.round(4).tolist()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--balance", action="store_true", help="Also measure jump posture for the private studio")
     parser.add_argument("archive", type=Path, help="Official LaFAN1 ZIP")
     parser.add_argument("--out", required=True, type=Path, help="New JSON file outside the repository")
     args = parser.parse_args()
@@ -94,10 +141,12 @@ def main():
         checksum = hashlib.file_digest(archive, "sha256").hexdigest()
     overlay = {"schema": 1, "samples": GAITS.N, "source": SOURCE, "license": LICENSE,
                "archiveSha256": checksum, "gaits": gaits}
+    if args.balance:
+        overlay["jumpBalance"] = jump_balance(args.archive)
     payload = json.dumps(overlay, allow_nan=False, separators=(",", ":"))
     with open(out, "x", opener=lambda path, flags: os.open(path, flags, 0o600)) as output:
         output.write(payload + "\n")
-    print(json.dumps({"clips": clips, "cycles": {k: v["cycles"] for k, v in gaits.items()}}, indent=2))
+    print(json.dumps({"clips": clips, "cycles": {k: v["cycles"] for k, v in gaits.items()}, "jumps": overlay.get("jumpBalance", {}).get("count", 0)}, indent=2))
 
 
 if __name__ == "__main__":
