@@ -66,7 +66,7 @@ function turnStep(a,p,s,speed){const ud=a.root.userData,t=Number(s.presentationT
    gait. Skipping every celebrating/disappointed player left them on the short procedural stride, whose feet never
    planted at 4-5 m/s (skating for 2-3 s). Only the scorer's solo moment, the group huddle and slow movement keep their
    authored poses. */
-function celebrationLocomotion(p){return (p.speed||0)>.6&&!p.dive&&!p.fall&&p.celebrationStage!=='group'&&!(p.goalScorer&&(p.celebrationStage==='solo'||(p.celebrationTime||0)>(p.celebrationSlideEnd||0)-1.8));/* knee/belly/side slides stay exactly as authored */}
+function celebrationLocomotion(p){return (p.speed||0)>.6&&!p.dive&&!p.fall&&p.celebrationStage!=='group'&&!(p.goalScorer&&p.celebrate&&(p.celebrationStage==='solo'||(p.celebrationTime||0)>(p.celebrationSlideEnd||0)-1.8));/* knee/belly/side slides stay exactly as authored */}
 /* V303: a keeper running back or out at pace (not diving, not set) uses the real gait too. */
 function keeperRun(p){return (p.speed||0)>1.8&&!p.dive&&!p.keeperSet&&!p.fall&&!p.keeperHold;}
 function apply(a,p,s){delete a.root.userData.athleteMotion;if(a.official||p.keeper&&!p.arenaKeeper&&!keeperRun(p)||s.pregame||s.endSequence||s.review||(s.celebration||p.celebrate||p.disappointed||p.missed)&&!celebrationLocomotion(p)||p.photoPose||p.wallSet||p.askPass&&(p.speed||0)<.6||p.organize&&(p.speed||0)<.6/* V303: arm-only gestures never freeze a running player's legs */||p.headingBall||p.jump>.02||p.fall||p.tackle||p.blocking||p.dive||p.shirtPull||p.shirtTug)return;

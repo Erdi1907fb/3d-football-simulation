@@ -6,7 +6,7 @@ const assert=require('node:assert/strict'),path=require('path'),root=path.resolv
 const AM=require(root+'/assets/athlete-motion.js'),S=require(root+'/assets/scene.js'),Cat=require(root+'/assets/catalog.js'),Cel=require(root+'/assets/celebration.js');
 const teams=Cat.pair('Fenerbahçe','Liverpool'),a=S.createPlayer(0,5,false,teams,{id:'t',name:'T'}),k=S.createPlayer(0,0,false,teams,{id:'k',name:'K'});
 const run=(actor,extra,state={})=>{const p={speed:4.2,heading:0,vx:0,vz:4.2,gait:12,...extra};AM.apply(actor,p,{time:1,...state});return actor.root.userData.athleteMotion?.mode||null;};
-const cases={plainRun:run(a,{}),celebrationRun:run(a,{celebrate:true,celebrationStage:'run'},{celebration:{}}),opponentWalkAway:run(a,{disappointed:true,speed:1.4,vz:1.4},{celebration:{}}),missedJog:run(a,{missed:.8}),askPassRun:run(a,{askPass:true}),organizeRun:run(a,{organize:true}),jumpResidue:run(a,{jump:3.9e-17}),keeperRun:run(k,{keeper:true,speed:3.5,vz:3.5})};
+const cases={plainRun:run(a,{}),celebrationRun:run(a,{celebrate:true,celebrationStage:'run'},{celebration:{}}),opponentWalkAway:run(a,{disappointed:true,speed:1.4,vz:1.4},{celebration:{}}),missedJog:run(a,{missed:.8}),missedShooter:run(a,{missed:.3,goalScorer:true}),askPassRun:run(a,{askPass:true}),organizeRun:run(a,{organize:true}),jumpResidue:run(a,{jump:3.9e-17}),keeperRun:run(k,{keeper:true,speed:3.5,vz:3.5})};
 for(const[k_,v]of Object.entries(cases))assert.ok(v,k_+' keeps a gait');
 assert.equal(run(a,{celebrate:true,goalScorer:true,celebrationStage:'run',celebrationTime:6,celebrationSlideEnd:7}),null,'scorer slide window stays authored');
 assert.equal(run(a,{celebrate:true,celebrationStage:'group'},{celebration:{}}),null,'group huddle stays authored');

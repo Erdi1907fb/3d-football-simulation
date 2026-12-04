@@ -1,3 +1,7 @@
+## V305 · Gerçek kafa, adım ve sevinç düzeltmeleri (V301–V305)
+
+V300 tabanı. Gerçek 3D kafası olan oyuncuda yalnızca o kafa çizilir: gövdenin kendi saçı/sakalı, eski yüz, foto kabuğu ve tene yansıtılan portre hiçbir karede geri gelmez (tüm modlar, araba futbolu sevincindeki sürücüler dahil). Fotoğrafı olan oyuncu fotoğrafını, ikisi de olmayan üretilmiş yüzünü korur. Penaltı/serbest vuruş koşusunda adım fazı koşulan mesafeyi izler ve stüdyolar 11v11 şablonundaki donmuş hızı taşımaz. Gol sevincinde koşan/yürüyen oyuncular, kaçıran oyuncu, pas isteyen koşucu ve koşan kaleci gerçek yürüyüş katmanını kullanır; diz/göğüs/yan kayış sevinçleri aynen kalır. Sevinç hedefi her zaman golün atıldığı kaledir.
+
 ## V300 · Özel LaFAN1 hareket profili
 
 V299 tabanı. 11'e 11, 5'e 5, Japon Kale ve ortak stüdyoların koşu ile denge katmanı, yetkili tarayıcıda LaFAN1 kayıtlarından alınan eğrileri kullanır. Dev Langırt'ta çubuğa göre üst gövde, Aylık'ta takip adımları ve hava hareketi aynı katmanı kullanır. Profil kullanılamadığında standart pozlar kullanılabilir. Kaleci teması, maç verisi ve takımlar mevcut motorlardan gelir. Ortak top motoru artık zemine tam oturmuş toplara da gerçek yüzey direncini uygular. Penaltıda ayak izi gölgelendiricisi karın üstünde uygulanır.

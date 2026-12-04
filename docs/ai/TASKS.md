@@ -1,3 +1,4 @@
+- T-464 · done · claude · V301–V305: gerçek kafa tek başına (tüm modlar), penaltı koşusu bacak çaprazlaması, 11v11 kayma (sevinç/kaçırma/pas isteme/kaleci), sevinç kalesi kilidi, mod mod kafa taraması. files: fullbody-runtime, player-faces, player-heads, athlete-motion, football-clips, football-animation, celebration, penalty-engine, freekick-engine, *-ui şablonları, tests/real-head-exclusive, tests/gait-flags, tools/checks/heads-all-modes.
 - T-463 · done · codex · V300 V299 tabanı, karlı penaltı, yetkili LaFAN1 animasyon profili ve doğrudan PHP. files: athlete-motion, scene, foosball-scene, aylik, studio-ground, ball-aero, mocap-profile, deploy, release, tests.
 - T-456 · done · claude · V292 5v5 gövde salınımı (klip roll, bel, yatış) ve penaltı plase yönü.
 - T-458 · done · claude · V293 11v11 ayak kayması: adım sayacı ve duruş ayağı kilidi.
