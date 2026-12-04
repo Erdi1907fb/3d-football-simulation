@@ -1,4 +1,5 @@
 ## V306 · Günün Kuponu (yeni bağımsız mod)
+- Ekler: kupon modunda 5 günlük karışık seçim + video kompozisyonu (kupon sırası/uzunluk/hız); set parçalarında koşu topta durmaz, hakem yan durur; 11v11 blok pozunda kayma giderildi. Ayrıntı: HANDOFF V306.
 
 V305 tabanı. `kupon.html` ayrı moddur: gün (bugün +6) ve maç seçimi, BSD model tahmini + piyasa ortalaması oranlarından düşük/orta/yüksek risk kuponu, TR/EN 1080×1920 60 FPS video ve paylaşım metni. Veri `kupon-api.php` → `server/coupons.php` (BSD anahtarı sunucuda, önbellek `storage_dir/coupons`); motor `coupon-engine.js`, video `coupon-video.js`, sayfa `coupon-ui.js`. Mevcut maç/bülten/tahmin akışına bağlı değildir; ana sayfa mod listesinde bağlantısı vardır. Ayrıntı en üst HANDOFF.
 
