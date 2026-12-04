@@ -282,7 +282,14 @@
     function crestOf(name) { const img = spec.crests && spec.crests[name]; return img && img.width && img.height && img.complete !== false ? img : null; }
     function crest(ctx, name, x, y, r, seed) {
       const img = crestOf(name);
-      if (img) { const s = r * 2 / Math.max(img.width, img.height); ctx.drawImage(img, x - img.width * s / 2, y - img.height * s / 2, img.width * s, img.height * s); return; }
+      if (img) {
+        /* HD: step the crest down to its device size (same as the brand logo) so small summary crests stay sharp. */
+        const s = r * 2 / Math.max(img.width, img.height), w = img.width * s, h = img.height * s;
+        const hd = hdImage(img, w * (ctx.canvas && ctx.canvas.width ? ctx.canvas.width / W : 1)) || img;
+        ctx.save(); ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(hd, x - w / 2, y - h / 2, w, h); ctx.restore();
+        return;
+      }
       inkStroke(ctx, loopPts(x, y, r * 0.95, r * 0.95, seed), INK2, 5, 1);
       const words = String(name).replace(/\b(FC|CF|SC|AC|AFC|SK|FK|SV|AS)\b/g, '').trim().split(/\s+/).filter(Boolean);
       const ini = (words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 2).map(w => w[0]).join('')).toLocaleUpperCase('tr-TR');
@@ -374,13 +381,19 @@
         const y = 480 + i * rowH;
         ctx.globalAlpha = a * k;
         const fs = Math.min(38, rowH * 0.34);
-        const teams = fitText(ctx, leg.match.home + ' – ' + leg.match.away, x1 - x0 - 230, fs, 'cond', 20);
+        /* V309: printed-fixture style crests: home crest right of the tick and left of the home name, away crest right
+         * of the away name. */
+        const cs = Math.round(Math.min(48, rowH * 0.42)), gap = 12, ty = y + rowH * 0.42, cy = ty - fs * 0.36;
+        const teams = fitText(ctx, leg.match.home + ' – ' + leg.match.away, x1 - x0 - 230 - 2 * (cs + gap), fs, 'cond', 20);
+        crest(ctx, leg.match.home, x0 + 56 + cs / 2, cy, cs / 2, seed0 + 50 + i * 2);
         ctx.fillStyle = INK; ctx.font = font(teams.size, 'cond'); ctx.textAlign = 'left';
-        ctx.fillText(teams.text, x0 + 56, y + rowH * 0.42);
-        const sl = fitText(ctx, C.shortLabel(leg.selection, leg.match, lang), x1 - x0 - 230, Math.min(40, rowH * 0.36), 'hand', 22);
-        ctx.fillStyle = accent; ctx.font = font(sl.size, 'hand'); ctx.fillText(sl.text, x0 + 56, y + rowH * 0.8);
+        ctx.fillText(teams.text, x0 + 56 + cs + gap, ty);
+        crest(ctx, leg.match.away, x0 + 56 + cs + gap + ctx.measureText(teams.text).width + gap + cs / 2, cy, cs / 2, seed0 + 51 + i * 2);
+        ctx.fillStyle = INK; ctx.textAlign = 'left';
+        const sl = fitText(ctx, C.shortLabel(leg.selection, leg.match, lang), x1 - x0 - 230 - cs - gap, Math.min(40, rowH * 0.36), 'hand', 22);
+        ctx.fillStyle = accent; ctx.font = font(sl.size, 'hand'); ctx.fillText(sl.text, x0 + 56 + cs + gap, y + rowH * 0.8);
         // Dotted leader to the price.
-        ctx.fillStyle = RULE; for (let x = x0 + 56 + Math.min(ctx.measureText(sl.text).width, 400) + 16; x < x1 - 140; x += 14) ctx.fillRect(x, y + rowH * 0.76, 4, 4);
+        ctx.fillStyle = RULE; for (let x = x0 + 56 + cs + gap + Math.min(ctx.measureText(sl.text).width, 400) + 16; x < x1 - 140; x += 14) ctx.fillRect(x, y + rowH * 0.76, 4, 4);
         ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(54, rowH * 0.48), 'cond');
         ctx.fillText(leg.selection.odds.toFixed(2), x1, y + rowH * 0.66);
         inkStroke(ctx, tickPts(x0, y + rowH * 0.45, 36, seed0 + 20 + i), accent, 7, ease((t - 0.25 - i * 0.12) / 0.3));
@@ -402,7 +415,7 @@
       ctx.restore();
       ctx.fillStyle = INK2; ctx.font = font(28, 'serif'); ctx.textAlign = 'left';
       const note = fitText(ctx, C.oddsNote(coupon, lang), x1 - x0, 28, 'serif', 20);
-      ctx.font = font(note.size, 'serif'); ctx.fillText(note.text, x0, yb + 330);
+      ctx.font = font(note.size, 'serif'); ctx.fillText(note.text, x0, yb + 296); // V309: lifted off the torn edge
       ctx.restore();
     }
 

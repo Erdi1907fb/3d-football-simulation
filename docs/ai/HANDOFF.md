@@ -1,3 +1,10 @@
+## [2026-12-04] Claude · V309 — Kupon özetinde takım logoları, oran notu yukarı
+
+- Kullanıcı istekleri: (1) kupon özeti kartındaki "Oranlar iddaa bülteninden; maç saatine kadar değişebilir." notu yırtık kağıt kenarına yapışıktı, biraz yukarı alınsın; (2) özet satırlarında maç bülteni gibi logolar: ev sahibi logosu tikin sağında ve ev sahibi adının solunda, deplasman logosu deplasman adının sağında; HD, göze hoş; (3) kurulum paketi 307'den 309'a geçsin (kullanıcı V308'i kurmadı).
+- Kod (`assets/coupon-video.js`): `summary()` satırları: tik · ev logosu (≤ 48 px, satır yüksekliğinin %42'si) · "Ev – Deplasman" · deplasman logosu; seçim yazısı takım adıyla aynı hizada. `crest()` artık `hdImage` ile cihaz boyutuna adım adım küçültüp çiziyor (maç kartındaki büyük logolar da daha keskin). Logo arşivinde olmayan takımlar maç kartındaki gibi baş harf halkasıyla çizilir. Not `yb + 330` → `yb + 296`.
+- Doğrulama: `tests/coupon.cjs` OK; tarayıcıda 5 maçlık özet karesi gözle kontrol edildi (konsol hatası yok).
+- Paket: taban **307** → 309 (`docs/ai/research/v309-update`, git dışı). Anahtar yalnız kullanıcıya özel dosya olarak verildi.
+
 ## [2026-12-04] Claude · V308 — Kupon: her maç her kupona, iddaa istatistik analizi, girişsiz kanca videosu
 
 - Kullanıcı istekleri: (1) seçilen maçların hepsi her risk kuponunda olsun, risk pazar/oranla ayrışsın; düşük risk bile toplam ≥ 2,00 (3+ maçta kesin, 2 maçta olabildiğince); (2) analiz form/son maçlar/güç ile yapılsın — **BSD kullanılmasın** ("onu unut"), iddaa'nın analizi veya sitenin kendi kaynakları; (3) video giriş/kupon tanıtımı olmadan doğrudan ilk maçla başlasın, anlaşılır kanca; (4) uyarı satırının sonuna aynı fontla "!"; (5) kapanışta next90sim yanına HD logo; (6) güncelleme sayfasının linki de verilsin.

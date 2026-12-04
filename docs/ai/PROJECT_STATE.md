@@ -1,3 +1,6 @@
+## V309 · Kupon özetinde takım logoları
+- Kupon özeti satırlarında ev logosu (tik ile ad arasında) ve deplasman logosu (adın sağında), HD küçültmeyle; oran notu kağıt kenarından yukarı alındı. Kurulum paketi 307 tabanlı.
+
 ## V308 · Günün Kuponu: her maç her kupona, iddaa istatistik analizi, girişsiz video
 - Seçilen maçların hepsi üç kuponun hepsinde (maç başına bir seçim, en fazla 10 maç). Düşük risk toplam oranı 2 maçtan itibaren ≥ 2,00; orta ve yüksek bir öncekinin üstünden hedeflenir. Seçimler "bu toplamı tutturan en olası kupon" ilkesiyle (λ ikiye bölme + yerel iyileştirme) yapılır.
 - Analiz yalnız iddaa: `statisticsv2.iddaa.com` son maçlar, aralarındaki maçlar, puan durumu (maç kartındaki takım kimlikleriyle) → gol oranları → Poisson (+Dixon–Coles) → ihtimal = %65 iddaa fiyatı + %35 analiz. BSD kullanılmıyor.
