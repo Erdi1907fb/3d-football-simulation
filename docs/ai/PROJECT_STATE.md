@@ -1,3 +1,6 @@
+## V307 · Günün Kuponu: iddaa kaynağı, geniş pazarlar, yeni video görünümü, müzik
+- Kupon modu artık iddaa bülteninden çalışır (BSD `coupon_source => 'bsd'` ile geri alınabilir yedek). Pazarlar: MS/ÇŞ/handikap/kaç farkla/ilk golü kim atar, alt/üst + takım golü, KG ve kombinasyonları, İY/2Y/İY-MS, maç ve İY skoru, oyuncu (gol, ilk gol, gol/asist, şut, isabetli şut, asist, kafa, ceza sahası dışı), korner ve takım şut/faul istatistikleri. Video: kâğıt kupon fişi görünümü (Barlow Condensed + Caveat, perfect-freehand kalem izleri), sentezlenmiş chill müzik + olaya bağlı efektler. Ayrıntı: HANDOFF V307.
+
 ## V306 · Günün Kuponu (yeni bağımsız mod)
 - Ekler: kupon modunda 5 günlük karışık seçim + video kompozisyonu (kupon sırası/uzunluk/hız); set parçalarında koşu topta durmaz, hakem yan durur; 11v11 blok pozunda kayma giderildi. Ayrıntı: HANDOFF V306.
 

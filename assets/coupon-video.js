@@ -1,61 +1,53 @@
 /*
- * V306 Günün Kuponu — 1080×1920 animated coupon video (2D canvas, deterministic).
- * create(spec) -> { duration, draw(ctx, t) }. Same draw path for preview and MP4.
+ * Günün Kuponu — 1080×1920 animated coupon video (2D canvas, deterministic; same draw path for preview and MP4).
+ * V307 look: a printed match slip on kraft paper instead of the glossy dark template — condensed print type, real
+ * hand-drawn marker strokes (perfect-freehand, MIT) for circles, ticks and underlines, a handwritten margin note
+ * (Caveat, OFL) for the chance, and a rubber stamp for the risk level. Motion is paper-like: slips slide in with a
+ * little rotation and settle, the camera breathes slightly, pen strokes draw themselves.
+ * create(spec) / createShow(spec) -> { duration, draw(ctx, t), cues, tiers, sections }.
  * Content stays inside the Reels/Shorts safe area: x 60–900, y 260–1500.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./coupon-engine.js'));
-  else root.Next90CouponVideo = factory(root.Next90Coupon);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (C) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./coupon-engine.js'), require('./vendor/perfect-freehand.js'));
+  else root.Next90CouponVideo = factory(root.Next90Coupon, root.PerfectFreehand);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (C, PF) {
   'use strict';
 
   const W = 1080, H = 1920;
   const SAFE = { x0: 60, x1: 900, y0: 260, y1: 1500 };
-  const FONT = "'Segoe UI', 'Helvetica Neue', Roboto, Arial, sans-serif";
-  const ACCENT = { low: '#2fd47a', medium: '#f5b630', high: '#ff5a5f' };
+  const COND = "'Next90 Cond', 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif";
+  const HAND = "'Next90 Hand', 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive";
+  const SERIF = "Georgia, 'Times New Roman', serif";
+  const PAPER = '#fbf7ee', KRAFT = '#ddd2bd', INK = '#1c1a17', INK2 = '#57524a', RULE = 'rgba(28,26,23,.22)';
+  const ACCENT = { low: '#1f7a4c', medium: '#b5740b', high: '#c0392b', mix: '#2c4b7c' };
   const T_INTRO = 3.2, T_LEG = 4.2, T_SUMMARY = 5.2, T_OUTRO = 3.0, T_TIER = 2.4, T_COMPARE = 5.0;
   /* Video length presets: scale the per-match card and summary times. */
   const PACE = { short: { leg: 0.72, summary: 0.8 }, normal: { leg: 1, summary: 1 }, long: { leg: 1.35, summary: 1.25 } };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = t => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
-  const easeInOut = t => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  const back = t => { t = clamp(t, 0, 1); const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   const fade = (t, a, b, f) => clamp(Math.min((t - a) / f, (b - t) / f), 0, 1);
+  const up = (s, lang) => String(s).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR');
+  /* Club names keep their own spelling: Turkish casing (i → İ) only for names that are Turkish. */
+  const upName = (s, m) => (/[çğıöşüÇĞİÖŞÜ]/.test(String(s)) || /^Türkiye/.test((m && m.league && m.league.name) || '') ? String(s).toLocaleUpperCase('tr-TR') : String(s).toUpperCase());
 
-  function hashColor(name) {
-    let h = 0;
-    for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return 'hsl(' + (h % 360) + ',55%,42%)';
-  }
-  function initials(name) {
-    const words = String(name).replace(/\b(FC|CF|SC|AC|AFC|SK|JK|FK|SV|AS|SS|US|CD|UD|RC|OGC|VfB|VfL|TSG|1\.)\b/g, '').trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return '?';
-    return (words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 2).map(w => w[0]).join('')).toUpperCase();
-  }
+  function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  function font(size, weight) { return (weight || 700) + ' ' + Math.round(size) + 'px ' + FONT; }
-
-  /* Fit a single line: shrink to minSize, then ellipsis. */
-  function fitText(ctx, text, maxW, size, weight, minSize) {
+  function font(size, kind) { return kind === 'hand' ? '700 ' + Math.round(size) + 'px ' + HAND : kind === 'serif' ? 'italic 400 ' + Math.round(size) + 'px ' + SERIF : '700 ' + Math.round(size) + 'px ' + COND; }
+  function fitText(ctx, text, maxW, size, kind, minSize) {
     let s = size;
-    ctx.font = font(s, weight);
-    while (ctx.measureText(text).width > maxW && s > (minSize || size * 0.6)) { s -= 2; ctx.font = font(s, weight); }
+    ctx.font = font(s, kind);
+    while (ctx.measureText(text).width > maxW && s > (minSize || size * 0.6)) { s -= 2; ctx.font = font(s, kind); }
     let t = String(text);
-    if (ctx.measureText(t).width > maxW) {
-      while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-      t += '…';
-    }
+    if (ctx.measureText(t).width > maxW) { while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); t += '…'; }
     return { text: t, size: s };
   }
   function wrap(ctx, text, maxW, maxLines) {
-    const words = String(text).split(/\s+/);
-    const lines = [];
+    const words = String(text).split(/\s+/), lines = [];
     let cur = '';
-    for (const w of words) {
-      const next = cur ? cur + ' ' + w : w;
-      if (ctx.measureText(next).width <= maxW || !cur) cur = next;
-      else { lines.push(cur); cur = w; }
-    }
+    for (const w of words) { const next = cur ? cur + ' ' + w : w; if (ctx.measureText(next).width <= maxW || !cur) cur = next; else { lines.push(cur); cur = w; } }
     if (cur) lines.push(cur);
     if (lines.length > maxLines) {
       const keep = lines.slice(0, maxLines);
@@ -66,261 +58,346 @@
     }
     return lines;
   }
-  const up = (s, lang) => String(s).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR');
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+
+  function fitLine(ctx, text, x, y, maxW, size, kind, color) {
+    const f = fitText(ctx, text, maxW, size, kind, size * 0.55);
+    ctx.font = font(f.size, kind); ctx.fillStyle = color; ctx.fillText(f.text, x, y);
+    return f;
+  }
+
+  // ---- fonts (browser): condensed print face + handwriting, loaded once before drawing.
+  let fontsPromise = null;
+  function loadFonts(base) {
+    if (fontsPromise) return fontsPromise;
+    if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) return (fontsPromise = Promise.resolve(false));
+    const b = base || 'assets/fonts/';
+    const hand = (typeof window !== 'undefined' && window.Next90CaveatFont) || { latin: b + 'Caveat-Bold-latin.woff2', latinExt: b + 'Caveat-Bold-latin-ext.woff2' };
+    const faces = [
+      new FontFace('Next90 Cond', 'url("' + b + 'BarlowCondensed-Bold.ttf")', { weight: '700' }),
+      new FontFace('Next90 Hand', 'url("' + hand.latin + '") format("woff2")', { weight: '700', unicodeRange: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215' }),
+      new FontFace('Next90 Hand', 'url("' + hand.latinExt + '") format("woff2")', { weight: '700', unicodeRange: 'U+0100-02AF,U+1E00-1E9F,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF' }),
+    ];
+    faces.forEach(f => document.fonts.add(f));
+    fontsPromise = Promise.race([Promise.all(faces.map(f => f.load().catch(() => null))).then(() => true), new Promise(r => setTimeout(() => r(false), 5000))]);
+    return fontsPromise;
+  }
+
+  // ---- hand-drawn strokes: point paths with a little seeded wobble, outlined by perfect-freehand and filled.
+  function inkStroke(ctx, pts, color, size, progress) {
+    const n = Math.max(2, Math.round(pts.length * clamp(progress == null ? 1 : progress, 0, 1)));
+    if (progress != null && progress <= 0) return;
+    const part = pts.slice(0, n);
+    ctx.fillStyle = color; ctx.strokeStyle = color;
+    if (PF && PF.getStroke) {
+      const out = PF.getStroke(part, { size, thinning: 0.55, smoothing: 0.6, streamline: 0.45, simulatePressure: true, last: n >= pts.length, start: { taper: size * 2 }, end: { taper: n >= pts.length ? size * 3 : 0 } });
+      if (out.length < 3) return;
+      ctx.beginPath(); ctx.moveTo(out[0][0], out[0][1]);
+      for (let i = 1; i < out.length; i++) ctx.lineTo(out[i][0], out[i][1]);
+      ctx.closePath(); ctx.fill();
+      return;
+    }
+    ctx.lineWidth = size * 0.7; ctx.beginPath(); ctx.moveTo(part[0][0], part[0][1]);
+    for (let i = 1; i < part.length; i++) ctx.lineTo(part[i][0], part[i][1]);
+    ctx.stroke();
+  }
+  /* A loop drawn by hand: a bit more than one turn, uneven radius, start/end overshoot. */
+  function loopPts(cx, cy, rx, ry, seed) {
+    const r = rng(seed), pts = [], a0 = -2.2 + r() * 0.5, turns = 1.12 + r() * 0.08, N = 64;
+    const wob = [r() * 0.06, r() * 0.05, r() * 6.28];
+    for (let i = 0; i <= N; i++) {
+      const k = i / N, a = a0 + k * turns * Math.PI * 2;
+      const s = 1 + wob[0] * Math.sin(a * 2 + wob[2]) + wob[1] * Math.cos(a * 3) + (k - 0.5) * 0.05;
+      pts.push([cx + Math.cos(a) * rx * s, cy + Math.sin(a) * ry * s]);
+    }
+    return pts;
+  }
+  function linePts(x0, y0, x1, y1, seed, bow) {
+    const r = rng(seed), pts = [], N = 24, b = (bow == null ? 6 : bow) * (r() - 0.3);
+    for (let i = 0; i <= N; i++) { const k = i / N; pts.push([x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * b + (r() - 0.5) * 1.2]); }
+    return pts;
+  }
+  function tickPts(x, y, s, seed) {
+    const r = rng(seed), j = () => (r() - 0.5) * s * 0.08;
+    return [[x, y], [x + s * 0.18 + j(), y + s * 0.2], [x + s * 0.34, y + s * 0.42 + j()], [x + s * 0.55 + j(), y + s * 0.05], [x + s * 0.8, y - s * 0.3 + j()], [x + s, y - s * 0.55]];
+  }
+  function arrowPts(x0, y0, x1, y1, seed) {
+    const body = linePts(x0, y0, x1, y1, seed, 18);
+    return body;
+  }
+  function arrowHead(x1, y1, ang, s) { return [[x1 - Math.cos(ang - 0.5) * s, y1 - Math.sin(ang - 0.5) * s], [x1, y1], [x1 - Math.cos(ang + 0.5) * s, y1 - Math.sin(ang + 0.5) * s]]; }
+
+  // ---- paper
+  function grain(ctx, x, y, w, h, seed, alpha) {
+    const r = rng(seed);
+    ctx.save(); ctx.globalAlpha = alpha;
+    for (let i = 0; i < 420; i++) { ctx.fillStyle = i % 3 ? '#6b5d45' : '#ffffff'; ctx.fillRect(x + r() * w, y + r() * h, 1 + r() * 2, 1 + r() * 1.5); }
+    ctx.restore();
+  }
+  function desk(ctx, t, accent) {
+    ctx.fillStyle = KRAFT; ctx.fillRect(0, 0, W, H);
+    const v = ctx.createRadialGradient(W / 2, H * 0.45, 200, W / 2, H * 0.5, 1250);
+    v.addColorStop(0, 'rgba(255,255,255,.18)'); v.addColorStop(1, 'rgba(60,45,25,.28)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    grain(ctx, 0, 0, W, H, 7, 0.25);
+    // A strip of masking tape colour at the very top, the only accent on the desk.
+    ctx.fillStyle = accent; ctx.globalAlpha = 0.85; ctx.fillRect(0, 0, W, 18); ctx.globalAlpha = 1;
+  }
+  /* The slip: off-white sheet with zig-zag torn ends and a soft shadow. */
+  function slip(ctx, x, y, w, h, seed) {
+    const r = rng(seed), teeth = 28, tw = w / teeth;
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(x, y + 8);
+      for (let i = 0; i < teeth; i++) { ctx.lineTo(x + tw * (i + 0.5), y + (r() * 3)); ctx.lineTo(x + tw * (i + 1), y + 8 + r() * 2); }
+      ctx.lineTo(x + w, y + h - 8);
+      for (let i = teeth - 1; i >= 0; i--) { ctx.lineTo(x + tw * (i + 0.5), y + h - r() * 3); ctx.lineTo(x + tw * i, y + h - 8 - r() * 2); }
+      ctx.closePath();
+    };
+    ctx.save(); ctx.fillStyle = 'rgba(40,28,12,.22)'; ctx.translate(10, 16); path(); ctx.fill(); ctx.restore();
+    ctx.fillStyle = PAPER; path(); ctx.fill();
+    grain(ctx, x, y, w, h, seed + 1, 0.12);
+  }
+  function perforation(ctx, x0, x1, y) { ctx.fillStyle = RULE; for (let x = x0; x < x1; x += 22) ctx.fillRect(x, y, 12, 3); }
+  /* Rubber stamp: double border, slightly faded ink. */
+  function stamp(ctx, text, cx, cy, size, color, rot, k, seed) {
+    if (k <= 0) return;
+    const s = 1 + (1 - back(k)) * 0.35;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha = clamp(k * 1.6, 0, 1) * 0.92;
+    ctx.font = font(size, 'cond');
+    const w = ctx.measureText(text).width + size * 0.9, h = size * 1.45;
+    ctx.strokeStyle = color; ctx.lineWidth = size * 0.07;
+    ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, -h / 2); ctx.lineTo(w / 2, h / 2); ctx.lineTo(-w / 2, h / 2); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = size * 0.03; const m = size * 0.14;
+    ctx.beginPath(); ctx.moveTo(-w / 2 + m, -h / 2 + m); ctx.lineTo(w / 2 - m, -h / 2 + m); ctx.lineTo(w / 2 - m, h / 2 - m); ctx.lineTo(-w / 2 + m, h / 2 - m); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, size * 0.04);
+    // Worn ink: a few paper-coloured specks over the stamp.
+    const r = rng(seed); ctx.fillStyle = PAPER;
+    for (let i = 0; i < 40; i++) ctx.fillRect(-w / 2 + r() * w, -h / 2 + r() * h, 2 + r() * 3, 1 + r() * 2);
+    ctx.restore();
   }
 
   function create(spec) {
     const coupon = spec.coupon;
-    const lang = spec.lang === 'en' ? 'en' : 'tr';
-    const tr = lang === 'tr';
-    const accent = ACCENT[coupon.tier] || '#7fd3f5';
+    const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
+    const accent = ACCENT[coupon.tier] || ACCENT.mix;
     const legs = coupon.legs;
     const pace = PACE[spec.pace] || PACE.normal;
     const body = spec.part === 'body';
     const TL = T_LEG * pace.leg, TS = T_SUMMARY * pace.summary, TI = body ? T_TIER : T_INTRO;
-    const tLegs = TI;
-    const tSummary = tLegs + legs.length * TL;
-    const tOutro = tSummary + TS;
+    const tLegs = TI, tSummary = tLegs + legs.length * TL, tOutro = tSummary + TS;
     const duration = tOutro + (body ? 0 : T_OUTRO);
     const timeOf = spec.timeOf || (() => '');
-    const pctTxt = p => tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%';
+    const pctTxt = p => (tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%');
+    const seed0 = hash(coupon.tier + legs.map(l => l.selection.key || l.match.id).join());
+    const iddaa = coupon.source === 'iddaa';
+    const oddsWord = iddaa ? (tr ? 'İDDAA ORANI' : 'IDDAA ODDS') : (tr ? 'ORTALAMA ORAN' : 'AVERAGE ODDS');
+    const tierUp = up(C.tierName(coupon.tier, lang), lang);
+    const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
 
-    function background(ctx, t) {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#06131c'); g.addColorStop(.55, '#0b2230'); g.addColorStop(1, '#051018');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // Slow moving pitch stripes.
-      ctx.save();
-      ctx.globalAlpha = .05;
-      ctx.fillStyle = '#ffffff';
-      const off = (t * 22) % 160;
-      for (let y = -160 + off; y < H; y += 160) ctx.fillRect(0, y, W, 80);
-      ctx.restore();
-      // Accent glow.
-      const rg = ctx.createRadialGradient(W * .8, 420, 40, W * .8, 420, 700);
-      rg.addColorStop(0, accent + '55'); rg.addColorStop(1, accent + '00');
-      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-      // Center circle hint.
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(W / 2, 1180, 330 + Math.sin(t * .6) * 8, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, 1180); ctx.lineTo(W, 1180); ctx.stroke();
-      ctx.restore();
+    /* Slip transform: slides in from below (or the side), settles with a small overshoot, then lifts away. */
+    function slipIn(ctx, t, len, from) {
+      const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
+      const dx = from === 'side' ? (1 - kin) * 900 - kout * 1000 : 0;
+      const dy = from === 'side' ? kout * -40 : (1 - kin) * 1400 - kout * 60;
+      const rot = (from === 'side' ? (1 - kin) * 0.08 - kout * 0.06 : (1 - kin) * -0.05) - 0.012 + Math.sin(t * 0.8) * 0.002;
+      ctx.translate(W / 2 + dx, H / 2 + dy); ctx.rotate(rot); ctx.translate(-W / 2, -H / 2);
+      return clamp(1 - kout, 0, 1);
     }
 
     function header(ctx) {
-      const y = SAFE.y0 + 10;
-      if (spec.logo && spec.logo.complete !== false && spec.logo.width) ctx.drawImage(spec.logo, SAFE.x0, y, 64, 64);
-      ctx.fillStyle = '#e8f4f8'; ctx.font = font(34, 800); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      ctx.fillText('next90sim', SAFE.x0 + (spec.logo && spec.logo.width ? 80 : 0), y + 32);
-      // Tier pill on the right.
-      const name = up(C.tierName(coupon.tier, lang), lang);
-      ctx.font = font(28, 800);
-      const w = ctx.measureText(name).width + 48;
-      roundRect(ctx, SAFE.x1 - w, y + 8, w, 50, 25); ctx.fillStyle = accent; ctx.fill();
-      ctx.fillStyle = '#071820'; ctx.textAlign = 'center'; ctx.fillText(name, SAFE.x1 - w / 2, y + 34);
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
+      let x = SAFE.x0;
+      if (spec.logo && spec.logo.complete !== false && spec.logo.width) { ctx.drawImage(spec.logo, x, SAFE.y0 - 6, 56, 56); x += 70; }
+      ctx.font = font(40, 'cond'); ctx.fillText('next90sim', x, SAFE.y0 + 36);
+      ctx.textAlign = 'right'; ctx.fillStyle = accent;
+      const d = fitText(ctx, spec.dateLabel || '', 420, 44, 'hand', 30);
+      ctx.font = font(d.size, 'hand'); ctx.fillText(d.text, SAFE.x1, SAFE.y0 + 38);
       ctx.textAlign = 'left';
     }
-
     function footer(ctx) {
-      ctx.fillStyle = 'rgba(232,244,248,.72)'; ctx.font = font(26, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(tr ? '+18 · İstatistiksel analiz · Bahis tavsiyesi değildir' : '18+ · Statistical analysis · Not betting advice', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 18);
+      ctx.fillStyle = INK2; ctx.font = font(27, 'cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6);
       ctx.textAlign = 'left';
     }
+    function background(ctx, t) { desk(ctx, t, accent); }
 
     function intro(ctx, t) {
-      const a = fade(t, 0, TI, .35);
-      ctx.save(); ctx.globalAlpha = a;
+      ctx.save();
+      const a = slipIn(ctx, t, TI, 'up');
+      ctx.globalAlpha = a;
+      slip(ctx, 40, 360, 880, 1060, seed0);
       const cx = (SAFE.x0 + SAFE.x1) / 2;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      const k = ease(t / .7);
-      ctx.fillStyle = accent; ctx.font = font(36, 800);
-      ctx.fillText(spec.dateLabel || '', cx, 560 - (1 - k) * 40);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK2; ctx.font = font(30, 'cond');
+      ctx.fillText(tr ? 'MAÇ ANALİZİ · NO. ' + String(seed0 % 900 + 100) : 'MATCH ANALYSIS · NO. ' + String(seed0 % 900 + 100), 100, 440);
+      ctx.fillRect(100, 462, 760, 3);
       const multi = C.spansDays(coupon);
       const title = multi ? (tr ? ['HAFTANIN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE WEEK']) : (tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY']);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = INK;
       title.forEach((line, i) => {
-        const kk = ease((t - .15 - i * .15) / .6);
-        const f = fitText(ctx, line, SAFE.x1 - SAFE.x0, 112, 900, 70);
-        ctx.font = font(f.size, 900); ctx.globalAlpha = a * kk;
-        ctx.fillText(f.text, cx, 700 + i * 125 + (1 - kk) * 40);
+        const f = fitText(ctx, line, 760, i ? 150 : 190, 'cond', 80);
+        ctx.font = font(f.size, 'cond'); ctx.fillText(f.text, 96, 640 + i * 160);
       });
-      ctx.globalAlpha = a * ease((t - .7) / .5);
-      roundRect(ctx, cx - 300, 930, 600, 92, 46); ctx.fillStyle = accent; ctx.fill();
-      ctx.fillStyle = '#071820'; ctx.font = font(48, 900);
-      ctx.fillText(up(C.tierName(coupon.tier, lang), lang), cx, 993);
-      ctx.fillStyle = '#cfe6ee'; ctx.font = font(36, 600);
-      ctx.fillText(C.tierNote(coupon.tier, lang), cx, 1095);
-      ctx.globalAlpha = a * ease((t - 1.1) / .5);
-      ctx.fillStyle = '#ffffff'; ctx.font = font(44, 800);
-      ctx.fillText(legs.length + (tr ? ' maç · Toplam oran ' : (legs.length === 1 ? ' match · Total odds ' : ' matches · Total odds ')) + coupon.totalOdds.toFixed(2), cx, 1210);
+      inkStroke(ctx, linePts(100, 830, 700, 822, seed0 + 3, 10), accent, 14, ease((t - 0.55) / 0.5));
+      stamp(ctx, tierUp, cx + 120, 1010, 66, accent, -0.12, ease((t - 0.7) / 0.35), seed0 + 9);
+      ctx.globalAlpha = a * ease((t - 1.1) / 0.5);
+      ctx.textAlign = 'left';
+      fitLine(ctx, legsTxt + (tr ? ', toplam oran ' : ', total odds ') + coupon.totalOdds.toFixed(2), 110, 1200, 760, 56, 'hand', INK);
+      fitLine(ctx, C.tierNote(coupon.tier, lang), 110, 1265, 760, 34, 'serif', INK2);
+      perforation(ctx, 70, 890, 1360);
       ctx.restore();
     }
 
     /* Section opener when several coupons share one video. */
     function tierCard(ctx, t) {
-      const a = fade(t, 0, TI, .3);
-      ctx.save(); ctx.globalAlpha = a;
+      ctx.save();
+      const a = slipIn(ctx, t, TI, 'up');
+      ctx.globalAlpha = a;
+      slip(ctx, 40, 520, 880, 700, seed0 + 2);
       const cx = (SAFE.x0 + SAFE.x1) / 2;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      if (spec.sectionLabel) { ctx.fillStyle = '#b9d3dc'; ctx.font = font(36, 800); ctx.fillText(spec.sectionLabel, cx, 640); }
-      const k = ease(t / .5);
-      roundRect(ctx, cx - 330, 700 + (1 - k) * 30, 660, 120, 60); ctx.fillStyle = accent; ctx.fill();
-      const nm = fitText(ctx, up(C.tierName(coupon.tier, lang), lang), 600, 66, 900, 40);
-      ctx.fillStyle = '#071820'; ctx.font = font(nm.size, 900);
-      ctx.fillText(nm.text, cx, 783 + (1 - k) * 30);
-      ctx.globalAlpha = a * ease((t - .35) / .5);
-      ctx.fillStyle = '#cfe6ee'; ctx.font = font(38, 600);
-      ctx.fillText(C.tierNote(coupon.tier, lang), cx, 900);
-      ctx.fillStyle = '#ffffff'; ctx.font = font(44, 800);
-      ctx.fillText(legs.length + (tr ? ' maç · Toplam oran ' : (legs.length === 1 ? ' match · Total odds ' : ' matches · Total odds ')) + coupon.totalOdds.toFixed(2), cx, 1000);
+      if (spec.sectionLabel) { ctx.fillStyle = INK2; ctx.font = font(36, 'cond'); ctx.fillText(spec.sectionLabel, cx, 620); }
+      stamp(ctx, tierUp, cx, 780, 84, accent, -0.07, ease((t - 0.15) / 0.35), seed0 + 4);
+      ctx.globalAlpha = a * ease((t - 0.45) / 0.4);
+      fitLine(ctx, C.tierNote(coupon.tier, lang), cx, 945, 760, 38, 'serif', INK2);
+      fitLine(ctx, legsTxt + (tr ? ' · toplam oran ' : ' · total odds ') + coupon.totalOdds.toFixed(2), cx, 1050, 760, 54, 'hand', INK);
       ctx.restore();
     }
 
-    function crestOf(name) {
-      const img = spec.crests && spec.crests[name];
-      return img && img.width && img.height && img.complete !== false ? img : null;
-    }
-    function teamBadge(ctx, name, x, y, r) {
+    function crestOf(name) { const img = spec.crests && spec.crests[name]; return img && img.width && img.height && img.complete !== false ? img : null; }
+    function crest(ctx, name, x, y, r, seed) {
       const img = crestOf(name);
-      if (img) {
-        // Club crest on a light disc, aspect ratio kept.
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
-        const s = r * 1.5 / Math.max(img.width, img.height);
-        ctx.drawImage(img, x - img.width * s / 2, y - img.height * s / 2, img.width * s, img.height * s);
-        return;
-      }
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = hashColor(name); ctx.fill();
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = font(r * .62, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(initials(name), x, y + 2);
+      if (img) { const s = r * 2 / Math.max(img.width, img.height); ctx.drawImage(img, x - img.width * s / 2, y - img.height * s / 2, img.width * s, img.height * s); return; }
+      inkStroke(ctx, loopPts(x, y, r * 0.95, r * 0.95, seed), INK2, 5, 1);
+      const words = String(name).replace(/\b(FC|CF|SC|AC|AFC|SK|FK|SV|AS)\b/g, '').trim().split(/\s+/).filter(Boolean);
+      const ini = (words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 2).map(w => w[0]).join('')).toLocaleUpperCase('tr-TR');
+      ctx.fillStyle = INK; ctx.font = font(r * 0.8, 'cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini || '?', x, y + 2);
+      ctx.textBaseline = 'alphabetic';
     }
 
     function legCard(ctx, t, i) {
-      const leg = legs[i];
-      const m = leg.match, s = leg.selection;
-      const enter = ease(t / .55), exit = ease((t - (TL - .4)) / .4);
-      const dx = (1 - enter) * 700 - exit * 700;
-      const a = clamp(enter - exit, 0, 1);
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(dx, 0);
-      const x0 = SAFE.x0, w = SAFE.x1 - SAFE.x0;
-      // Counter + league line.
+      const leg = legs[i], m = leg.match, s = leg.selection, sd = seed0 + i * 101;
+      ctx.save();
+      const a = slipIn(ctx, t, TL, 'side');
+      ctx.globalAlpha = a;
+      slip(ctx, 40, 350, 880, 1090, sd);
+      const x0 = 100, x1 = 860;
+      // Meta row.
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = accent; ctx.font = font(34, 900);
-      ctx.fillText((i + 1) + ' / ' + legs.length, x0, 420);
-      const league = fitText(ctx, (m.league && m.league.name ? m.league.name + ' · ' : '') + timeOf(m), w - 140, 32, 700, 22);
-      ctx.fillStyle = '#b9d3dc'; ctx.font = font(league.size, 700); ctx.textAlign = 'right';
-      ctx.fillText(league.text, x0 + w, 420);
-      // Card.
-      roundRect(ctx, x0, 460, w, 860, 36);
-      ctx.fillStyle = 'rgba(10,30,42,.92)'; ctx.fill();
-      ctx.lineWidth = 4; ctx.strokeStyle = accent + 'aa'; ctx.stroke();
-      // Teams.
-      // Crest and name share one centre line per team.
-      const hx = x0 + w * 0.25, ax = x0 + w * 0.75, nameW = w * 0.5 - 40;
-      teamBadge(ctx, m.home, hx, 585, 78);
-      teamBadge(ctx, m.away, ax, 585, 78);
-      ctx.fillStyle = '#ffffff'; ctx.font = font(44, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('vs', x0 + w / 2, 585);
+      ctx.fillStyle = accent; ctx.font = font(40, 'cond'); ctx.fillText((i + 1) + ' / ' + legs.length, x0, 430);
+      const meta = fitText(ctx, up((m.league && m.league.name ? m.league.name + ' · ' : '') + timeOf(m), lang), 560, 30, 'cond', 20);
+      ctx.fillStyle = INK2; ctx.font = font(meta.size, 'cond'); ctx.textAlign = 'right'; ctx.fillText(meta.text, x1, 428);
+      ctx.fillStyle = INK; ctx.fillRect(x0, 450, x1 - x0, 3);
+      // Teams, one per line like a printed fixture.
+      ctx.textAlign = 'left';
+      [[m.home, 530], [m.away, 660]].forEach(([name, y], j) => {
+        crest(ctx, name, x0 + 46, y, 46, sd + j);
+        const f = fitText(ctx, upName(name, m), x1 - x0 - 120, 64, 'cond', 34);
+        ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = font(f.size, 'cond'); ctx.textBaseline = 'middle'; ctx.fillText(f.text, x0 + 116, y + 3);
+      });
       ctx.textBaseline = 'alphabetic';
-      const hn = fitText(ctx, m.home, nameW, 40, 800, 24);
-      ctx.font = font(hn.size, 800); ctx.fillText(hn.text, hx, 712);
-      const an = fitText(ctx, m.away, nameW, 40, 800, 24);
-      ctx.font = font(an.size, 800); ctx.fillText(an.text, ax, 712);
-      // Market label pill.
-      const lab = fitText(ctx, C.label(s, m, lang), w - 80, 46, 900, 26);
-      roundRect(ctx, x0 + 30, 760, w - 60, 100, 26); ctx.fillStyle = accent; ctx.fill();
-      ctx.fillStyle = '#071820'; ctx.font = font(lab.size, 900); ctx.textBaseline = 'middle';
-      ctx.fillText(lab.text, x0 + w / 2, 812);
-      // Odds + probability.
-      ctx.textBaseline = 'alphabetic';
-      const k = ease((t - .5) / .9);
-      ctx.fillStyle = '#ffffff'; ctx.font = font(110, 900); ctx.textAlign = 'left';
-      ctx.fillText((1 + (s.odds - 1) * k).toFixed(2), x0 + 50, 1000);
-      ctx.fillStyle = '#9fbfca'; ctx.font = font(28, 700);
-      ctx.fillText(tr ? 'ORTALAMA ORAN' : 'AVERAGE ODDS', x0 + 54, 1046);
-      ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = font(84, 900);
-      ctx.fillText(pctTxt(s.p * k), x0 + w - 50, 990);
-      ctx.fillStyle = '#9fbfca'; ctx.font = font(28, 700);
-      ctx.fillText(tr ? 'TAHMİNİ İHTİMAL' : 'ESTIMATED CHANCE', x0 + w - 54, 1046);
-      // Probability bar.
-      roundRect(ctx, x0 + 50, 1075, w - 100, 22, 11); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
-      roundRect(ctx, x0 + 50, 1075, Math.max(22, (w - 100) * s.p * k), 22, 11); ctx.fillStyle = accent; ctx.fill();
-      // Reason.
-      ctx.textAlign = 'left'; ctx.fillStyle = '#e4f1f5'; ctx.font = font(34, 600);
-      const lines = wrap(ctx, C.reason(s, m, lang), w - 100, 4);
-      const rk = ease((t - .9) / .6);
-      ctx.globalAlpha = a * rk;
-      lines.forEach((ln, j) => ctx.fillText(ln, x0 + 50, 1160 + j * 44));
+      ctx.fillStyle = INK2; ctx.font = font(34, 'hand'); ctx.fillText(tr ? 'karşı' : 'vs', x0 + 116, 606);
+      perforation(ctx, x0, x1, 730);
+      // The pick.
+      ctx.fillStyle = INK2; ctx.font = font(30, 'cond'); ctx.fillText(tr ? 'SEÇİM' : 'PICK', x0, 790);
+      ctx.fillStyle = INK; ctx.font = font(58, 'cond');
+      const pl = wrap(ctx, C.label(s, m, lang), x1 - x0, 2);
+      pl.forEach((ln, j) => ctx.fillText(ln, x0, 856 + j * 62));
+      const yb = 856 + (pl.length - 1) * 62;
+      // Odds, circled by hand.
+      const k = ease((t - 0.35) / 0.6);
+      const oddsY = yb + 210;
+      ctx.fillStyle = INK; ctx.font = font(190, 'cond'); ctx.textAlign = 'left';
+      const ot = (1 + (s.odds - 1) * k).toFixed(2), ow = ctx.measureText(s.odds.toFixed(2)).width;
+      ctx.fillText(ot, x0 + 20, oddsY);
+      inkStroke(ctx, loopPts(x0 + 20 + ow / 2, oddsY - 66, ow / 2 + 44, 104, sd + 7), accent, 11, ease((t - 0.6) / 0.55));
+      ctx.fillStyle = INK2; ctx.font = font(28, 'cond'); ctx.fillText(oddsWord, x0 + 24, oddsY + 64);
+      // Margin note: the chance, in handwriting, with an arrow to the odds.
+      const nk = ease((t - 0.95) / 0.45);
+      ctx.save(); ctx.globalAlpha = a * nk; ctx.translate(690, oddsY - 120); ctx.rotate(-0.07);
+      ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = font(92, 'hand'); ctx.fillText('~' + pctTxt(s.p * k), 0, 0);
+      ctx.font = font(44, 'hand'); ctx.fillText(tr ? 'ihtimal' : 'chance', 0, 52);
+      ctx.restore();
+      const ax0 = 600, ay0 = oddsY - 70, ax1 = x0 + ow + 90, ay1 = oddsY - 40;
+      if (ax0 > ax1 + 20) {
+        inkStroke(ctx, arrowPts(ax0, ay0, ax1, ay1, sd + 11), accent, 6, ease((t - 1.1) / 0.35));
+        if (t > 1.45) inkStroke(ctx, arrowHead(ax1, ay1, Math.atan2(ay1 - ay0, ax1 - ax0), 26), accent, 6, 1);
+      }
+      // Chance ruler: ten hand ticks, highlighter up to p.
+      const ry = oddsY + 140, rw = x1 - x0;
+      ctx.globalAlpha = a * 0.35;
+      inkStroke(ctx, linePts(x0, ry, x0 + Math.max(16, rw * s.p * k), ry, sd + 13, 2), accent, 30, 1);
+      ctx.globalAlpha = a;
+      for (let j = 0; j <= 10; j++) { const x = x0 + rw * j / 10; ctx.fillStyle = INK2; ctx.fillRect(x - 1.5, ry + (j % 5 ? 4 : -6), 3, j % 5 ? 18 : 30); }
+      ctx.fillRect(x0, ry + 22, rw, 2);
+      // Why, in a quiet italic.
+      ctx.globalAlpha = a * ease((t - 1.2) / 0.5);
+      ctx.fillStyle = INK2; ctx.font = font(34, 'serif'); ctx.textAlign = 'left';
+      wrap(ctx, C.reason(s, m, lang), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
       ctx.restore();
     }
 
     function summary(ctx, t) {
-      const a = fade(t, 0, TS, .35);
-      ctx.save(); ctx.globalAlpha = a;
-      const x0 = SAFE.x0, w = SAFE.x1 - SAFE.x0;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#ffffff'; ctx.font = font(56, 900);
-      ctx.fillText(tr ? 'KUPON ÖZETİ' : 'COUPON SUMMARY', x0, 420);
-      const rowH = Math.min(112, 560 / Math.max(1, legs.length));
-      legs.forEach((leg, i) => {
-        const k = ease((t - .15 - i * .12) / .45);
-        const y = 470 + i * rowH;
-        ctx.globalAlpha = a * k;
-        roundRect(ctx, x0, y, w, rowH - 14, 18); ctx.fillStyle = 'rgba(10,30,42,.9)'; ctx.fill();
-        const cr = Math.min(26, rowH * .24), cy = y + (rowH - 14) / 2;
-        teamBadge(ctx, leg.match.home, x0 + 24 + cr, cy, cr);
-        teamBadge(ctx, leg.match.away, x0 + 24 + cr * 3 + 8, cy, cr);
-        const tx = x0 + 24 + cr * 4 + 24;
-        const teams = fitText(ctx, leg.match.home + ' – ' + leg.match.away, x0 + w - 150 - tx, Math.min(32, rowH * .32), 800, 18);
-        ctx.fillStyle = '#ffffff'; ctx.font = font(teams.size, 800); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(teams.text, tx, y + rowH * .38);
-        const sl = fitText(ctx, C.shortLabel(leg.selection, leg.match, lang), x0 + w - 150 - tx, Math.min(28, rowH * .28), 700, 16);
-        ctx.fillStyle = accent; ctx.font = font(sl.size, 700);
-        ctx.fillText(sl.text, tx, y + rowH * .72);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = font(Math.min(44, rowH * .42), 900);
-        ctx.fillText(leg.selection.odds.toFixed(2), x0 + w - 24, y + rowH * .6);
-      });
+      ctx.save();
+      const a = slipIn(ctx, t, TS, 'up');
       ctx.globalAlpha = a;
-      const k = ease((t - .6) / 1.2);
-      const yb = 470 + legs.length * rowH + 30;
-      roundRect(ctx, x0, yb, w, 220, 30); ctx.fillStyle = accent; ctx.fill();
-      ctx.fillStyle = '#071820'; ctx.textAlign = 'left'; ctx.font = font(32, 800);
-      ctx.fillText(tr ? 'TOPLAM ORAN' : 'TOTAL ODDS', x0 + 36, yb + 62);
-      ctx.font = font(104, 900);
-      ctx.fillText((1 + (coupon.totalOdds - 1) * k).toFixed(2), x0 + 30, yb + 172);
-      ctx.textAlign = 'right'; ctx.font = font(32, 800);
-      ctx.fillText(tr ? 'TUTMA İHTİMALİ' : 'HIT CHANCE', x0 + w - 36, yb + 62);
-      ctx.font = font(84, 900);
-      ctx.fillText('~' + pctTxt(coupon.hitChance * k), x0 + w - 30, yb + 168);
-      ctx.textAlign = 'center'; ctx.fillStyle = '#b9d3dc'; ctx.font = font(28, 600);
-      const asOf = tr ? 'Oranlar piyasa ortalamasıdır' : 'Average market odds';
-      const f = fitText(ctx, asOf, w, 28, 600, 20);
-      ctx.font = font(f.size, 600);
-      ctx.fillText(f.text, x0 + w / 2, yb + 275);
+      slip(ctx, 40, 340, 880, 1110, seed0 + 5);
+      const x0 = 100, x1 = 860;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
+      ctx.fillText(tr ? 'KUPON ÖZETİ' : 'COUPON SUMMARY', x0, 440);
+      stamp(ctx, tierUp, 720, 410, 34, accent, 0.09, ease((t - 0.2) / 0.3), seed0 + 6);
+      ctx.fillStyle = INK; ctx.fillRect(x0, 466, x1 - x0, 3);
+      const rowH = Math.min(118, 600 / Math.max(1, legs.length));
+      legs.forEach((leg, i) => {
+        const k = ease((t - 0.15 - i * 0.12) / 0.4);
+        const y = 480 + i * rowH;
+        ctx.globalAlpha = a * k;
+        const fs = Math.min(38, rowH * 0.34);
+        const teams = fitText(ctx, leg.match.home + ' – ' + leg.match.away, x1 - x0 - 230, fs, 'cond', 20);
+        ctx.fillStyle = INK; ctx.font = font(teams.size, 'cond'); ctx.textAlign = 'left';
+        ctx.fillText(teams.text, x0 + 56, y + rowH * 0.42);
+        const sl = fitText(ctx, C.shortLabel(leg.selection, leg.match, lang), x1 - x0 - 230, Math.min(40, rowH * 0.36), 'hand', 22);
+        ctx.fillStyle = accent; ctx.font = font(sl.size, 'hand'); ctx.fillText(sl.text, x0 + 56, y + rowH * 0.8);
+        // Dotted leader to the price.
+        ctx.fillStyle = RULE; for (let x = x0 + 56 + Math.min(ctx.measureText(sl.text).width, 400) + 16; x < x1 - 140; x += 14) ctx.fillRect(x, y + rowH * 0.76, 4, 4);
+        ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(54, rowH * 0.48), 'cond');
+        ctx.fillText(leg.selection.odds.toFixed(2), x1, y + rowH * 0.66);
+        inkStroke(ctx, tickPts(x0, y + rowH * 0.45, 36, seed0 + 20 + i), accent, 7, ease((t - 0.25 - i * 0.12) / 0.3));
+      });
+      ctx.globalAlpha = a; ctx.textAlign = 'left';
+      const yb = 480 + legs.length * rowH + 40;
+      ctx.fillStyle = INK; ctx.fillRect(x0, yb, x1 - x0, 3); ctx.fillRect(x0, yb + 8, x1 - x0, 3);
+      const k = ease((t - 0.6) / 1.2);
+      ctx.fillStyle = INK2; ctx.font = font(34, 'cond'); ctx.fillText(tr ? 'TOPLAM ORAN' : 'TOTAL ODDS', x0, yb + 70);
+      ctx.fillStyle = INK; ctx.font = font(150, 'cond');
+      const tt = (1 + (coupon.totalOdds - 1) * k).toFixed(2);
+      ctx.fillText(tt, x0, yb + 210);
+      const tw = ctx.measureText(coupon.totalOdds.toFixed(2)).width;
+      inkStroke(ctx, linePts(x0, yb + 236, x0 + tw + 20, yb + 230, seed0 + 31, 5), accent, 10, ease((t - 1.8) / 0.35));
+      inkStroke(ctx, linePts(x0 + 10, yb + 256, x0 + tw + 6, yb + 252, seed0 + 32, 5), accent, 8, ease((t - 2.05) / 0.35));
+      ctx.save(); ctx.globalAlpha = a * ease((t - 1.9) / 0.4); ctx.translate(700, yb + 150); ctx.rotate(-0.06);
+      ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = font(84, 'hand'); ctx.fillText('~' + pctTxt(coupon.hitChance * k), 0, 0);
+      ctx.font = font(40, 'hand'); ctx.fillText(tr ? 'tutma ihtimali' : 'hit chance', 0, 50);
+      ctx.restore();
+      ctx.fillStyle = INK2; ctx.font = font(28, 'serif'); ctx.textAlign = 'left';
+      const note = fitText(ctx, C.oddsNote(coupon, lang), x1 - x0, 28, 'serif', 20);
+      ctx.font = font(note.size, 'serif'); ctx.fillText(note.text, x0, yb + 330);
       ctx.restore();
     }
 
     function outro(ctx, t) {
-      const a = fade(t, 0, T_OUTRO + 1, .35);
-      ctx.save(); ctx.globalAlpha = a;
+      ctx.save();
+      const a = slipIn(ctx, t, T_OUTRO + 1, 'up');
+      ctx.globalAlpha = a;
+      slip(ctx, 40, 560, 880, 700, seed0 + 8);
       const cx = (SAFE.x0 + SAFE.x1) / 2;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#ffffff'; ctx.font = font(64, 900);
-      ctx.fillText(tr ? 'Sorumlu oyna.' : 'Play responsibly.', cx, 760);
-      ctx.fillStyle = '#cfe6ee'; ctx.font = font(36, 600);
-      const lines = tr
-        ? ['Bu video istatistiksel bir analizdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18']
-        : ['This video is a statistical analysis;', 'it promises no result or winnings.', 'Odds can change. 18+'];
-      lines.forEach((l, i) => ctx.fillText(l, cx, 860 + i * 54));
-      ctx.fillStyle = accent; ctx.font = font(48, 900);
-      ctx.fillText('next90sim', cx, 1120);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(104, 'hand');
+      const head = tr ? 'Sorumlu oyna.' : 'Play responsibly.';
+      fitLine(ctx, head, cx, 740, 780, 104, 'hand', INK);
+      const hw = Math.min(700, ctx.measureText(head).width);
+      inkStroke(ctx, linePts(cx - hw / 2, 772, cx + hw / 2, 766, seed0 + 40, 8), ACCENT[coupon.tier] || ACCENT.mix, 10, ease((t - 0.4) / 0.5));
+      ctx.fillStyle = INK2; ctx.font = font(36, 'serif');
+      const lines = tr ? ['Bu video istatistiksel bir analizdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This video is a statistical analysis;', 'it promises no result or winnings.', 'Odds can change. 18+'];
+      lines.forEach((l, i) => fitLine(ctx, l, cx, 860 + i * 54, 780, 36, 'serif', INK2));
+      ctx.fillStyle = INK; ctx.font = font(60, 'cond'); ctx.fillText('next90sim', cx, 1120);
       ctx.restore();
     }
 
@@ -338,108 +415,92 @@
       ctx.restore();
     }
 
-    /* Sound cues (seconds): moments the soundtrack accents (card whoosh, odds pop, probability rise, totals). */
+    /* Sound cues (seconds): moments the soundtrack accents (slip whoosh, odds pop, chance note, ticks, totals). */
     const cues = [{ t: 0, kind: body ? 'tier' : 'intro', tier: coupon.tier }];
-    if (!body) cues.push({ t: .7, kind: 'pill', tier: coupon.tier });
+    if (!body) cues.push({ t: 0.7, kind: 'pill', tier: coupon.tier });
     legs.forEach((leg, i) => {
       const t0 = tLegs + i * TL;
-      cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + .5, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds }, { t: t0 + .9, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
+      cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + 0.6, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds }, { t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
     });
     cues.push({ t: tSummary, kind: 'card', tier: coupon.tier });
-    legs.forEach((leg, i) => cues.push({ t: tSummary + .15 + i * .12, kind: 'tick', tier: coupon.tier }));
-    cues.push({ t: tSummary + .6, kind: 'count', tier: coupon.tier, until: tSummary + 1.8 }, { t: tSummary + 1.8, kind: 'chime', tier: coupon.tier });
+    legs.forEach((leg, i) => cues.push({ t: tSummary + 0.25 + i * 0.12, kind: 'tick', tier: coupon.tier }));
+    cues.push({ t: tSummary + 0.6, kind: 'count', tier: coupon.tier, until: tSummary + 1.8 }, { t: tSummary + 1.8, kind: 'chime', tier: coupon.tier });
     if (!body) cues.push({ t: tOutro, kind: 'outro', tier: coupon.tier });
     return { duration, draw, background, header, footer, intro, outro, cues, tiers: [{ t: 0, tier: coupon.tier }], sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
   }
 
-  /* One video with several coupons in the order chosen by the user: shared intro, then per coupon an opener card, its
-   * match cards and its summary; a side-by-side comparison when there is more than one; one shared outro. */
+  /* One video with several coupons in the order chosen by the user: shared intro, then per coupon an opener slip, its
+   * match slips and its summary; a comparison slip when there is more than one; one shared outro. */
   function createShow(spec) {
     const coupons = (spec.coupons || (spec.coupon ? [spec.coupon] : [])).filter(Boolean);
     if (!coupons.length) return null;
     if (coupons.length === 1) return create(Object.assign({}, spec, { coupon: coupons[0], coupons: undefined }));
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
-    const first = create(Object.assign({}, spec, { coupon: coupons[0], coupons: undefined }));
     const parts = coupons.map((c, i) => create(Object.assign({}, spec, { coupon: c, coupons: undefined, part: 'body', sectionLabel: (tr ? 'KUPON ' : 'COUPON ') + (i + 1) + ' / ' + coupons.length })));
-    const NEUTRAL = '#7fd3f5';
     const neutral = create(Object.assign({}, spec, { coupon: Object.assign({}, coupons[0], { tier: 'mix' }), coupons: undefined }));
     const starts = [];
     let t = T_INTRO;
     for (const p of parts) { starts.push(t); t += p.duration; }
     const tCompare = t, tOutro = tCompare + T_COMPARE, duration = tOutro + T_OUTRO;
-    const pill = tr ? coupons.length + ' KUPON' : coupons.length + ' COUPONS';
+    const seed0 = hash(coupons.map(c => c.tier + c.totalOdds).join());
+    const pct = p => (tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%');
 
-    function header(ctx, accent) {
-      const y = SAFE.y0 + 10;
-      if (spec.logo && spec.logo.complete !== false && spec.logo.width) ctx.drawImage(spec.logo, SAFE.x0, y, 64, 64);
-      ctx.fillStyle = '#e8f4f8'; ctx.font = font(34, 800); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      ctx.fillText('next90sim', SAFE.x0 + (spec.logo && spec.logo.width ? 80 : 0), y + 32);
-      ctx.font = font(28, 800);
-      const w = ctx.measureText(pill).width + 48;
-      roundRect(ctx, SAFE.x1 - w, y + 8, w, 50, 25); ctx.fillStyle = accent; ctx.fill();
-      ctx.fillStyle = '#071820'; ctx.textAlign = 'center'; ctx.fillText(pill, SAFE.x1 - w / 2, y + 34);
-      ctx.textAlign = 'left';
+    function enter(ctx, t, len) {
+      const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
+      ctx.translate(W / 2, H / 2 + (1 - kin) * 1400 - kout * 60); ctx.rotate((1 - kin) * -0.05 - 0.012 + Math.sin(t * 0.8) * 0.002); ctx.translate(-W / 2, -H / 2);
+      return clamp(1 - kout, 0, 1);
     }
     function intro(ctx, t) {
-      const a = fade(t, 0, T_INTRO, .35);
-      ctx.save(); ctx.globalAlpha = a;
-      const cx = (SAFE.x0 + SAFE.x1) / 2;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      const k = ease(t / .7);
-      ctx.fillStyle = NEUTRAL; ctx.font = font(36, 800);
-      ctx.fillText(spec.dateLabel || '', cx, 560 - (1 - k) * 40);
+      ctx.save();
+      const a = enter(ctx, t, T_INTRO); ctx.globalAlpha = a;
+      slip(ctx, 40, 360, 880, 1060, seed0);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK2; ctx.font = font(30, 'cond');
+      ctx.fillText(tr ? coupons.length + ' KUPON · ' + coupons.length + ' FARKLI RİSK' : coupons.length + ' COUPONS · ' + coupons.length + ' RISK LEVELS', 100, 440);
+      ctx.fillRect(100, 462, 760, 3);
       const multi = coupons.some(c => C.spansDays(c));
       const title = multi ? (tr ? ['HAFTANIN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE WEEK']) : (tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY']);
-      ctx.fillStyle = '#ffffff';
-      title.forEach((line, i) => {
-        const kk = ease((t - .15 - i * .15) / .6);
-        const f = fitText(ctx, line, SAFE.x1 - SAFE.x0, 112, 900, 70);
-        ctx.font = font(f.size, 900); ctx.globalAlpha = a * kk;
-        ctx.fillText(f.text, cx, 700 + i * 125 + (1 - kk) * 40);
-      });
-      const pw = SAFE.x1 - SAFE.x0, gap = 18, n = coupons.length, bw = (pw - gap * (n - 1)) / n;
+      ctx.fillStyle = INK;
+      title.forEach((line, i) => { const f = fitText(ctx, line, 760, i ? 150 : 190, 'cond', 80); ctx.font = font(f.size, 'cond'); ctx.fillText(f.text, 96, 640 + i * 160); });
+      inkStroke(ctx, linePts(100, 830, 700, 822, seed0 + 3, 10), ACCENT.mix, 14, ease((t - 0.55) / 0.5));
+      const n = coupons.length;
       coupons.forEach((c, i) => {
-        ctx.globalAlpha = a * ease((t - .7 - i * .15) / .45);
-        const x = SAFE.x0 + i * (bw + gap);
-        roundRect(ctx, x, 930, bw, 92, 46); ctx.fillStyle = ACCENT[c.tier] || NEUTRAL; ctx.fill();
-        const f = fitText(ctx, up(C.tierName(c.tier, lang), lang), bw - 30, 40, 900, 22);
-        ctx.fillStyle = '#071820'; ctx.font = font(f.size, 900); ctx.fillText(f.text, x + bw / 2, 990);
+        const nm = up(C.tierName(c.tier, lang), lang);
+        stamp(ctx, nm, 100 + (760 / n) * (i + 0.5), 1000 + (i % 2) * 40, n > 2 ? 40 : 50, ACCENT[c.tier] || ACCENT.mix, (i % 2 ? 0.08 : -0.1), ease((t - 0.7 - i * 0.15) / 0.35), seed0 + 10 + i);
       });
-      ctx.globalAlpha = a * ease((t - 1.2) / .5);
-      ctx.fillStyle = '#cfe6ee'; ctx.font = font(38, 600);
+      ctx.globalAlpha = a * ease((t - 1.3) / 0.5);
       const ids = new Set(); coupons.forEach(c => c.legs.forEach(l => ids.add(l.match.id)));
-      ctx.fillText(ids.size + (tr ? ' maç · ' + n + ' farklı risk seviyesi' : (ids.size === 1 ? ' match' : ' matches') + ' · ' + n + ' risk levels'), cx, 1110);
+      ctx.textAlign = 'left';
+      fitLine(ctx, ids.size + (tr ? ' maç, sırayla bakıyoruz' : ids.size === 1 ? ' match, one by one' : ' matches, one by one'), 110, 1220, 760, 54, 'hand', INK);
+      perforation(ctx, 70, 890, 1360);
       ctx.restore();
     }
     function compare(ctx, t) {
-      const a = fade(t, 0, T_COMPARE, .35);
-      ctx.save(); ctx.globalAlpha = a;
-      const x0 = SAFE.x0, w = SAFE.x1 - SAFE.x0;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#ffffff'; ctx.font = font(56, 900);
-      ctx.fillText(tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 420);
-      ctx.fillStyle = '#b9d3dc'; ctx.font = font(30, 700);
-      ctx.fillText(tr ? 'Oran yükseldikçe tutma ihtimali düşer' : 'Higher odds, lower hit chance', x0, 472);
-      const rowH = Math.min(250, 760 / coupons.length);
+      ctx.save();
+      const a = enter(ctx, t, T_COMPARE); ctx.globalAlpha = a;
+      slip(ctx, 40, 340, 880, 1110, seed0 + 1);
+      const x0 = 100, x1 = 860;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
+      ctx.fillText(tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
+      fitLine(ctx, tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
+      ctx.fillStyle = INK; ctx.fillRect(x0, 524, x1 - x0, 3);
+      const rowH = Math.min(260, 780 / coupons.length);
       coupons.forEach((c, i) => {
-        const k = ease((t - .2 - i * .2) / .5);
+        const k = ease((t - 0.2 - i * 0.2) / 0.45);
         ctx.globalAlpha = a * k;
-        const y = 520 + i * rowH, acc = ACCENT[c.tier] || NEUTRAL;
-        roundRect(ctx, x0, y, w, rowH - 24, 28); ctx.fillStyle = 'rgba(10,30,42,.92)'; ctx.fill();
-        ctx.lineWidth = 5; ctx.strokeStyle = acc; ctx.stroke();
-        const mid = y + (rowH - 24) / 2;
-        ctx.fillStyle = acc; ctx.font = font(Math.min(44, rowH * .2), 900); ctx.textAlign = 'left';
-        ctx.fillText(up(C.tierName(c.tier, lang), lang), x0 + 32, mid - rowH * .08);
-        ctx.fillStyle = '#cfe6ee'; ctx.font = font(Math.min(30, rowH * .14), 700);
-        ctx.fillText(c.legs.length + (tr ? ' maç' : (c.legs.length === 1 ? ' match' : ' matches')), x0 + 32, mid + rowH * .14);
-        ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = font(Math.min(70, rowH * .3), 900);
-        ctx.fillText(c.totalOdds.toFixed(2), x0 + w - 250, mid + rowH * .1);
-        ctx.fillStyle = acc; ctx.font = font(Math.min(56, rowH * .26), 900);
-        ctx.fillText('~' + (tr ? '%' + Math.round(c.hitChance * 100) : Math.round(c.hitChance * 100) + '%'), x0 + w - 32, mid + rowH * .1);
+        const y = 550 + i * rowH, acc = ACCENT[c.tier] || ACCENT.mix, mid = y + rowH / 2;
+        stamp(ctx, up(C.tierName(c.tier, lang), lang), x0 + 150, mid - 18, Math.min(40, rowH * 0.17), acc, (i % 2 ? 0.05 : -0.06), k, seed0 + 20 + i);
+        ctx.globalAlpha = a * k;
+        ctx.fillStyle = INK2; ctx.font = font(Math.min(30, rowH * 0.13), 'cond'); ctx.textAlign = 'left';
+        ctx.fillText(c.legs.length + (tr ? ' MAÇ' : c.legs.length === 1 ? ' MATCH' : ' MATCHES'), x0 + 50, mid + rowH * 0.26);
+        ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(96, rowH * 0.4), 'cond');
+        ctx.fillText(c.totalOdds.toFixed(2), x1 - 200, mid + rowH * 0.12);
+        ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand');
+        ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1);
+        if (i < coupons.length - 1) perforation(ctx, x0, x1, y + rowH - 4);
       });
-      ctx.globalAlpha = a;
-      ctx.textAlign = 'center'; ctx.fillStyle = '#b9d3dc'; ctx.font = font(28, 600);
-      ctx.fillText(tr ? 'Oranlar piyasa ortalamasıdır' : 'Average market odds', x0 + w / 2, 520 + coupons.length * rowH + 30);
+      ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.fillStyle = INK2;
+      const note = fitText(ctx, C.oddsNote(coupons[0], lang), x1 - x0, 28, 'serif', 20);
+      ctx.font = font(note.size, 'serif'); ctx.fillText(note.text, x0, 550 + coupons.length * rowH + 40);
       ctx.restore();
     }
     function draw(ctx, t) {
@@ -450,23 +511,23 @@
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       neutral.background(ctx, t);
-      header(ctx, NEUTRAL);
+      neutral.header(ctx);
       if (t < T_INTRO) intro(ctx, t);
       else if (t < tOutro) compare(ctx, t - tCompare);
       else neutral.outro(ctx, t - tOutro);
-      if (t < tOutro) first.footer(ctx);
+      if (t < tOutro) neutral.footer(ctx);
       ctx.restore();
     }
     const sections = { intro: [0, T_INTRO], coupons: starts.map((s0, j) => [s0, s0 + parts[j].duration]), compare: [tCompare, tOutro], outro: [tOutro, duration] };
     const cues = [{ t: 0, kind: 'intro', tier: coupons[0].tier }];
-    coupons.forEach((c, i) => cues.push({ t: .7 + i * .15, kind: 'pill', tier: c.tier }));
+    coupons.forEach((c, i) => cues.push({ t: 0.7 + i * 0.15, kind: 'pill', tier: c.tier }));
     parts.forEach((p, j) => { for (const c of p.cues) cues.push(Object.assign({}, c, { t: c.t + starts[j] })); });
     cues.push({ t: tCompare, kind: 'card', tier: 'mix' });
-    coupons.forEach((c, i) => cues.push({ t: tCompare + .2 + i * .2, kind: 'tick', tier: c.tier }));
+    coupons.forEach((c, i) => cues.push({ t: tCompare + 0.2 + i * 0.2, kind: 'tick', tier: c.tier }));
     cues.push({ t: tCompare + 1, kind: 'chime', tier: 'mix' }, { t: tOutro, kind: 'outro', tier: 'mix' });
     const tiers = [{ t: 0, tier: coupons[0].tier }].concat(starts.map((s0, j) => ({ t: s0, tier: coupons[j].tier })), [{ t: tCompare, tier: 'mix' }]);
     return { duration, draw, sections, coupons, cues, tiers };
   }
 
-  return { create, createShow, W, H, SAFE, ACCENT, PACE, timing: { T_INTRO, T_LEG, T_SUMMARY, T_OUTRO, T_TIER, T_COMPARE } };
+  return { create, createShow, loadFonts, W, H, SAFE, ACCENT, PACE, timing: { T_INTRO, T_LEG, T_SUMMARY, T_OUTRO, T_TIER, T_COMPARE } };
 });

@@ -100,18 +100,20 @@ assert(/en fazla 3 gol/.test(C.reason({ market: 'over_under_35', outcome: 'under
 
 // Video: timing and safe-area layout with a recording context.
 function mockCtx() {
-  let size = 20, align = 'left';
-  const texts = [];
+  let size = 20, align = 'left', tx = 0;
+  const texts = [], stack = [];
   const g = { addColorStop() {} };
   const ctx = {
     canvas: { width: 1080, height: 1920 }, texts,
     set font(f) { size = Number(/(\d+)px/.exec(f)[1]); }, get font() { return size + 'px'; },
     set textAlign(a) { align = a; }, get textAlign() { return align; },
     measureText: t => ({ width: String(t).length * size * 0.56 }),
-    fillText(t, x) { const w = String(t).length * size * 0.56; const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; texts.push({ t: String(t), x0, x1: x0 + w }); },
+    fillText(t, x) { const w = String(t).length * size * 0.56; const x0 = tx + (align === 'center' ? x - w / 2 : align === 'right' ? x - w : x); texts.push({ t: String(t), x0, x1: x0 + w }); },
+    // Translation is tracked (rotation/scale are small and ignored) so text placed inside a moved group is measured.
+    translate(x) { tx += x; }, save() { stack.push(tx); }, restore() { tx = stack.length ? stack.pop() : 0; }, setTransform() { tx = 0; },
     createLinearGradient: () => g, createRadialGradient: () => g,
   };
-  for (const k of ['save', 'restore', 'setTransform', 'fillRect', 'beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'closePath', 'fill', 'stroke', 'arc', 'drawImage', 'translate']) ctx[k] = () => {};
+  for (const k of ['fillRect', 'beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'closePath', 'fill', 'stroke', 'arc', 'drawImage', 'rotate', 'scale']) ctx[k] = () => {};
   return ctx;
 }
 for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
@@ -194,5 +196,57 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
   assert(/Yüksek Risk \/ Düşük Risk/.test(cap) && cap.indexOf('YÜKSEK RİSK') >= 0 && cap.indexOf('YÜKSEK') < cap.indexOf('DÜŞÜK RİSK'), 'multi caption order');
   assert(!/itibarıyla|14:00/.test(cap) && !/itibarıyla/.test(C.caption(r.coupons.low, 'tr', { asOf: '04.12.2026 14:00' })), 'no as-of in captions');
   assert(V.createShow({ coupons: [], lang: 'tr' }) === null);
+}
+// V307 iddaa source: real markets, margin-free chances, family spread, MBS, labels in both languages, video text.
+{
+  const api = require('./fixtures/coupon-iddaa-api-20261205.json');
+  const ms = api.day.matches, ev = api.odds.events;
+  assert(ms.length === 6 && Object.keys(ev).length === 6, 'iddaa fixture');
+  const sels = C.iddaaSelections(ms[0], ev[String(ms[0].id)]);
+  assert(sels.length > 150, 'many priced outcomes per match (' + sels.length + ')');
+  const fams = new Set(sels.map(s => s.family));
+  for (const f of ['result', 'goals', 'btts', 'half', 'score', 'player', 'corners']) assert(fams.has(f), 'family ' + f);
+  // Exclusive markets: chances of one market add up to 1 (double chance: 2) after the margin is removed.
+  for (const st of [1, 101, 86, 92]) {
+    const g = {}; for (const s of sels.filter(x => x.st === st)) (g[s.line] = g[s.line] || []).push(s);
+    for (const list of Object.values(g).filter(l => l.length > 1)) { const sum = list.reduce((a, s) => a + s.p, 0); assert(Math.abs(sum - (st === 92 ? 2 : 1)) < 0.03, 'fair sum st ' + st + ' = ' + sum.toFixed(3)); }
+  }
+  for (const s of sels) { assert(s.p > 0 && s.p < 1 && s.p < 1 / s.odds + 0.02, 'chance below the raw price ' + s.key); assert(s.edge === 0 && s.pModel === null, 'no model claim'); }
+  const r2 = C.build(ms, ev, {});
+  for (const k of C.ORDER) {
+    const c = r2.coupons[k];
+    assert(c && c.source === 'iddaa' && c.legs.length >= 2, 'iddaa coupon ' + k);
+    const T = C.IDD_TIERS[k];
+    const famCount = {};
+    for (const l of c.legs) {
+      const s = l.selection;
+      assert(T.families.includes(s.family), k + ' family ' + s.family);
+      assert(s.odds >= T.minOdds && s.odds <= T.maxOdds && s.p >= T.minP, k + ' band ' + s.key);
+      assert(s.mbs <= c.legs.length, 'MBS respected ' + s.key);
+      famCount[s.family] = (famCount[s.family] || 0) + 1;
+      for (const lang of ['tr', 'en']) {
+        const lab = C.label(s, l.match, lang), sh = C.shortLabel(s, l.match, lang), why = C.reason(s, l.match, lang);
+        assert(lab && sh && why && !/undefined|NaN|\{|null/.test(lab + sh + why), 'label ' + lang + ' ' + lab + ' / ' + sh + ' / ' + why);
+      }
+    }
+    assert(Math.max(...Object.values(famCount)) <= 2 && (famCount.score || 0) <= 1, k + ' families spread ' + JSON.stringify(famCount));
+    assert(c.totalOdds <= T.maxTotal + 1e-9, k + ' total under the cap');
+  }
+  assert(r2.coupons.low.totalOdds < r2.coupons.medium.totalOdds && r2.coupons.medium.totalOdds < r2.coupons.high.totalOdds, 'tiers ordered');
+  // Every label of every outcome reads cleanly (no template leftovers) in both languages.
+  for (const m of ms) for (const s of C.iddaaSelections(m, ev[String(m.id)])) for (const lang of ['tr', 'en']) assert(!/undefined|\{|NaN/.test(C.label(s, m, lang) + C.shortLabel(s, m, lang)), 'label ' + s.key);
+  // "Every match in every coupon".
+  const every = C.build(ms.slice(0, 5), ev, { allMatches: true });
+  for (const k of C.ORDER) assert(every.coupons[k].legs.length === 5, 'every match in ' + k);
+  // Single match: single pick playable on its own (MBS 1).
+  const one = C.build(ms.slice(0, 1), ev, {});
+  for (const k of C.ORDER) if (one.coupons[k]) assert(one.coupons[k].legs.length === 1 && one.coupons[k].legs[0].selection.mbs === 1, 'single ' + k);
+  // Captions and the video name the source.
+  const cap2 = C.caption([r2.coupons.low, r2.coupons.high], 'tr', { dateLabel: 'x', time: () => '20:00 TSİ' });
+  assert(/iddaa bülteninden/.test(cap2) && !/piyasa ortalaması/.test(cap2), 'iddaa caption');
+  const v2 = V.createShow({ coupons: [r2.coupons.low, r2.coupons.medium, r2.coupons.high], lang: 'tr', dateLabel: '5 Aralık Cumartesi', timeOf: () => '20:00 TSİ' });
+  const seen2 = new Set();
+  for (let t = 0; t <= v2.duration; t += 0.2) { const ctx = mockCtx(); v2.draw(ctx, t); for (const x of ctx.texts) seen2.add(x.t); }
+  assert(seen2.has('İDDAA ORANI') && [...seen2].some(x => /iddaa bülteninden/.test(x)), 'video names iddaa odds');
 }
 console.log('coupon.cjs: OK · low ' + low.totalOdds + ' (~' + Math.round(low.hitChance * 100) + '%) · medium ' + medium.totalOdds + ' (~' + Math.round(medium.hitChance * 100) + '%) · high ' + high.totalOdds + ' (~' + Math.round(high.hitChance * 100) + '%)');

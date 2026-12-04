@@ -8,13 +8,14 @@
   const MAX = 30, EVERY_MAX = 10, NEXT5 = 'next5';
   const TEXT = {
     home: ['← Ana sayfa', '← Home'], eyebrow: ['YENİ MOD · VERİ ANALİZİ', 'NEW MODE · DATA ANALYSIS'], title: ['Günün Kuponu', 'Daily Picks'],
-    subtitle: ['Bir gün ve maç seç; model tahmini ile piyasa ortalaması oranlarından üç risk seviyesinde kupon ve Türkçe/İngilizce video üret.', 'Pick a day and matches; build three risk-level coupons from model forecasts and average market odds, with Turkish/English videos.'],
+    subtitle: ['Bir gün ve maç seç; iddaa bültenindeki oran ve pazarlardan (skor, oyuncu golü, korner, faul, İY/MS…) üç risk seviyesinde kupon ve Türkçe/İngilizce video üret.', 'Pick a day and matches; build three risk-level coupons from the iddaa bulletin odds and markets (scores, player goals, corners, fouls, HT/FT…), with Turkish/English videos.'],
     search: ['Takım ara', 'Search team'], every: ['Seçtiğim her maç her kupona girsin (en fazla 10 maç)', 'Put every selected match in every coupon (up to 10 matches)'],
-    step1: ['1 · Gün', '1 · Day'], day: ['Gün', 'Day'], scope: ['Ligler', 'Leagues'], scopeSite: ['Sitenin ligleri (Süper Lig, 5 büyük lig, Avrupa kupaları)', 'Site leagues (Süper Lig, top 5, European cups)'], scopeAll: ['Tüm ligler', 'All leagues'],
+    step1: ['1 · Gün', '1 · Day'], day: ['Gün', 'Day'], scope: ['Ligler', 'Leagues'], scopeSite: ['Öne çıkan ligler (Süper Lig, 1. Lig, 5 büyük lig, Avrupa kupaları)', 'Featured leagues (Süper Lig, 1. Lig, top 5, European cups)'], scopeAll: ['Tüm ligler', 'All leagues'],
     load: ['Maçları getir', 'Load matches'], step2: ['2 · Maçlar', '2 · Matches'], selectAll: ['Hepsini seç', 'Select all'], selectNone: ['Temizle', 'Clear'],
     build: ['Oranları çek ve kuponları oluştur', 'Fetch odds and build coupons'], step3: ['3 · Kuponlar', '3 · Coupons'],
     couponsEmpty: ['Maç seçip kuponları oluştur.', 'Select matches and build the coupons.'],
-    disclaimer: ['Oranlar birçok bahis sitesinin ortalamasıdır (piyasa ortalaması); hiçbir site adı gösterilmez. İhtimaller model tahmini ile piyasanın ortalamasıdır, kesinlik içermez. İstatistiksel analizdir, bahis tavsiyesi değildir. +18', 'Odds are an average across many bookmakers (market average); no bookmaker is named. Probabilities blend the model forecast with the market and are not certain. Statistical analysis, not betting advice. 18+'],
+    disclaimer: ['Oranlar iddaa bülteninden alınır ve maç saatine kadar değişebilir. İhtimal, oranın içindeki marj çıkarılarak hesaplanır; oyuncu ve istatistik pazarlarında tahminidir, kesinlik içermez. İstatistiksel analizdir, bahis tavsiyesi değildir. +18', 'Odds come from the iddaa bulletin and can change before kick-off. Chances are the prices with the margin removed (estimated for player and stat markets) and are not certain. Statistical analysis, not betting advice. 18+'],
+    disclaimerBsd: ['Oranlar birçok bahis sitesinin ortalamasıdır (piyasa ortalaması); hiçbir site adı gösterilmez. İhtimaller model tahmini ile piyasanın ortalamasıdır, kesinlik içermez. İstatistiksel analizdir, bahis tavsiyesi değildir. +18', 'Odds are an average across many bookmakers (market average); no bookmaker is named. Probabilities blend the model forecast with the market and are not certain. Statistical analysis, not betting advice. 18+'],
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], tier: ['Videodaki kuponlar (sırasıyla)', 'Coupons in the video (in order)'], slotNone: ['— yok —', '— none —'],
     pLow: ['Sadece düşük', 'Low only'], pMedium: ['Sadece orta', 'Medium only'], pHigh: ['Sadece yüksek', 'High only'], pUp: ['Üçü: düşük → yüksek', 'All: low → high'], pDown: ['Üçü: yüksek → düşük', 'All: high → low'],
     audio: ['Müzik ve efektler (chill, videoya göre)', 'Music and effects (chill, timed to the video)'],
@@ -153,8 +154,10 @@
         if (!days.some(Boolean)) throw new Error(tr('Veri şu an alınamadı, biraz sonra tekrar dene.', 'Data is unavailable right now, try again shortly.'));
         const seen = new Set(), matches = [];
         for (const d of days) for (const m of (d && d.matches) || []) if (!seen.has(m.id)) { seen.add(m.id); matches.push(m); }
-        day = { date: dates[0], dates, multi: true, matches };
+        day = { date: dates[0], dates, multi: true, matches, source: (days.find(Boolean) || {}).source };
       } else day = await getJson('kupon-api.php?action=day&date=' + encodeURIComponent($('kpDate').value));
+      const dk = day.source === 'iddaa' ? TEXT.disclaimer : TEXT.disclaimerBsd;
+      document.querySelector('[data-text="disclaimer"]').textContent = tr(dk[0], dk[1]);
       odds = null; result = null; excluded = new Set(); renderCoupons(); renderMatches();
       status(tr(visibleMatches().length + ' maç bulundu. Seçimi kontrol et.', visibleMatches().length + ' matches found. Check the selection.'));
     } catch (e) { status(e.message); } finally { setBusy(false); updateCount(); }
@@ -238,7 +241,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=306')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=307')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -331,7 +334,7 @@
   $('kpAudio').onchange = () => { if (playing) startVoice(); else stopVoice(); };
 
   function draw() {
-    if (!video) { ctx.fillStyle = '#0b2230'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
+    if (!video) { ctx.fillStyle = '#ddd2bd'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
     video.draw(ctx, clock);
     $('kpSeek').value = String(Math.round(clock / video.duration * 1000));
   }
@@ -353,6 +356,8 @@
   }
   requestAnimationFrame(loop);
   logo.onload = () => draw();
+  // Print and handwriting faces must be ready before frames are drawn (preview and export use the same draw path).
+  const fontsReady = (V.loadFonts ? V.loadFonts() : Promise.resolve()).then(() => draw());
   draw();
 
   function setBusy(v) {
@@ -375,6 +380,7 @@
   async function render(tiers, lang, onProgress) {
     const s = spec(tiers, lang);
     if (!s) return null;
+    await fontsReady;
     const v = V.createShow(s);
     const out = document.createElement('canvas'); out.width = 1080; out.height = 1920;
     const octx = out.getContext('2d');
