@@ -15,8 +15,12 @@ function path(a,b,c,obstacles){
  let length=0;points=points.map((p,i)=>{if(i)length+=gap(p,points[i-1]);return {...p,d:length};});
  return{length,at(q){const d=clamp(q,0,1)*length;let i=1;while(i<points.length-1&&points[i].d<d)i++;const a=points[i-1],b=points[i],u=(d-a.d)/Math.max(.001,b.d-a.d);return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u};}};
 }
+/* V304: the celebration always heads to the end where the goal was scored (the attacking end, sign of dir). A supporter
+   corner on the far end was only ever chosen when it was within 4 m of the nearest corner, but nothing guaranteed it;
+   now a target on the wrong half is mirrored onto the scoring end. */
+function sameEnd(target,dir,origin,venue,team){if(Math.sign(target.x)===Math.sign(dir)||Math.abs(target.x)<1)return target;const z=Math.abs(target.z)>30?target.z:(Math.sign(origin.z||target.z||1))*20,media={x:dir*56.9,z},owner=Layout.supporterTeam?.(media,venue);return{...target,x:dir*54.25,z,normal:{x:Math.sign(dir),z:0},media,side:'goal-side',supporterTeam:owner??target.supporterTeam,supporters:owner===undefined?target.supporters:owner===team,mirrored:true};}
 function create({players,team,dir,flank,venue,scorerId,variant=0,holdSeconds=HOLD,soloSeconds=2.7,dismissed=[]}){
- const hold=clamp(holdSeconds,2,8),world=p=>({x:p.x*dir,z:p.z*dir*flank}),local=world,origin=world(players.find(p=>p.id===scorerId)||players.find(p=>p.team===team&&!p.keeper)),target=Layout.nearbyDestination(team,dir,venue,variant,origin);
+ const hold=clamp(holdSeconds,2,8),world=p=>({x:p.x*dir,z:p.z*dir*flank}),local=world,origin=world(players.find(p=>p.id===scorerId)||players.find(p=>p.team===team&&!p.keeper)),target=sameEnd(Layout.nearbyDestination(team,dir,venue,variant,origin),dir,origin,venue,team);
  const runners=players.filter(p=>p.team===team&&!p.keeper&&!dismissed.includes(p.id)).sort((a,b)=>gap(world(a),origin)-gap(world(b),origin)).slice(0,6).map(p=>({...p,vx:0,vz:0})),scorer=runners.find(p=>p.id===scorerId)||runners[0],slots=Layout.groupSlots(target).slice(0,runners.length),assignment=new Map([[scorer.id,slots[0]]]),available=slots.slice(1);
  for(const p of runners.filter(p=>p!==scorer).sort((a,b)=>world(a).z-world(b).z)){let k=0;for(let i=1;i<available.length;i++)if(gap(world(p),available[i])<gap(world(p),available[k]))k=i;assignment.set(p.id,available.splice(k,1)[0]);}
  const fixedPlayers=players.filter(p=>(p.team!==team||p.keeper)&&!dismissed.includes(p.id)),allObstacles=[...fixedPlayers.map(p=>({...world(p),radius:.88,id:p.id})),...Layout.obstacles()];
