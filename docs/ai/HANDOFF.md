@@ -1,3 +1,12 @@
+## [2026-12-04] Claude · V311 — 1440p dışa aktarma, çözünürlüğe göre bitrate
+
+- Kullanıcı isteği: 1440p seçeneği ve buna uygun bitrate; keskinlik ve sıkıştırma kalitesi "profesyonel" olsun. **Şart:** sahne, ışık, logo parlaklığı, modeller, saha, top, oyuncular hiç değişmeyecek; yalnız video dosyasının çözünürlüğü/kodlaması iyileşecek. Bu sürümde sahne/ışık/materyal koduna dokunulmadı.
+- `assets/video-core.js`: 1440p (1440×2560 / 2560×1440) boyutları. Bitrate: 1440p30 50 Mbps, 1440p60 80 Mbps (telefon 45), 1440p120 100 Mbps; tavan 100 (telefon 50). 1080p değerleri aynı kaldı (60 fps 50 Mbps). H.264 seviyesi çözünürlük/FPS'e göre (`avcLevel`: 1080p60 4.2, 1440p30 5.0, 1440p60 5.1, 1440p120 5.2); seri yapılandırma ve 120 FPS ön denetimi aynı seviyeyi kullanır. Ortak tercih: `localStorage['next90.videoResolution']` (`'1440'` ya da yok = 1080); `SekmeVideo.quality()/setQuality()/size(q, yön)/superSample(ss, q)`. Süper örnekleme kısa kenarı 2160 ile sınırlar (1440p ×1,5 — GPU yükü bugünkü 1080p ×2 ile aynı).
+- Arayüz: `device-profile.js` tüm stüdyo dışa aktarma düğmelerinin önüne "1080p · hızlı / 1440p · en keskin (YouTube)" seçicisi ekler; ana maç sayfasında `#exportQuality`'ye 1440p seçeneği eklendi.
+- Stüdyolar çözünürlükten bağımsız: penaltı/serbest vuruş/üst direk/karşı karşıya, japon kale, ayak tenisi + ayak basketbolu, langırt, araba futbolu, aylık, lig/kupa (competition-renderer'da 1080 tabanlı mantıksal tuval vekili), sezon, kupon. Kaplamalar 1080 mantıksal koordinatta çizilir, `setTransform(k)` ile ölçeklenir; 1440p karede yerleşim 1080p ile birebir aynı, yalnız daha keskin.
+- Doğrulama: tüm stüdyolarda 1080/1440 kare karşılaştırması (yerleşim aynı, konsol hatası yok); gerçek 1440p MP4 (aylık): 1440×2560, 60 FPS, H.264 level 5.1. Birim testleri + `run-all`.
+- Paket: taban **307** → 311 (`docs/ai/research/v311-update`, git dışı). Anahtar yalnız kullanıcıya özel dosya olarak verildi.
+
 ## [2026-12-04] Claude · V310 — Kuponda iddaa takım adlarından eksiksiz logo
 
 - Kullanıcı bildirimi: Manchester United – Coventry City maçında Coventry logosu yoktu; "bizdeki bütün liglerin bütün takımlarında logo eksiksiz olacak" (alt lig takımı kupada logosuz olabilir, Premier Lig'de olamaz). Paket yine 307 tabanlı (kullanıcı V308/V309'u kurmadı).

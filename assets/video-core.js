@@ -26,12 +26,12 @@ function profileOverride(env){try{const v=env.localStorage?.getItem('next90.devi
 function detected(env){const n=env.navigator||{},ua=n.userAgent||'',ios=!!env.SEKME_PHONE||/iPhone|iPad|iPod/.test(ua)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);return {ios,mobile:ios||/Android|Mobile/.test(ua)||(Number(n.deviceMemory)>0&&n.deviceMemory<=4)};}
 function device(env=globalThis){const auto=detected(env),o=profileOverride(env);return o==='desktop'?{ios:false,mobile:false,profile:o,detected:auto}:o==='phone'?{ios:true,mobile:true,profile:o,detected:auto}:{...auto,profile:'auto',detected:auto};}
 function settings(job={}){
- const d=device(job.env||globalThis),orientation=job.orientation==='landscape'?'landscape':'portrait',q=job.quality||'auto',fps=[30,60,120].includes(Number(job.fps))?Number(job.fps):60,short=q==='compatible'?540:q==='720'?720:1080,long=Math.round(short*16/9),defaultBitrate=short===540?(job.env?.SEKME_PHONE||globalThis.SEKME_PHONE?1000000:1500000)*(fps===120?2:1):short===720?(fps===120?8000000:2800000):fps===30?32000000:fps===120?56000000:(d.mobile?28000000:50000000);/* V287: 1080p60 desktop 40->50 Mbps, phones 24->28: Instagram/YouTube re-encode harder, so a cleaner master survives the second pass with fewer blocks in grass/crowd/snow *//* V253: 1080p60 desktop 24->40 Mbps (phones 20->24, 30 fps 18->28). Supersampled grass, crowd and kit detail keep its fine texture instead of turning into codec mush; YouTube/Instagram re-encode from a cleaner master. */
- const sp=Number(job.appliedSpeed)>1?Math.min(3,Number(job.appliedSpeed)):1,motion=1+(sp-1)*.3/* V256: a 2-3x speed-up moves 2-3x more per frame; give the encoder proportionally more bits so sped-up videos keep the same per-frame quality */,bitrate=Number.isFinite(job.bitrate)?Math.max(3000000,Math.min(60000000,job.bitrate)):Math.min(d.mobile?36000000:60000000,Math.round(defaultBitrate*motion));
+ const d=device(job.env||globalThis),orientation=job.orientation==='landscape'?'landscape':'portrait',q=job.quality||'auto',fps=[30,60,120].includes(Number(job.fps))?Number(job.fps):60,short=q==='compatible'?540:q==='720'?720:q==='1440'?1440:1080,long=Math.round(short*16/9),defaultBitrate=short===1440?(fps===30?50000000:fps===120?100000000:(d.mobile?45000000:80000000))/* V311 1440p: YouTube serves >1080p uploads with its higher-bitrate VP9/AV1 ladder; ~80 Mbps keeps grass, crowd and kit detail clean through that re-encode */:short===540?(job.env?.SEKME_PHONE||globalThis.SEKME_PHONE?1000000:1500000)*(fps===120?2:1):short===720?(fps===120?8000000:2800000):fps===30?32000000:fps===120?56000000:(d.mobile?28000000:50000000);/* V287: 1080p60 desktop 40->50 Mbps, phones 24->28: Instagram/YouTube re-encode harder, so a cleaner master survives the second pass with fewer blocks in grass/crowd/snow *//* V253: 1080p60 desktop 24->40 Mbps (phones 20->24, 30 fps 18->28). Supersampled grass, crowd and kit detail keep its fine texture instead of turning into codec mush; YouTube/Instagram re-encode from a cleaner master. */
+ const sp=Number(job.appliedSpeed)>1?Math.min(3,Number(job.appliedSpeed)):1,motion=1+(sp-1)*.3/* V256: a 2-3x speed-up moves 2-3x more per frame; give the encoder proportionally more bits so sped-up videos keep the same per-frame quality */,cap=short===1440?(d.mobile?50000000:100000000):60000000,bitrate=Number.isFinite(job.bitrate)?Math.max(3000000,Math.min(cap,job.bitrate)):Math.min(short===1440?cap:(d.mobile?36000000:60000000),Math.round(defaultBitrate*motion));
  const seconds=Number(job.duration)||65,estimated=(bitrate+192000)*seconds/8,maxBytes=Math.max((d.mobile?24:64)*1024*1024,Math.ceil(estimated*1.6+2*1024*1024));
  return {orientation,fps,width:orientation==='landscape'?long:short,height:orientation==='landscape'?short:long,bitrate,audioBitrate:192000,sampleRate:48000,mobile:d.mobile,ios:d.ios,maxBytes};
 }
-function useSoftware(env=globalThis,quality='auto'){return (quality==='1080'||quality==='auto')&&typeof env.Worker==='function'&&!!env.WebAssembly;}
+function useSoftware(env=globalThis,quality='auto'){return (quality==='1080'||quality==='1440'||quality==='auto')&&typeof env.Worker==='function'&&!!env.WebAssembly;}
 // Audio-only recording runs beside frame generation, rather than adding a whole match afterwards.
 function prepareSoftwareAudio(job,env,media,info,cfg){
  const controller=new AbortController(),abort=()=>controller.abort();job.signal?.addEventListener('abort',abort,{once:true});if(job.signal?.aborted)abort();
@@ -66,8 +66,10 @@ async function softwareEncode(job,env,media,canvas,draw,info,cfg){
 // The software encoder emits a conservative level-4.0 SPS at higher frame rates.
 // Its one-reference stream needs level 4.2 at 60 FPS and 5.1 at 120 FPS; announce the correct
 // processing level in both avcC and its SPS without touching compressed pictures.
+/* Lowest H.264 level that holds the frame size and macroblock rate (1080p60 4.2, 1440p 5.0-5.2). */
+function avcLevel(cfg){const frame=Math.ceil(cfg.width/16)*Math.ceil(cfg.height/16),rate=frame*(cfg.fps||FPS);if(frame<=8704&&rate<=522240)return 42;if(frame<=22080&&rate<=589824)return 50;if(frame<=36864&&rate<=983040)return 51;return 52;}
 function avcRateConfig(config,cfg){
- const rate=Math.ceil(cfg.width/16)*Math.ceil(cfg.height/16)*(cfg.fps||FPS),level=rate>522240?51:42;if(rate<=245760||!config.description)return config;
+ const rate=Math.ceil(cfg.width/16)*Math.ceil(cfg.height/16)*(cfg.fps||FPS),level=Math.max(rate>522240?51:42,avcLevel(cfg));if(rate<=245760||!config.description)return config;
  const source=config.description,d=new Uint8Array(source.buffer||source,source.byteOffset||0,source.byteLength).slice();if(d.length<7||d[0]!==1||d[3]>=level)return config;
  d[3]=level;let at=6;for(let n=0;n<(d[5]&31);n++){if(at+2>d.length)throw Error('Incomplete H264 parameter set');const length=(d[at]<<8)|d[at+1];at+=2;if(at+length>d.length)throw Error('Invalid H264 parameter set');if(length>3&&(d[at]&31)===7)d[at+3]=level;at+=length;}
  return {...config,codec:config.codec.slice(0,-2)+level.toString(16).toUpperCase(),description:d};
@@ -159,7 +161,7 @@ async function profile(media,withAudio,cfg={width:WIDTH,height:HEIGHT,bitrate:60
  }
  return null;
 }
-function needsMedia(env=globalThis,quality='auto'){return quality==='1080'||quality==='auto'||!device(env).ios||!recorderMime(env);}
+function needsMedia(env=globalThis,quality='auto'){return quality==='1080'||quality==='1440'||quality==='auto'||!device(env).ios||!recorderMime(env);}
 function recorderMime(env){return ['video/mp4;codecs=avc1.64002A,mp4a.40.2','video/mp4;codecs=avc1.42E02A,mp4a.40.2','video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(m=>env.MediaRecorder?.isTypeSupported(m));}
 // One second of PCM at a time, rather than a whole-match OfflineAudioContext buffer.
 function audioSegment(env,buffers,events,start,duration,total=Infinity){
@@ -264,7 +266,7 @@ async function verifyPlayback(result,cfg,signal,env=globalThis){
 }
 async function verifyResolution(result,media,cfg,signal){
  result=await normalPlayback(result,cfg);
- if(Math.min(cfg.width,cfg.height)!==1080||!media?.Input||!media?.BlobSource)return result;
+ if(Math.min(cfg.width,cfg.height)<1080||!media?.Input||!media?.BlobSource)return result;
  const input=new media.Input({formats:media.ALL_FORMATS,source:new media.BlobSource(result.blob)});
  try{const track=await wait(input.getPrimaryVideoTrack(),signal);if(!track)throw Error('Video track missing');const width=await wait(track.getDisplayWidth(),signal),height=await wait(track.getDisplayHeight(),signal);if(width!==cfg.width||height!==cfg.height){const e=Error('The encoder did not produce the selected resolution');e.code='resolution';throw e;}
   // Check complete duration and decode the tail for every 1080p frame rate.
@@ -273,13 +275,13 @@ async function verifyResolution(result,media,cfg,signal){
   return {...result,width,height};}catch(e){await result.dispose?.();throw e;}finally{input.dispose();}
 }
 async function preflight(job,cfg=settings(job)){await ensureAudio(job,job.env||globalThis,job.media||(job.env||globalThis).Mediabunny,cfg);
- if(cfg.fps===120){const env=job.env||globalThis;let supported=false;try{supported=!!(await env.VideoDecoder?.isConfigSupported?.({codec:'avc1.420033',codedWidth:cfg.width,codedHeight:cfg.height}))?.supported;}catch{}if(!supported){const e=Error('120 FPS playback support could not be verified. Select 60 FPS to keep 1080p.');e.code='fps120';throw e;}}
+ if(cfg.fps===120){const env=job.env||globalThis;let supported=false;try{supported=!!(await env.VideoDecoder?.isConfigSupported?.({codec:'avc1.4200'+Math.max(51,avcLevel(cfg)).toString(16),codedWidth:cfg.width,codedHeight:cfg.height}))?.supported;}catch{}if(!supported){const e=Error('120 FPS playback support could not be verified. Select 60 FPS to keep 1080p.');e.code='fps120';throw e;}}
  const env=job.env||globalThis,media=job.media||env.Mediabunny,software=useSoftware(env,job.quality)&&!job.forceNative;
  // Probe the fast platform encoder before selecting the independent iPhone fallback.
  const native=await serialConfig(env,media,cfg,job.withAudio,job.signal);
  if(!native&&software)return {software:true,width:cfg.width,height:cfg.height};
  const local=env.SEKME_PHONE||env.location?.protocol==='file:';if(!native&&local&&Math.min(cfg.width,cfg.height)<1080&&recorderMime(env)){if(!job.canvas&&!env.HTMLCanvasElement?.prototype?.captureStream&&!env.document?.createElement?.('canvas')?.captureStream){const e=Error('Canvas recording is not supported in this viewer');e.code='capture-unavailable';throw e;}return null;}
- if(!native&&cfg.fps===120){const e=Error('120 FPS encoding is unavailable in this browser. Select 60 FPS to keep 1080p.');e.code='fps120';throw e;}if(!native&&cfg.ios&&Math.min(cfg.width,cfg.height)===1080){const e=Error(!env.VideoEncoder||!env.VideoFrame?'This browser does not expose the video encoder. Open the HTTPS page directly in Safari.':'The available H.264 encoders failed the 1080p frame test.');e.code='unsafe1080';throw e;}if(native?.audioMode==='unavailable'){const e=Error('1080p video is supported but this browser cannot encode the selected audio.');e.code='audio-unavailable';e.videoConfig={...native,audioMode:'native'};throw e;}return native;
+ if(!native&&cfg.fps===120){const e=Error('120 FPS encoding is unavailable in this browser. Select 60 FPS to keep 1080p.');e.code='fps120';throw e;}if(!native&&cfg.ios&&Math.min(cfg.width,cfg.height)>=1080){const e=Error(!env.VideoEncoder||!env.VideoFrame?'This browser does not expose the video encoder. Open the HTTPS page directly in Safari.':'The available H.264 encoders failed the 1080p frame test.');e.code='unsafe1080';throw e;}if(native?.audioMode==='unavailable'){const e=Error('1080p video is supported but this browser cannot encode the selected audio.');e.code='audio-unavailable';e.videoConfig={...native,audioMode:'native'};throw e;}return native;
 }
 // Seekable small blocks allow a standard MP4 header/index without one contiguous heap buffer.
 const liveStorageNames=new Set();let lastStorageSweep=0,diskDisabled=false;
@@ -331,7 +333,7 @@ async function probeVideo(env,config,signal){
 }
 async function serialConfig(env,media,cfg,withAudio,signal){
  if(!env.VideoEncoder||!env.VideoFrame||!media?.EncodedVideoPacketSource)return null;
- const profiles=cfg.ios?['avc1.42E02A','avc1.42002a','avc1.4d002a','avc1.64002a']:['avc1.64002a','avc1.4d002a','avc1.42002a','avc1.42E02A'];if(cfg.fps===30||cfg.fps===120)for(let i=0;i<profiles.length;i++)profiles[i]=profiles[i].slice(0,-2)+(cfg.fps===120?'33':'28');let chosen;const deadline=Date.now()+12000;
+ const profiles=cfg.ios?['avc1.42E02A','avc1.42002a','avc1.4d002a','avc1.64002a']:['avc1.64002a','avc1.4d002a','avc1.42002a','avc1.42E02A'];if(cfg.fps===30||cfg.fps===120)for(let i=0;i<profiles.length;i++)profiles[i]=profiles[i].slice(0,-2)+(cfg.fps===120?'33':'28');const big=avcLevel(cfg);if(big>51||(big>42&&Math.min(cfg.width,cfg.height)>1080))for(let i=0;i<profiles.length;i++)profiles[i]=profiles[i].slice(0,-2)+big.toString(16);let chosen;const deadline=Date.now()+12000;
  for(const codec of profiles){for(const hardwareAcceleration of['prefer-hardware','no-preference']){
   if(Date.now()>=deadline)return null;/* Desktop keeps quality-first; iOS prefers bounded realtime/constrained-baseline reference surfaces. */for(const latencyMode of(cfg.ios?['realtime','quality']:['quality','realtime'])){const config={codec,width:cfg.width,height:cfg.height,bitrate:cfg.bitrate,framerate:(cfg.fps||FPS),latencyMode,bitrateMode:'variable',hardwareAcceleration,avc:{format:'avc'}};
   try{const support=await wait(env.VideoEncoder.isConfigSupported(config),signal,5000);if(support.supported&&await probeVideo(env,config,signal)){chosen=config;break;}}catch(e){if(e.name==='AbortError')throw e;}}if(chosen)break;
@@ -398,5 +400,13 @@ async function capture(job,env,canvas,draw,info,cfg){
   });
  }finally{clearTimeout(timer);clearTimeout(watchdog);if(visibility)env.document.removeEventListener('visibilitychange',visibility);if(abort)signal?.removeEventListener('abort',abort);if(recorder){recorder.ondataavailable=null;recorder.onerror=null;recorder.onstop=null;if(recorder.state!=='inactive')try{recorder.stop();}catch{}}stream?.getTracks().forEach(t=>t.stop());cleanupAudio?.();if(a&&a!==job.audioContext)await a.close().catch(()=>{});}
 }
-return {resultUrl:(result,env=globalThis)=>Delivery?Delivery.link(env,result):env.URL.createObjectURL(result.blob),build:187,ensureAudio,verifyAudio,cleanupStorage,normalPlayback,create,coalesceWrites,oppositionLevel,oppositionCue,oppositionCueAt,oppositionMusicLevel,loopBuffer,goalLevel,teamCue,teamCueAt,teamMusicLevel,ambientLevel,crowdLevel,soundCue,soundDuration,whistleKey,whistleCues,audioEvents,exportAudioEvents,audioSegment,profile,settings,device,needsMedia,originalZip,useSoftware,prepareSoftwareAudio,softwareEncode,normalizeMp4,probeVideo,verifyPlayback,serialConfig,preflight,streamStorage,recordedAudio,audioRecorderMime,recorderMime,verifyResolution,serialEncode,WIDTH,HEIGHT,FPS,HOLD};
+/* V311: the browser's chosen export resolution ('1080' default, '1440' for YouTube-grade masters), shared by every studio. */
+const RES_KEY='next90.videoResolution';
+function quality(env=globalThis){try{return env.localStorage?.getItem(RES_KEY)==='1440'?'1440':'1080';}catch{return '1080';}}
+function setQuality(v,env=globalThis){try{if(v==='1440')env.localStorage?.setItem(RES_KEY,'1440');else env.localStorage?.removeItem(RES_KEY);}catch{}}
+/* Supersampling factor for a resolution: the internal render never exceeds the 2160 px short side the 1080p export already
+ * uses on strong desktops (1080 x2), so 1440p keeps the same GPU budget at x1.5. */
+function superSample(ss,q){const short=q==='1440'?1440:1080;return Math.max(1,Math.min(Number(ss)||1,2160/short));}
+function size(q,orientation='portrait'){const c=settings({quality:q||quality(),orientation});return {width:c.width,height:c.height,scale:Math.min(c.width,c.height)/1080};}
+return {quality,setQuality,size,superSample,avcLevel,resultUrl:(result,env=globalThis)=>Delivery?Delivery.link(env,result):env.URL.createObjectURL(result.blob),build:187,ensureAudio,verifyAudio,cleanupStorage,normalPlayback,create,coalesceWrites,oppositionLevel,oppositionCue,oppositionCueAt,oppositionMusicLevel,loopBuffer,goalLevel,teamCue,teamCueAt,teamMusicLevel,ambientLevel,crowdLevel,soundCue,soundDuration,whistleKey,whistleCues,audioEvents,exportAudioEvents,audioSegment,profile,settings,device,needsMedia,originalZip,useSoftware,prepareSoftwareAudio,softwareEncode,normalizeMp4,probeVideo,verifyPlayback,serialConfig,preflight,streamStorage,recordedAudio,audioRecorderMime,recorderMime,verifyResolution,serialEncode,WIDTH,HEIGHT,FPS,HOLD};
 });

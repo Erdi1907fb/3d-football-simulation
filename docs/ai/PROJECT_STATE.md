@@ -1,3 +1,6 @@
+## V311 · 1440p video ve çözünürlüğe göre bitrate
+- Tüm stüdyolarda 1080p / 1440p seçimi (ortak tercih). 1440p60 80 Mbps, H.264 level 5.1; kaplamalar mantıksal 1080 koordinatta ölçeklenir, sahne/ışık değişmedi. Kurulum paketi 307 tabanlı.
+
 ## V310 · Kuponda iddaa adlarından eksiksiz logo
 - `assets/club-name-match.js`: iddaa'nın kısa/Türkçe kulüp adları katalog logosuna (lig kapılı, yanlış eşleşmesiz) bağlanır; 6 büyük ligde logosuz takım kalmadı. Kurulum paketi 307 tabanlı.
 

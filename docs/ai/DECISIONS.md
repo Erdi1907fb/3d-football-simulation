@@ -1,3 +1,7 @@
+## D-081 · V311 · Kalite yalnız kodlamadan artırılır
+
+Video kalitesi iyileştirmeleri sahne, ışık, logo parlaklığı veya model ayarlarına dokunmadan yapılır: çözünürlük, bitrate, H.264 seviyesi ve süper örnekleme. 1440p kaplamaları 1080 mantıksal koordinatta çizilip ölçeklenir; böylece yerleşim tüm çözünürlüklerde aynıdır.
+
 ## D-080 · V300 · LaFAN1 profili ve yetkili önizleme
 
 V288 yerel deneyinden sonra V300, kullanıcının özel video üretimi için profilin şifreli kurulumunu ekler. Ham BVH ve açık profil GitHub'a veya genel site dosyalarına konulmaz. Kurucu AES-256-GCM paketini özel kurulum koduyla açar. PHP profili belge kökü dışında saklar. Tarayıcı yalnız imzalı, süreli oturumla erişir. V299 simülasyon kökü, darbe ve skor otoritesi korunur. [Ubisoft veri kaynağı](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)
