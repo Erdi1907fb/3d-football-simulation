@@ -285,4 +285,17 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
   assert(seen2.has('next90sim') && seen2.has('Sorumlu oyna.'), 'outro brand');
   assert(v2.cues[0].t === 0 && v2.cues[0].kind === 'intro' && v2.cues.filter(c => c.kind === 'pill').length === 0, 'music starts on the first match');
 }
+// V310: iddaa club names -> catalog crests. Every club of the six top flights resolves; reserves, women, other
+// countries' namesakes and lower-tier namesakes never borrow a crest.
+{
+  const Cat = require('../assets/catalog.js'), Match = require('../assets/club-name-match.js');
+  const fx = JSON.parse(require('fs').readFileSync(__dirname + '/fixtures/iddaa-club-names-20261205.json', 'utf8'));
+  const miss = fx.topLeagues.filter(([n, l]) => { const t = Match.resolve(Cat, n, l); return !t || !t.logo; });
+  assert(!miss.length, 'top-flight crests resolve: ' + JSON.stringify(miss));
+  for (const [n, l, id] of fx.expected) { const t = Match.resolve(Cat, n, l); assert(t && t.id === id, n + ' -> ' + id + ' got ' + (t && t.id)); }
+  for (const [n, l] of fx.mustNotMatch) assert(!Match.resolve(Cat, n, l), n + ' (' + l + ') must not borrow a crest');
+  const ids = new Set(Cat.all.map(t => t.id));
+  assert(Object.values(Match.EXONYMS).every(v => v === null || ids.has(v)), 'exonym ids exist');
+  for (const t of Cat.all.filter(t => t.logo && !/Millî/.test(t.league))) assert(Match.resolve(Cat, t.name, null) === t, 'catalog name resolves to itself: ' + t.name);
+}
 console.log('coupon.cjs: OK · low ' + low.totalOdds + ' (~' + Math.round(low.hitChance * 100) + '%) · medium ' + medium.totalOdds + ' (~' + Math.round(medium.hitChance * 100) + '%) · high ' + high.totalOdds + ' (~' + Math.round(high.hitChance * 100) + '%)');

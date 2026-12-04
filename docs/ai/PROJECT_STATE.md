@@ -1,3 +1,6 @@
+## V310 · Kuponda iddaa adlarından eksiksiz logo
+- `assets/club-name-match.js`: iddaa'nın kısa/Türkçe kulüp adları katalog logosuna (lig kapılı, yanlış eşleşmesiz) bağlanır; 6 büyük ligde logosuz takım kalmadı. Kurulum paketi 307 tabanlı.
+
 ## V309 · Kupon özetinde takım logoları
 - Kupon özeti satırlarında ev logosu (tik ile ad arasında) ve deplasman logosu (adın sağında), HD küçültmeyle; oran notu kağıt kenarından yukarı alındı. Kurulum paketi 307 tabanlı.
 

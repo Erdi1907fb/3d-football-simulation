@@ -237,7 +237,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=309')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=310')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -262,7 +262,9 @@
     for (const m of ms) for (const [name, id] of [[m.home, m.homeId], [m.away, m.awayId]]) {
       if (name in crests) continue;
       const cid = map.get(Number(id));
-      const team = (cid && Cat.all.find(t => t.id === cid)) || Cat.find(name);
+      /* V310: iddaa writes clubs short or in Turkish ("Coventry", "Bayern Münih"); resolve them to the catalog crest. */
+      const Match = window.Next90ClubMatch;
+      const team = (cid && Cat.all.find(t => t.id === cid)) || (Match ? Match.resolve(Cat, name, m.league && m.league.name) : Cat.find(name));
       const src = team && Cat.logo(team);
       crests[name] = null;
       if (src) jobs.push(loadImage(src).then(img => { crests[name] = img; }));
