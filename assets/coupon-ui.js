@@ -134,6 +134,7 @@
     setBusy(true); status(tr('Oranlar çekiliyor…', 'Fetching odds…'));
     try {
       odds = await getJson('kupon-api.php?action=odds&ids=' + ids.join(','));
+      await loadCrests(chosenMatches());
       excluded = new Set();
       rebuild();
       const priced = result.pricedMatches;
@@ -187,11 +188,50 @@
     }
   }
 
+  // ---- club crests from the site's own logo archive (BSD id -> catalog id, else name)
+  let bsdMap = null;
+  const crestImages = new Map(), crests = {};
+  async function clubMap() {
+    if (bsdMap) return bsdMap;
+    try {
+      const d = await (await fetch('assets/bsd-clubs.json?v=306')).json();
+      bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
+    } catch { bsdMap = new Map(); }
+    return bsdMap;
+  }
+  function loadImage(src) {
+    if (crestImages.has(src)) return crestImages.get(src);
+    const p = new Promise(resolve => {
+      const img = new Image();
+      const t = setTimeout(() => resolve(null), 8000);
+      img.onload = () => { clearTimeout(t); resolve(img); };
+      img.onerror = () => { clearTimeout(t); resolve(null); };
+      img.src = src;
+    });
+    crestImages.set(src, p);
+    return p;
+  }
+  async function loadCrests(ms) {
+    const Cat = window.SekmeCatalog;
+    if (!Cat) return;
+    const map = await clubMap();
+    const jobs = [];
+    for (const m of ms) for (const [name, id] of [[m.home, m.homeId], [m.away, m.awayId]]) {
+      if (name in crests) continue;
+      const cid = map.get(Number(id));
+      const team = (cid && Cat.all.find(t => t.id === cid)) || Cat.find(name);
+      const src = team && Cat.logo(team);
+      crests[name] = null;
+      if (src) jobs.push(loadImage(src).then(img => { crests[name] = img; }));
+    }
+    await Promise.all(jobs);
+  }
+
   // ---- video
   function spec(tier, lang) {
     const coupon = result && result.coupons[tier];
     if (!coupon) return null;
-    return { coupon, lang, logo, dateLabel: dateLabel(day.date, lang), asOfLabel: asOfLabel(lang), timeOf: m => timeOf(m, lang) };
+    return { coupon, lang, logo, crests, dateLabel: dateLabel(day.date, lang), asOfLabel: asOfLabel(lang), timeOf: m => timeOf(m, lang) };
   }
   function prepareVideo() {
     const s = spec($('kpTier').value, $('kpLang').value);

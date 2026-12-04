@@ -156,7 +156,19 @@
       ctx.restore();
     }
 
+    function crestOf(name) {
+      const img = spec.crests && spec.crests[name];
+      return img && img.width && img.height && img.complete !== false ? img : null;
+    }
     function teamBadge(ctx, name, x, y, r) {
+      const img = crestOf(name);
+      if (img) {
+        // Club crest on a light disc, aspect ratio kept.
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+        const s = r * 1.5 / Math.max(img.width, img.height);
+        ctx.drawImage(img, x - img.width * s / 2, y - img.height * s / 2, img.width * s, img.height * s);
+        return;
+      }
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = hashColor(name); ctx.fill();
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.font = font(r * .62, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -183,15 +195,17 @@
       ctx.fillStyle = 'rgba(10,30,42,.92)'; ctx.fill();
       ctx.lineWidth = 4; ctx.strokeStyle = accent + 'aa'; ctx.stroke();
       // Teams.
-      teamBadge(ctx, m.home, x0 + 150, 590, 70);
-      teamBadge(ctx, m.away, x0 + w - 150, 590, 70);
+      // Crest and name share one centre line per team.
+      const hx = x0 + w * 0.25, ax = x0 + w * 0.75, nameW = w * 0.5 - 40;
+      teamBadge(ctx, m.home, hx, 585, 78);
+      teamBadge(ctx, m.away, ax, 585, 78);
       ctx.fillStyle = '#ffffff'; ctx.font = font(44, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(tr ? 'vs' : 'vs', x0 + w / 2, 590);
+      ctx.fillText('vs', x0 + w / 2, 585);
       ctx.textBaseline = 'alphabetic';
-      const hn = fitText(ctx, m.home, w / 2 - 30, 40, 800, 24);
-      ctx.font = font(hn.size, 800); ctx.fillText(hn.text, x0 + w / 4 + 10, 710);
-      const an = fitText(ctx, m.away, w / 2 - 30, 40, 800, 24);
-      ctx.font = font(an.size, 800); ctx.fillText(an.text, x0 + 3 * w / 4 - 10, 710);
+      const hn = fitText(ctx, m.home, nameW, 40, 800, 24);
+      ctx.font = font(hn.size, 800); ctx.fillText(hn.text, hx, 712);
+      const an = fitText(ctx, m.away, nameW, 40, 800, 24);
+      ctx.font = font(an.size, 800); ctx.fillText(an.text, ax, 712);
       // Market label pill.
       const lab = fitText(ctx, C.label(s, m, lang), w - 80, 46, 900, 26);
       roundRect(ctx, x0 + 30, 760, w - 60, 100, 26); ctx.fillStyle = accent; ctx.fill();
@@ -233,12 +247,16 @@
         const y = 470 + i * rowH;
         ctx.globalAlpha = a * k;
         roundRect(ctx, x0, y, w, rowH - 14, 18); ctx.fillStyle = 'rgba(10,30,42,.9)'; ctx.fill();
-        const teams = fitText(ctx, leg.match.home + ' – ' + leg.match.away, w - 250, Math.min(32, rowH * .32), 800, 18);
-        ctx.fillStyle = '#ffffff'; ctx.font = font(teams.size, 800); ctx.textAlign = 'left';
-        ctx.fillText(teams.text, x0 + 24, y + rowH * .38);
-        const sl = fitText(ctx, C.shortLabel(leg.selection, leg.match, lang), w - 250, Math.min(28, rowH * .28), 700, 16);
+        const cr = Math.min(26, rowH * .24), cy = y + (rowH - 14) / 2;
+        teamBadge(ctx, leg.match.home, x0 + 24 + cr, cy, cr);
+        teamBadge(ctx, leg.match.away, x0 + 24 + cr * 3 + 8, cy, cr);
+        const tx = x0 + 24 + cr * 4 + 24;
+        const teams = fitText(ctx, leg.match.home + ' – ' + leg.match.away, x0 + w - 150 - tx, Math.min(32, rowH * .32), 800, 18);
+        ctx.fillStyle = '#ffffff'; ctx.font = font(teams.size, 800); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillText(teams.text, tx, y + rowH * .38);
+        const sl = fitText(ctx, C.shortLabel(leg.selection, leg.match, lang), x0 + w - 150 - tx, Math.min(28, rowH * .28), 700, 16);
         ctx.fillStyle = accent; ctx.font = font(sl.size, 700);
-        ctx.fillText(sl.text, x0 + 24, y + rowH * .72);
+        ctx.fillText(sl.text, tx, y + rowH * .72);
         ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = font(Math.min(44, rowH * .42), 900);
         ctx.fillText(leg.selection.odds.toFixed(2), x0 + w - 24, y + rowH * .6);
       });

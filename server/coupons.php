@@ -171,6 +171,7 @@ function cp_day(array $cfg, string $date, DateTimeImmutable $now, ?callable $fet
             'league' => ['id' => $league, 'name' => (string)($e['league_name'] ?? '')],
             'siteLeague' => in_array($league, CP_SITE_LEAGUES, true),
             'home' => (string)($e['home_team'] ?? ''), 'away' => (string)($e['away_team'] ?? ''),
+            'homeId' => (int)($e['home_team_id'] ?? 0), 'awayId' => (int)($e['away_team_id'] ?? 0),
             'prediction' => cp_prediction($r['markets'] ?? []),
             'confidence' => cp_num($r['model']['confidence'] ?? null),
             'forecastUpdatedAt' => (string)($r['updated_at'] ?? ''),
