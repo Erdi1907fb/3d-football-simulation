@@ -136,7 +136,8 @@
       const k = ease(t / .7);
       ctx.fillStyle = accent; ctx.font = font(36, 800);
       ctx.fillText(spec.dateLabel || '', cx, 560 - (1 - k) * 40);
-      const title = tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY'];
+      const multi = C.spansDays(coupon);
+      const title = multi ? (tr ? ['HAFTANIN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE WEEK']) : (tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY']);
       ctx.fillStyle = '#ffffff';
       title.forEach((line, i) => {
         const kk = ease((t - .15 - i * .15) / .6);

@@ -136,4 +136,27 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
     for (const x of ctx.texts) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'leg safe area "' + x.t + '"');
   }
 }
+// Multi-day selection: every selected match goes into every coupon; the video/caption switch to the weekly title.
+{
+  const ms = matches.slice(0, 8);
+  const all = C.build(ms, odds, { allMatches: true });
+  const pricedIds = ms.filter(m => odds[String(m.id)] && odds[String(m.id)].lines.length).map(m => m.id).sort();
+  for (const k of C.ORDER) {
+    const c = all.coupons[k];
+    assert(c, 'allMatches coupon ' + k);
+    assert.deepStrictEqual(c.legs.map(l => l.match.id).sort(), pricedIds, 'every priced match in ' + k);
+    for (const l of c.legs) assert(l.selection.p >= 0.2 && l.selection.odds >= 1.1, 'sane pick');
+  }
+  assert(!C.spansDays(all.coupons.low) || new Set(ms.map(m => m.kickoff.slice(0, 10))).size > 1);
+  const shifted = ms.map((m, i) => i % 2 ? Object.assign({}, m, { kickoff: new Date(Date.parse(m.kickoff) + 86400000 * 2).toISOString() }) : m);
+  const shiftedOdds = odds;
+  const multi = C.build(shifted, shiftedOdds, { allMatches: true });
+  assert(C.spansDays(multi.coupons.medium), 'spansDays');
+  const cap = C.caption(multi.coupons.medium, 'tr', { dateLabel: '6 – 8 Aralık', asOf: 'x', time: () => '20:00 TSİ' });
+  assert(/Haftanın maç analizi/.test(cap), 'weekly caption title');
+  const v = V.create({ coupon: multi.coupons.medium, lang: 'tr', dateLabel: '6 – 8 Aralık', asOfLabel: 'x', timeOf: () => 'Paz 6 Ara 20:00 TSİ' });
+  const ctx = mockCtx(); v.draw(ctx, 1.6);
+  assert(ctx.texts.some(x => /MAÇ ANALİZİ/.test(x.t)), 'weekly video title');
+  for (let t = 0; t <= v.duration; t += 0.5) { const c2 = mockCtx(); v.draw(c2, t); const inLeg = t >= v.sections.legs[0] && t < v.sections.legs[1]; if (!inLeg) for (const x of c2.texts) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'multi safe "' + x.t + '"'); }
+}
 console.log('coupon.cjs: OK · low ' + low.totalOdds + ' (~' + Math.round(low.hitChance * 100) + '%) · medium ' + medium.totalOdds + ' (~' + Math.round(medium.hitChance * 100) + '%) · high ' + high.totalOdds + ' (~' + Math.round(high.hitChance * 100) + '%)');

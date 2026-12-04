@@ -222,8 +222,31 @@
     return best;
   }
 
+  /* Every selected match in the coupon: the pick that best fits the tier for each match (limits relaxed when a match has
+   * nothing inside the tier band: the closest sensible price is used instead). */
+  const CENTER = { low: 1.3, medium: 1.8, high: 2.6 };
+  function buildAll(tierKey, matches, oddsByEvent, opts) {
+    const tier = TIERS[tierKey];
+    const excluded = opts.excluded || new Set();
+    const legs = [];
+    for (const m of matches) {
+      const all = selections(m, oddsByEvent[String(m.id)]).filter(s => !excluded.has(s.key) && s.p >= 0.2 && s.odds >= 1.1 && s.odds <= 8);
+      if (!all.length) continue;
+      const inBand = all.filter(s => s.p >= tier.minP && s.odds >= tier.minOdds && s.odds <= tier.maxOdds && s.edge > -0.12);
+      let pick;
+      if (inBand.length) pick = inBand.slice().sort((a, b) => tier.score(b) - tier.score(a) || a.key.localeCompare(b.key))[0];
+      else pick = all.slice().sort((a, b) => Math.abs(Math.log(a.odds / CENTER[tierKey])) - Math.abs(Math.log(b.odds / CENTER[tierKey])) || b.p - a.p || a.key.localeCompare(b.key))[0];
+      legs.push({ match: m, sel: pick });
+    }
+    if (!legs.length) return null;
+    legs.sort((a, b) => a.match.kickoff.localeCompare(b.match.kickoff) || a.match.id - b.match.id);
+    const totalOdds = round2(legs.reduce((v, c) => v * c.sel.odds, 1));
+    return { tier: tierKey, legs: legs.map(c => ({ match: c.match, selection: c.sel })), totalOdds, hitChance: legs.reduce((v, c) => v * c.sel.p, 1), reachedTarget: true, allMatches: true };
+  }
+
   /* Greedy, deterministic coupon for one tier. */
   function buildTier(tierKey, matches, oddsByEvent, opts) {
+    if (opts.allMatches) return buildAll(tierKey, matches, oddsByEvent, opts);
     const tier = TIERS[tierKey];
     const excluded = opts.excluded || new Set();
     const usedMatches = opts.usedMatches || new Set();
@@ -266,7 +289,7 @@
     const used = new Set();
     const coupons = {};
     for (const key of ORDER) {
-      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used });
+      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: !!opts.allMatches });
       coupons[key] = c;
       if (c) for (const l of c.legs) used.add(l.match.id);
     }
@@ -296,7 +319,8 @@
     if (!coupon) return '';
     const tr = lang !== 'en';
     const lines = [];
-    lines.push((tr ? '📊 Günün maç analizi · ' : '📊 Match analysis of the day · ') + tierName(coupon.tier, lang) + (info && info.dateLabel ? ' · ' + info.dateLabel : ''));
+    const multi = spansDays(coupon);
+    lines.push((multi ? (tr ? '📊 Haftanın maç analizi · ' : '📊 Match analysis of the week · ') : (tr ? '📊 Günün maç analizi · ' : '📊 Match analysis of the day · ')) + tierName(coupon.tier, lang) + (info && info.dateLabel ? ' · ' + info.dateLabel : ''));
     lines.push('');
     coupon.legs.forEach((l, i) => {
       lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
@@ -311,5 +335,12 @@
     return lines.join('\n');
   }
 
-  return { TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
+  /* True when the coupon's matches are on different Istanbul calendar days. */
+  function spansDays(coupon) {
+    if (!coupon) return false;
+    const days = new Set(coupon.legs.map(l => new Date(new Date(l.match.kickoff).getTime() + 3 * 3600000).toISOString().slice(0, 10)));
+    return days.size > 1;
+  }
+
+  return { spansDays, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
 });

@@ -5,10 +5,11 @@
   const $ = id => document.getElementById(id);
   const en = new URLSearchParams(location.search).get('lang') === 'en';
   const tr = (a, b) => (en ? b : a);
-  const MAX = 30;
+  const MAX = 30, EVERY_MAX = 10, NEXT5 = 'next5';
   const TEXT = {
     home: ['← Ana sayfa', '← Home'], eyebrow: ['YENİ MOD · VERİ ANALİZİ', 'NEW MODE · DATA ANALYSIS'], title: ['Günün Kuponu', 'Daily Picks'],
     subtitle: ['Bir gün ve maç seç; model tahmini ile piyasa ortalaması oranlarından üç risk seviyesinde kupon ve Türkçe/İngilizce video üret.', 'Pick a day and matches; build three risk-level coupons from model forecasts and average market odds, with Turkish/English videos.'],
+    search: ['Takım ara', 'Search team'], every: ['Seçtiğim her maç her kupona girsin (en fazla 10 maç)', 'Put every selected match in every coupon (up to 10 matches)'],
     step1: ['1 · Gün', '1 · Day'], day: ['Gün', 'Day'], scope: ['Ligler', 'Leagues'], scopeSite: ['Sitenin ligleri (Süper Lig, 5 büyük lig, Avrupa kupaları)', 'Site leagues (Süper Lig, top 5, European cups)'], scopeAll: ['Tüm ligler', 'All leagues'],
     load: ['Maçları getir', 'Load matches'], step2: ['2 · Maçlar', '2 · Matches'], selectAll: ['Hepsini seç', 'Select all'], selectNone: ['Temizle', 'Clear'],
     build: ['Oranları çek ve kuponları oluştur', 'Fetch odds and build coupons'], step3: ['3 · Kuponlar', '3 · Coupons'],
@@ -19,6 +20,7 @@
     batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
   };
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
+  $('kpSearch').placeholder = tr('Takım ara (ör. Galatasaray)', 'Search team (e.g. Arsenal)');
   if (en) { document.documentElement.lang = 'en'; document.title = 'next90sim · Daily Picks'; $('kpLang').value = 'en'; }
 
   const canvas = $('kpCanvas'), ctx = canvas.getContext('2d');
@@ -28,10 +30,18 @@
 
   const status = s => { $('kpStatus').textContent = s; };
   const tz = 'Europe/Istanbul';
-  function timeOf(m, lang) {
+  function timeOf(m, lang, withDay) {
     const d = new Date(m.kickoff);
+    lang = lang || (en ? 'en' : 'tr');
     const hm = new Intl.DateTimeFormat('tr-TR', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(d);
-    return (lang || (en ? 'en' : 'tr')) === 'en' ? hm + ' UTC+3' : hm + ' TSİ';
+    const wd = withDay ? new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'tr-TR', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(d) + ' ' : '';
+    return wd + (lang === 'en' ? hm + ' UTC+3' : hm + ' TSİ');
+  }
+  function localDate(m) { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(m.kickoff)); }
+  function rangeLabel(dates, lang) {
+    const f = d => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'tr-TR', { timeZone: tz, day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00+03:00'));
+    const a = dates[0], b = dates[dates.length - 1];
+    return a === b ? dateLabel(a, lang) : f(a) + ' – ' + f(b);
   }
   function dateLabel(date, lang) {
     const d = new Date(date + 'T12:00:00+03:00');
@@ -50,6 +60,10 @@
   // ---- step 1: days
   (function fillDays() {
     const now = new Date();
+    const multi = document.createElement('option');
+    multi.value = NEXT5;
+    multi.textContent = tr('Önümüzdeki 5 gün (bugün dahil) · farklı günlerden seç', 'Next 5 days (incl. today) · mix days');
+    $('kpDate').append(multi);
     for (let i = 0; i <= 6; i++) {
       const d = new Date(now.getTime() + i * 86400000);
       const iso = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -58,7 +72,7 @@
       o.textContent = (i === 0 ? tr('Bugün · ', 'Today · ') : i === 1 ? tr('Yarın · ', 'Tomorrow · ') : '') + dateLabel(iso, en ? 'en' : 'tr');
       $('kpDate').append(o);
     }
-    $('kpDate').selectedIndex = 1;
+    $('kpDate').selectedIndex = 2;
   })();
 
   async function getJson(url) {
@@ -83,18 +97,36 @@
     $('kpCount').textContent = tr(n + ' maç seçili (en fazla ' + MAX + ')', n + ' selected (max ' + MAX + ')');
     $('kpBuild').disabled = busy || n === 0;
   }
-  function renderMatches() {
+  const norm = s => String(s || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  function applySearch() {
+    const q = norm($('kpSearch').value.trim());
+    const list = $('kpMatches');
+    let head = null, shown = 0;
+    for (const el of list.children) {
+      if (el.tagName === 'H3') { if (head) head.hidden = !shown; head = el; shown = 0; continue; }
+      if (!el.dataset.search) continue;
+      const hit = !q || el.dataset.search.includes(q) || el.querySelector('input').checked;
+      el.hidden = !hit; if (hit) shown++;
+    }
+    if (head) head.hidden = !shown;
+  }
+  function renderMatches(keep) {
     const list = $('kpMatches');
     list.textContent = '';
     const ms = visibleMatches();
     if (!ms.length) {
       list.hidden = false;
       const p = document.createElement('p'); p.className = 'note'; p.style.padding = '12px';
-      p.textContent = tr('Bu gün için tahmini olan maç bulunamadı.', 'No forecast matches for this day.');
+      p.textContent = day && day.multi ? tr('Önümüzdeki 5 gün için tahmini olan maç bulunamadı.', 'No forecast matches in the next 5 days.') : tr('Bu gün için tahmini olan maç bulunamadı.', 'No forecast matches for this day.');
       list.append(p); updateCount(); return;
     }
     const groups = new Map();
-    for (const m of ms) { const k = m.league.name || '—'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+    const lang = en ? 'en' : 'tr';
+    const sorted = day.multi ? ms.slice().sort((a, b) => a.kickoff.localeCompare(b.kickoff)) : ms;
+    for (const m of sorted) {
+      const k = (day.multi ? dateLabel(localDate(m), lang) + ' · ' : '') + (m.league.name || '—');
+      if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m);
+    }
     let auto = 0;
     for (const [name, arr] of groups) {
       const h = document.createElement('h3'); h.textContent = name; list.append(h);
@@ -102,7 +134,9 @@
       for (const m of arr) {
         const row = document.createElement('label'); row.className = 'match-row';
         const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = m.id;
-        if (m.siteLeague && auto < 12) { cb.checked = true; auto++; }
+        if (!day.multi && m.siteLeague && auto < 12) { cb.checked = true; auto++; }
+        if (keep && keep.has(m.id)) cb.checked = true;
+        row.dataset.search = norm(m.home + ' ' + m.away + ' ' + (m.league.name || ''));
         cb.onchange = () => { if (selectedIds().length > MAX) { cb.checked = false; status(tr('En fazla ' + MAX + ' maç seçilebilir.', 'Up to ' + MAX + ' matches.')); } updateCount(); };
         const t = document.createElement('time'); t.textContent = timeOf(m).split(' ')[0];
         const s = document.createElement('span'); s.textContent = m.home + ' – ' + m.away;
@@ -110,7 +144,8 @@
       }
     }
     list.hidden = false;
-    $('kpAll').disabled = $('kpNone').disabled = false;
+    $('kpAll').disabled = $('kpNone').disabled = $('kpSearch').disabled = false;
+    applySearch();
     updateCount();
   }
 
@@ -118,13 +153,22 @@
     if (busy) return;
     setBusy(true); status(tr('Maçlar getiriliyor…', 'Loading matches…'));
     try {
-      day = await getJson('kupon-api.php?action=day&date=' + encodeURIComponent($('kpDate').value));
+      if ($('kpDate').value === NEXT5) {
+        const dates = [...$('kpDate').options].map(o => o.value).filter(v => v !== NEXT5).slice(0, 5);
+        const days = await Promise.all(dates.map(d => getJson('kupon-api.php?action=day&date=' + encodeURIComponent(d)).catch(() => null)));
+        if (!days.some(Boolean)) throw new Error(tr('Veri şu an alınamadı, biraz sonra tekrar dene.', 'Data is unavailable right now, try again shortly.'));
+        const seen = new Set(), matches = [];
+        for (const d of days) for (const m of (d && d.matches) || []) if (!seen.has(m.id)) { seen.add(m.id); matches.push(m); }
+        day = { date: dates[0], dates, multi: true, matches };
+      } else day = await getJson('kupon-api.php?action=day&date=' + encodeURIComponent($('kpDate').value));
       odds = null; result = null; excluded = new Set(); renderCoupons(); renderMatches();
       status(tr(visibleMatches().length + ' maç bulundu. Seçimi kontrol et.', visibleMatches().length + ' matches found. Check the selection.'));
     } catch (e) { status(e.message); } finally { setBusy(false); updateCount(); }
   };
-  $('kpScope').onchange = () => { if (day) renderMatches(); };
-  $('kpAll').onclick = () => { let n = 0; for (const i of document.querySelectorAll('#kpMatches input')) { i.checked = n < MAX; if (i.checked) n++; } updateCount(); };
+  $('kpScope').onchange = () => { if (day) renderMatches(new Set(selectedIds())); };
+  $('kpSearch').oninput = applySearch;
+  $('kpEvery').onchange = () => { if (result) rebuild(); };
+  $('kpAll').onclick = () => { let n = selectedIds().length; for (const r of document.querySelectorAll('#kpMatches .match-row:not([hidden]) input')) if (!r.checked && n < MAX) { r.checked = true; n++; } updateCount(); };
   $('kpNone').onclick = () => { for (const i of document.querySelectorAll('#kpMatches input')) i.checked = false; updateCount(); };
 
   // ---- step 2/3: odds and coupons
@@ -147,7 +191,13 @@
     return (day ? day.matches : []).filter(m => ids.has(m.id));
   }
   function rebuild() {
-    result = C.build(chosenMatches(), (odds && odds.events) || {}, { excluded });
+    let ms = chosenMatches();
+    const every = $('kpEvery').checked;
+    if (every && ms.length > EVERY_MAX) {
+      ms = ms.slice().sort((a, b) => a.kickoff.localeCompare(b.kickoff)).slice(0, EVERY_MAX);
+      status(tr('“Her maç her kupona” en fazla ' + EVERY_MAX + ' maçla çalışır; ilk ' + EVERY_MAX + ' maç kullanıldı.', '“Every match in every coupon” works with up to ' + EVERY_MAX + ' matches; the first ' + EVERY_MAX + ' were used.'));
+    }
+    result = C.build(ms, (odds && odds.events) || {}, { excluded, allMatches: every });
     renderCoupons();
     prepareVideo();
   }
@@ -167,7 +217,7 @@
         const li = document.createElement('li');
         const info = document.createElement('div');
         const b = document.createElement('b'); b.textContent = leg.match.home + ' – ' + leg.match.away;
-        const sm = document.createElement('small'); sm.textContent = C.label(leg.selection, leg.match, lang) + ' · ' + tr('ihtimal %', 'chance ') + Math.round(leg.selection.p * 100) + (en ? '%' : '') + ' · ' + timeOf(leg.match);
+        const sm = document.createElement('small'); sm.textContent = C.label(leg.selection, leg.match, lang) + ' · ' + tr('ihtimal %', 'chance ') + Math.round(leg.selection.p * 100) + (en ? '%' : '') + ' · ' + timeOf(leg.match, lang, C.spansDays(c));
         info.append(b, sm);
         const odd = document.createElement('span'); odd.className = 'odd'; odd.textContent = leg.selection.odds.toFixed(2);
         const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = tr('Bu seçimi çıkar', 'Remove this pick');
@@ -231,7 +281,9 @@
   function spec(tier, lang) {
     const coupon = result && result.coupons[tier];
     if (!coupon) return null;
-    return { coupon, lang, logo, crests, dateLabel: dateLabel(day.date, lang), asOfLabel: asOfLabel(lang), timeOf: m => timeOf(m, lang) };
+    const multi = C.spansDays(coupon);
+    const dates = [...new Set(coupon.legs.map(l => localDate(l.match)))].sort();
+    return { coupon, lang, logo, crests, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), asOfLabel: asOfLabel(lang), timeOf: m => timeOf(m, lang, multi) };
   }
   function prepareVideo() {
     const s = spec($('kpTier').value, $('kpLang').value);
@@ -265,7 +317,7 @@
 
   function setBusy(v) {
     busy = v;
-    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpTier', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone') && !day);
+    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpEvery', 'kpTier', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
     for (const i of document.querySelectorAll('#kpMatches input,.coupon button')) i.disabled = v;
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;
@@ -273,7 +325,12 @@
     $('kpBatch').disabled = v || !result || !C.ORDER.some(k => result && result.coupons[k]);
   }
 
-  function fileName(tier, lang) { return 'next90sim-kupon-' + (day ? day.date : '') + '-' + tier + '-' + lang + '.mp4'; }
+  function fileName(tier, lang) {
+    const c = result && result.coupons[tier];
+    const dates = c ? [...new Set(c.legs.map(l => localDate(l.match)))].sort() : [day ? day.date : ''];
+    const tag = dates.length > 1 ? dates[0] + '_' + dates[dates.length - 1] : dates[0];
+    return 'next90sim-kupon-' + tag + '-' + tier + '-' + lang + '.mp4';
+  }
   async function render(tier, lang, onProgress) {
     const s = spec(tier, lang);
     if (!s) return null;

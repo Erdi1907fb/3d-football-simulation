@@ -6,6 +6,9 @@
 .match-row{display:flex;gap:10px;align-items:center;margin:0;padding:9px 12px;border-bottom:1px solid #16303c;cursor:pointer;font-size:14px}
 .match-row input{width:20px;height:20px;flex:none}.match-row time{color:#9eb8c5;font-variant-numeric:tabular-nums;flex:none;width:46px}
 .match-row span{margin:0;font-size:14px;color:#eef5f9;display:inline}
+.match-tools .search{flex:1 1 160px;min-width:0;padding:9px 10px;border-radius:8px;border:1px solid #3d5968;background:#091a24;color:#eef5f9;font-size:14px}
+.every{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px}.every input{width:20px;height:20px;flex:none}.every span{margin:0}
+.match-list h3[hidden],.match-row[hidden]{display:none}
 .count-line{font-size:13px;color:#9eb8c5;margin:0 0 12px}
 .coupons{display:grid;gap:14px;margin:18px 0}
 .coupon{border:2px solid var(--c);border-radius:14px;padding:14px;background:#0d212b}
@@ -24,7 +27,7 @@
 <div class="heading"><p data-text="eyebrow"></p><h1 data-text="title"></h1><p data-text="subtitle"></p></div>
 <div class="layout"><section class="controls">
 <div class="step"><h2 data-text="step1"></h2><label><span data-text="day"></span><select id="kpDate"></select></label><label><span data-text="scope"></span><select id="kpScope"><option value="site" data-text="scopeSite"></option><option value="all" data-text="scopeAll"></option></select></label><button id="kpLoad" class="primary" data-text="load"></button></div>
-<div class="step"><h2 data-text="step2"></h2><div class="match-tools"><button id="kpAll" data-text="selectAll" disabled></button><button id="kpNone" data-text="selectNone" disabled></button></div><div id="kpMatches" class="match-list" hidden></div><p id="kpCount" class="count-line"></p><button id="kpBuild" class="primary" data-text="build" disabled></button></div>
+<div class="step"><h2 data-text="step2"></h2><div class="match-tools"><button id="kpAll" data-text="selectAll" disabled></button><button id="kpNone" data-text="selectNone" disabled></button><input id="kpSearch" type="search" class="search" autocomplete="off" disabled></div><label class="every"><input type="checkbox" id="kpEvery"><span data-text="every"></span></label><div id="kpMatches" class="match-list" hidden></div><p id="kpCount" class="count-line"></p><button id="kpBuild" class="primary" data-text="build" disabled></button></div>
 <div class="step"><h2 data-text="step3"></h2><div id="kpCoupons" class="coupons"><p class="note" data-text="couponsEmpty"></p></div></div>
 <p class="disclaimer" data-text="disclaimer"></p>
 </section>
