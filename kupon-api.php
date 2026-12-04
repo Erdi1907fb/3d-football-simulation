@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+/* V306 Günün Kuponu endpoint (read-only). Separate from api.php on purpose. */
+require __DIR__ . '/server/lib.php';
+require_once __DIR__ . '/server/coupons.php';
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method !== 'GET') { http_response_code(405); header('Allow: GET'); echo '{"error":"read_only"}'; exit; }
+$action = $_GET['action'] ?? 'day';
+try {
+    $cfg = pp_config();
+    $now = new DateTimeImmutable('now', new DateTimeZone($cfg['timezone'] ?? 'Europe/Istanbul'));
+    if (!is_string($action)) throw new InvalidArgumentException('Invalid action');
+    if (cp_key($cfg) === '') { http_response_code(503); echo '{"error":"source_not_configured"}'; exit; }
+    if ($action === 'day') {
+        $date = $_GET['date'] ?? $now->format('Y-m-d');
+        if (!is_string($date)) throw new InvalidArgumentException('Invalid date');
+        $out = cp_day($cfg, $date, $now);
+    } elseif ($action === 'odds') {
+        $ids = $_GET['ids'] ?? '';
+        if (!is_string($ids) || !preg_match('/^\d{1,9}(,\d{1,9}){0,29}$/D', $ids)) throw new InvalidArgumentException('Invalid ids');
+        $out = cp_odds($cfg, explode(',', $ids), $now);
+    } else { http_response_code(404); echo '{"error":"unknown_action"}'; exit; }
+    echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+} catch (InvalidArgumentException $e) { http_response_code(400); echo '{"error":"invalid_request"}'; }
+catch (Throwable $e) { http_response_code(503); echo '{"error":"temporarily_unavailable"}'; }

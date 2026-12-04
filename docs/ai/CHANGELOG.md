@@ -1,3 +1,7 @@
+## V306 · Günün Kuponu
+
+Yeni mod: bir gün ve maçlar seçilir, model tahmini ile piyasa ortalaması oranlarından düşük, orta ve yüksek riskli üç kupon kurulur. Her kupon için Türkçe ve İngilizce dikey video ile paylaşım metni üretilir. Bahis sitesi adı yoktur; her videoda +18 ve "bahis tavsiyesi değildir" uyarısı vardır. Mevcut modlar değişmedi.
+
 ## V300 · LaFAN1 koşu ve denge, karlı penaltı izi
 
 Ubisoft LaFAN1 koşu, sprint ve sıçrama örnekleri mevcut oyuncu iskeletine uyarlanır. Yavaş yana koşuda gövde salınımı azaltılır. Vuruş ve hava hareketleri beden dengesini kullanır, Dev Langırt'ın oyuncuları çubuklarına bağlı kalır. Penaltıda ayak izleri kar örtüsünün üzerinde görünür. Top yere oturduğunda hız kaybı kuru, ıslak ve karlı zemin katsayılarıyla sürer. V299 için tek PHP kurucusu özel profili yetkili tarayıcıya açar.

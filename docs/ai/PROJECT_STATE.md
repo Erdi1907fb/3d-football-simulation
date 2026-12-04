@@ -1,3 +1,7 @@
+## V306 · Günün Kuponu (yeni bağımsız mod)
+
+V305 tabanı. `kupon.html` ayrı moddur: gün (bugün +6) ve maç seçimi, BSD model tahmini + piyasa ortalaması oranlarından düşük/orta/yüksek risk kuponu, TR/EN 1080×1920 60 FPS video ve paylaşım metni. Veri `kupon-api.php` → `server/coupons.php` (BSD anahtarı sunucuda, önbellek `storage_dir/coupons`); motor `coupon-engine.js`, video `coupon-video.js`, sayfa `coupon-ui.js`. Mevcut maç/bülten/tahmin akışına bağlı değildir; ana sayfa mod listesinde bağlantısı vardır. Ayrıntı en üst HANDOFF.
+
 ## V305 · Gerçek kafa, adım ve sevinç düzeltmeleri (V301–V305)
 
 V300 tabanı. Gerçek 3D kafası olan oyuncuda yalnızca o kafa çizilir: gövdenin kendi saçı/sakalı, eski yüz, foto kabuğu ve tene yansıtılan portre hiçbir karede geri gelmez (tüm modlar, araba futbolu sevincindeki sürücüler dahil). Fotoğrafı olan oyuncu fotoğrafını, ikisi de olmayan üretilmiş yüzünü korur. Penaltı/serbest vuruş koşusunda adım fazı koşulan mesafeyi izler ve stüdyolar 11v11 şablonundaki donmuş hızı taşımaz. Gol sevincinde koşan/yürüyen oyuncular, kaçıran oyuncu, pas isteyen koşucu ve koşan kaleci gerçek yürüyüş katmanını kullanır; diz/göğüs/yan kayış sevinçleri aynen kalır. Sevinç hedefi her zaman golün atıldığı kaledir.

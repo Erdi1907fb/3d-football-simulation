@@ -434,3 +434,9 @@ Turnuva team.id=studio-providerId kalır. kitCatalogId yalnız manifest çözüm
 
 ## 2026-12-01 · V275 · Aylık house rules and common physics
 User explicitly changed the V274 research-only scope to implementation. Use a new rule/recording module around existing BallAero and OpenFootball rather than a new football physics solver. Each selected person owns their months, kit and face across keeper swaps. Rule variants are exposed as house rules; no universal official scoring claim. Final two allow own lift, explicitly labelled, without silently forcing penalties. No fabricated winner if the playing-time cap expires. New geometry/code is original and reuses local shared assets; no heavyweight third-party download. Carball weather presentation uses common Weather and doesn't silently change its already balanced car/ball simulation. Goal replays use the goal being replayed to identify cheering fans despite rewound physics time.
+
+## 2026-12-04 · V306 · Günün Kuponu: kaynak ve sunum sınırları
+- Kullanıcı: mevcut hiçbir şeyi bozmadan ayrı mod. Bu yüzden `api.php` yerine ayrı `kupon-api.php`; bülten/tahmin/cron akışına bağ yok.
+- Oran kaynağı BSD konsensüs (çok sitenin ortalaması, ücretsiz paket). İddaa için resmî API yok; `sportsbookv2.iddaa.com` gibi belgelenmemiş adresler kazınmaz. Gerçek İddaa oranı gerekirse ücretli lisanslı sağlayıcı (NosyAPI, Odds-API.io) ayrı karar olarak eklenir.
+- BSD veri lisansı (v4.0): verinin kendi uygulamamızda gösterimi ve türetilmiş çıktıların (kupon, olasılık) yayını serbest; ham verinin yeniden dağıtımı yasak. Sayfa yalnız seçili maçların sınırlı türetilmiş verisini gösterir; takım logoları (BSD medya) kullanılmaz.
+- Sunum: bahis sitesi adı/bağlantı/kod yok; "kesin/banko/garanti" yok; her videoda +18 ve "bahis tavsiyesi değildir"; tutma ihtimali her zaman gösterilir. Testler bu kelimeleri denetler.

@@ -1,0 +1,139 @@
+// V306 Günün Kuponu: engine (probabilities, tiers, determinism, wording) and video layout (safe area, timing).
+const assert = require('assert');
+const C = require('../assets/coupon-engine.js');
+const V = require('../assets/coupon-video.js');
+const fx = require('./fixtures/coupon-bsd-20261206.json');
+
+// Rebuild the public shapes the PHP endpoint returns from the raw fixture.
+const pct = v => (typeof v === 'number' ? v : null);
+const matches = fx.predictions.results.filter(r => fx.odds[r.event.id]).map(r => {
+  const m = r.markets;
+  return {
+    id: r.event.id, kickoff: r.event.event_date, league: { id: r.event.league_id, name: r.event.league_name }, siteLeague: true,
+    home: r.event.home_team, away: r.event.away_team,
+    prediction: {
+      home: pct(m.match_result.prob_home), draw: pct(m.match_result.prob_draw), away: pct(m.match_result.prob_away),
+      xgHome: m.expected_goals.home, xgAway: m.expected_goals.away,
+      over15: m.over_under.prob_over_15, over25: m.over_under.prob_over_25, over35: m.over_under.prob_over_35,
+      bttsYes: m.btts.prob_yes, score: m.score.most_likely,
+      corners85: m.corners && m.corners.prob_over_85, corners95: m.corners && m.corners.prob_over_95, corners105: m.corners && m.corners.prob_over_105,
+    },
+  };
+});
+const odds = {};
+for (const [id, d] of Object.entries(fx.odds)) odds[id] = { lines: d.results.filter(r => r.market !== 'over_under_05').map(r => ({ market: r.market, outcome: r.outcome, line: r.line, odds: Math.round(r.decimal_odds * 100) / 100 })) };
+assert.strictEqual(matches.length, 8);
+
+// Fair probabilities: margin removed per market group.
+for (const id of Object.keys(odds)) {
+  const fair = C.fairProbabilities(odds[id].lines);
+  const g = k => Object.entries(fair).filter(([key]) => key.startsWith(k)).reduce((a, [, v]) => a + v, 0);
+  assert(Math.abs(g('1x2|') - 1) < 0.02, '1x2 sums to 1');
+  assert(Math.abs(g('double_chance|') - 2) < 0.03, 'double chance sums to 2');
+  assert(Math.abs(g('btts|') - 1) < 0.02, 'btts sums to 1');
+}
+
+// Selections: model + market blend, one row per priced outcome.
+let total = 0;
+for (const m of matches) {
+  const s = C.selections(m, odds[m.id]);
+  total += s.length;
+  for (const x of s) {
+    assert(x.p > 0 && x.p < 1 && x.odds > 1, 'valid selection');
+    assert(Math.abs(x.p - (x.pModel + x.pMarket) / 2) < 1e-9 || x.p === 0.01 || x.p === 0.99, 'blend');
+    assert(Math.abs(x.edge - (x.p * x.odds - 1)) < 1e-9, 'edge');
+  }
+}
+assert(total > 8 * 10, 'enough selections');
+
+// Three tiers, ordered by risk.
+const r = C.build(matches, odds);
+const { low, medium, high } = r.coupons;
+assert(low && medium && high, 'three coupons');
+assert(low.hitChance > medium.hitChance && medium.hitChance > high.hitChance, 'hit chance decreases with risk');
+assert(low.totalOdds < medium.totalOdds && medium.totalOdds < high.totalOdds, 'total odds increase with risk');
+for (const c of [low, medium, high]) {
+  const ids = c.legs.map(l => l.match.id);
+  assert.strictEqual(new Set(ids).size, ids.length, 'one pick per match');
+  const prod = Math.round(c.legs.reduce((v, l) => v * l.selection.odds, 1) * 100) / 100;
+  assert.strictEqual(c.totalOdds, prod, 'total odds is the product');
+  const tier = C.TIERS[c.tier];
+  for (const l of c.legs) assert(l.selection.p >= tier.minP && l.selection.odds >= tier.minOdds && l.selection.odds <= tier.maxOdds, 'tier limits ' + c.tier);
+  assert(c.legs.length <= tier.maxLegs);
+}
+assert(low.hitChance > 0.4, 'low risk is the most likely coupon (' + low.hitChance.toFixed(2) + ')');
+
+// Deterministic and independent of input order.
+const r2 = C.build(matches.slice().reverse(), odds);
+assert.deepStrictEqual(C.ORDER.map(k => r2.coupons[k].legs.map(l => l.selection.key)), C.ORDER.map(k => r.coupons[k].legs.map(l => l.selection.key)));
+
+// Excluding a pick removes it and rebuilds.
+const gone = low.legs[0].selection.key;
+const r3 = C.build(matches, odds, { excluded: new Set([gone]) });
+assert(!C.ORDER.some(k => r3.coupons[k] && r3.coupons[k].legs.some(l => l.selection.key === gone)), 'excluded pick gone');
+
+// One match: single-pick coupons, never two legs from the same match.
+const one = C.build(matches.slice(0, 1), odds);
+for (const k of C.ORDER) if (one.coupons[k]) assert.strictEqual(one.coupons[k].legs.length, 1);
+// No odds: nothing.
+assert.deepStrictEqual(Object.values(C.build(matches, {}).coupons), [null, null, null]);
+
+// Wording: both languages, no certainty words, no bookmaker names.
+const banned = /kesin kazan|banko|garanti|guarantee|sure win|lock\b|bet365|1xbet|iddaa|misli|nesine|bilyoner/i;
+for (const lang of ['tr', 'en']) {
+  for (const k of C.ORDER) {
+    const c = r.coupons[k];
+    const cap = C.caption(c, lang, { asOf: '04.12.2026 14:00', dateLabel: 'x', time: () => '20:00' });
+    assert(!banned.test(cap), 'caption wording ' + lang);
+    assert(lang === 'tr' ? /bahis tavsiyesi değildir/.test(cap) && /\+18/.test(cap) : /not betting advice/.test(cap) && /18\+/.test(cap), 'disclaimer ' + lang);
+    for (const l of c.legs) {
+      const t = C.label(l.selection, l.match, lang) + ' ' + C.reason(l.selection, l.match, lang);
+      assert(t.length > 8 && !banned.test(t) && !/undefined|NaN|null/.test(t), 'text ' + t);
+    }
+  }
+}
+// Most likely score never contradicts the pick.
+const draw = { id: 1, home: 'A', away: 'B', prediction: { home: 40, draw: 30, away: 30, score: '1-1', xgHome: 1.2, xgAway: 1 } };
+assert(!/1-1/.test(C.reason({ market: 'double_chance', outcome: '12', pModel: .7, pMarket: .7, p: .7 }, draw, 'tr')));
+assert(/1-1/.test(C.reason({ market: 'double_chance', outcome: '1X', pModel: .7, pMarket: .7, p: .7 }, draw, 'tr')));
+assert(/en fazla 3 gol/.test(C.reason({ market: 'over_under_35', outcome: 'under', pModel: .6, pMarket: .6, p: .6 }, draw, 'tr')));
+
+// Video: timing and safe-area layout with a recording context.
+function mockCtx() {
+  let size = 20, align = 'left';
+  const texts = [];
+  const g = { addColorStop() {} };
+  const ctx = {
+    canvas: { width: 1080, height: 1920 }, texts,
+    set font(f) { size = Number(/(\d+)px/.exec(f)[1]); }, get font() { return size + 'px'; },
+    set textAlign(a) { align = a; }, get textAlign() { return align; },
+    measureText: t => ({ width: String(t).length * size * 0.56 }),
+    fillText(t, x) { const w = String(t).length * size * 0.56; const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; texts.push({ t: String(t), x0, x1: x0 + w }); },
+    createLinearGradient: () => g, createRadialGradient: () => g,
+  };
+  for (const k of ['save', 'restore', 'setTransform', 'fillRect', 'beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'closePath', 'fill', 'stroke', 'arc', 'drawImage', 'translate']) ctx[k] = () => {};
+  return ctx;
+}
+for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
+  const v = V.create({ coupon: r.coupons[k], lang, dateLabel: '6 Aralık Pazar', asOfLabel: '04.12.2026 14:00', timeOf: () => '20:00 TSİ' });
+  const T = V.timing;
+  assert(Math.abs(v.duration - (T.T_INTRO + r.coupons[k].legs.length * T.T_LEG + T.T_SUMMARY + T.T_OUTRO)) < 1e-9);
+  assert(v.duration >= 15 && v.duration <= 50, 'reels length');
+  for (let t = 0; t <= v.duration; t += 0.25) {
+    const ctx = mockCtx();
+    v.draw(ctx, t);
+    for (const x of ctx.texts) {
+      assert(!/undefined|NaN/.test(x.t), 'text value at ' + t + ': ' + x.t);
+      // Allow the slide-in/out (translated) leg cards; static text must stay in the safe band.
+      const inLeg = t >= v.sections.legs[0] && t < v.sections.legs[1];
+      if (!inLeg) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'safe area ' + lang + ' ' + k + ' t=' + t + ' "' + x.t + '" ' + x.x0.toFixed(0) + '–' + x.x1.toFixed(0));
+    }
+  }
+  // At rest (middle of each leg card) the card text is inside the safe band too.
+  for (let i = 0; i < r.coupons[k].legs.length; i++) {
+    const ctx = mockCtx();
+    v.draw(ctx, v.sections.legs[0] + i * T.T_LEG + 2.5);
+    for (const x of ctx.texts) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'leg safe area "' + x.t + '"');
+  }
+}
+console.log('coupon.cjs: OK · low ' + low.totalOdds + ' (~' + Math.round(low.hitChance * 100) + '%) · medium ' + medium.totalOdds + ' (~' + Math.round(medium.hitChance * 100) + '%) · high ' + high.totalOdds + ' (~' + Math.round(high.hitChance * 100) + '%)');

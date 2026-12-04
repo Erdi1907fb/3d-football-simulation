@@ -1,0 +1,42 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091821"><title>next90sim · Günün Kuponu</title><link rel="stylesheet" href="assets/penalty.css?v=306"><link rel="stylesheet" href="assets/studio.css?v=306">
+<style>
+.match-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.match-tools button{padding:9px 12px;font-size:14px}
+.match-list{max-height:420px;overflow:auto;border:1px solid #2f4b58;border-radius:10px;background:#091a24;margin:0 0 14px}
+.match-list h3{margin:0;padding:8px 12px;font-size:13px;letter-spacing:.04em;color:#9fd2e6;background:#0f2632;position:sticky;top:0}
+.match-row{display:flex;gap:10px;align-items:center;margin:0;padding:9px 12px;border-bottom:1px solid #16303c;cursor:pointer;font-size:14px}
+.match-row input{width:20px;height:20px;flex:none}.match-row time{color:#9eb8c5;font-variant-numeric:tabular-nums;flex:none;width:46px}
+.match-row span{margin:0;font-size:14px;color:#eef5f9;display:inline}
+.count-line{font-size:13px;color:#9eb8c5;margin:0 0 12px}
+.coupons{display:grid;gap:14px;margin:18px 0}
+.coupon{border:2px solid var(--c);border-radius:14px;padding:14px;background:#0d212b}
+.coupon h3{margin:0 0 4px;color:var(--c);font-size:18px}.coupon .sub{margin:0 0 10px;font-size:13px;color:#9eb8c5}
+.coupon ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.coupon li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;background:#112b37;font-size:14px}
+.coupon li b{display:block;font-size:14px}.coupon li small{color:#a9c6d1}
+.coupon li .odd{font-weight:bold;font-size:17px}.coupon li button{padding:4px 9px;font-size:13px}
+.coupon .total{display:flex;justify-content:space-between;margin-top:10px;font-weight:bold}
+.coupon .empty{font-size:14px;color:#c9a3a3}
+.caption{width:100%;min-height:200px;padding:10px;border-radius:8px;background:#091a24;color:#eef5f9;border:1px solid #3d5968;font:13px/1.45 Arial,sans-serif}
+.batch{display:grid;gap:8px;margin-top:12px}.batch a{font-size:14px}
+.disclaimer{font-size:12px;color:#8fa9b5;line-height:1.5;margin-top:14px}
+</style></head>
+<body><main><header><a class="home" href="index.html" data-text="home"></a><div class="brand"><img src="assets/next90sim.png" alt="next90sim"><span>next90sim</span></div><nav class="studio-nav"><a href="kupon.html" aria-current="page" data-text="title"></a><a class="language" href="kupon.html?lang=en">EN / TR</a></nav></header>
+<div class="heading"><p data-text="eyebrow"></p><h1 data-text="title"></h1><p data-text="subtitle"></p></div>
+<div class="layout"><section class="controls">
+<div class="step"><h2 data-text="step1"></h2><label><span data-text="day"></span><select id="kpDate"></select></label><label><span data-text="scope"></span><select id="kpScope"><option value="site" data-text="scopeSite"></option><option value="all" data-text="scopeAll"></option></select></label><button id="kpLoad" class="primary" data-text="load"></button></div>
+<div class="step"><h2 data-text="step2"></h2><div class="match-tools"><button id="kpAll" data-text="selectAll" disabled></button><button id="kpNone" data-text="selectNone" disabled></button></div><div id="kpMatches" class="match-list" hidden></div><p id="kpCount" class="count-line"></p><button id="kpBuild" class="primary" data-text="build" disabled></button></div>
+<div class="step"><h2 data-text="step3"></h2><div id="kpCoupons" class="coupons"><p class="note" data-text="couponsEmpty"></p></div></div>
+<p class="disclaimer" data-text="disclaimer"></p>
+</section>
+<section class="stage"><canvas id="kpCanvas" width="1080" height="1920" aria-label="Coupon video preview"></canvas><div class="player"><button id="kpPlay" data-text="play" disabled></button><input id="kpSeek" aria-label="Timeline" type="range" min="0" max="1000" value="0" disabled></div>
+<section class="delivery"><p id="kpStatus" role="status"></p>
+<label><span data-text="tier"></span><select id="kpTier"><option value="low" data-text="tierLow"></option><option value="medium" data-text="tierMedium"></option><option value="high" data-text="tierHigh"></option></select></label>
+<label><span data-text="videoLang"></span><select id="kpLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+<button id="kpExport" class="primary" data-text="export" disabled></button> <button id="kpCancel" data-text="cancel" hidden></button>
+<label class="software"><input type="checkbox" id="kpSoftware"><span>Yazılım kodlayıcısı · Software encoder</span></label>
+<video id="kpVideo" controls playsinline preload="metadata" hidden></video><div class="actions"><a id="kpDownload" class="primary" data-text="download" hidden></a><button id="kpShare" data-text="share" hidden></button></div>
+<button id="kpBatch" data-text="batch" disabled></button><div id="kpBatchList" class="batch"></div>
+<label style="margin-top:18px"><span data-text="captionLabel"></span><textarea id="kpCaption" class="caption" readonly></textarea></label><button id="kpCopy" data-text="copy" disabled></button>
+</section></section></div></main>
+<script defer src="assets/video-transfer.js?v=306"></script><script defer src="assets/video-delivery.js?v=306"></script><script defer src="assets/video-core.js?v=306"></script><script defer src="assets/device-profile.js?v=306"></script><script defer src="assets/vendor/mediabunny.js?v=306"></script><script defer src="assets/coupon-engine.js?v=306"></script><script defer src="assets/coupon-video.js?v=306"></script><script defer src="assets/coupon-ui.js?v=306"></script>
+<script>if(new URLSearchParams(location.search).get('lang')==='en'){document.querySelector('.language').href='kupon.html';for(const a of document.querySelectorAll('.studio-nav a:not(.language),a.home'))a.href+=(a.href.includes('?')?'&':'?')+'lang=en';}</script></body></html>
