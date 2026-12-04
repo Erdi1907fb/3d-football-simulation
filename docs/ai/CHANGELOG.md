@@ -1,6 +1,7 @@
 ## V306 · Günün Kuponu
 - Kupon: önümüzdeki 5 günden karışık maç seçimi, takım arama, "her maç her kupona"; videoda istenen kuponlar istenen sırada (tek ya da 2–3 kupon + karşılaştırma), kısa/normal/uzun, 1–3× video hızı; tarih-saat "itibarıyla" satırı kaldırıldı; Türkçe "RİSK".
 - Penaltı/serbest vuruş/üst direk/karşı karşıya: koşucu topta durmaz; hakem yan durur, başı topa döner, canlı bekleme.
+- 11v11 izleme: maç başlamadan gerçek 3D kafalar beklenir (önceden telefonda ilk dakikalar üretilmiş yüzle oynuyordu).
 - 11v11: koşarken şut bloğunda bacakların donup kayması giderildi; kaleci yürüyüş eşiği 1,2 m/sn.
 
 Yeni mod: bir gün ve maçlar seçilir, model tahmini ile piyasa ortalaması oranlarından düşük, orta ve yüksek riskli üç kupon kurulur. Her kupon için Türkçe ve İngilizce dikey video ile paylaşım metni üretilir. Bahis sitesi adı yoktur; her videoda +18 ve "bahis tavsiyesi değildir" uyarısı vardır. Mevcut modlar değişmedi.
