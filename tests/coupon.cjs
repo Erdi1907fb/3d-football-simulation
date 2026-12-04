@@ -159,4 +159,34 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
   assert(ctx.texts.some(x => /MAÇ ANALİZİ/.test(x.t)), 'weekly video title');
   for (let t = 0; t <= v.duration; t += 0.5) { const c2 = mockCtx(); v.draw(c2, t); const inLeg = t >= v.sections.legs[0] && t < v.sections.legs[1]; if (!inLeg) for (const x of c2.texts) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'multi safe "' + x.t + '"'); }
 }
+// Video composition: any subset/order of the three coupons in one video, length presets, no "as of" timestamp anywhere.
+{
+  const T = V.timing;
+  const order = [['low'], ['high'], ['high', 'medium'], ['low', 'medium', 'high'], ['high', 'medium', 'low']];
+  for (const lang of ['tr', 'en']) for (const tiers of order) for (const pace of ['short', 'normal', 'long']) {
+    const coupons = tiers.map(k => r.coupons[k]);
+    const v = V.createShow({ coupons, lang, pace, dateLabel: '6 Aralık Pazar', asOfLabel: '04.12.2026 14:00', timeOf: () => '20:00 TSİ' });
+    const P = V.PACE[pace];
+    const body = c => T.T_TIER + c.legs.length * T.T_LEG * P.leg + T.T_SUMMARY * P.summary;
+    const want = coupons.length === 1 ? T.T_INTRO + coupons[0].legs.length * T.T_LEG * P.leg + T.T_SUMMARY * P.summary + T.T_OUTRO
+      : T.T_INTRO + coupons.reduce((s, c) => s + body(c), 0) + T.T_COMPARE + T.T_OUTRO;
+    assert(Math.abs(v.duration - want) < 1e-9, 'duration ' + tiers + ' ' + pace);
+    const seen = new Set();
+    for (let t = 0; t <= v.duration; t += 0.2) {
+      const ctx = mockCtx(); v.draw(ctx, t);
+      for (const x of ctx.texts) {
+        seen.add(x.t);
+        assert(!/undefined|NaN|itibarıyla|as of|14:00/.test(x.t), 'text "' + x.t + '"');
+        const inLeg = ctx.texts.some(y => / \/ \d+$/.test(y.t) && /^\d+ \/ \d+$/.test(y.t));
+        if (!inLeg) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'show safe area ' + tiers + ' "' + x.t + '"');
+      }
+    }
+    for (const k of tiers) assert([...seen].some(x => x === C.tierName(k, lang).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR')), 'tier shown ' + k);
+    if (tiers.length > 1) assert(seen.has(lang === 'tr' ? 'KARŞILAŞTIRMA' : 'COMPARISON'), 'comparison slide');
+  }
+  const cap = C.caption([r.coupons.high, r.coupons.low], 'tr', { dateLabel: 'x', asOf: '04.12.2026 14:00', time: () => '20:00 TSİ' });
+  assert(/Yüksek Risk \/ Düşük Risk/.test(cap) && cap.indexOf('YÜKSEK RİSK') >= 0 && cap.indexOf('YÜKSEK') < cap.indexOf('DÜŞÜK RİSK'), 'multi caption order');
+  assert(!/itibarıyla|14:00/.test(cap) && !/itibarıyla/.test(C.caption(r.coupons.low, 'tr', { asOf: '04.12.2026 14:00' })), 'no as-of in captions');
+  assert(V.createShow({ coupons: [], lang: 'tr' }) === null);
+}
 console.log('coupon.cjs: OK · low ' + low.totalOdds + ' (~' + Math.round(low.hitChance * 100) + '%) · medium ' + medium.totalOdds + ' (~' + Math.round(medium.hitChance * 100) + '%) · high ' + high.totalOdds + ' (~' + Math.round(high.hitChance * 100) + '%)');

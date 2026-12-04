@@ -15,7 +15,9 @@
     build: ['Oranları çek ve kuponları oluştur', 'Fetch odds and build coupons'], step3: ['3 · Kuponlar', '3 · Coupons'],
     couponsEmpty: ['Maç seçip kuponları oluştur.', 'Select matches and build the coupons.'],
     disclaimer: ['Oranlar birçok bahis sitesinin ortalamasıdır (piyasa ortalaması); hiçbir site adı gösterilmez. İhtimaller model tahmini ile piyasanın ortalamasıdır, kesinlik içermez. İstatistiksel analizdir, bahis tavsiyesi değildir. +18', 'Odds are an average across many bookmakers (market average); no bookmaker is named. Probabilities blend the model forecast with the market and are not certain. Statistical analysis, not betting advice. 18+'],
-    play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], tier: ['Video kuponu', 'Video coupon'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
+    play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], tier: ['Videodaki kuponlar (sırasıyla)', 'Coupons in the video (in order)'], slotNone: ['— yok —', '— none —'],
+    pLow: ['Sadece düşük', 'Low only'], pMedium: ['Sadece orta', 'Medium only'], pHigh: ['Sadece yüksek', 'High only'], pUp: ['Üçü: düşük → yüksek', 'All: low → high'], pDown: ['Üçü: yüksek → düşük', 'All: high → low'],
+    pace: ['Video uzunluğu', 'Video length'], paceShort: ['Kısa (maç başı ~3 sn)', 'Short (~3 s per match)'], paceNormal: ['Normal (maç başı ~4 sn)', 'Normal (~4 s per match)'], paceLong: ['Uzun (maç başı ~6 sn)', 'Long (~6 s per match)'], speed: ['Video hızı (hızlı = daha kısa, daha hızlı üretim)', 'Video speed (faster = shorter, quicker export)'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
     videoLang: ['Video dili', 'Video language'], export: ['Videoyu üret (1080×1920)', 'Create video (1080×1920)'], cancel: ['İptal', 'Cancel'], download: ['İndir', 'Download'], share: ['Paylaş', 'Share'],
     batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
   };
@@ -46,15 +48,6 @@
   function dateLabel(date, lang) {
     const d = new Date(date + 'T12:00:00+03:00');
     return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'tr-TR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
-  }
-  function asOfLabel(lang) {
-    if (!odds || !odds.asOf) return '';
-    const d = new Date(odds.asOf);
-    if (isNaN(d)) return '';
-    const parts = {};
-    for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d)) parts[x.type] = x.value;
-    const s = parts.day + '.' + parts.month + '.' + parts.year + ' ' + parts.hour + ':' + parts.minute;
-    return lang === 'en' ? s + ' (UTC+3)' : s + ' TSİ';
   }
 
   // ---- step 1: days
@@ -278,22 +271,35 @@
   }
 
   // ---- video
-  function spec(tier, lang) {
-    const coupon = result && result.coupons[tier];
-    if (!coupon) return null;
-    const multi = C.spansDays(coupon);
-    const dates = [...new Set(coupon.legs.map(l => localDate(l.match)))].sort();
-    return { coupon, lang, logo, crests, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), asOfLabel: asOfLabel(lang), timeOf: m => timeOf(m, lang, multi) };
+  function chosenTiers() {
+    const out = [];
+    for (const id of ['kpSlot1', 'kpSlot2', 'kpSlot3']) { const v = $(id).value; if (v !== 'none' && !out.includes(v)) out.push(v); }
+    return out;
+  }
+  function spec(tiers, lang) {
+    const coupons = (tiers || []).map(k => result && result.coupons[k]).filter(Boolean);
+    if (!coupons.length) return null;
+    const multi = coupons.some(c => C.spansDays(c));
+    const dates = [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
+    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), timeOf: m => timeOf(m, lang, multi) };
+  }
+  function clockText(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function showDuration() {
+    const sp = Number($('kpSpeed').value) || 1;
+    $('kpDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + clockText(video.duration / sp) + (sp > 1 ? ' (' + sp + '×)' : '') : '';
   }
   function prepareVideo() {
-    const s = spec($('kpTier').value, $('kpLang').value);
-    video = s ? V.create(s) : null;
+    const tiers = chosenTiers();
+    const s = spec(tiers, $('kpLang').value);
+    video = s ? V.createShow(s) : null;
+    if (result && tiers.length && !s) status(tr('Seçilen risk seviyeleri için kupon yok; başka seviye seç.', 'No coupon for the chosen risk levels; pick another level.'));
     clock = 0; playing = false; $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
     $('kpBatch').disabled = busy || !result || !C.ORDER.some(k => result.coupons[k]);
     $('kpCopy').disabled = !s;
-    $('kpCaption').value = s ? C.caption(s.coupon, s.lang, { dateLabel: s.dateLabel, asOf: s.asOfLabel, time: s.timeOf }) : '';
+    $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf }) : '';
+    showDuration();
     draw();
   }
   function draw() {
@@ -301,7 +307,13 @@
     video.draw(ctx, clock);
     $('kpSeek').value = String(Math.round(clock / video.duration * 1000));
   }
-  $('kpTier').onchange = $('kpLang').onchange = prepareVideo;
+  $('kpSlot1').onchange = $('kpSlot2').onchange = $('kpSlot3').onchange = $('kpLang').onchange = $('kpPace').onchange = prepareVideo;
+  $('kpSpeed').onchange = showDuration;
+  for (const b of document.querySelectorAll('[data-preset]')) b.onclick = () => {
+    const list = b.dataset.preset.split(',');
+    ['kpSlot1', 'kpSlot2', 'kpSlot3'].forEach((id, i) => { $(id).value = list[i] || 'none'; });
+    prepareVideo();
+  };
   $('kpPlay').onclick = () => { if (!video) return; if (clock >= video.duration) clock = 0; playing = !playing; $('kpPlay').textContent = playing ? tr(TEXT.pause[0], TEXT.pause[1]) : tr(TEXT.play[0], TEXT.play[1]); };
   $('kpSeek').oninput = () => { if (!video) return; playing = false; $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]); clock = Number($('kpSeek').value) / 1000 * video.duration; draw(); };
   function loop(now) {
@@ -317,27 +329,28 @@
 
   function setBusy(v) {
     busy = v;
-    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpEvery', 'kpTier', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
-    for (const i of document.querySelectorAll('#kpMatches input,.coupon button')) i.disabled = v;
+    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpEvery', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
+    for (const i of document.querySelectorAll('#kpMatches input,.coupon button,[data-preset]')) i.disabled = v;
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
     $('kpBatch').disabled = v || !result || !C.ORDER.some(k => result && result.coupons[k]);
   }
 
-  function fileName(tier, lang) {
-    const c = result && result.coupons[tier];
-    const dates = c ? [...new Set(c.legs.map(l => localDate(l.match)))].sort() : [day ? day.date : ''];
+  function fileName(tiers, lang, noSpeed) {
+    const cs = tiers.map(k => result && result.coupons[k]).filter(Boolean);
+    const dates = cs.length ? [...new Set(cs.flatMap(c => c.legs.map(l => localDate(l.match))))].sort() : [day ? day.date : ''];
     const tag = dates.length > 1 ? dates[0] + '_' + dates[dates.length - 1] : dates[0];
-    return 'next90sim-kupon-' + tag + '-' + tier + '-' + lang + '.mp4';
+    const sp = Number($('kpSpeed').value) || 1;
+    return 'next90sim-kupon-' + tag + '-' + tiers.join('-') + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
   }
-  async function render(tier, lang, onProgress) {
-    const s = spec(tier, lang);
+  async function render(tiers, lang, onProgress) {
+    const s = spec(tiers, lang);
     if (!s) return null;
-    const v = V.create(s);
+    const v = V.createShow(s);
     const out = document.createElement('canvas'); out.width = 1080; out.height = 1920;
     const octx = out.getContext('2d');
-    const job = { downloadName: fileName(tier, lang), canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: '1080', fps: 60, withAudio: false, audioBuffers: {}, audioContext: null, forceNative: false, signal: controller.signal, events: [], draw: t => v.draw(octx, t), isCut: () => false, onProgress };
+    const job = { downloadName: fileName(tiers, lang, true), canvas: out, duration: v.duration, speed: Number($('kpSpeed').value) || 1, orientation: 'portrait', quality: '1080', fps: 60, withAudio: false, audioBuffers: {}, audioContext: null, forceNative: false, signal: controller.signal, events: [], draw: t => v.draw(octx, t), isCut: () => false, onProgress };
     if ($('kpSoftware').checked) job.encodingConfig = { software: true, width: 1080, height: 1920 };
     try { return await SekmeVideo.create(job); }
     catch (error) {
@@ -352,13 +365,13 @@
     playing = false; setBusy(true); controller = new AbortController();
     $('kpVideo').hidden = $('kpDownload').hidden = $('kpShare').hidden = true; $('kpCancel').hidden = false;
     if (url) { URL.revokeObjectURL(url); url = null; }
-    const tier = $('kpTier').value, lang = $('kpLang').value;
+    const tiers = chosenTiers(), lang = $('kpLang').value;
     try {
       status(tr('1080×1920 / 60 FPS video hazırlanıyor…', 'Preparing 1080×1920 / 60 FPS video…'));
-      produced = await render(tier, lang, p => status(tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
+      produced = await render(tiers, lang, p => status(tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
       url = SekmeVideo.resultUrl(produced);
       $('kpVideo').src = url; $('kpVideo').hidden = false;
-      $('kpDownload').href = url; $('kpDownload').download = fileName(tier, lang).replace(/\.mp4$/, '.' + (produced.extension || 'mp4'));
+      $('kpDownload').href = url; $('kpDownload').download = fileName(tiers, lang).replace(/\.mp4$/, '.' + (produced.extension || 'mp4'));
       $('kpDownload').hidden = $('kpShare').hidden = false;
       status(tr('Video hazır. iPhone’da Kaydet paylaşım menüsünü açar.', 'Video ready. On iPhone, Save opens the share sheet.'));
     } catch (e) {
@@ -378,9 +391,9 @@
       for (let i = 0; i < jobs.length; i++) {
         const [tier, lang] = jobs[i];
         const name = C.tierName(tier, en ? 'en' : 'tr') + ' · ' + (lang === 'tr' ? 'Türkçe' : 'English');
-        const r = await render(tier, lang, p => status((i + 1) + '/' + jobs.length + ' · ' + name + ' · ' + Math.round(p * 100) + '%'));
+        const r = await render([tier], lang, p => status((i + 1) + '/' + jobs.length + ' · ' + name + ' · ' + Math.round(p * 100) + '%'));
         const u = SekmeVideo.resultUrl(r); batchUrls.push(u);
-        const a = document.createElement('a'); a.className = 'primary'; a.href = u; a.download = fileName(tier, lang).replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
+        const a = document.createElement('a'); a.className = 'primary'; a.href = u; a.download = fileName([tier], lang).replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         a.textContent = tr('İndir · ', 'Download · ') + name;
         a.addEventListener('click', ev => shareFile(ev, r, a.download));
         list.append(a);

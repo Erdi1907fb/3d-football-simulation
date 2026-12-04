@@ -316,6 +316,11 @@
 
   /* Text post for Instagram / YouTube. No bookmaker names, no calls to bet. */
   function caption(coupon, lang, info) {
+    if (Array.isArray(coupon)) {
+      const list = coupon.filter(Boolean);
+      if (list.length <= 1) return caption(list[0], lang, info);
+      return captionMany(list, lang, info);
+    }
     if (!coupon) return '';
     const tr = lang !== 'en';
     const lines = [];
@@ -328,10 +333,29 @@
     });
     lines.push('');
     lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + coupon.totalOdds.toFixed(2) + ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(coupon.hitChance) : 'Estimated hit chance: ' + fmtPct(coupon.hitChance)));
-    lines.push(tr ? 'Oranlar piyasa ortalamasıdır' + (info && info.asOf ? ', ' + info.asOf + ' itibarıyla' : '') + '.' : 'Average market odds' + (info && info.asOf ? ' as of ' + info.asOf : '') + '.');
+    lines.push(tr ? 'Oranlar piyasa ortalamasıdır.' : 'Average market odds.');
     lines.push(tr ? 'Bu içerik istatistiksel analizdir, bahis tavsiyesi değildir. +18' : 'Statistical analysis, not betting advice. 18+');
     lines.push('');
     lines.push(tr ? '#futbol #maçanalizi #next90sim' : '#football #matchanalysis #next90sim');
+    return lines.join('\n');
+  }
+
+  /* Caption for one video holding several coupons (in the chosen order). */
+  function captionMany(list, lang, info) {
+    const tr = lang !== 'en';
+    const multi = list.some(spansDays);
+    const lines = [(multi ? (tr ? '📊 Haftanın maç analizi' : '📊 Match analysis of the week') : (tr ? '📊 Günün maç analizi' : '📊 Match analysis of the day')) + ' · ' + list.map(c => tierName(c.tier, lang)).join(' / ') + (info && info.dateLabel ? ' · ' + info.dateLabel : '')];
+    for (const c of list) {
+      lines.push('', '▪️ ' + tierName(c.tier, lang).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR'));
+      c.legs.forEach((l, i) => {
+        lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
+        lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
+      });
+      lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2) + ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(c.hitChance) : 'Estimated hit chance: ' + fmtPct(c.hitChance)));
+    }
+    lines.push('', tr ? 'Oranlar piyasa ortalamasıdır.' : 'Average market odds.');
+    lines.push(tr ? 'Bu içerik istatistiksel analizdir, bahis tavsiyesi değildir. +18' : 'Statistical analysis, not betting advice. 18+');
+    lines.push('', tr ? '#futbol #maçanalizi #next90sim' : '#football #matchanalysis #next90sim');
     return lines.join('\n');
   }
 

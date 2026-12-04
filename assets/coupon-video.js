@@ -13,7 +13,9 @@
   const SAFE = { x0: 60, x1: 900, y0: 260, y1: 1500 };
   const FONT = "'Segoe UI', 'Helvetica Neue', Roboto, Arial, sans-serif";
   const ACCENT = { low: '#2fd47a', medium: '#f5b630', high: '#ff5a5f' };
-  const T_INTRO = 3.2, T_LEG = 4.2, T_SUMMARY = 5.2, T_OUTRO = 3.0;
+  const T_INTRO = 3.2, T_LEG = 4.2, T_SUMMARY = 5.2, T_OUTRO = 3.0, T_TIER = 2.4, T_COMPARE = 5.0;
+  /* Video length presets: scale the per-match card and summary times. */
+  const PACE = { short: { leg: 0.72, summary: 0.8 }, normal: { leg: 1, summary: 1 }, long: { leg: 1.35, summary: 1.25 } };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = t => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
@@ -64,6 +66,7 @@
     }
     return lines;
   }
+  const up = (s, lang) => String(s).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR');
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -78,10 +81,13 @@
     const tr = lang === 'tr';
     const accent = ACCENT[coupon.tier] || '#7fd3f5';
     const legs = coupon.legs;
-    const tLegs = T_INTRO;
-    const tSummary = tLegs + legs.length * T_LEG;
-    const tOutro = tSummary + T_SUMMARY;
-    const duration = tOutro + T_OUTRO;
+    const pace = PACE[spec.pace] || PACE.normal;
+    const body = spec.part === 'body';
+    const TL = T_LEG * pace.leg, TS = T_SUMMARY * pace.summary, TI = body ? T_TIER : T_INTRO;
+    const tLegs = TI;
+    const tSummary = tLegs + legs.length * TL;
+    const tOutro = tSummary + TS;
+    const duration = tOutro + (body ? 0 : T_OUTRO);
     const timeOf = spec.timeOf || (() => '');
     const pctTxt = p => tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%';
 
@@ -114,7 +120,7 @@
       ctx.fillStyle = '#e8f4f8'; ctx.font = font(34, 800); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       ctx.fillText('next90sim', SAFE.x0 + (spec.logo && spec.logo.width ? 80 : 0), y + 32);
       // Tier pill on the right.
-      const name = C.tierName(coupon.tier, lang).toUpperCase();
+      const name = up(C.tierName(coupon.tier, lang), lang);
       ctx.font = font(28, 800);
       const w = ctx.measureText(name).width + 48;
       roundRect(ctx, SAFE.x1 - w, y + 8, w, 50, 25); ctx.fillStyle = accent; ctx.fill();
@@ -129,7 +135,7 @@
     }
 
     function intro(ctx, t) {
-      const a = fade(t, 0, T_INTRO, .35);
+      const a = fade(t, 0, TI, .35);
       ctx.save(); ctx.globalAlpha = a;
       const cx = (SAFE.x0 + SAFE.x1) / 2;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -148,12 +154,32 @@
       ctx.globalAlpha = a * ease((t - .7) / .5);
       roundRect(ctx, cx - 300, 930, 600, 92, 46); ctx.fillStyle = accent; ctx.fill();
       ctx.fillStyle = '#071820'; ctx.font = font(48, 900);
-      ctx.fillText(C.tierName(coupon.tier, lang).toUpperCase(), cx, 993);
+      ctx.fillText(up(C.tierName(coupon.tier, lang), lang), cx, 993);
       ctx.fillStyle = '#cfe6ee'; ctx.font = font(36, 600);
       ctx.fillText(C.tierNote(coupon.tier, lang), cx, 1095);
       ctx.globalAlpha = a * ease((t - 1.1) / .5);
       ctx.fillStyle = '#ffffff'; ctx.font = font(44, 800);
       ctx.fillText(legs.length + (tr ? ' maç · Toplam oran ' : (legs.length === 1 ? ' match · Total odds ' : ' matches · Total odds ')) + coupon.totalOdds.toFixed(2), cx, 1210);
+      ctx.restore();
+    }
+
+    /* Section opener when several coupons share one video. */
+    function tierCard(ctx, t) {
+      const a = fade(t, 0, TI, .3);
+      ctx.save(); ctx.globalAlpha = a;
+      const cx = (SAFE.x0 + SAFE.x1) / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      if (spec.sectionLabel) { ctx.fillStyle = '#b9d3dc'; ctx.font = font(36, 800); ctx.fillText(spec.sectionLabel, cx, 640); }
+      const k = ease(t / .5);
+      roundRect(ctx, cx - 330, 700 + (1 - k) * 30, 660, 120, 60); ctx.fillStyle = accent; ctx.fill();
+      const nm = fitText(ctx, up(C.tierName(coupon.tier, lang), lang), 600, 66, 900, 40);
+      ctx.fillStyle = '#071820'; ctx.font = font(nm.size, 900);
+      ctx.fillText(nm.text, cx, 783 + (1 - k) * 30);
+      ctx.globalAlpha = a * ease((t - .35) / .5);
+      ctx.fillStyle = '#cfe6ee'; ctx.font = font(38, 600);
+      ctx.fillText(C.tierNote(coupon.tier, lang), cx, 900);
+      ctx.fillStyle = '#ffffff'; ctx.font = font(44, 800);
+      ctx.fillText(legs.length + (tr ? ' maç · Toplam oran ' : (legs.length === 1 ? ' match · Total odds ' : ' matches · Total odds ')) + coupon.totalOdds.toFixed(2), cx, 1000);
       ctx.restore();
     }
 
@@ -179,7 +205,7 @@
     function legCard(ctx, t, i) {
       const leg = legs[i];
       const m = leg.match, s = leg.selection;
-      const enter = ease(t / .55), exit = ease((t - (T_LEG - .4)) / .4);
+      const enter = ease(t / .55), exit = ease((t - (TL - .4)) / .4);
       const dx = (1 - enter) * 700 - exit * 700;
       const a = clamp(enter - exit, 0, 1);
       ctx.save(); ctx.globalAlpha = a; ctx.translate(dx, 0);
@@ -236,7 +262,7 @@
     }
 
     function summary(ctx, t) {
-      const a = fade(t, 0, T_SUMMARY, .35);
+      const a = fade(t, 0, TS, .35);
       ctx.save(); ctx.globalAlpha = a;
       const x0 = SAFE.x0, w = SAFE.x1 - SAFE.x0;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -274,7 +300,7 @@
       ctx.font = font(84, 900);
       ctx.fillText('~' + pctTxt(coupon.hitChance * k), x0 + w - 30, yb + 168);
       ctx.textAlign = 'center'; ctx.fillStyle = '#b9d3dc'; ctx.font = font(28, 600);
-      const asOf = spec.asOfLabel ? (tr ? 'Oranlar piyasa ortalamasıdır · ' + spec.asOfLabel + ' itibarıyla' : 'Average market odds · as of ' + spec.asOfLabel) : (tr ? 'Oranlar piyasa ortalamasıdır' : 'Average market odds');
+      const asOf = tr ? 'Oranlar piyasa ortalamasıdır' : 'Average market odds';
       const f = fitText(ctx, asOf, w, 28, 600, 20);
       ctx.font = font(f.size, 600);
       ctx.fillText(f.text, x0 + w / 2, yb + 275);
@@ -304,16 +330,125 @@
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       background(ctx, t);
       header(ctx);
-      if (t < tLegs) intro(ctx, t);
-      else if (t < tSummary) { const i = Math.min(legs.length - 1, Math.floor((t - tLegs) / T_LEG)); legCard(ctx, t - tLegs - i * T_LEG, i); }
+      if (t < tLegs) (body ? tierCard : intro)(ctx, t);
+      else if (t < tSummary) { const i = Math.min(legs.length - 1, Math.floor((t - tLegs) / TL)); legCard(ctx, t - tLegs - i * TL, i); }
       else if (t < tOutro) summary(ctx, t - tSummary);
       else outro(ctx, t - tOutro);
       if (t < tOutro) footer(ctx);
       ctx.restore();
     }
 
-    return { duration, draw, sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
+    return { duration, draw, background, header, footer, intro, outro, sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
   }
 
-  return { create, W, H, SAFE, ACCENT, timing: { T_INTRO, T_LEG, T_SUMMARY, T_OUTRO } };
+  /* One video with several coupons in the order chosen by the user: shared intro, then per coupon an opener card, its
+   * match cards and its summary; a side-by-side comparison when there is more than one; one shared outro. */
+  function createShow(spec) {
+    const coupons = (spec.coupons || (spec.coupon ? [spec.coupon] : [])).filter(Boolean);
+    if (!coupons.length) return null;
+    if (coupons.length === 1) return create(Object.assign({}, spec, { coupon: coupons[0], coupons: undefined }));
+    const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
+    const first = create(Object.assign({}, spec, { coupon: coupons[0], coupons: undefined }));
+    const parts = coupons.map((c, i) => create(Object.assign({}, spec, { coupon: c, coupons: undefined, part: 'body', sectionLabel: (tr ? 'KUPON ' : 'COUPON ') + (i + 1) + ' / ' + coupons.length })));
+    const NEUTRAL = '#7fd3f5';
+    const neutral = create(Object.assign({}, spec, { coupon: Object.assign({}, coupons[0], { tier: 'mix' }), coupons: undefined }));
+    const starts = [];
+    let t = T_INTRO;
+    for (const p of parts) { starts.push(t); t += p.duration; }
+    const tCompare = t, tOutro = tCompare + T_COMPARE, duration = tOutro + T_OUTRO;
+    const pill = tr ? coupons.length + ' KUPON' : coupons.length + ' COUPONS';
+
+    function header(ctx, accent) {
+      const y = SAFE.y0 + 10;
+      if (spec.logo && spec.logo.complete !== false && spec.logo.width) ctx.drawImage(spec.logo, SAFE.x0, y, 64, 64);
+      ctx.fillStyle = '#e8f4f8'; ctx.font = font(34, 800); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      ctx.fillText('next90sim', SAFE.x0 + (spec.logo && spec.logo.width ? 80 : 0), y + 32);
+      ctx.font = font(28, 800);
+      const w = ctx.measureText(pill).width + 48;
+      roundRect(ctx, SAFE.x1 - w, y + 8, w, 50, 25); ctx.fillStyle = accent; ctx.fill();
+      ctx.fillStyle = '#071820'; ctx.textAlign = 'center'; ctx.fillText(pill, SAFE.x1 - w / 2, y + 34);
+      ctx.textAlign = 'left';
+    }
+    function intro(ctx, t) {
+      const a = fade(t, 0, T_INTRO, .35);
+      ctx.save(); ctx.globalAlpha = a;
+      const cx = (SAFE.x0 + SAFE.x1) / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const k = ease(t / .7);
+      ctx.fillStyle = NEUTRAL; ctx.font = font(36, 800);
+      ctx.fillText(spec.dateLabel || '', cx, 560 - (1 - k) * 40);
+      const multi = coupons.some(c => C.spansDays(c));
+      const title = multi ? (tr ? ['HAFTANIN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE WEEK']) : (tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY']);
+      ctx.fillStyle = '#ffffff';
+      title.forEach((line, i) => {
+        const kk = ease((t - .15 - i * .15) / .6);
+        const f = fitText(ctx, line, SAFE.x1 - SAFE.x0, 112, 900, 70);
+        ctx.font = font(f.size, 900); ctx.globalAlpha = a * kk;
+        ctx.fillText(f.text, cx, 700 + i * 125 + (1 - kk) * 40);
+      });
+      const pw = SAFE.x1 - SAFE.x0, gap = 18, n = coupons.length, bw = (pw - gap * (n - 1)) / n;
+      coupons.forEach((c, i) => {
+        ctx.globalAlpha = a * ease((t - .7 - i * .15) / .45);
+        const x = SAFE.x0 + i * (bw + gap);
+        roundRect(ctx, x, 930, bw, 92, 46); ctx.fillStyle = ACCENT[c.tier] || NEUTRAL; ctx.fill();
+        const f = fitText(ctx, up(C.tierName(c.tier, lang), lang), bw - 30, 40, 900, 22);
+        ctx.fillStyle = '#071820'; ctx.font = font(f.size, 900); ctx.fillText(f.text, x + bw / 2, 990);
+      });
+      ctx.globalAlpha = a * ease((t - 1.2) / .5);
+      ctx.fillStyle = '#cfe6ee'; ctx.font = font(38, 600);
+      const ids = new Set(); coupons.forEach(c => c.legs.forEach(l => ids.add(l.match.id)));
+      ctx.fillText(ids.size + (tr ? ' maç · ' + n + ' farklı risk seviyesi' : (ids.size === 1 ? ' match' : ' matches') + ' · ' + n + ' risk levels'), cx, 1110);
+      ctx.restore();
+    }
+    function compare(ctx, t) {
+      const a = fade(t, 0, T_COMPARE, .35);
+      ctx.save(); ctx.globalAlpha = a;
+      const x0 = SAFE.x0, w = SAFE.x1 - SAFE.x0;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffffff'; ctx.font = font(56, 900);
+      ctx.fillText(tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 420);
+      ctx.fillStyle = '#b9d3dc'; ctx.font = font(30, 700);
+      ctx.fillText(tr ? 'Oran yükseldikçe tutma ihtimali düşer' : 'Higher odds, lower hit chance', x0, 472);
+      const rowH = Math.min(250, 760 / coupons.length);
+      coupons.forEach((c, i) => {
+        const k = ease((t - .2 - i * .2) / .5);
+        ctx.globalAlpha = a * k;
+        const y = 520 + i * rowH, acc = ACCENT[c.tier] || NEUTRAL;
+        roundRect(ctx, x0, y, w, rowH - 24, 28); ctx.fillStyle = 'rgba(10,30,42,.92)'; ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = acc; ctx.stroke();
+        const mid = y + (rowH - 24) / 2;
+        ctx.fillStyle = acc; ctx.font = font(Math.min(44, rowH * .2), 900); ctx.textAlign = 'left';
+        ctx.fillText(up(C.tierName(c.tier, lang), lang), x0 + 32, mid - rowH * .08);
+        ctx.fillStyle = '#cfe6ee'; ctx.font = font(Math.min(30, rowH * .14), 700);
+        ctx.fillText(c.legs.length + (tr ? ' maç' : (c.legs.length === 1 ? ' match' : ' matches')), x0 + 32, mid + rowH * .14);
+        ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = font(Math.min(70, rowH * .3), 900);
+        ctx.fillText(c.totalOdds.toFixed(2), x0 + w - 250, mid + rowH * .1);
+        ctx.fillStyle = acc; ctx.font = font(Math.min(56, rowH * .26), 900);
+        ctx.fillText('~' + (tr ? '%' + Math.round(c.hitChance * 100) : Math.round(c.hitChance * 100) + '%'), x0 + w - 32, mid + rowH * .1);
+      });
+      ctx.globalAlpha = a;
+      ctx.textAlign = 'center'; ctx.fillStyle = '#b9d3dc'; ctx.font = font(28, 600);
+      ctx.fillText(tr ? 'Oranlar piyasa ortalamasıdır' : 'Average market odds', x0 + w / 2, 520 + coupons.length * rowH + 30);
+      ctx.restore();
+    }
+    function draw(ctx, t) {
+      t = clamp(t, 0, duration);
+      let i = -1;
+      for (let j = 0; j < parts.length; j++) if (t >= starts[j]) i = j;
+      if (t >= T_INTRO && t < tCompare && i >= 0) { parts[i].draw(ctx, t - starts[i]); return; }
+      ctx.save();
+      ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
+      neutral.background(ctx, t);
+      header(ctx, NEUTRAL);
+      if (t < T_INTRO) intro(ctx, t);
+      else if (t < tOutro) compare(ctx, t - tCompare);
+      else neutral.outro(ctx, t - tOutro);
+      if (t < tOutro) first.footer(ctx);
+      ctx.restore();
+    }
+    const sections = { intro: [0, T_INTRO], coupons: starts.map((s0, j) => [s0, s0 + parts[j].duration]), compare: [tCompare, tOutro], outro: [tOutro, duration] };
+    return { duration, draw, sections, coupons };
+  }
+
+  return { create, createShow, W, H, SAFE, ACCENT, PACE, timing: { T_INTRO, T_LEG, T_SUMMARY, T_OUTRO, T_TIER, T_COMPARE } };
 });
