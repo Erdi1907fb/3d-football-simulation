@@ -1,7 +1,7 @@
 /* V306 Günün Kuponu — page controller (independent mode). */
 (function () {
   'use strict';
-  const C = window.Next90Coupon, V = window.Next90CouponVideo;
+  const C = window.Next90Coupon, V = window.Next90CouponVideo, A = window.Next90CouponAudio;
   const $ = id => document.getElementById(id);
   const en = new URLSearchParams(location.search).get('lang') === 'en';
   const tr = (a, b) => (en ? b : a);
@@ -17,6 +17,7 @@
     disclaimer: ['Oranlar birçok bahis sitesinin ortalamasıdır (piyasa ortalaması); hiçbir site adı gösterilmez. İhtimaller model tahmini ile piyasanın ortalamasıdır, kesinlik içermez. İstatistiksel analizdir, bahis tavsiyesi değildir. +18', 'Odds are an average across many bookmakers (market average); no bookmaker is named. Probabilities blend the model forecast with the market and are not certain. Statistical analysis, not betting advice. 18+'],
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], tier: ['Videodaki kuponlar (sırasıyla)', 'Coupons in the video (in order)'], slotNone: ['— yok —', '— none —'],
     pLow: ['Sadece düşük', 'Low only'], pMedium: ['Sadece orta', 'Medium only'], pHigh: ['Sadece yüksek', 'High only'], pUp: ['Üçü: düşük → yüksek', 'All: low → high'], pDown: ['Üçü: yüksek → düşük', 'All: high → low'],
+    audio: ['Müzik ve efektler (chill, videoya göre)', 'Music and effects (chill, timed to the video)'],
     pace: ['Video uzunluğu', 'Video length'], paceShort: ['Kısa (maç başı ~3 sn)', 'Short (~3 s per match)'], paceNormal: ['Normal (maç başı ~4 sn)', 'Normal (~4 s per match)'], paceLong: ['Uzun (maç başı ~6 sn)', 'Long (~6 s per match)'], speed: ['Video hızı (hızlı = daha kısa, daha hızlı üretim)', 'Video speed (faster = shorter, quicker export)'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
     videoLang: ['Video dili', 'Video language'], export: ['Videoyu üret (1080×1920)', 'Create video (1080×1920)'], cancel: ['İptal', 'Cancel'], download: ['İndir', 'Download'], share: ['Paylaş', 'Share'],
     batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
@@ -293,7 +294,7 @@
     const s = spec(tiers, $('kpLang').value);
     video = s ? V.createShow(s) : null;
     if (result && tiers.length && !s) status(tr('Seçilen risk seviyeleri için kupon yok; başka seviye seç.', 'No coupon for the chosen risk levels; pick another level.'));
-    clock = 0; playing = false; $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
+    clock = 0; playing = false; stopVoice(); $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
     $('kpBatch').disabled = busy || !result || !C.ORDER.some(k => result.coupons[k]);
@@ -302,6 +303,33 @@
     showDuration();
     draw();
   }
+  // ---- soundtrack (synthesised per video; cached per video + speed)
+  let ac = null, track = null, trackKey = null, trackJob = null, voice = null;
+  function audioCtx() {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function soundtrack(v, speed) {
+    if (!A || !v) return Promise.resolve(null);
+    if (trackKey && trackKey.v === v && trackKey.speed === speed && trackJob) return trackJob;
+    trackKey = { v, speed };
+    trackJob = A.render({ duration: v.duration, cues: v.cues, tiers: v.tiers, speed }).then(b => { track = b; return b; }).catch(() => null);
+    return trackJob;
+  }
+  function stopVoice() { if (voice) { try { voice.stop(); } catch {} voice = null; } }
+  async function startVoice() {
+    stopVoice();
+    if (!$('kpAudio').checked || !video) return;
+    const ctx = audioCtx(); if (!ctx) return;
+    const v = video, buf = await soundtrack(v, 1);
+    if (!buf || !playing || video !== v) return;
+    const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = .9;
+    src.buffer = buf; src.connect(g); g.connect(ctx.destination);
+    src.start(0, Math.min(clock, buf.duration - .01)); voice = src;
+  }
+  $('kpAudio').onchange = () => { if (playing) startVoice(); else stopVoice(); };
+
   function draw() {
     if (!video) { ctx.fillStyle = '#0b2230'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
     video.draw(ctx, clock);
@@ -314,11 +342,11 @@
     ['kpSlot1', 'kpSlot2', 'kpSlot3'].forEach((id, i) => { $(id).value = list[i] || 'none'; });
     prepareVideo();
   };
-  $('kpPlay').onclick = () => { if (!video) return; if (clock >= video.duration) clock = 0; playing = !playing; $('kpPlay').textContent = playing ? tr(TEXT.pause[0], TEXT.pause[1]) : tr(TEXT.play[0], TEXT.play[1]); };
-  $('kpSeek').oninput = () => { if (!video) return; playing = false; $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]); clock = Number($('kpSeek').value) / 1000 * video.duration; draw(); };
+  $('kpPlay').onclick = () => { if (!video) return; if (clock >= video.duration) clock = 0; playing = !playing; $('kpPlay').textContent = playing ? tr(TEXT.pause[0], TEXT.pause[1]) : tr(TEXT.play[0], TEXT.play[1]); if (playing) { audioCtx(); startVoice(); } else stopVoice(); };
+  $('kpSeek').oninput = () => { if (!video) return; playing = false; stopVoice(); $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]); clock = Number($('kpSeek').value) / 1000 * video.duration; draw(); };
   function loop(now) {
     if (playing && video) {
-      if (last) { clock = Math.min(video.duration, clock + Math.min(.1, (now - last) / 1000)); draw(); if (clock >= video.duration) { playing = false; $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]); } }
+      if (last) { clock = Math.min(video.duration, clock + Math.min(.1, (now - last) / 1000)); draw(); if (clock >= video.duration) { playing = false; stopVoice(); $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]); } }
       last = now;
     } else last = 0;
     requestAnimationFrame(loop);
@@ -329,7 +357,7 @@
 
   function setBusy(v) {
     busy = v;
-    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpEvery', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
+    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpEvery', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpAudio', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
     for (const i of document.querySelectorAll('#kpMatches input,.coupon button,[data-preset]')) i.disabled = v;
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;
@@ -350,7 +378,15 @@
     const v = V.createShow(s);
     const out = document.createElement('canvas'); out.width = 1080; out.height = 1920;
     const octx = out.getContext('2d');
-    const job = { downloadName: fileName(tiers, lang, true), canvas: out, duration: v.duration, speed: Number($('kpSpeed').value) || 1, orientation: 'portrait', quality: '1080', fps: 60, withAudio: false, audioBuffers: {}, audioContext: null, forceNative: false, signal: controller.signal, events: [], draw: t => v.draw(octx, t), isCut: () => false, onProgress };
+    // Speed is applied here (not by withSpeed) so the soundtrack is built for the final timeline: same music tempo, accents on the sped-up cards.
+    const sp = Math.min(3, Math.max(1, Number($('kpSpeed').value) || 1)), dur = v.duration / sp;
+    let withAudio = false, audioBuffers = {}, events = [];
+    if ($('kpAudio').checked && A) {
+      const ctx = audioCtx();
+      const buf = ctx ? await A.render({ duration: v.duration, cues: v.cues, tiers: v.tiers, speed: sp }) : null;
+      if (buf) { withAudio = true; audioBuffers = { couponTrack: buf }; events = [{ type: 'kickoff', elapsed: 0, at: 0, audioKey: 'couponTrack', audioGain: 1, audioDuration: dur }]; }
+    }
+    const job = { downloadName: fileName(tiers, lang), canvas: out, duration: dur, speed: 1, appliedSpeed: sp > 1 ? sp : undefined, orientation: 'portrait', quality: '1080', fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t * sp)), isCut: () => false, onProgress };
     if ($('kpSoftware').checked) job.encodingConfig = { software: true, width: 1080, height: 1920 };
     try { return await SekmeVideo.create(job); }
     catch (error) {

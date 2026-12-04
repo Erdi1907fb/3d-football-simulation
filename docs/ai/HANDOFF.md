@@ -1,3 +1,12 @@
+## [2026-12-04] Claude · V307 hazırlığı (sürüm YOK) — Kupon videosuna müzik + efekt
+
+- Kullanıcı isteği: kupon videosuna anlara/oranlara uygun, rahatsız etmeyen chill müzik ve efekt. Açık talimat: **yeni sürüm/paket yapılmadı**; V307'ye pazar çeşitliliği ve (karar verilirse) Türkçe seslendirme ile birlikte girecek. `VERSION` hâlâ 306, `?v=306`.
+- Yeni `assets/coupon-audio.js` (`Next90CouponAudio.render({duration,cues,tiers,speed})` → stereo 48 kHz AudioBuffer, OfflineAudioContext): tamamen sentezlenmiş özgün lo-fi (84 BPM, Rhodes benzeri akor + pad + bas + swing davul + vinil hışırtısı), örnek/lisanslı ses yok, deterministik. Akor rengi ekrandaki kupona göre: düşük majör, orta yumuşak, yüksek minör/gerilimli; karşılaştırma `mix`.
+- `coupon-video.js` `create`/`createShow` artık `cues` (intro/tier/pill/card/odds/prob/tick/count/chime/outro) ve `tiers` zaman çizelgesi döndürür; efektler bunlara oturur (kart geçişi whoosh, oran "pop" — orana göre perde, olasılık yükselişi, toplam oran sayacı, çan). Davul introdan sonra başlar, kapanışta biter; çıkış tepe .8'e normalize (MP4'te ort. ≈ −24 dB, tepe ≈ −3,4 dB).
+- `coupon-ui.js`: "Müzik ve efektler" onay kutusu (`kpAudio`, varsayılan açık). Ön izlemede Oynat'ta AudioContext kaynağı saatten başlar, duraklat/kaydır/yeniden kur'da durur. Dışa aktarmada hız elle uygulanır (`speed:1`, `duration=D/sp`, `draw(t*sp)`, `appliedSpeed`) ve iz son zaman çizelgesine göre üretilir (müzik temposu aynı, efektler hızlanmış kartlarda); `audioBuffers.couponTrack` + `type:'kickoff'` olayı (varsayılan düdük eklenmez).
+- Doğrulama: `tests/coupon.cjs` cue aralık/sayı/zaman çizelgesi kontrolleri; tarayıcıda gerçek MP4 (düşük, kısa, 2×): h264 + aac, ses 9,73 sn ≈ video 9,72 sn, hata yok.
+- Sıradaki (V307): kullanıcıya pazar sorusu yanıtlandı — BSD consensus'ta ek olarak `draw_no_bet`, `over_under_05`, `asian_handicap` var; kart/faul/oyuncu oranı ve skor oranı yok (model `score.most_likely` var). Pazar çeşitliliği sınırı önerildi. Türkçe seslendirme için sunucu tarafı nöral TTS (ElevenLabs/Azure) önerildi; anahtar config'te, sohbette değil.
+
 ## [2026-12-04] Claude · V306 — Günün Kuponu (yeni bağımsız mod)
 
 - Kullanıcı isteği: seçilen gün/maçlar için oran analizi, üç risk seviyesinde kupon (düşük/orta/yüksek) ve TR/EN 1080×1920 video; Instagram + YouTube. Açık talimat: **mevcut hiçbir şeyi bozmadan, ayrı yeni mod olarak** ekle.

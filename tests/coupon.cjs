@@ -183,6 +183,12 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
     }
     for (const k of tiers) assert([...seen].some(x => x === C.tierName(k, lang).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR')), 'tier shown ' + k);
     if (tiers.length > 1) assert(seen.has(lang === 'tr' ? 'KARŞILAŞTIRMA' : 'COMPARISON'), 'comparison slide');
+    // Soundtrack cues: inside the video, ordered per kind, one card cue per leg (+ summary), tier timeline starts at 0.
+    const KINDS = new Set(['intro', 'tier', 'pill', 'card', 'odds', 'prob', 'tick', 'count', 'chime', 'outro']);
+    assert(v.cues.length && v.cues.every(c => KINDS.has(c.kind) && c.t >= 0 && c.t < v.duration && (c.until == null || c.until <= v.duration)), 'cues in range ' + tiers);
+    assert(v.cues.filter(c => c.kind === 'odds').length === coupons.reduce((s, c) => s + c.legs.length, 0), 'odds cue per leg ' + tiers);
+    assert(v.cues.filter(c => c.kind === 'outro').length === 1 && v.cues.filter(c => c.kind === 'intro').length === 1, 'intro/outro cue ' + tiers);
+    assert(v.tiers[0].t === 0 && v.tiers.every((x, i) => i === 0 || x.t >= v.tiers[i - 1].t), 'tier timeline ' + tiers);
   }
   const cap = C.caption([r.coupons.high, r.coupons.low], 'tr', { dateLabel: 'x', asOf: '04.12.2026 14:00', time: () => '20:00 TSİ' });
   assert(/Yüksek Risk \/ Düşük Risk/.test(cap) && cap.indexOf('YÜKSEK RİSK') >= 0 && cap.indexOf('YÜKSEK') < cap.indexOf('DÜŞÜK RİSK'), 'multi caption order');

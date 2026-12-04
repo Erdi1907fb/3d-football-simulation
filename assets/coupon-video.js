@@ -338,7 +338,18 @@
       ctx.restore();
     }
 
-    return { duration, draw, background, header, footer, intro, outro, sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
+    /* Sound cues (seconds): moments the soundtrack accents (card whoosh, odds pop, probability rise, totals). */
+    const cues = [{ t: 0, kind: body ? 'tier' : 'intro', tier: coupon.tier }];
+    if (!body) cues.push({ t: .7, kind: 'pill', tier: coupon.tier });
+    legs.forEach((leg, i) => {
+      const t0 = tLegs + i * TL;
+      cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + .5, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds }, { t: t0 + .9, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
+    });
+    cues.push({ t: tSummary, kind: 'card', tier: coupon.tier });
+    legs.forEach((leg, i) => cues.push({ t: tSummary + .15 + i * .12, kind: 'tick', tier: coupon.tier }));
+    cues.push({ t: tSummary + .6, kind: 'count', tier: coupon.tier, until: tSummary + 1.8 }, { t: tSummary + 1.8, kind: 'chime', tier: coupon.tier });
+    if (!body) cues.push({ t: tOutro, kind: 'outro', tier: coupon.tier });
+    return { duration, draw, background, header, footer, intro, outro, cues, tiers: [{ t: 0, tier: coupon.tier }], sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
   }
 
   /* One video with several coupons in the order chosen by the user: shared intro, then per coupon an opener card, its
@@ -447,7 +458,14 @@
       ctx.restore();
     }
     const sections = { intro: [0, T_INTRO], coupons: starts.map((s0, j) => [s0, s0 + parts[j].duration]), compare: [tCompare, tOutro], outro: [tOutro, duration] };
-    return { duration, draw, sections, coupons };
+    const cues = [{ t: 0, kind: 'intro', tier: coupons[0].tier }];
+    coupons.forEach((c, i) => cues.push({ t: .7 + i * .15, kind: 'pill', tier: c.tier }));
+    parts.forEach((p, j) => { for (const c of p.cues) cues.push(Object.assign({}, c, { t: c.t + starts[j] })); });
+    cues.push({ t: tCompare, kind: 'card', tier: 'mix' });
+    coupons.forEach((c, i) => cues.push({ t: tCompare + .2 + i * .2, kind: 'tick', tier: c.tier }));
+    cues.push({ t: tCompare + 1, kind: 'chime', tier: 'mix' }, { t: tOutro, kind: 'outro', tier: 'mix' });
+    const tiers = [{ t: 0, tier: coupons[0].tier }].concat(starts.map((s0, j) => ({ t: s0, tier: coupons[j].tier })), [{ t: tCompare, tier: 'mix' }]);
+    return { duration, draw, sections, coupons, cues, tiers };
   }
 
   return { create, createShow, W, H, SAFE, ACCENT, PACE, timing: { T_INTRO, T_LEG, T_SUMMARY, T_OUTRO, T_TIER, T_COMPARE } };
