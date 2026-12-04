@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/server/lib.php';
 require_once __DIR__ . '/server/coupons.php';
 require_once __DIR__ . '/server/iddaa.php';
+require_once __DIR__ . '/server/coupon-analysis.php';
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
@@ -24,6 +25,7 @@ try {
         $ids = $_GET['ids'] ?? '';
         if (!is_string($ids) || !preg_match('/^\d{1,10}(,\d{1,10}){0,29}$/D', $ids)) throw new InvalidArgumentException('Invalid ids');
         $out = $src === 'bsd' ? cp_odds($cfg, explode(',', $ids), $now) : idd_odds($cfg, explode(',', $ids), $now);
+        if ($src === 'iddaa') { try { $out['stats'] = ca_stats($cfg, explode(',', $ids), $now); } catch (Throwable $e) { $out['stats'] = (object)[]; } }
     } else { http_response_code(404); echo '{"error":"unknown_action"}'; exit; }
     echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 } catch (InvalidArgumentException $e) { http_response_code(400); echo '{"error":"invalid_request"}'; }

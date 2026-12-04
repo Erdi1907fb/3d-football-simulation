@@ -447,3 +447,8 @@ User explicitly changed the V274 research-only scope to implementation. Use a ne
 - Yük: bülten 5 dk, maç detayı 5 dk, lig/pazar adları 24 saat önbellek; tek ziyaretçi işlemi en çok 1 bülten + seçili maç sayısı kadar (≤30) istek. Kaynak çökerse son iyi kopya "stale" olarak verilir.
 - Olasılık: model yok; ihtimal iddaa fiyatından marj çıkarılarak (münhasır pazarlarda tam, oyuncu/istatistik listelerinde maç marjı × 1,07 ile tahmini) hesaplanır; "edge"/değer iddiası yapılmaz. Kaynak videoda ve açıklamada "iddaa bülteni" olarak adlandırılır.
 - Geri dönüş: `config.php` içinde `'coupon_source' => 'bsd'` (ya da `NEXT90_COUPON_SOURCE=bsd`) eski BSD akışını bire bir açar; BSD kodu silinmedi.
+
+## 2026-12-04 · V308 · Kupon kuralı ve analiz kaynağı
+- Kullanıcı kararı: seçilen maçların tamamı her risk kuponunda yer alır; düşük risk kuponu (2+ maçta) toplam oran 2,00'ın altına düşmez. Risk seviyesi pazar/oran seçimiyle ayrışır, maç ayıklanmaz.
+- Kullanıcı kararı: analiz için BSD kullanılmaz ("onu unut"); yalnız iddaa'nın kendi istatistik servisi (son maçlar, rekabet geçmişi, puan durumu) ve sitenin kendi kaynakları. BSD kodu yalnız `coupon_source => 'bsd'` yedeği olarak durur.
+- iddaa puan durumu yanıtındaki `shi/sai` maça göre değişmiyor (ligde tekrar ediyor); takım satırları maç kartının `shi/sai` değeriyle bulunur.

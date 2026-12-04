@@ -20,7 +20,9 @@
   const SERIF = "Georgia, 'Times New Roman', serif";
   const PAPER = '#fbf7ee', KRAFT = '#ddd2bd', INK = '#1c1a17', INK2 = '#57524a', RULE = 'rgba(28,26,23,.22)';
   const ACCENT = { low: '#1f7a4c', medium: '#b5740b', high: '#c0392b', mix: '#2c4b7c' };
-  const T_INTRO = 3.2, T_LEG = 4.2, T_SUMMARY = 5.2, T_OUTRO = 3.0, T_TIER = 2.4, T_COMPARE = 5.0;
+  /* V308: no title slip — the video opens on the first match (the hook note on that card says what the viewer is
+   * looking at), so T_INTRO / T_TIER are 0. */
+  const T_INTRO = 0, T_LEG = 4.2, T_SUMMARY = 5.2, T_OUTRO = 3.2, T_TIER = 0, T_COMPARE = 5.0;
   /* Video length presets: scale the per-match card and summary times. */
   const PACE = { short: { leg: 0.72, summary: 0.8 }, normal: { leg: 1, summary: 1 }, long: { leg: 1.35, summary: 1.25 } };
 
@@ -35,6 +37,35 @@
   function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+  /* Crisp logo: a 1254 px source drawn at ~60–150 px aliases when scaled in one step; halve it step by step into a
+   * cached canvas at the exact device size first. */
+  function hdImage(img, px) {
+    if (!img || !img.width || img.complete === false) return null;
+    if (typeof document === 'undefined' || !document.createElement) return img;
+    px = Math.max(8, Math.round(px));
+    const cache = img.__hd || (img.__hd = {});
+    if (cache[px]) return cache[px];
+    let src = img, w = img.width, h = img.height;
+    while (w / 2 >= px * 1.01) {
+      const c = document.createElement('canvas'); c.width = Math.round(w / 2); c.height = Math.round(h / 2);
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+      src = c; w = c.width; h = c.height;
+    }
+    const out = document.createElement('canvas'); out.width = px; out.height = Math.round(px * img.height / img.width);
+    const g = out.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, out.width, out.height);
+    return (cache[px] = out);
+  }
+  function drawLogo(ctx, img, x, y, size, radius) {
+    const px = size * (ctx.canvas && ctx.canvas.width ? ctx.canvas.width / W : 1);
+    const hd = hdImage(img, px);
+    if (!hd) return false;
+    ctx.save();
+    if (radius) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, size, size, radius); else ctx.rect(x, y, size, size); ctx.clip(); }
+    ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(hd, x, y, size, size);
+    ctx.restore();
+    return true;
+  }
   function font(size, kind) { return kind === 'hand' ? '700 ' + Math.round(size) + 'px ' + HAND : kind === 'serif' ? 'italic 400 ' + Math.round(size) + 'px ' + SERIF : '700 ' + Math.round(size) + 'px ' + COND; }
   function fitText(ctx, text, maxW, size, kind, minSize) {
     let s = size;
@@ -194,8 +225,8 @@
     const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
 
     /* Slip transform: slides in from below (or the side), settles with a small overshoot, then lifts away. */
-    function slipIn(ctx, t, len, from) {
-      const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
+    function slipIn(ctx, t, len, from, settled) {
+      const kin = settled ? 1 : back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
       const dx = from === 'side' ? (1 - kin) * 900 - kout * 1000 : 0;
       const dy = from === 'side' ? kout * -40 : (1 - kin) * 1400 - kout * 60;
       const rot = (from === 'side' ? (1 - kin) * 0.08 - kout * 0.06 : (1 - kin) * -0.05) - 0.012 + Math.sin(t * 0.8) * 0.002;
@@ -203,62 +234,48 @@
       return clamp(1 - kout, 0, 1);
     }
 
-    function header(ctx) {
+    function header(ctx, noDate) {
       ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
       let x = SAFE.x0;
-      if (spec.logo && spec.logo.complete !== false && spec.logo.width) { ctx.drawImage(spec.logo, x, SAFE.y0 - 6, 56, 56); x += 70; }
+      if (spec.logo && spec.logo.complete !== false && spec.logo.width && drawLogo(ctx, spec.logo, x, SAFE.y0 - 6, 56, 10)) x += 70;
       ctx.font = font(40, 'cond'); ctx.fillText('next90sim', x, SAFE.y0 + 36);
       ctx.textAlign = 'right'; ctx.fillStyle = accent;
+      if (noDate) { ctx.textAlign = 'left'; return; } // the hook note carries the date on the first card
       const d = fitText(ctx, spec.dateLabel || '', 420, 44, 'hand', 30);
       ctx.font = font(d.size, 'hand'); ctx.fillText(d.text, SAFE.x1, SAFE.y0 + 38);
       ctx.textAlign = 'left';
     }
     function footer(ctx) {
       ctx.fillStyle = INK2; ctx.font = font(27, 'cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6);
+      fitLine(ctx, tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE!', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6, SAFE.x1 - SAFE.x0, 27, 'cond', INK2);
       ctx.textAlign = 'left';
     }
     function background(ctx, t) { desk(ctx, t, accent); }
 
-    function intro(ctx, t) {
+    /* Hook: a yellow sticky note on the first match card of each coupon says what the viewer is watching (date, how
+     * many matches, which coupon, its total) — the video starts on a real match, not on a title slip. */
+    const hookIndex = spec.hookIndex || 0, hookCount = spec.hookCount || 1;
+    function hookNote(ctx, t) {
+      const k = back((t - 0.1) / 0.45);
+      if (k <= 0) return;
+      const x = 300, y = 270, w = 590, h = 116;
       ctx.save();
-      const a = slipIn(ctx, t, TI, 'up');
-      ctx.globalAlpha = a;
-      slip(ctx, 40, 360, 880, 1060, seed0);
-      const cx = (SAFE.x0 + SAFE.x1) / 2;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK2; ctx.font = font(30, 'cond');
-      ctx.fillText(tr ? 'MAÇ ANALİZİ · NO. ' + String(seed0 % 900 + 100) : 'MATCH ANALYSIS · NO. ' + String(seed0 % 900 + 100), 100, 440);
-      ctx.fillRect(100, 462, 760, 3);
-      const multi = C.spansDays(coupon);
-      const title = multi ? (tr ? ['HAFTANIN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE WEEK']) : (tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY']);
-      ctx.fillStyle = INK;
-      title.forEach((line, i) => {
-        const f = fitText(ctx, line, 760, i ? 150 : 190, 'cond', 80);
-        ctx.font = font(f.size, 'cond'); ctx.fillText(f.text, 96, 640 + i * 160);
-      });
-      inkStroke(ctx, linePts(100, 830, 700, 822, seed0 + 3, 10), accent, 14, ease((t - 0.55) / 0.5));
-      stamp(ctx, tierUp, cx + 120, 1010, 66, accent, -0.12, ease((t - 0.7) / 0.35), seed0 + 9);
-      ctx.globalAlpha = a * ease((t - 1.1) / 0.5);
-      ctx.textAlign = 'left';
-      fitLine(ctx, legsTxt + (tr ? ', toplam oran ' : ', total odds ') + coupon.totalOdds.toFixed(2), 110, 1200, 760, 56, 'hand', INK);
-      fitLine(ctx, C.tierNote(coupon.tier, lang), 110, 1265, 760, 34, 'serif', INK2);
-      perforation(ctx, 70, 890, 1360);
-      ctx.restore();
-    }
-
-    /* Section opener when several coupons share one video. */
-    function tierCard(ctx, t) {
-      ctx.save();
-      const a = slipIn(ctx, t, TI, 'up');
-      ctx.globalAlpha = a;
-      slip(ctx, 40, 520, 880, 700, seed0 + 2);
-      const cx = (SAFE.x0 + SAFE.x1) / 2;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      if (spec.sectionLabel) { ctx.fillStyle = INK2; ctx.font = font(36, 'cond'); ctx.fillText(spec.sectionLabel, cx, 620); }
-      stamp(ctx, tierUp, cx, 780, 84, accent, -0.07, ease((t - 0.15) / 0.35), seed0 + 4);
-      ctx.globalAlpha = a * ease((t - 0.45) / 0.4);
-      fitLine(ctx, C.tierNote(coupon.tier, lang), cx, 945, 760, 38, 'serif', INK2);
-      fitLine(ctx, legsTxt + (tr ? ' · toplam oran ' : ' · total odds ') + coupon.totalOdds.toFixed(2), cx, 1050, 760, 54, 'hand', INK);
+      ctx.globalAlpha = clamp((t - 0.1) / 0.2, 0, 1);
+      ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.025 + (1 - k) * 0.12); ctx.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); ctx.translate(-(x + w / 2), -(y + h / 2));
+      ctx.fillStyle = 'rgba(40,28,12,.25)'; ctx.fillRect(x + 6, y + 10, w, h);
+      ctx.fillStyle = '#f7e27c'; ctx.fillRect(x, y, w, h);
+      grain(ctx, x, y, w, h, seed0 + 77, 0.10);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + w / 2 - 60, y - 12, 120, 26);
+      const n = legs.length, tot = coupon.totalOdds.toFixed(2), tn = C.tierName(coupon.tier, lang);
+      const l1 = hookIndex === 0
+        ? (spec.dateLabel ? spec.dateLabel + ' · ' : '') + n + (tr ? ' maç' : n === 1 ? ' match' : ' matches') + (hookCount > 1 ? (tr ? ', ' + hookCount + ' kupon' : ', ' + hookCount + ' coupons') : '')
+        : (tr ? 'Sıradaki: ' + tn : 'Next up: ' + tn);
+      const l2 = hookIndex === 0
+        ? (hookCount > 1 ? (tr ? '1. kupon ' : 'Coupon 1 ') : '') + tn + (tr ? ' · toplam oran ' : ' · total odds ') + tot
+        : (tr ? 'Aynı ' + n + ' maç · toplam oran ' : 'Same ' + n + ' ' + (n === 1 ? 'match' : 'matches') + ' · total odds ') + tot;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      fitLine(ctx, l1, x + 24, y + 50, w - 48, 46, 'hand', INK);
+      fitLine(ctx, l2, x + 24, y + 96, w - 48, 40, 'hand', accent);
       ctx.restore();
     }
 
@@ -273,17 +290,22 @@
       ctx.textBaseline = 'alphabetic';
     }
 
-    function legCard(ctx, t, i) {
+    function legCard(ctx, tReal, i) {
       const leg = legs[i], m = leg.match, s = leg.selection, sd = seed0 + i * 101;
+      /* The very first frame of the video (also its thumbnail) is a finished match card with the hook note: no slide-in,
+       * no counting odds. Its exit still follows the real clock. */
+      const first = i === 0 && hookIndex === 0, t = first ? Math.max(tReal, 2.4) : tReal;
       ctx.save();
-      const a = slipIn(ctx, t, TL, 'side');
+      const a = slipIn(ctx, tReal, TL, 'side', first);
       ctx.globalAlpha = a;
       slip(ctx, 40, 350, 880, 1090, sd);
       const x0 = 100, x1 = 860;
       // Meta row.
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = accent; ctx.font = font(40, 'cond'); ctx.fillText((i + 1) + ' / ' + legs.length, x0, 430);
-      const meta = fitText(ctx, up((m.league && m.league.name ? m.league.name + ' · ' : '') + timeOf(m), lang), 560, 30, 'cond', 20);
+      const nw = ctx.measureText((i + 1) + ' / ' + legs.length).width;
+      const tl = fitText(ctx, tierUp, 230, 30, 'cond', 20); ctx.font = font(tl.size, 'cond'); ctx.fillText(tl.text, x0 + nw + 18, 428);
+      const meta = fitText(ctx, up((m.league && m.league.name ? m.league.name + ' · ' : '') + timeOf(m), lang), 400, 30, 'cond', 20);
       ctx.fillStyle = INK2; ctx.font = font(meta.size, 'cond'); ctx.textAlign = 'right'; ctx.fillText(meta.text, x1, 428);
       ctx.fillStyle = INK; ctx.fillRect(x0, 450, x1 - x0, 3);
       // Teams, one per line like a printed fixture.
@@ -333,6 +355,7 @@
       ctx.fillStyle = INK2; ctx.font = font(34, 'serif'); ctx.textAlign = 'left';
       wrap(ctx, C.reason(s, m, lang), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
       ctx.restore();
+      if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
     }
 
     function summary(ctx, t) {
@@ -397,7 +420,14 @@
       ctx.fillStyle = INK2; ctx.font = font(36, 'serif');
       const lines = tr ? ['Bu video istatistiksel bir analizdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This video is a statistical analysis;', 'it promises no result or winnings.', 'Odds can change. 18+'];
       lines.forEach((l, i) => fitLine(ctx, l, cx, 860 + i * 54, 780, 36, 'serif', INK2));
-      ctx.fillStyle = INK; ctx.font = font(60, 'cond'); ctx.fillText('next90sim', cx, 1120);
+      // Brand line: the HD logo next to the name.
+      ctx.font = font(64, 'cond');
+      const bw = ctx.measureText('next90sim').width, ls = 120, gap = 26, has = !!(spec.logo && spec.logo.width && spec.logo.complete !== false);
+      const bx = cx - ((has ? ls + gap : 0) + bw) / 2;
+      if (has) drawLogo(ctx, spec.logo, bx, 1062, ls, 22);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK; ctx.font = font(64, 'cond');
+      ctx.fillText('next90sim', bx + (has ? ls + gap : 0), 1124);
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
       ctx.restore();
     }
 
@@ -406,9 +436,8 @@
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       background(ctx, t);
-      header(ctx);
-      if (t < tLegs) (body ? tierCard : intro)(ctx, t);
-      else if (t < tSummary) { const i = Math.min(legs.length - 1, Math.floor((t - tLegs) / TL)); legCard(ctx, t - tLegs - i * TL, i); }
+      header(ctx, t < tLegs + TL - 0.35);
+      if (t < tSummary) { const i = Math.min(legs.length - 1, Math.floor((t - tLegs) / TL)); legCard(ctx, t - tLegs - i * TL, i); }
       else if (t < tOutro) summary(ctx, t - tSummary);
       else outro(ctx, t - tOutro);
       if (t < tOutro) footer(ctx);
@@ -417,7 +446,6 @@
 
     /* Sound cues (seconds): moments the soundtrack accents (slip whoosh, odds pop, chance note, ticks, totals). */
     const cues = [{ t: 0, kind: body ? 'tier' : 'intro', tier: coupon.tier }];
-    if (!body) cues.push({ t: 0.7, kind: 'pill', tier: coupon.tier });
     legs.forEach((leg, i) => {
       const t0 = tLegs + i * TL;
       cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + 0.6, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds }, { t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
@@ -426,17 +454,17 @@
     legs.forEach((leg, i) => cues.push({ t: tSummary + 0.25 + i * 0.12, kind: 'tick', tier: coupon.tier }));
     cues.push({ t: tSummary + 0.6, kind: 'count', tier: coupon.tier, until: tSummary + 1.8 }, { t: tSummary + 1.8, kind: 'chime', tier: coupon.tier });
     if (!body) cues.push({ t: tOutro, kind: 'outro', tier: coupon.tier });
-    return { duration, draw, background, header, footer, intro, outro, cues, tiers: [{ t: 0, tier: coupon.tier }], sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
+    return { duration, draw, background, header, footer, outro, cues, tiers: [{ t: 0, tier: coupon.tier }], sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
   }
 
-  /* One video with several coupons in the order chosen by the user: shared intro, then per coupon an opener slip, its
-   * match slips and its summary; a comparison slip when there is more than one; one shared outro. */
+  /* One video with several coupons in the order chosen by the user (V308: no intro): per coupon its match slips — the
+   * first one carrying the hook note — and its summary; a comparison slip when there is more than one; one outro. */
   function createShow(spec) {
     const coupons = (spec.coupons || (spec.coupon ? [spec.coupon] : [])).filter(Boolean);
     if (!coupons.length) return null;
     if (coupons.length === 1) return create(Object.assign({}, spec, { coupon: coupons[0], coupons: undefined }));
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
-    const parts = coupons.map((c, i) => create(Object.assign({}, spec, { coupon: c, coupons: undefined, part: 'body', sectionLabel: (tr ? 'KUPON ' : 'COUPON ') + (i + 1) + ' / ' + coupons.length })));
+    const parts = coupons.map((c, i) => create(Object.assign({}, spec, { coupon: c, coupons: undefined, part: 'body', hookIndex: i, hookCount: coupons.length })));
     const neutral = create(Object.assign({}, spec, { coupon: Object.assign({}, coupons[0], { tier: 'mix' }), coupons: undefined }));
     const starts = [];
     let t = T_INTRO;
@@ -449,30 +477,6 @@
       const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
       ctx.translate(W / 2, H / 2 + (1 - kin) * 1400 - kout * 60); ctx.rotate((1 - kin) * -0.05 - 0.012 + Math.sin(t * 0.8) * 0.002); ctx.translate(-W / 2, -H / 2);
       return clamp(1 - kout, 0, 1);
-    }
-    function intro(ctx, t) {
-      ctx.save();
-      const a = enter(ctx, t, T_INTRO); ctx.globalAlpha = a;
-      slip(ctx, 40, 360, 880, 1060, seed0);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK2; ctx.font = font(30, 'cond');
-      ctx.fillText(tr ? coupons.length + ' KUPON · ' + coupons.length + ' FARKLI RİSK' : coupons.length + ' COUPONS · ' + coupons.length + ' RISK LEVELS', 100, 440);
-      ctx.fillRect(100, 462, 760, 3);
-      const multi = coupons.some(c => C.spansDays(c));
-      const title = multi ? (tr ? ['HAFTANIN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE WEEK']) : (tr ? ['GÜNÜN', 'MAÇ ANALİZİ'] : ['MATCH ANALYSIS', 'OF THE DAY']);
-      ctx.fillStyle = INK;
-      title.forEach((line, i) => { const f = fitText(ctx, line, 760, i ? 150 : 190, 'cond', 80); ctx.font = font(f.size, 'cond'); ctx.fillText(f.text, 96, 640 + i * 160); });
-      inkStroke(ctx, linePts(100, 830, 700, 822, seed0 + 3, 10), ACCENT.mix, 14, ease((t - 0.55) / 0.5));
-      const n = coupons.length;
-      coupons.forEach((c, i) => {
-        const nm = up(C.tierName(c.tier, lang), lang);
-        stamp(ctx, nm, 100 + (760 / n) * (i + 0.5), 1000 + (i % 2) * 40, n > 2 ? 40 : 50, ACCENT[c.tier] || ACCENT.mix, (i % 2 ? 0.08 : -0.1), ease((t - 0.7 - i * 0.15) / 0.35), seed0 + 10 + i);
-      });
-      ctx.globalAlpha = a * ease((t - 1.3) / 0.5);
-      const ids = new Set(); coupons.forEach(c => c.legs.forEach(l => ids.add(l.match.id)));
-      ctx.textAlign = 'left';
-      fitLine(ctx, ids.size + (tr ? ' maç, sırayla bakıyoruz' : ids.size === 1 ? ' match, one by one' : ' matches, one by one'), 110, 1220, 760, 54, 'hand', INK);
-      perforation(ctx, 70, 890, 1360);
-      ctx.restore();
     }
     function compare(ctx, t) {
       ctx.save();
@@ -512,16 +516,14 @@
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       neutral.background(ctx, t);
       neutral.header(ctx);
-      if (t < T_INTRO) intro(ctx, t);
-      else if (t < tOutro) compare(ctx, t - tCompare);
+      if (t < tOutro) compare(ctx, t - tCompare);
       else neutral.outro(ctx, t - tOutro);
       if (t < tOutro) neutral.footer(ctx);
       ctx.restore();
     }
     const sections = { intro: [0, T_INTRO], coupons: starts.map((s0, j) => [s0, s0 + parts[j].duration]), compare: [tCompare, tOutro], outro: [tOutro, duration] };
     const cues = [{ t: 0, kind: 'intro', tier: coupons[0].tier }];
-    coupons.forEach((c, i) => cues.push({ t: 0.7 + i * 0.15, kind: 'pill', tier: c.tier }));
-    parts.forEach((p, j) => { for (const c of p.cues) cues.push(Object.assign({}, c, { t: c.t + starts[j] })); });
+    parts.forEach((p, j) => { for (const c of p.cues) if (!(j === 0 && c.t === 0 && c.kind === 'tier')) cues.push(Object.assign({}, c, { t: c.t + starts[j] })); });
     cues.push({ t: tCompare, kind: 'card', tier: 'mix' });
     coupons.forEach((c, i) => cues.push({ t: tCompare + 0.2 + i * 0.2, kind: 'tick', tier: c.tier }));
     cues.push({ t: tCompare + 1, kind: 'chime', tier: 'mix' }, { t: tOutro, kind: 'outro', tier: 'mix' });

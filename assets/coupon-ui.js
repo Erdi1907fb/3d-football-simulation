@@ -5,11 +5,11 @@
   const $ = id => document.getElementById(id);
   const en = new URLSearchParams(location.search).get('lang') === 'en';
   const tr = (a, b) => (en ? b : a);
-  const MAX = 30, EVERY_MAX = 10, NEXT5 = 'next5';
+  const MAX = 10, NEXT5 = 'next5';
   const TEXT = {
     home: ['← Ana sayfa', '← Home'], eyebrow: ['YENİ MOD · VERİ ANALİZİ', 'NEW MODE · DATA ANALYSIS'], title: ['Günün Kuponu', 'Daily Picks'],
     subtitle: ['Bir gün ve maç seç; iddaa bültenindeki oran ve pazarlardan (skor, oyuncu golü, korner, faul, İY/MS…) üç risk seviyesinde kupon ve Türkçe/İngilizce video üret.', 'Pick a day and matches; build three risk-level coupons from the iddaa bulletin odds and markets (scores, player goals, corners, fouls, HT/FT…), with Turkish/English videos.'],
-    search: ['Takım ara', 'Search team'], every: ['Seçtiğim her maç her kupona girsin (en fazla 10 maç)', 'Put every selected match in every coupon (up to 10 matches)'],
+    search: ['Takım ara', 'Search team'], every: ['Seçtiğin her maç üç kupona da girer; kuponlar seçilen maç sayısına göre kurulur (en fazla 10 maç).', 'Every selected match goes into all three coupons (up to 10 matches).'],
     step1: ['1 · Gün', '1 · Day'], day: ['Gün', 'Day'], scope: ['Ligler', 'Leagues'], scopeSite: ['Öne çıkan ligler (Süper Lig, 1. Lig, 5 büyük lig, Avrupa kupaları)', 'Featured leagues (Süper Lig, 1. Lig, top 5, European cups)'], scopeAll: ['Tüm ligler', 'All leagues'],
     load: ['Maçları getir', 'Load matches'], step2: ['2 · Maçlar', '2 · Matches'], selectAll: ['Hepsini seç', 'Select all'], selectNone: ['Temizle', 'Clear'],
     build: ['Oranları çek ve kuponları oluştur', 'Fetch odds and build coupons'], step3: ['3 · Kuponlar', '3 · Coupons'],
@@ -129,7 +129,7 @@
       for (const m of arr) {
         const row = document.createElement('label'); row.className = 'match-row';
         const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = m.id;
-        if (!day.multi && m.siteLeague && auto < 12) { cb.checked = true; auto++; }
+        if (!day.multi && m.siteLeague && auto < 5) { cb.checked = true; auto++; }
         if (keep && keep.has(m.id)) cb.checked = true;
         row.dataset.search = norm(m.home + ' ' + m.away + ' ' + (m.league.name || ''));
         cb.onchange = () => { if (selectedIds().length > MAX) { cb.checked = false; status(tr('En fazla ' + MAX + ' maç seçilebilir.', 'Up to ' + MAX + ' matches.')); } updateCount(); };
@@ -164,7 +164,6 @@
   };
   $('kpScope').onchange = () => { if (day) renderMatches(new Set(selectedIds())); };
   $('kpSearch').oninput = applySearch;
-  $('kpEvery').onchange = () => { if (result) rebuild(); };
   $('kpAll').onclick = () => { let n = selectedIds().length; for (const r of document.querySelectorAll('#kpMatches .match-row:not([hidden]) input')) if (!r.checked && n < MAX) { r.checked = true; n++; } updateCount(); };
   $('kpNone').onclick = () => { for (const i of document.querySelectorAll('#kpMatches input')) i.checked = false; updateCount(); };
 
@@ -188,13 +187,10 @@
     return (day ? day.matches : []).filter(m => ids.has(m.id));
   }
   function rebuild() {
-    let ms = chosenMatches();
-    const every = $('kpEvery').checked;
-    if (every && ms.length > EVERY_MAX) {
-      ms = ms.slice().sort((a, b) => a.kickoff.localeCompare(b.kickoff)).slice(0, EVERY_MAX);
-      status(tr('“Her maç her kupona” en fazla ' + EVERY_MAX + ' maçla çalışır; ilk ' + EVERY_MAX + ' maç kullanıldı.', '“Every match in every coupon” works with up to ' + EVERY_MAX + ' matches; the first ' + EVERY_MAX + ' were used.'));
-    }
-    result = C.build(ms, (odds && odds.events) || {}, { excluded, allMatches: every });
+    /* V308: every selected match is in every coupon; iddaa statistics (form, table, goals) feed the analysis. */
+    const stats = (odds && odds.stats) || {};
+    const ms = chosenMatches().map(m => Object.assign({}, m, { stats: stats[String(m.id)] || null }));
+    result = C.build(ms, (odds && odds.events) || {}, { excluded });
     renderCoupons();
     prepareVideo();
   }
@@ -241,7 +237,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=307')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=308')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -362,7 +358,7 @@
 
   function setBusy(v) {
     busy = v;
-    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpEvery', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpAudio', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
+    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpAudio', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
     for (const i of document.querySelectorAll('#kpMatches input,.coupon button,[data-preset]')) i.disabled = v;
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;

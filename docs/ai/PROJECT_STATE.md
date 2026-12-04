@@ -1,3 +1,8 @@
+## V308 · Günün Kuponu: her maç her kupona, iddaa istatistik analizi, girişsiz video
+- Seçilen maçların hepsi üç kuponun hepsinde (maç başına bir seçim, en fazla 10 maç). Düşük risk toplam oranı 2 maçtan itibaren ≥ 2,00; orta ve yüksek bir öncekinin üstünden hedeflenir. Seçimler "bu toplamı tutturan en olası kupon" ilkesiyle (λ ikiye bölme + yerel iyileştirme) yapılır.
+- Analiz yalnız iddaa: `statisticsv2.iddaa.com` son maçlar, aralarındaki maçlar, puan durumu (maç kartındaki takım kimlikleriyle) → gol oranları → Poisson (+Dixon–Coles) → ihtimal = %65 iddaa fiyatı + %35 analiz. BSD kullanılmıyor.
+- Video: başlık/tanıtım slaytı yok, ilk kare doğrudan ilk maç kartı + sarı kanca notu; her yeni kupon "Sıradaki: …" notuyla açılır; uyarı satırı ünlemle biter; kapanışta HD logo + next90sim.
+
 ## V307 · Günün Kuponu: iddaa kaynağı, geniş pazarlar, yeni video görünümü, müzik
 - Kupon modu artık iddaa bülteninden çalışır (BSD `coupon_source => 'bsd'` ile geri alınabilir yedek). Pazarlar: MS/ÇŞ/handikap/kaç farkla/ilk golü kim atar, alt/üst + takım golü, KG ve kombinasyonları, İY/2Y/İY-MS, maç ve İY skoru, oyuncu (gol, ilk gol, gol/asist, şut, isabetli şut, asist, kafa, ceza sahası dışı), korner ve takım şut/faul istatistikleri. Video: kâğıt kupon fişi görünümü (Barlow Condensed + Caveat, perfect-freehand kalem izleri), sentezlenmiş chill müzik + olaya bağlı efektler. Ayrıntı: HANDOFF V307.
 

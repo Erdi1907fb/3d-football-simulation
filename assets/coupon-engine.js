@@ -209,14 +209,16 @@
   /* Yes/no ladders: outcomes are independent bets. */
   const LIST = new Set([3, 12, 788, 791, 792, 797, 798, 799, 852, 855, 859, 890, 912, 913, 914, 915, 917, 918, 942]);
   const DOUBLE = new Set([92, 77]);
+  /* V308: every selected match is in every coupon (one pick each). The tiers differ by the total they aim for and the
+   * markets they may use: low = the most likely picks that still reach total odds 2.00 (from two matches up), medium
+   * and high step the total up from there. legMin/legMax bound a single pick. */
   const IDD_TIERS = {
-    low: { key: 'low', minP: 0.66, minOdds: 1.15, maxOdds: 1.65, minTotal: 1.5, maxTotal: 2.9, minLegs: 2, maxLegs: 4,
-      families: ['result', 'goals', 'btts', 'half', 'corners', 'stats'], score: s => s.p * 2 - Math.abs(Math.log(s.odds / 1.33)) * 1.6 + clarity(s) },
-    medium: { key: 'medium', minP: 0.40, minOdds: 1.45, maxOdds: 2.6, minTotal: 3.5, maxTotal: 10, minLegs: 2, maxLegs: 4,
-      families: ['result', 'goals', 'btts', 'half', 'corners', 'stats', 'combo', 'player'], score: s => s.p + Math.log(s.odds) * 0.35 - Math.abs(Math.log(s.odds / 1.85)) * 0.4 + clarity(s) },
-    high: { key: 'high', minP: 0.10, minOdds: 2.0, maxOdds: 9.5, minTotal: 15, maxTotal: 90, minLegs: 3, maxLegs: 6,
-      families: ['result', 'goals', 'btts', 'half', 'corners', 'stats', 'combo', 'player', 'score'],
-      score: s => s.p * 0.8 - Math.abs(Math.log(s.odds / 2.9)) * 0.45 + (s.family === 'score' || s.family === 'player' || s.family === 'combo' ? 0.06 : 0) + clarity(s) },
+    low: { key: 'low', minP: 0.45, legMin: 1.12, legMax: 2.2, families: ['result', 'goals', 'btts', 'half', 'corners'],
+      target: (n) => (n >= 2 ? 2.0 : 1.5) },
+    medium: { key: 'medium', minP: 0.25, legMin: 1.25, legMax: 3.6, families: ['result', 'goals', 'btts', 'half', 'corners', 'stats', 'combo', 'player'],
+      target: (n, prev) => Math.max(prev * 1.8, n === 1 ? 2.0 : 3.0, Math.pow(1.55, n)) },
+    high: { key: 'high', minP: 0.06, legMin: 1.5, legMax: 15, families: ['result', 'goals', 'btts', 'half', 'corners', 'stats', 'combo', 'player', 'score'],
+      target: (n, prev) => Math.max(prev * 2.5, n === 1 ? 4.0 : 8.0, Math.pow(2.3, n)) },
   };
   const FAMILY_CAP = { score: 1, player: 2 };
   /* Markets a viewer reads at a glance are preferred; niche ones (half-by-half yes/no, offsides, throw-ins) only win
@@ -229,6 +231,82 @@
     const ms = markets.find(m => m.st === 1 && m.outcomes.length === 3);
     const s = ms ? ms.outcomes.reduce((a, o) => a + 1 / o.odds, 0) : 0;
     return s > 1 && s < 1.3 ? s : 1.1;
+  }
+
+  /* V308 analysis from iddaa's own statistics (match.stats, see server/coupon-analysis.php): goal rates per team come
+   * from the league table (goals for/against per game against the league average, home edge 8 %) blended 60/40 with
+   * the last eight results of each team. A Poisson score grid with a small low-score (Dixon–Coles) correction then
+   * prices every goal-based iddaa outcome. Final chance = 65 % iddaa price (margin removed) + 35 % this analysis;
+   * without statistics the iddaa price alone is used. */
+  const IDD_MODEL_WEIGHT = 0.35, HOME_EDGE = 1.08, RHO = -0.08;
+  function poissonGrid(lh, la) {
+    const N = 10, f = [1];
+    for (let k = 1; k <= N; k++) f[k] = f[k - 1] * k;
+    const ph = [], pa = [];
+    for (let k = 0; k <= N; k++) { ph[k] = Math.exp(-lh) * Math.pow(lh, k) / f[k]; pa[k] = Math.exp(-la) * Math.pow(la, k) / f[k]; }
+    const tau = (h, a) => (h === 0 && a === 0 ? 1 - lh * la * RHO : h === 0 && a === 1 ? 1 + lh * RHO : h === 1 && a === 0 ? 1 + la * RHO : h === 1 && a === 1 ? 1 - RHO : 1);
+    const g = [];
+    let sum = 0;
+    for (let h = 0; h <= N; h++) { g[h] = []; for (let a = 0; a <= N; a++) { g[h][a] = Math.max(0, ph[h] * pa[a] * tau(h, a)); sum += g[h][a]; } }
+    for (let h = 0; h <= N; h++) for (let a = 0; a <= N; a++) g[h][a] /= sum;
+    return g;
+  }
+  function gridP(g, fn) { let s = 0; for (let h = 0; h < g.length; h++) for (let a = 0; a < g[h].length; a++) if (fn(h, a)) s += g[h][a]; return s; }
+  function recentAvg(list) {
+    const r = (list || []).slice(0, 8);
+    if (r.length < 3) return null;
+    const n = r.length, pts = r.reduce((v, x) => v + (x.res === 'W' ? 3 : x.res === 'D' ? 1 : 0), 0);
+    return { n, gf: r.reduce((v, x) => v + x.gf, 0) / n, ga: r.reduce((v, x) => v + x.ga, 0) / n, ppg: pts / n };
+  }
+  function matchModel(match) {
+    if (match.__model !== undefined) return match.__model;
+    const st = match.stats;
+    let out = null;
+    if (st && st.home && st.away) {
+      const th = st.home.table, ta = st.away.table, avg = st.league && st.league.goalsPerTeamGame;
+      const rh = recentAvg(st.home.recent), ra = recentAvg(st.away.recent);
+      let lt = null, lr = null;
+      if (th && ta && th.p >= 4 && ta.p >= 4 && avg > 0.3) {
+        const att = t => (t.gf / t.p) / avg, def = t => (t.ga / t.p) / avg;
+        lt = [avg * att(th) * def(ta) * HOME_EDGE, avg * att(ta) * def(th) / HOME_EDGE];
+      }
+      if (rh && ra) lr = [(rh.gf + ra.ga) / 2 * Math.sqrt(HOME_EDGE), (ra.gf + rh.ga) / 2 / Math.sqrt(HOME_EDGE)];
+      const l = lt && lr ? [0.6 * lt[0] + 0.4 * lr[0], 0.6 * lt[1] + 0.4 * lr[1]] : lt || lr;
+      if (l) {
+        const lh = clamp(l[0], 0.25, 3.5), la = clamp(l[1], 0.2, 3.2);
+        out = { grid: poissonGrid(lh, la), lh, la, th, ta, rh, ra, h2h: st.h2h || [] };
+      }
+    }
+    Object.defineProperty(match, '__model', { value: out, enumerable: false, configurable: true, writable: true });
+    return out;
+  }
+  /* Model probability of one iddaa outcome, or null when the model does not price that market. */
+  function iddaaModelP(sel, match) {
+    const md = matchModel(match);
+    if (!md) return null;
+    const o = sel.outcome, l = sel.line;
+    const both = fn => gridP(md.grid, fn);
+    const res = r => (r === '1' ? (h, a) => h > a : r === '2' ? (h, a) => h < a : (h, a) => h === a);
+    const over = x => x === 'Üst', yes = x => x === 'Var' || x === 'Evet';
+    switch (sel.st) {
+      case 1: return both(res(o));
+      case 92: {
+        const k = { '1 ve 0': ['1', '0'], '0 ve 2': ['0', '2'], '1 ve 2': ['1', '2'] }[o];
+        if (!k) return null;
+        return both((h, a) => k.some(r => res(r)(h, a)));
+      }
+      case 101: if (l == null || (o !== 'Üst' && o !== 'Alt')) return null; return both((h, a) => (over(o) ? h + a > l : h + a < l));
+      case 603: if (l == null) return null; return both((h) => (over(o) ? h > l : h < l));
+      case 604: if (l == null) return null; return both((h, a) => (over(o) ? a > l : a < l));
+      case 89: return both((h, a) => (h > 0 && a > 0) === yes(o));
+      case 86: { const m = /^(\d+):(\d+)$/.exec(o); if (!m) return null; return both((h, a) => h === +m[1] && a === +m[2]); }
+      case 7: { const [r, x] = o.split(' ve '); if (l == null || !x) return null; return both((h, a) => res(r)(h, a) && (over(x) ? h + a > l : h + a < l)); }
+      case 698: { const [r, k] = o.split(' ve '); if (!k) return null; return both((h, a) => res(r)(h, a) && ((h > 0 && a > 0) === yes(k))); }
+      case 700: { const [x, k] = o.split(' ve '); if (l == null || !k) return null; return both((h, a) => (over(x) ? h + a > l : h + a < l) && ((h > 0 && a > 0) === yes(k))); }
+      case 4: { const m = /^(\d+)(?:-(\d+)|\+)/.exec(o); if (!m) return null; const lo = +m[1], hi = m[2] != null ? +m[2] : 99; return both((h, a) => h + a >= lo && h + a <= hi); }
+      case 87: { const t = md.lh + md.la, p0 = gridP(md.grid, (h, a) => h + a === 0); if (o === 'Gol Olmaz') return p0; return o === '1' ? (1 - p0) * md.lh / t : o === '2' ? (1 - p0) * md.la / t : null; }
+      default: return null;
+    }
   }
 
   function iddaaSelections(match, ev) {
@@ -244,10 +322,12 @@
       const exact = !LIST.has(mk.st) && mk.outcomes.length > 1 && sum / target > 1 && sum / target < 1.6;
       const order = mk.outcomes.map((o, i) => i).sort((a, b) => mk.outcomes[a].odds - mk.outcomes[b].odds);
       mk.outcomes.forEach((o, i) => {
-        const p = clamp(exact ? inv[i] * target / sum : inv[i] / (LIST.has(mk.st) ? M * 1.07 : M), 0.001, 0.97);
+        const pMarket = clamp(exact ? inv[i] * target / sum : inv[i] / (LIST.has(mk.st) ? M * 1.07 : M), 0.001, 0.97);
+        const pModel = iddaaModelP({ st: mk.st, outcome: o.name, line: mk.line }, match);
+        const p = pModel == null ? pMarket : clamp((1 - IDD_MODEL_WEIGHT) * pMarket + IDD_MODEL_WEIGHT * pModel, 0.001, 0.97);
         out.push({
           matchId: match.id, market: 'iddaa', st: mk.st, family, marketName: mk.name, outcome: o.name, line: mk.line, odds: o.odds,
-          pModel: null, pMarket: p, p, edge: 0, mbs: mk.mbs || 1, rank: order.indexOf(i) + 1, of: mk.outcomes.length,
+          pModel, pMarket, p, edge: p * o.odds - 1, mbs: mk.mbs || 1, rank: order.indexOf(i) + 1, of: mk.outcomes.length,
           key: match.id + '|' + mk.st + '|' + (mk.line == null ? '' : mk.line) + '|' + o.name,
         });
       });
@@ -349,11 +429,32 @@
     }
   }
 
-  /* One short, human sentence: the price, what it means, and where the pick sits in its market. */
+  /* One or two short, human sentences: the chance (iddaa vs model when there is one) and what the recent results say. */
+  const FORM_TR = { W: 'G', D: 'B', L: 'M' };
+  function formTxt(list, tr) { return (list || []).slice(0, 5).map(x => (tr ? FORM_TR[x.res] : x.res)).join(''); }
+  const shortName = s => { const w = String(s).replace(/\b(FC|FK|SK|JK|AFC|CF|SC|AC|AŞ)\b/g, '').trim().split(/\s+/); return w[0].length >= 4 || w.length === 1 ? w[0] : w.slice(0, 2).join(' '); };
   function iddaaReason(sel, match, lang) {
     const tr = lang !== 'en';
-    const pc = tr ? '%' + Math.round(sel.p * 100) : Math.round(sel.p * 100) + '%';
-    const head = tr ? 'Oran ' + sel.odds.toFixed(2) + ': marj çıkınca ihtimal yaklaşık ' + pc + '.' : 'Odds ' + sel.odds.toFixed(2) + ': about ' + pc + ' once the margin is removed.';
+    const P = v => (tr ? '%' + Math.round(v * 100) : Math.round(v * 100) + '%');
+    const md = sel.pModel != null ? matchModel(match) : null;
+    const H = shortName(match.home), A = shortName(match.away);
+    if (md) {
+      const head = (tr ? 'iddaa ' + P(sel.pMarket) + ' · analiz ' + P(sel.pModel) + '.' : 'iddaa ' + P(sel.pMarket) + ' · analysis ' + P(sel.pModel) + '.');
+      const goalsy = ['goals', 'btts', 'score', 'combo'].includes(sel.family) || [87].includes(sel.st);
+      let tail;
+      if (goalsy) {
+        const g = (r, t) => (t && t.p ? (t.gf / t.p).toFixed(1) + '/' + (t.ga / t.p).toFixed(1) : r ? r.gf.toFixed(1) + '/' + r.ga.toFixed(1) : '–');
+        tail = tr ? ' Gol (attı/yedi, maç başı): ' + H + ' ' + g(md.rh, md.th) + ', ' + A + ' ' + g(md.ra, md.ta) + '. Beklenen skor ~' + md.lh.toFixed(1) + '–' + md.la.toFixed(1) + '.'
+          : ' Goals (for/against per game): ' + H + ' ' + g(md.rh, md.th) + ', ' + A + ' ' + g(md.ra, md.ta) + '. Expected ~' + md.lh.toFixed(1) + '–' + md.la.toFixed(1) + '.';
+      } else {
+        const rank = md.th && md.ta && md.th.rank && md.ta.rank ? (tr ? ' Sıra: ' + H + ' ' + md.th.rank + '., ' + A + ' ' + md.ta.rank + '.' : ' Table: ' + H + ' ' + md.th.rank + ', ' + A + ' ' + md.ta.rank + '.') : '';
+        const st = match.stats;
+        const fh = formTxt(st.home.recent, tr), fa = formTxt(st.away.recent, tr);
+        tail = rank + (fh && fa ? (tr ? ' Son 5: ' + fh + ' / ' + fa + '.' : ' Last 5: ' + fh + ' / ' + fa + '.') : '');
+      }
+      return head + tail;
+    }
+    const head = tr ? 'Oran ' + sel.odds.toFixed(2) + ': marj çıkınca ihtimal yaklaşık ' + P(sel.p) + '.' : 'Odds ' + sel.odds.toFixed(2) + ': about ' + P(sel.p) + ' once the margin is removed.';
     let tail = '';
     if (sel.family === 'player' && sel.rank <= 3) tail = tr ? ' Bu listede en olası ' + sel.rank + '. isim.' : ' #' + sel.rank + ' most likely name on this list.';
     else if (sel.family === 'score') tail = sel.rank === 1 ? (tr ? ' iddaa\'ya göre en olası skor.' : ' The most likely score on the board.') : (tr ? ' En olası ' + sel.rank + '. skor.' : ' #' + sel.rank + ' most likely score.');
@@ -419,67 +520,87 @@
     return { tier: tierKey, legs: legs.map(c => ({ match: c.match, selection: c.sel })), totalOdds, hitChance: legs.reduce((v, c) => v * c.sel.p, 1), reachedTarget: true, allMatches: true };
   }
 
-  /* iddaa builder: one pick per match, market families spread out (the same family again costs score, score/player
-   * picks are capped), every pick playable in a coupon of this size (iddaa MBS ≤ number of legs). */
-  function iddaaOptions(tier, m, oddsByEvent, excluded, maxMbs, inBandOnly) {
-    const all = iddaaSelections(m, oddsByEvent[String(m.id)]).filter(s => !excluded.has(s.key) && s.mbs <= maxMbs && s.odds >= 1.1 && s.odds <= 12 && s.p >= 0.06);
-    const band = all.filter(s => tier.families.includes(s.family) && s.p >= tier.minP && s.odds >= tier.minOdds && s.odds <= tier.maxOdds);
-    return inBandOnly ? band : { band, all };
-  }
+  /* V308 iddaa builder. Every selected match gets exactly one pick. For a target total T the coupon maximises the
+   * summed log-chance subject to Σ log(odds) ≥ log T: each match takes the pick maximising
+   *   log p + λ·log(odds) + clarity − family repeat penalty,
+   * and λ (the price of risk) is raised by bisection until the total reaches T — the most likely coupon that still pays
+   * T. Picks are playable together (iddaa MBS ≤ number of legs). */
   function familyPenalty(sel, counts) {
     const n = counts[sel.family] || 0;
     if (FAMILY_CAP[sel.family] != null && n >= FAMILY_CAP[sel.family]) return Infinity;
-    return n * 0.6;
+    return n * 0.35;
   }
   function finish(tierKey, legs, extra) {
     legs.sort((a, b) => a.match.kickoff.localeCompare(b.match.kickoff) || a.match.id - b.match.id);
     const totalOdds = round2(legs.reduce((v, c) => v * c.sel.odds, 1));
     return Object.assign({ tier: tierKey, source: 'iddaa', legs: legs.map(c => ({ match: c.match, selection: c.sel })), totalOdds, hitChance: legs.reduce((v, c) => v * c.sel.p, 1) }, extra);
   }
-  const ICENTER = { low: 1.35, medium: 1.9, high: 3.2 };
-  function iddaaBuildAll(tierKey, matches, oddsByEvent, opts) {
-    const tier = IDD_TIERS[tierKey], excluded = opts.excluded || new Set();
-    const counts = {}, legs = [];
-    const ms = matches.slice().sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.id - b.id);
-    for (const m of ms) {
-      const { band, all } = iddaaOptions(tier, m, oddsByEvent, excluded, ms.length, false);
-      const rank = band.length ? s => tier.score(s) - familyPenalty(s, counts)
-        : s => -Math.abs(Math.log(s.odds / ICENTER[tierKey])) + s.p * 0.2 - familyPenalty(s, counts);
-      const list = (band.length ? band : all).filter(s => tier.families.includes(s.family) || !band.length);
-      let best = null, bestR = -Infinity;
-      for (const s of list) { const r = rank(s); if (r > bestR || (r === bestR && best && s.key < best.key)) { best = s; bestR = r; } }
-      if (!best || bestR === -Infinity) continue;
-      legs.push({ match: m, sel: best }); counts[best.family] = (counts[best.family] || 0) + 1;
-    }
-    return legs.length ? finish(tierKey, legs, { reachedTarget: true, allMatches: true }) : null;
+  function iddaaPool(tier, ms, oddsByEvent, excluded) {
+    const n = ms.length;
+    return ms.map(m => {
+      const all = iddaaSelections(m, oddsByEvent[String(m.id)]).filter(s => !excluded.has(s.key) && s.mbs <= n && s.odds >= 1.1 && s.odds <= 15 && s.p >= 0.04);
+      let opts = all.filter(s => tier.families.includes(s.family) && s.p >= tier.minP && s.odds >= tier.legMin && s.odds <= tier.legMax);
+      if (!opts.length) opts = all.filter(s => tier.families.includes(s.family));
+      if (!opts.length) opts = all;
+      return { match: m, options: opts };
+    }).filter(c => c.options.length);
   }
-  function iddaaBuildTier(tierKey, matches, oddsByEvent, opts) {
-    if (opts.allMatches) return iddaaBuildAll(tierKey, matches, oddsByEvent, opts);
-    const tier = IDD_TIERS[tierKey], excluded = opts.excluded || new Set(), used = opts.usedMatches || new Set();
-    const single = matches.length === 1;
-    const maxMbs = single ? 1 : Math.min(tier.minLegs, matches.length);
-    const pool = matches.map(m => ({ match: m, options: iddaaOptions(tier, m, oddsByEvent, excluded, maxMbs, true) })).filter(c => c.options.length);
-    const minLegs = single ? 1 : Math.min(tier.minLegs, pool.length);
+  function choose(pool, lambda) {
     const counts = {}, legs = [];
-    let total = 1;
-    while (pool.length && legs.length < tier.maxLegs) {
-      let best = null, bestR = -Infinity, bi = -1;
-      pool.forEach((c, i) => {
-        for (const s of c.options) {
-          if (legs.length && total * s.odds > tier.maxTotal) continue;
-          const r = tier.score(s) - familyPenalty(s, counts) - (used.has(c.match.id) ? 0.25 : 0);
-          if (r > bestR || (r === bestR && best && s.key < best.sel.key)) { best = { match: c.match, sel: s }; bestR = r; bi = i; }
+    let logTotal = 0;
+    for (const c of pool) {
+      let best = null, bestR = -Infinity;
+      for (const s of c.options) {
+        const r = Math.log(s.p) + lambda * Math.log(s.odds) + 0.25 * clarity(s) - familyPenalty(s, counts);
+        if (r > bestR || (r === bestR && best && s.key < best.key)) { best = s; bestR = r; }
+      }
+      if (!best || bestR === -Infinity) { best = c.options.slice().sort((x, y) => y.p - x.p || (x.key < y.key ? -1 : 1))[0]; }
+      legs.push({ match: c.match, sel: best });
+      counts[best.family] = (counts[best.family] || 0) + 1;
+      logTotal += Math.log(best.odds);
+    }
+    return { legs, total: Math.exp(logTotal) };
+  }
+  /* Bisection lands on a discrete jump and can overshoot the target; trade single picks back to likelier ones while the
+   * total stays at or above the target (largest chance gain first). */
+  function refine(pool, pick, target) {
+    for (let guard = 0; guard < 60; guard++) {
+      let best = null, gain = 1e-9;
+      pick.legs.forEach((leg, i) => {
+        const counts = {};
+        pick.legs.forEach((l, j) => { if (j !== i) counts[l.sel.family] = (counts[l.sel.family] || 0) + 1; });
+        for (const s of pool[i].options) {
+          if (s === leg.sel || s.p <= leg.sel.p) continue;
+          if (pick.total * s.odds / leg.sel.odds < target - 1e-9) continue;
+          if (familyPenalty(s, counts) === Infinity) continue;
+          const g = Math.log(s.p) - Math.log(leg.sel.p) + 0.25 * (clarity(s) - clarity(leg.sel)) - 0.35 * ((counts[s.family] || 0) - (counts[leg.sel.family] || 0));
+          if (g > gain) { gain = g; best = { i, s }; }
         }
       });
-      if (!best || bestR === -Infinity) break;
-      legs.push(best); pool.splice(bi, 1);
-      counts[best.sel.family] = (counts[best.sel.family] || 0) + 1;
-      total *= best.sel.odds;
-      if (single || (total >= tier.minTotal && legs.length >= minLegs)) break;
+      if (!best) return;
+      pick.total = pick.total * best.s.odds / pick.legs[best.i].sel.odds;
+      pick.legs[best.i] = { match: pick.legs[best.i].match, sel: best.s };
     }
-    if (!legs.length) return null;
-    const c = finish(tierKey, legs, {});
-    c.reachedTarget = c.totalOdds >= tier.minTotal;
+  }
+  function iddaaBuildTier(tierKey, matches, oddsByEvent, opts) {
+    const tier = IDD_TIERS[tierKey], excluded = opts.excluded || new Set();
+    const ms = matches.slice().sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.id - b.id);
+    const pool = iddaaPool(tier, ms, oddsByEvent, excluded);
+    if (!pool.length) return null;
+    const target = tier.target(pool.length, opts.prevTotal || 1);
+    let pick = choose(pool, 0);
+    if (pick.total < target) {
+      let lo = 0, hi = 1;
+      let top = choose(pool, hi);
+      while (top.total < target && hi < 64) { lo = hi; hi *= 2; top = choose(pool, hi); }
+      pick = top;
+      if (top.total >= target) {
+        for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2, c = choose(pool, mid); if (c.total >= target) { hi = mid; pick = c; } else lo = mid; }
+      }
+    }
+    refine(pool, pick, target);
+    const c = finish(tierKey, pick.legs, { target: round2(target), allMatches: true });
+    c.reachedTarget = c.totalOdds >= round2(target) - 1e-9;
     return c;
   }
 
@@ -530,9 +651,12 @@
     const iddaa = priced.some(m => ev(m).markets);
     const used = new Set();
     const coupons = {};
+    let prevTotal = 1;
     for (const key of ORDER) {
-      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: !!opts.allMatches, iddaa });
+      /* V308: on the iddaa source every selected match goes into every coupon (the unused BSD fallback keeps its own). */
+      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: iddaa || !!opts.allMatches, iddaa, prevTotal });
       coupons[key] = c;
+      if (c) prevTotal = c.totalOdds;
       if (c) for (const l of c.legs) used.add(l.match.id);
     }
     return { coupons, pricedMatches: priced.length };
@@ -550,9 +674,9 @@
   function tierNote(key, lang) {
     const tr = lang !== 'en';
     return {
-      low: tr ? 'En olası sonuçlar, düşük oranlar' : 'The most likely outcomes, short odds',
-      medium: tr ? 'Dengeli oran ve olasılık' : 'Balanced odds and probability',
-      high: tr ? 'Yüksek oran, düşük ihtimal' : 'High odds, low probability',
+      low: tr ? 'En olası tahminler, toplam oran 2+' : 'The most likely picks, total odds 2+',
+      medium: tr ? 'Dengeli oran ve ihtimal' : 'Balanced odds and chance',
+      high: tr ? 'Yüksek oran, düşük ihtimal' : 'High odds, low chance',
     }[key];
   }
 

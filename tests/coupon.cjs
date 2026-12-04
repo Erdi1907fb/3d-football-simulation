@@ -158,7 +158,7 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
   assert(/Haftanın maç analizi/.test(cap), 'weekly caption title');
   const v = V.create({ coupon: multi.coupons.medium, lang: 'tr', dateLabel: '6 – 8 Aralık', asOfLabel: 'x', timeOf: () => 'Paz 6 Ara 20:00 TSİ' });
   const ctx = mockCtx(); v.draw(ctx, 1.6);
-  assert(ctx.texts.some(x => /MAÇ ANALİZİ/.test(x.t)), 'weekly video title');
+  assert(ctx.texts.some(x => /6 – 8 Aralık · \d+ maç/.test(x.t)), 'V308 hook note on the first match card names the date range');
   for (let t = 0; t <= v.duration; t += 0.5) { const c2 = mockCtx(); v.draw(c2, t); const inLeg = t >= v.sections.legs[0] && t < v.sections.legs[1]; if (!inLeg) for (const x of c2.texts) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'multi safe "' + x.t + '"'); }
 }
 // Video composition: any subset/order of the three coupons in one video, length presets, no "as of" timestamp anywhere.
@@ -211,42 +211,78 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
     const g = {}; for (const s of sels.filter(x => x.st === st)) (g[s.line] = g[s.line] || []).push(s);
     for (const list of Object.values(g).filter(l => l.length > 1)) { const sum = list.reduce((a, s) => a + s.p, 0); assert(Math.abs(sum - (st === 92 ? 2 : 1)) < 0.03, 'fair sum st ' + st + ' = ' + sum.toFixed(3)); }
   }
-  for (const s of sels) { assert(s.p > 0 && s.p < 1 && s.p < 1 / s.odds + 0.02, 'chance below the raw price ' + s.key); assert(s.edge === 0 && s.pModel === null, 'no model claim'); }
-  const r2 = C.build(ms, ev, {});
-  for (const k of C.ORDER) {
-    const c = r2.coupons[k];
-    assert(c && c.source === 'iddaa' && c.legs.length >= 2, 'iddaa coupon ' + k);
-    const T = C.IDD_TIERS[k];
-    const famCount = {};
-    for (const l of c.legs) {
-      const s = l.selection;
-      assert(T.families.includes(s.family), k + ' family ' + s.family);
-      assert(s.odds >= T.minOdds && s.odds <= T.maxOdds && s.p >= T.minP, k + ' band ' + s.key);
-      assert(s.mbs <= c.legs.length, 'MBS respected ' + s.key);
-      famCount[s.family] = (famCount[s.family] || 0) + 1;
-      for (const lang of ['tr', 'en']) {
-        const lab = C.label(s, l.match, lang), sh = C.shortLabel(s, l.match, lang), why = C.reason(s, l.match, lang);
-        assert(lab && sh && why && !/undefined|NaN|\{|null/.test(lab + sh + why), 'label ' + lang + ' ' + lab + ' / ' + sh + ' / ' + why);
+  for (const s of sels) { assert(s.p > 0 && s.p < 1 && s.p < 1 / s.odds + 0.02, 'chance below the raw price ' + s.key); assert(s.pModel === null && Math.abs(s.edge - (s.p * s.odds - 1)) < 1e-9, 'no statistics: iddaa price only'); }
+  // V308: every match in every coupon, one pick each; low risk reaches total odds 2.00; totals rise with the risk.
+  const checkTiers = (r2, n, tag) => {
+    let prev = 1;
+    for (const k of C.ORDER) {
+      const c = r2.coupons[k];
+      assert(c && c.source === 'iddaa' && c.legs.length === n, tag + ' every match in ' + k);
+      assert.strictEqual(new Set(c.legs.map(l => l.match.id)).size, n, tag + ' one pick per match ' + k);
+      const T = C.IDD_TIERS[k], famCount = {};
+      for (const l of c.legs) {
+        const s = l.selection;
+        assert(s.mbs <= c.legs.length, 'MBS respected ' + s.key);
+        famCount[s.family] = (famCount[s.family] || 0) + 1;
+        for (const lang of ['tr', 'en']) {
+          const lab = C.label(s, l.match, lang), sh = C.shortLabel(s, l.match, lang), why = C.reason(s, l.match, lang);
+          assert(lab && sh && why && !/undefined|NaN|\{|null/.test(lab + sh + why), 'label ' + lang + ' ' + lab + ' / ' + sh + ' / ' + why);
+        }
       }
+      assert((famCount.score || 0) <= 1 && (famCount.player || 0) <= 2, k + ' score/player caps ' + JSON.stringify(famCount));
+      if (k === 'low') for (const l of c.legs) assert(T.families.includes(l.selection.family), 'low uses plain markets ' + l.selection.family);
+      assert(c.totalOdds >= T.target(n, prev) - 0.01 || !c.reachedTarget, tag + ' ' + k + ' reaches its target');
+      assert(c.totalOdds > prev - 1e-9, tag + ' totals rise ' + k);
+      prev = c.totalOdds;
     }
-    assert(Math.max(...Object.values(famCount)) <= 2 && (famCount.score || 0) <= 1, k + ' families spread ' + JSON.stringify(famCount));
-    assert(c.totalOdds <= T.maxTotal + 1e-9, k + ' total under the cap');
+    if (n >= 2) assert(r2.coupons.low.totalOdds >= 2, tag + ' low total at least 2.00 (' + r2.coupons.low.totalOdds + ')');
+    assert(r2.coupons.low.hitChance > r2.coupons.medium.hitChance && r2.coupons.medium.hitChance > r2.coupons.high.hitChance, tag + ' chance falls with risk');
+  };
+  const r2 = C.build(ms, ev, {});
+  checkTiers(r2, ms.length, 'plain');
+  for (const n of [2, 3, 5]) checkTiers(C.build(ms.slice(0, n), ev, {}), n, n + ' matches');
+  // The low coupon is the likeliest way to reach 2.00: no single pick can be swapped for a likelier one and stay ≥ 2.00.
+  {
+    const low = r2.coupons.low;
+    for (const [i, l] of low.legs.entries()) for (const s of C.iddaaSelections(l.match, ev[String(l.match.id)])) {
+      if (!C.IDD_TIERS.low.families.includes(s.family) || s.odds < C.IDD_TIERS.low.legMin || s.odds > C.IDD_TIERS.low.legMax || s.mbs > low.legs.length || s.p < C.IDD_TIERS.low.minP) continue;
+      if (s.p > l.selection.p + 1e-9 && low.totalOdds * s.odds / l.selection.odds >= 2 && low.legs.filter((x, j) => j !== i && x.selection.family === s.family).length === 0 && s.family === l.selection.family)
+        assert.fail('likelier swap left on the table ' + s.key);
+    }
   }
-  assert(r2.coupons.low.totalOdds < r2.coupons.medium.totalOdds && r2.coupons.medium.totalOdds < r2.coupons.high.totalOdds, 'tiers ordered');
+  // iddaa statistics (table, recent results, head-to-head) feed a second opinion; the chance blends 65/35.
+  const stats = require('./fixtures/coupon-iddaa-stats-api-20261205.json');
+  const sm = ms.map(m => Object.assign({}, m, { stats: stats[String(m.id)] }));
+  const withStats = C.iddaaSelections(sm[0], ev[String(sm[0].id)]);
+  const modelled = withStats.filter(s => s.pModel != null);
+  assert(modelled.length > 40, 'statistics price the goal markets (' + modelled.length + ')');
+  for (const s of modelled) assert(Math.abs(s.p - (0.65 * s.pMarket + 0.35 * s.pModel)) < 1e-9 || s.p === 0.001 || s.p === 0.97, 'blend ' + s.key);
+  for (const st of [1, 89]) { const sum = modelled.filter(s => s.st === st).reduce((a, s) => a + s.pModel, 0); assert(Math.abs(sum - 1) < 0.01, 'analysis sums to 1 for st ' + st + ' (' + sum + ')'); }
+  const rs = C.build(sm, ev, {});
+  checkTiers(rs, sm.length, 'stats');
+  const why = rs.coupons.low.legs.map(l => C.reason(l.selection, l.match, 'tr')).join(' ');
+  assert(/analiz %\d+/.test(why) && /(Sıra|Son 5|Gol \(attı)/.test(why), 'reason quotes the iddaa statistics: ' + why);
+  assert(!/BSD|xG|model/.test(why), 'no other provider named');
   // Every label of every outcome reads cleanly (no template leftovers) in both languages.
   for (const m of ms) for (const s of C.iddaaSelections(m, ev[String(m.id)])) for (const lang of ['tr', 'en']) assert(!/undefined|\{|NaN/.test(C.label(s, m, lang) + C.shortLabel(s, m, lang)), 'label ' + s.key);
-  // "Every match in every coupon".
-  const every = C.build(ms.slice(0, 5), ev, { allMatches: true });
-  for (const k of C.ORDER) assert(every.coupons[k].legs.length === 5, 'every match in ' + k);
   // Single match: single pick playable on its own (MBS 1).
   const one = C.build(ms.slice(0, 1), ev, {});
   for (const k of C.ORDER) if (one.coupons[k]) assert(one.coupons[k].legs.length === 1 && one.coupons[k].legs[0].selection.mbs === 1, 'single ' + k);
   // Captions and the video name the source.
   const cap2 = C.caption([r2.coupons.low, r2.coupons.high], 'tr', { dateLabel: 'x', time: () => '20:00 TSİ' });
   assert(/iddaa bülteninden/.test(cap2) && !/piyasa ortalaması/.test(cap2), 'iddaa caption');
-  const v2 = V.createShow({ coupons: [r2.coupons.low, r2.coupons.medium, r2.coupons.high], lang: 'tr', dateLabel: '5 Aralık Cumartesi', timeOf: () => '20:00 TSİ' });
+  const v2 = V.createShow({ coupons: [rs.coupons.low, rs.coupons.medium, rs.coupons.high], lang: 'tr', dateLabel: '5 Aralık Cumartesi', timeOf: () => '20:00 TSİ' });
   const seen2 = new Set();
   for (let t = 0; t <= v2.duration; t += 0.2) { const ctx = mockCtx(); v2.draw(ctx, t); for (const x of ctx.texts) seen2.add(x.t); }
   assert(seen2.has('İDDAA ORANI') && [...seen2].some(x => /iddaa bülteninden/.test(x)), 'video names iddaa odds');
+  // V308 video: no title slip — frame 0 is already the first match with the hook note; later coupons open with "Sıradaki";
+  // the footer warning ends with "!"; the outro carries the brand name.
+  { const c0 = mockCtx(); v2.draw(c0, 0.6); const t0 = c0.texts.map(x => x.t);
+    assert(t0.includes('1 / ' + rs.coupons.low.legs.length) && t0.some(x => /^5 Aralık Cumartesi · \d+ maç, 3 kupon$/.test(x)) && t0.some(x => /^1\. kupon Düşük Risk · toplam oran /.test(x)), 'hook on the first frame: ' + t0.join(' | '));
+    assert(!t0.some(x => /MAÇ ANALİZİ|KUPON ÖZETİ/.test(x)), 'no title slip'); }
+  assert([...seen2].some(x => /^Sıradaki: Orta Risk$/.test(x)) && [...seen2].some(x => /^Aynı \d+ maç · toplam oran /.test(x)), 'next coupon hook');
+  assert(seen2.has('+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!'), 'footer ends with !');
+  assert(seen2.has('next90sim') && seen2.has('Sorumlu oyna.'), 'outro brand');
+  assert(v2.cues[0].t === 0 && v2.cues[0].kind === 'intro' && v2.cues.filter(c => c.kind === 'pill').length === 0, 'music starts on the first match');
 }
 console.log('coupon.cjs: OK · low ' + low.totalOdds + ' (~' + Math.round(low.hitChance * 100) + '%) · medium ' + medium.totalOdds + ' (~' + Math.round(medium.hitChance * 100) + '%) · high ' + high.totalOdds + ' (~' + Math.round(high.hitChance * 100) + '%)');

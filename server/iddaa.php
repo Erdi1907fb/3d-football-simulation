@@ -15,8 +15,13 @@ const IDD_SITE_PRIORITY = 22;
 const IDD_LIST_MARKETS = [3, 12, 788, 789, 791, 792, 793, 797, 798, 799, 852, 855, 859, 890, 912, 913, 914, 915, 917, 918, 942];
 
 function idd_path_ok(string $p): bool {
-    return (bool)preg_match('~^(?:events\?st=1&type=0&version=0|competitions|get_market_config|event/\d{1,10})$~D', $p);
+    return (bool)preg_match('~^(?:events\?st=1&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
+        . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false'
+        . '|statistics/soccer/standings/\d{1,10}\?standingType=0&isLive=false|statistics/soccer/match-card/\d{1,10}\?isLive=false)$~D', $p);
 }
+/* V308: match statistics (recent results, head-to-head, league table) come from iddaa's own statistics service. */
+const IDD_STATS_BASE = 'https://statisticsv2.iddaa.com/';
+function idd_url(string $p): string { return (str_starts_with($p, 'statistics/') ? IDD_STATS_BASE : IDD_BASE) . $p; }
 
 /* Raw GET of several feed paths in parallel. Returns [path => decoded array|null]. */
 function idd_http_many(array $paths): array {
@@ -36,7 +41,7 @@ function idd_http_many(array $paths): array {
     if (function_exists('curl_multi_init')) {
         $mh = curl_multi_init();
         $hs = [];
-        foreach ($paths as $p) { $h = curl_init(); curl_setopt_array($h, $opts(IDD_BASE . $p)); curl_multi_add_handle($mh, $h); $hs[$p] = $h; }
+        foreach ($paths as $p) { $h = curl_init(); curl_setopt_array($h, $opts(idd_url($p))); curl_multi_add_handle($mh, $h); $hs[$p] = $h; }
         $deadline = microtime(true) + 25;
         do { $st = curl_multi_exec($mh, $running); if ($running) curl_multi_select($mh, 0.5); } while ($running && $st === CURLM_OK && microtime(true) < $deadline);
         foreach ($hs as $p => $h) {
@@ -49,7 +54,7 @@ function idd_http_many(array $paths): array {
     foreach ($paths as $p) {
         $ctx = stream_context_create(['http' => ['timeout' => 15, 'follow_location' => 0, 'ignore_errors' => true, 'user_agent' => IDD_UA,
             'header' => "Accept: application/json\r\nOrigin: https://www.iddaa.com\r\nReferer: https://www.iddaa.com/"], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-        $raw = @file_get_contents(IDD_BASE . $p, false, $ctx, 0, 12000000);
+        $raw = @file_get_contents(idd_url($p), false, $ctx, 0, 12000000);
         $code = isset($http_response_header[0]) && preg_match('~^HTTP/\S+ (\d{3})~', $http_response_header[0], $m) ? (int)$m[1] : 0;
         $out[$p] = $decode($code, $raw);
     }
@@ -76,7 +81,7 @@ function idd_get_many(array $paths, array $cfg, DateTimeImmutable $now, int $ttl
     if (!$todo) return $out;
     if ($fetcher) {
         $got = [];
-        foreach (array_keys($todo) as $p) { try { $got[$p] = $fetcher(IDD_BASE . $p); } catch (Throwable $e) { $got[$p] = null; } }
+        foreach (array_keys($todo) as $p) { try { $got[$p] = $fetcher(idd_url($p)); } catch (Throwable $e) { $got[$p] = null; } }
     } else $got = idd_http_many(array_keys($todo));
     $asOf = $now->format(DATE_ATOM);
     foreach ($todo as $p => $file) {
