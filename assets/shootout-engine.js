@@ -59,10 +59,13 @@ function attempt(rng,p,keeperPlayer,team,turn,index,options){
  const tAccel=vmax/acc,dAccel=.5*acc*tAccel*tAccel,runTime=L<=dAccel?Math.sqrt(2*L/acc):tAccel+(L-dAccel)/vmax,settle=kind==='timeout'?LIMIT-.25:.18+rng()*.12;
  let contactAge=GO+runTime+settle;const wasted=kind==='timeout'?1:0;if(contactAge>GO+LIMIT-.35&&kind!=='timeout'){const scale=(LIMIT-.6)/(runTime+settle);contactAge=GO+(runTime+settle)*scale;}
  const runScale=kind==='timeout'?1:Math.min(1,(contactAge-GO-settle)/runTime);
- const along=age=>{const t=clamp((age-GO)/runScale,0,runTime);return t<tAccel?.5*acc*t*t:dAccel+(t-tAccel)*vmax;};
+ /* V306: brake into the action point instead of arriving at full pace and freezing for the settle time: the same total time,
+  * a linear braking phase that ends at the action point with vEnd, so the shot is struck on the move. */
+ const vEnd=kind==='timeout'?0:Math.min(vmax*.45,1.8),total=runTime+settle,tScale=(contactAge-GO)/total,tBrake=kind==='timeout'?0:settle*2*vmax/Math.max(.5,vmax-vEnd),dBrake=(vmax+vEnd)/2*tBrake,brakeOk=kind!=='timeout'&&L>dAccel+dBrake&&tScale<=1+1e-9;
+ const along=brakeOk?age=>{const t=clamp((age-GO)/tScale,0,total),tc=total-tBrake;if(t<tAccel)return .5*acc*t*t;if(t<tc)return dAccel+(t-tAccel)*vmax;const u=t-tc,dec=(vmax-vEnd)/tBrake;return Math.min(L,L-dBrake+vmax*u-.5*dec*u*u);}:age=>{const t=clamp((age-GO)/runScale,0,runTime);return t<tAccel?.5*acc*t*t:dAccel+(t-tAccel)*vmax;};
  const posAt=d=>{d=clamp(d,0,L);if(d<=seg[0]){const u=d/Math.max(1e-6,seg[0]);return{x:lerp(start.x,bend.x,u),z:lerp(start.z,bend.z,u)};}const u=(d-seg[0])/Math.max(1e-6,seg[1]);return{x:lerp(bend.x,act.x,u),z:lerp(bend.z,act.z,u)};};
  const kick={variant:'shootout',index,team,shooter:p,keeper:keeperPlayer,skill:q,keeperSkill:kq,foot,footEvidence:footInfo,kind,technique:kind,desired:goal?'goal':kind,ball:{...start},start:0,distance:START_DISTANCE,wall:{none:true,count:0,players:[],nearSign:side},spin:{x:0,y:0,z:0},
-  path:{start,bend,act,L,vmax,acc,runTime,runScale,settle},timeLimitAt:GO+LIMIT};
+  path:{start,bend,act,L,vmax,acc,runTime,runScale,settle,vEnd:brakeOk?vEnd/tScale:0},timeLimitAt:GO+LIMIT};
  // Touch schedule while running (ball pushed ahead, the runner catches it); the last touch sets the ball for the action.
  const touches=[];{let t=GO+.08;while(t<contactAge-.32){touches.push(t);const v=Math.min(vmax,acc*Math.max(.2,(t-GO)/runScale));t+=clamp(.34+v*.028+(rng()-.5)*.06,.3,.6);}touches.push(Math.max(GO+.05,contactAge-.3));}
  kick.touches=touches;kick.alongAt=along;kick.runnerAt=age=>posAt(along(age));kick.actAge=contactAge;
@@ -144,7 +147,7 @@ function shooterAt(kick,age){const P=kick.path,run=kick.runnerAt;let pos=run(age
  if(age<GO){const back=smooth((age-.2)/.8);pos={x:P.start.x-.9*back-.35,z:P.start.z};speed=age>.2&&age<1?1.1:0;}
  if(kick.roundCut&&age>=kick.roundCut.at){const c=kick.roundCut,u=smooth((age-c.at)/(kick.contactAge-c.at+.05));pos={x:lerp(c.from.x-.35,kick.shot.from.x-.45,u),z:lerp(c.from.z,kick.shot.from.z-c.side*.15,u)};speed=4.2*(1-u*.5);}
  const toGoal=Math.atan2(GOAL_X-pos.x,0-pos.z),dir=Math.hypot(p1.x-p0.x,p1.z-p0.z)>.02?Math.atan2(p1.x-p0.x,p1.z-p0.z):toGoal;const c=kick.contactAge,follow=smooth((age-c-.05)/.5),strike=kick.shot?.launch,heading=age>=c-.25&&strike?Math.atan2(strike.x,strike.z):age<GO?Math.PI/2:dir;
- if(age>c){const f=kick.shot?.launch;if(f){const l=Math.hypot(f.x,f.z)||1;pos={x:pos.x+f.x/l*.6*follow,z:pos.z+f.z/l*.6*follow};}speed=Math.max(0,speed*(1-follow));}
+ if(age>c){const f=kick.shot?.launch,carry=(P.vEnd||0)*.16*(1-Math.exp(-(age-c)/.16));if(f){const l=Math.hypot(f.x,f.z)||1;pos={x:pos.x+f.x/l*(.6*follow+carry),z:pos.z+f.z/l*(.6*follow+carry)};}speed=Math.max((P.vEnd||0)*Math.exp(-(age-c)/.16),speed*(1-follow));}
  if(kick.claim&&age>kick.claim.age-.2){const k=kick.claim;pos=run(Math.min(age,k.age-.1));speed=Math.max(0,4*(1-smooth((age-k.age)/.5)));}
  const technique=kick.shot?.technique,finish=technique==='chip'?'chip':technique==='drive'?'driven':'curl';
  return{x:pos.x,z:pos.z,heading,speed,gait:kick.alongAt(age)*2*Math.PI/2.15+(age<GO&&age>.2&&age<1?age*6:0),kicking:!!kick.shot&&age>c-.22&&age<c+.32,kickPhase:clamp((age-c+.22)/.54,0,1),bodyLean:0,plantWeight:smooth((age-c+.2)/.2),runStyle:'dribble',strikeStyle:technique==='chip'?'chip':technique==='inside'?'inside-foot':'power-rise',finish,preferredFoot:kick.foot,kickFoot:kick.foot,strikePoint:kick.shot?{...kick.shot.from}:null,setPiece:age<GO,dribbling:age>=GO&&age<c&&!kick.claim,gesture:age<GO&&age>1?'focus':null,gestureTime:age};}
