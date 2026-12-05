@@ -1,3 +1,12 @@
+## [2026-12-05] Claude · V313 — Fenerbahçe kadrosu düşüyordu (mevkiye oturmayan sağlayıcı 11'i)
+
+- Kullanıcı bildirimi: Başakşehir – Fenerbahçe'de "Fenerbahçe · Kadro bilgisi yok", yüz/isim yok, gol atan yazmıyor. Sunucu (api.php?action=lineups) Fenerbahçe'nin 11'ini veriyordu (BSD muhtemel 11). Kök neden: `player-runtime.js prepare` → `future/lineup-core.js buildLineup` 4-2-3-1'e oturtamayınca ("Starters cannot fill this formation") takımı tamamen atıyordu: BSD Archie Brown'ı CB, Kerem ve Oğuz Aydın'ı ikisini de LW yazmış (LB ve AM yok).
+- Düzeltme: `buildLineup(input, {relaxed:true})` — katı atama başarısızsa yalnız canlı maç yolunda gevşek atama: oyuncu ana mevkisini korur (ikincil mevki +1,5), mevki dışı aynı bant/kanat↔10 numara 3, bantlar arası 8; kaleci kuralı katı kalır. Katı atama başarılıysa sonuç birebir aynı; stüdyoların formasyon seçimi (`fits`) değişmedi. Sonuç: Brown LB, Kerem LW, Oğuz Aydın AM, Greenwood RW.
+- Canlı veri taraması (bugün + 10 Aralık, 45 maç): katı atamada düşen 3 takım (Fenerbahçe, Viktoria Plzeň, FC Nordsjælland) artık oynuyor. Sunucunun hiç kadro vermediği takımlar (Napoli, Inter, Lens…) sağlayıcı kaynaklı (SofaScore 403 bekleme); ayrı iş.
+- Test: `tests/lineup-relaxed.cjs` (+ fikstür), tarayıcıda yerel V313 + canlı API: "Fenerbahçe · 4-2-3-1 · Muhtemel 11".
+- Açık (kullanıcı bildirdi, bu pakette yok): bazı oyuncularda yüzler bozuk/koyu (Beşiktaş, tüm takımlarda bakılacak), 11v11'de topsuz oyuncuların koşmadan kayması, iddaa'dan kadro çekme seçeneği.
+- Paket: taban **312** → 313 (`docs/ai/research/v313-update`, git dışı).
+
 ## [2026-12-05] Claude · V312 — Kendi kuponun, işaretleme sırası, araba futbolu tekrar hızı, hareket bulanıklığı, yavaş karede yanlış zaman aşımı
 
 - Kullanıcı istekleri: (1) seçilen maçlardan 1–3 kendi kuponunu kur (iddaa'daki her pazar: 1.5 üst, handikap, korner, oyuncu golü, kart…), video seçim + oran + toplam oran göstersin; **ihtimal, risk seviyesi, analiz yok**, "kişisel seçim" yazısı ve büyük oranın altındaki "Pazar: …" satırı da yok; (2) maçlar işaretleme sırasına göre (önce saat sırasıydı) ve bu sıra hem analiz kuponlarında hem kendi kuponlarında hem videoda; işaretlenince maç numarası görünsün; (3) araba futbolunda tekrarlar da seçilen video hızında (lig/kupa dahil), TEKRAR etiketi ev sahibi adının önünden skorbordun üstüne; (4) hareket bulanıklığı güvenilirlik testi → okey çıktı, araba futbolunda seçenek olarak kalsın. Paket **taban 310** (kullanıcı V311'i kurmadı).

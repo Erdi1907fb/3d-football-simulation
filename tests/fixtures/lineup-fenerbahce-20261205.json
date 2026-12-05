@@ -1,0 +1,107 @@
+{
+"formation": "4-2-3-1",
+"teamId": "436",
+"players": [
+{
+"id": "176948",
+"name": "Ederson",
+"number": 31,
+"position": "GK",
+"roles": [
+"GK"
+]
+},
+{
+"id": "320982",
+"name": "Archie Brown",
+"number": 3,
+"position": "CB",
+"roles": [
+"CB"
+]
+},
+{
+"id": "fm-309328",
+"name": "Milan Škriniar",
+"number": 37,
+"position": "CB",
+"roles": [
+"CB"
+]
+},
+{
+"id": "357205",
+"name": "Kojo Peprah Oppong",
+"number": 21,
+"position": "CB",
+"roles": [
+"CB",
+"RB"
+]
+},
+{
+"id": "222670",
+"name": "Nélson Semedo",
+"number": 27,
+"position": "RB",
+"roles": [
+"RB"
+]
+},
+{
+"id": "248676",
+"name": "Mattéo Guendouzi",
+"number": 6,
+"position": "DM",
+"roles": [
+"DM"
+]
+},
+{
+"id": "173556",
+"name": "N'Golo Kanté",
+"number": 91,
+"position": "DM",
+"roles": [
+"DM"
+]
+},
+{
+"id": "306789",
+"name": "Kerem Aktürkoglu",
+"number": 7,
+"position": "LW",
+"roles": [
+"LW",
+"ST"
+]
+},
+{
+"id": "276221",
+"name": "Mason Greenwood",
+"number": 11,
+"position": "RW",
+"roles": [
+"RW"
+]
+},
+{
+"id": "322813",
+"name": "Oğuz Aydın",
+"number": 70,
+"position": "LW",
+"roles": [
+"LW"
+]
+},
+{
+"id": "240209",
+"name": "Vedat Muriqi",
+"number": 19,
+"position": "ST",
+"roles": [
+"ST"
+]
+}
+]
+}

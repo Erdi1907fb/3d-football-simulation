@@ -1,3 +1,6 @@
+## V313 · Mevkiye oturmayan sağlayıcı 11'i artık oynuyor
+- Canlı maçta sağlayıcının yazdığı mevkiler formasyonu doldurmuyorsa (ör. Fenerbahçe: iki LW, CB yazılmış sol bek) takım atılmaz; ana mevkiyi koruyan gevşek atama. Kurulum paketi 312 tabanlı.
+
 ## V312 · Kendi kuponun, işaretleme sırası, araba futbolu tekrar hızı
 - Kupon: maçlar işaretleme sırasında (numara rozeti, ▲▼); adım 4'te iddaa'nın tüm pazarlarından 1–3 kendi kuponu, videoda yalnız seçim/oran/toplam (ihtimal, risk, analiz yok). Araba futbolu: tekrarlar video hızında, TEKRAR etiketi skorbordun üstünde, isteğe bağlı hareket bulanıklığı. Video çekirdeği: yavaş karede yanlış "disk/kodlayıcı yanıt vermiyor" zaman aşımı giderildi. Kurulum paketi 310 tabanlı.
 
