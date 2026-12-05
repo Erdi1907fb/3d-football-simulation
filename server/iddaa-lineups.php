@@ -88,7 +88,7 @@ function idl_role_from_text(string $p, string $ps, string $formation): string {
 }
 
 /* Link an iddaa row to the club's current player: shirt number + surname, exact short form, or a unique surname. */
-function idl_match(array $row, array $pool): ?array {
+function idl_match(array $row, array $pool, int $min = 60): ?array {
     $toks = idl_tokens($row['n']);
     if (!$toks) return null;
     $initial = null;
@@ -105,8 +105,16 @@ function idl_match(array $row, array $pool): ?array {
         else {
             for ($k = count($pt) - 1; $k >= 0; $k--) {
                 $tail = implode('', array_slice($pt, $k));
-                if ($tail === $sur && strlen($sur) >= 3) { $s = 60 + ($initial !== null && $k > 0 && $pt[0][0] === $initial ? 20 : 0) - ($initial !== null && $k > 0 && $pt[0][0] !== $initial ? 40 : 0); break; }
+                if ($tail === $sur && strlen($sur) >= 3) {
+                    // The initial may stand for any given name ("U. Nayir" = Mehmet Umut Nayir).
+                    $given = array_slice($pt, 0, $k); $hit = $initial !== null && $given && array_filter($given, fn($g) => $g[0] === $initial);
+                    $s = 60 + ($hit ? 20 : 0) - ($initial !== null && $given && !$hit ? 40 : 0); break;
+                }
             }
+            // Same tokens in another order ("Oh Hyeon-Gyu" = "Hyeon-Gyu Oh").
+            if (!$s && $initial === null && count($pt) === count($toks) && count($toks) >= 2) { $a = $pt; $b = $toks; sort($a); sort($b); if ($a === $b) $s = 90; }
+            // First and last name with a middle name left out ("Sidny Cabral" = Sidny Lopes Cabral).
+            if (!$s && $initial === null && count($toks) >= 2 && count($pt) > count($toks) && $pt[0] === $toks[0] && end($pt) === end($toks) && strlen(end($toks)) >= 3) $s = 85;
             if (!$s && $initial === null && count($toks) === 1 && in_array($sur, $pt, true) && strlen($sur) >= 4) $s = 50;
             if (!$s && strlen($sur) >= 5 && (str_contains(implode('', $pt), $sur))) $s = 35;
         }
@@ -115,11 +123,53 @@ function idl_match(array $row, array $pool): ?array {
         $key = (string)($p['id'] ?? $name);
         if ($s > $top) { $top = $s; $best = [$key => $p]; } elseif ($s === $top) $best[$key] = $p;
     }
-    return $top >= 60 && count($best) === 1 ? array_values($best)[0] : null;
+    return $top >= $min && count($best) === 1 ? array_values($best)[0] : null;
 }
 
-function idl_player(array $row, array $pool, string $team, string $role): array {
+/* Real-head registry players of this club (assets/heads/manifest.json, clubs = ESPN team id): a current player missing
+ * from our club roster file (e.g. Paul Onuachu at Trabzonspor) still gets his identity, birth date and real head. */
+function idl_registry_pool(string $espnId, array $pool): array {
+    static $man = null; if ($espnId === '') return [];
+    $man ??= pp_read(__DIR__ . '/../assets/heads/manifest.json');
+    $known = []; foreach ($pool as $p) $known[pp_public_name((string)($p['name'] ?? ''))] = true;
+    $out = [];
+    foreach ($man['players'] ?? [] as $e) {
+        if (!empty($e['disabledReason']) || !in_array($espnId, array_map('strval', $e['clubs'] ?? []), true) || !$e['ids']) continue;
+        if (isset($known[pp_public_name((string)$e['name'])])) continue;
+        $out[] = ['id' => (string)$e['ids'][0], 'name' => (string)$e['name'], 'shortName' => (string)($e['names'][1] ?? ''), 'dateOfBirth' => $e['dateOfBirth'] ?? null, '_registry' => true];
+    }
+    return $out;
+}
+
+/* Whole real-head registry, bucketed by surname token: a new signing whose manifest entry has no club yet
+ * (e.g. Václav Černý) is accepted only on a full name, or initial + surname, that is unique in the whole registry. */
+function idl_global_registry(array $row): array {
+    static $idx = null;
+    if ($idx === null) {
+        $idx = []; $man = pp_read(__DIR__ . '/../assets/heads/manifest.json');
+        foreach ($man['players'] ?? [] as $e) {
+            if (!empty($e['disabledReason']) || empty($e['ids'])) continue;
+            $p = ['id' => (string)$e['ids'][0], 'name' => (string)$e['name'], 'shortName' => (string)($e['names'][1] ?? ''), 'dateOfBirth' => $e['dateOfBirth'] ?? null, '_registry' => true];
+            $keys = [];
+            foreach ($e['names'] ?? [$e['name']] as $n) foreach (idl_tokens((string)$n) as $t) if (strlen($t) >= 2) $keys[$t] = true;
+            foreach (array_keys($keys) as $t) $idx[$t][$p['id']] = $p;
+        }
+    }
+    $toks = idl_tokens($row['n']); $out = [];
+    foreach ($toks as $t) foreach ($idx[$t] ?? [] as $id => $p) $out[$id] = $p;
+    return array_values($out);
+}
+
+function idl_player(array $row, array $pool, string $team, string $role, array $registry = []): array {
     $p = idl_match($row, $pool);
+    $src = 'iddaa-name-on-real-head-registry';
+    if (!$p && $registry) $p = idl_match($row, $registry);
+    if (!$p && ($g = idl_match($row, idl_global_registry($row), 80))) { $p = $g; $src = 'iddaa-name-on-global-head-registry'; }
+    if ($p && !empty($p['_registry'])) {
+        unset($p['_registry']);
+        return array_merge($p, ['number' => $row['j'], 'roles' => [$role], 'position' => $role, 'naturalRoles' => [$role], 'appearance' => null,
+            'portrait' => null, 'identitySource' => $src]);
+    }
     if ($p) {
         $out = array_merge($p, ['roles' => [$role], 'position' => $role, 'naturalRoles' => pp_lineup_natural_roles($p) ?: [$role], 'identitySource' => 'iddaa-name-and-number-on-current-roster']);
         if ($row['j'] !== null) $out['number'] = $row['j'];
@@ -130,9 +180,20 @@ function idl_player(array $row, array $pool, string $team, string $role): array 
         'appearance' => null, 'portrait' => null, 'identitySource' => 'iddaa-name-only'];
 }
 
-function idl_pool(array $m, string $side, ?array $team, array $cfg): array {
+/* Club registry entry: exact name first, else the one registry club of this competition with the same short name. */
+function idl_club_entry(array $side, string $iddaaName, string $competition): ?array {
+    $e = pp_club_entry($side); if ($e) return $e;
+    $hit = [];
+    foreach (pp_club_registry()['teams'] ?? [] as $t) {
+        if ($competition !== '' && ($t['competitionId'] ?? '') !== $competition) continue;
+        if (idl_team_same((string)$t['name'], (string)($side['name'] ?? '')) || ($iddaaName !== '' && idl_team_same((string)$t['name'], $iddaaName))) $hit[(string)$t['espnId']] = $t;
+    }
+    return count($hit) === 1 ? array_values($hit)[0] : null;
+}
+
+function idl_pool(array $m, string $side, ?array $team, array $cfg, string $iddaaName = ''): array {
     $pool = array_merge($team['players'] ?? [], $team['bench'] ?? []);
-    $entry = pp_club_entry($m[$side] ?? []);
+    $entry = idl_club_entry($m[$side] ?? [], $iddaaName, (string)($m['competitionId'] ?? ''));
     if ($entry) {
         $pool = array_merge($pool, $entry['team']['players'] ?? [], $entry['team']['bench'] ?? []);
         $saved = pp_read($cfg['storage_dir'] . '/club-team-' . (string)$entry['espnId'] . '.json');
@@ -152,10 +213,13 @@ function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, a
     $placed = ($formation && count(array_filter($xi, fn($r) => $r['x'] !== null && $r['y'] !== null)) === 11) ? pp_public_roles($formation, $rows) : null;
     if (!$placed) $placed = array_map(fn($r) => array_merge($r, ['_role' => idl_role_from_text($r['p'], $r['ps'], $formation ?: '4-2-3-1')]), $rows);
     $teamKey = preg_replace('/[^a-z0-9]/', '', pp_public_name($raw['n'] ?: (string)($m[$side]['name'] ?? ''))) ?: $side;
-    $pool = idl_pool($m, $side, $old, $cfg);
+    $pool = idl_pool($m, $side, $old, $cfg, (string)$raw['n']);
+    $club = idl_club_entry($m[$side] ?? [], (string)$raw['n'], (string)($m['competitionId'] ?? ''));
+    $espn = (string)($m[$side]['espnId'] ?? ($club['espnId'] ?? ($old['teamId'] ?? '')));
+    $registry = idl_registry_pool($espn, $pool);
     $players = []; $seen = [];
     foreach ($placed as $r) {
-        $p = idl_player($r, $pool, $teamKey, $r['_role']);
+        $p = idl_player($r, $pool, $teamKey, $r['_role'], $registry);
         if (isset($seen[$p['id']])) return null;
         $seen[$p['id']] = true; $players[] = $p;
     }
@@ -163,7 +227,7 @@ function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, a
     foreach ($raw['p'] as $r) {
         if (!$r['r'] || $r['i']) continue;
         $role = idl_role_from_text($r['p'], $r['ps'], $formation ?: '4-2-3-1');
-        $p = idl_player($r, $pool, $teamKey, $role);
+        $p = idl_player($r, $pool, $teamKey, $role, $registry);
         if (isset($seen[$p['id']])) continue;
         $seen[$p['id']] = true; $p['roles'] = $p['naturalRoles'] ?: [$role]; $bench[] = $p;
     }
@@ -171,7 +235,7 @@ function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, a
     $coach = $old['coach'] ?? null;
     if (!$coach && $raw['m'] !== '') $coach = ['id' => 'idd-coach-' . substr(hash('sha256', $raw['m']), 0, 10), 'name' => $raw['m'], 'source' => 'iddaa', 'asOf' => $doc['asOf']];
     $linked = count(array_filter($players, fn($p) => ($p['identitySource'] ?? '') !== 'iddaa-name-only'));
-    return array_merge($old ?? [], ['teamId' => (string)($m[$side]['espnId'] ?? ($old['teamId'] ?? '')), 'formation' => $formation ?: ($old['formation'] ?? '4-2-3-1'), 'coach' => $coach,
+    return array_merge($old ?? [], ['teamId' => $espn, 'formation' => $formation ?: ($old['formation'] ?? '4-2-3-1'), 'coach' => $coach,
         'players' => $players, 'bench' => array_slice($bench, 0, pp_bench_limit((string)($m['competitionId'] ?? ''))), 'unavailable' => $out,
         'source' => ['name' => 'iddaa', 'status' => $probable ? 'provider-predicted' : 'provider-lineup', 'selectionVersion' => PP_LINEUP_SELECTION_VERSION,
             'selectionBasis' => 'iddaa-statistics-lineup-' . ($probable ? 'probable' : 'published'), 'benchStatus' => 'provider-predicted-bench', 'asOf' => $doc['asOf'],

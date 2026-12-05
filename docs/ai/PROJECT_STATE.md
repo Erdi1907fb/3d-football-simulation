@@ -1,3 +1,6 @@
+## V315 · iddaa birinci kadro kaynağı, veri çakışmasıyla kaybolan yüz kalmadı, penaltı final sevinci, 5v5 karartısız açılış
+- Canlı maç kadrosu önce iddaa'dan (yayınlandığı an, ~2,5 gün önce; muhtemel/açıklanan), yoksa eski kaynaklar. Kafa/foto: 248 kafa kimliği + 83 yazım + 371 milli baraj + 2117 foto bağlantısı; tüm modlar aynı motordan geçer. Ayrıntı: HANDOFF V315. Kurulum paketi 314 tabanlı.
+
 ## V314 · Penaltı kalecisi çizgide, penaltıcı kaleye dönük, yan hakem kafası, ad+doğum tarihi ile gerçek kafa, hızda gövde koşu yönünde
 - Ayrıntı: HANDOFF V314.
 

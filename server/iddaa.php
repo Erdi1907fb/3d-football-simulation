@@ -17,7 +17,7 @@ const IDD_LIST_MARKETS = [3, 12, 788, 789, 791, 792, 793, 797, 798, 799, 852, 85
 function idd_path_ok(string $p): bool {
     return (bool)preg_match('~^(?:events\?st=1&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
         . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false'
-        . '|statistics/soccer/standings/\d{1,10}\?standingType=0&isLive=false|statistics/soccer/match-card/\d{1,10}\?isLive=false)$~D', $p);
+        . '|statistics/soccer/standings/\d{1,10}\?standingType=0&isLive=false|statistics/soccer/match-card/\d{1,10}\?isLive=false|statistics/soccer/lineup/\d{1,10})$~D', $p);
 }
 /* V308: match statistics (recent results, head-to-head, league table) come from iddaa's own statistics service. */
 const IDD_STATS_BASE = 'https://statisticsv2.iddaa.com/';
