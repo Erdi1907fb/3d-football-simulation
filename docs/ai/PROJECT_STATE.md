@@ -1,3 +1,6 @@
+## V314 · Penaltı kalecisi çizgide, penaltıcı kaleye dönük, yan hakem kafası, ad+doğum tarihi ile gerçek kafa, hızda gövde koşu yönünde
+- Ayrıntı: HANDOFF V314.
+
 ## V313 · Mevkiye oturmayan sağlayıcı 11'i artık oynuyor
 - Canlı maçta sağlayıcının yazdığı mevkiler formasyonu doldurmuyorsa (ör. Fenerbahçe: iki LW, CB yazılmış sol bek) takım atılmaz; ana mevkiyi koruyan gevşek atama. Kurulum paketi 312 tabanlı.
 
