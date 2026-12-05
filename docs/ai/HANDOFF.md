@@ -9,7 +9,7 @@
 - Tarama (kulüp kadroları 6825 oyuncu): kayıtta kafası/fotosu olup gösterilmeyen 58 → 0 (yalnız 2 ikiz, doğru). Ayak tenisi tarayıcıda: Kökçü, Vlahović, Greenwood, Kahveci gerçek kafa. Kafası/fotosu hiç olmayanlar ayrı iş (T-479).
 - Penaltı (`penalty-ui.js audioEvents`): seri bitince `finaleAt+0,25` sn'de kazanan taraf için `ceremony_cheer` (videoda kalabalık sevinci, önizlemede `goal` sesi).
 - 5v5 / turnuva (`competition-renderer.js fade`): videonun (veya dışa aktarılan parçanın, `renderer.exportStart`) ilk bölümünde giriş karartması yok; bölüm geçişleri aynı.
-- Test: `tests/v315-fixes.cjs`, `tests/iddaa-lineups.php` (+ `tests/fixtures/iddaa-lineups-20261206.json`), run-all'a eklendi.
+- Test: `tests/v315-fixes.cjs`, `tests/iddaa-lineups.php` (+ `tests/fixtures/iddaa-lineups-20261206.json`), run-all 118/118 PASS; kurulum testleri (hostinger-update, update-generator, browser-hostinger-update) PASS. Kurulum aracı ve şablonu: `server/iddaa-lineups.php` ve `server/player-lineups.php` izinli yollara eklendi (player-lineups V150'den beri pakete giremiyordu).
 - Paket: taban **314** → 315 (`docs/ai/research/v315-update`, git dışı).
 
 ## [2026-12-05] Claude · V314 — Penaltı kalecisi çizgide, penaltıcı kaleye dönük, yan hakem kafası, gerçek kafa eşleştirmesi, hızda kayma
