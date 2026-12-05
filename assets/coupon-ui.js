@@ -21,6 +21,11 @@
     audio: ['Müzik ve efektler (chill, videoya göre)', 'Music and effects (chill, timed to the video)'],
     pace: ['Video uzunluğu', 'Video length'], paceShort: ['Kısa (maç başı ~3 sn)', 'Short (~3 s per match)'], paceNormal: ['Normal (maç başı ~4 sn)', 'Normal (~4 s per match)'], paceLong: ['Uzun (maç başı ~6 sn)', 'Long (~6 s per match)'], speed: ['Video hızı (hızlı = daha kısa, daha hızlı üretim)', 'Video speed (faster = shorter, quicker export)'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
     videoLang: ['Video dili', 'Video language'], export: ['Videoyu üret', 'Create video'], cancel: ['İptal', 'Cancel'], download: ['İndir', 'Download'], share: ['Paylaş', 'Share'],
+    step4: ['4 · Kendi kuponun', '4 · Your own coupon'],
+    ownIntro: ['Oranlar çekildikten sonra kendi kuponunu kur: her maç için iddaa’daki istediğin pazarı ve seçimi seç (1.5 üst, handikap, korner, oyuncu golü…). En fazla 3 kupon. Bu kuponlarda ihtimal, risk seviyesi ve analiz yoktur; yalnızca seçim, oran ve toplam oran gösterilir.', 'After fetching odds, build your own coupon: pick any iddaa market and outcome for each match (over 1.5, handicap, corners, player to score…). Up to 3 coupons. No chance, risk level or analysis here; only the picks, their odds and the total.'],
+    ownEmpty: ['Önce maç seçip oranları çek.', 'Select matches and fetch the odds first.'],
+    ownAdd: ['+ Kupon ekle', '+ Add coupon'], source: ['Videoda', 'In the video'], srcAuto: ['Analiz kuponları (risk seviyeleri)', 'Analysis coupons (risk levels)'], srcOwn: ['Kendi kuponlarım', 'My own coupons'],
+    order: ['Videodaki maç sırası (işaretleme sırası)', 'Match order in the video (tick order)'],
     batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
   };
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
@@ -29,6 +34,7 @@
 
   const canvas = $('kpCanvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/next90sim.png';
+  let picked = [], own = [];
   let day = null, odds = null, result = null, excluded = new Set(), video = null, clock = 0, playing = false, last = 0, busy = false, controller = null, url = null, produced = null;
   const batchUrls = [];
 
@@ -86,8 +92,44 @@
     if (!day) return [];
     return $('kpScope').value === 'all' ? day.matches : day.matches.filter(m => m.siteLeague);
   }
-  function selectedIds() { return [...document.querySelectorAll('#kpMatches input:checked')].map(i => Number(i.value)); }
+  /* V312: matches keep the order in which they were ticked (first ticked = match 1); that order is the order of the
+   * coupons and of the video, for the analysis coupons and the custom ones alike. */
+  function syncPicked() {
+    const on = [...document.querySelectorAll('#kpMatches input:checked')].map(i => Number(i.value));
+    picked = picked.filter(id => on.includes(id)).concat(on.filter(id => !picked.includes(id)));
+  }
+  function selectedIds() { return picked.slice(); }
+  function matchById(id) { return day ? day.matches.find(m => m.id === id) : null; }
+  function renderOrder() {
+    for (const row of document.querySelectorAll('#kpMatches .match-row')) {
+      const i = picked.indexOf(Number(row.querySelector('input').value)), b = row.querySelector('.ord');
+      b.textContent = i < 0 ? '' : String(i + 1); b.hidden = i < 0;
+    }
+    const box = $('kpOrder'); box.textContent = '';
+    box.hidden = picked.length < 2;
+    if (picked.length < 2) return;
+    const h = document.createElement('p'); h.className = 'order-head'; h.textContent = tr(TEXT.order[0], TEXT.order[1]); box.append(h);
+    const ol = document.createElement('ol');
+    picked.forEach((id, i) => {
+      const m = matchById(id); if (!m) return;
+      const li = document.createElement('li');
+      const n = document.createElement('b'); n.textContent = String(i + 1);
+      const t = document.createElement('span'); t.textContent = m.home + ' – ' + m.away;
+      const upB = document.createElement('button'); upB.type = 'button'; upB.textContent = '▲'; upB.title = tr('Yukarı taşı', 'Move up'); upB.disabled = busy || i === 0;
+      const dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '▼'; dn.title = tr('Aşağı taşı', 'Move down'); dn.disabled = busy || i === picked.length - 1;
+      upB.onclick = () => movePick(i, -1); dn.onclick = () => movePick(i, 1);
+      li.append(n, t, upB, dn); ol.append(li);
+    });
+    box.append(ol);
+  }
+  function movePick(i, d) {
+    const j = i + d; if (j < 0 || j >= picked.length) return;
+    [picked[i], picked[j]] = [picked[j], picked[i]];
+    renderOrder();
+    if (odds) rebuild();
+  }
   function updateCount() {
+    syncPicked(); renderOrder();
     const n = selectedIds().length;
     $('kpCount').textContent = tr(n + ' maç seçili (en fazla ' + MAX + ')', n + ' selected (max ' + MAX + ')');
     $('kpBuild').disabled = busy || n === 0;
@@ -135,7 +177,8 @@
         cb.onchange = () => { if (selectedIds().length > MAX) { cb.checked = false; status(tr('En fazla ' + MAX + ' maç seçilebilir.', 'Up to ' + MAX + ' matches.')); } updateCount(); };
         const t = document.createElement('time'); t.textContent = timeOf(m).split(' ')[0];
         const s = document.createElement('span'); s.textContent = m.home + ' – ' + m.away;
-        row.append(cb, t, s); list.append(row);
+        const ord = document.createElement('b'); ord.className = 'ord'; ord.hidden = true;
+        row.append(cb, ord, t, s); list.append(row);
       }
     }
     list.hidden = false;
@@ -158,7 +201,7 @@
       } else day = await getJson('kupon-api.php?action=day&date=' + encodeURIComponent($('kpDate').value));
       const dk = day.source === 'iddaa' ? TEXT.disclaimer : TEXT.disclaimerBsd;
       document.querySelector('[data-text="disclaimer"]').textContent = tr(dk[0], dk[1]);
-      odds = null; result = null; excluded = new Set(); renderCoupons(); renderMatches();
+      odds = null; result = null; excluded = new Set(); picked = []; own = []; renderCoupons(); renderOwn(); renderMatches();
       status(tr(visibleMatches().length + ' maç bulundu. Seçimi kontrol et.', visibleMatches().length + ' matches found. Check the selection.'));
     } catch (e) { status(e.message); } finally { setBusy(false); updateCount(); }
   };
@@ -184,14 +227,16 @@
 
   function chosenMatches() {
     const ids = new Set(selectedIds());
-    return (day ? day.matches : []).filter(m => ids.has(m.id));
+    const ms = day ? day.matches : [];
+    return selectedIds().map(id => ms.find(m => m.id === id)).filter(m => m && ids.has(m.id));
   }
   function rebuild() {
     /* V308: every selected match is in every coupon; iddaa statistics (form, table, goals) feed the analysis. */
     const stats = (odds && odds.stats) || {};
     const ms = chosenMatches().map(m => Object.assign({}, m, { stats: stats[String(m.id)] || null }));
-    result = C.build(ms, (odds && odds.events) || {}, { excluded });
+    result = C.build(ms, (odds && odds.events) || {}, { excluded, order: selectedIds() });
     renderCoupons();
+    renderOwn();
     prepareVideo();
   }
   const COLORS = { low: '#2fd47a', medium: '#f5b630', high: '#ff5a5f' };
@@ -209,7 +254,7 @@
       for (const leg of c.legs) {
         const li = document.createElement('li');
         const info = document.createElement('div');
-        const b = document.createElement('b'); b.textContent = leg.match.home + ' – ' + leg.match.away;
+        const b = document.createElement('b'); b.textContent = (picked.indexOf(leg.match.id) + 1 || '•') + '. ' + leg.match.home + ' – ' + leg.match.away;
         const sm = document.createElement('small'); sm.textContent = C.label(leg.selection, leg.match, lang) + ' · ' + tr('ihtimal %', 'chance ') + Math.round(leg.selection.p * 100) + (en ? '%' : '') + ' · ' + timeOf(leg.match, lang, C.spansDays(c));
         info.append(b, sm);
         const odd = document.createElement('span'); odd.className = 'odd'; odd.textContent = leg.selection.odds.toFixed(2);
@@ -230,6 +275,92 @@
       r.onclick = () => { excluded = new Set(); rebuild(); }; box.append(r);
     }
   }
+
+  // ---- V312 step 4: the user's own coupons (any market on the bulletin; no chance, no risk level, no analysis)
+  const OWN_MAX = 3, OWN_COLORS = ['#3fb6e8', '#b98be0', '#f08a4b'];
+  const marketCache = new WeakMap();
+  function marketsOf(m) {
+    const ev = odds && odds.events && odds.events[String(m.id)];
+    if (!ev) return [];
+    if (!marketCache.has(ev)) marketCache.set(ev, C.marketList(m, ev));
+    return marketCache.get(ev);
+  }
+  function ownMatches() { return odds ? chosenMatches().filter(m => marketsOf(m).length) : []; }
+  function ownLegs(c) {
+    const legs = [];
+    for (const m of ownMatches()) {
+      const p = c.picks[m.id]; if (!p) continue;
+      const mk = marketsOf(m).find(x => x.id === p.mk), o = mk && mk.outcomes.find(x => x.name === p.out);
+      if (o) legs.push({ match: m, selection: o.sel });
+    }
+    return legs;
+  }
+  function ownCoupons() { return own.map((c, i) => C.customCoupon(ownLegs(c), i + 1, c.name)).filter(Boolean); }
+  const ownMode = () => $('kpSource').value === 'own';
+  function ownTotal(c, el) {
+    const cp = C.customCoupon(ownLegs(c), 1, '');
+    el.textContent = '';
+    const a = document.createElement('span');
+    a.textContent = cp ? tr(cp.legs.length + ' seçim · Toplam oran ', cp.legs.length + ' picks · Total odds ') + cp.totalOdds.toFixed(2) : tr('Henüz seçim yok', 'No picks yet');
+    el.append(a);
+    if (cp && cp.minMbs > cp.legs.length) {
+      const w = document.createElement('span'); w.className = 'mbs';
+      w.textContent = tr('MBS ' + cp.minMbs + ': iddaa’da en az ' + cp.minMbs + ' maçla oynanır', 'Min. ' + cp.minMbs + ' matches on iddaa (MBS)');
+      el.append(w);
+    }
+  }
+  function ownChanged() { if (ownMode()) prepareVideo(); }
+  function renderOwn() {
+    const box = $('kpOwn'); box.textContent = '';
+    const ms = ownMatches();
+    $('kpOwnAdd').disabled = busy || !ms.length || own.length >= OWN_MAX;
+    if (!ms.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = tr(TEXT.ownEmpty[0], TEXT.ownEmpty[1]); box.append(p); return; }
+    if (!own.length) own.push({ name: '', picks: {} });
+    own.forEach((c, ci) => {
+      const card = document.createElement('div'); card.className = 'coupon own'; card.style.setProperty('--c', OWN_COLORS[ci]);
+      const head = document.createElement('div'); head.className = 'own-head';
+      const name = document.createElement('input'); name.type = 'text'; name.maxLength = 22; name.value = c.name; name.placeholder = tr('Kupon ', 'Coupon ') + (ci + 1);
+      name.setAttribute('aria-label', tr('Kupon adı', 'Coupon name'));
+      name.oninput = () => { c.name = name.value; }; name.onchange = ownChanged;
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = tr('Kuponu sil', 'Delete coupon');
+      del.onclick = () => { own.splice(ci, 1); renderOwn(); ownChanged(); };
+      head.append(name, del); card.append(head);
+      const ol = document.createElement('ol');
+      const tot = document.createElement('div'); tot.className = 'total';
+      ms.forEach(m => {
+        const li = document.createElement('li'); li.className = 'own-row';
+        const b = document.createElement('b'); b.textContent = (picked.indexOf(m.id) + 1) + '. ' + m.home + ' – ' + m.away;
+        const sm = document.createElement('small'); sm.textContent = timeOf(m, null, day && day.multi);
+        const mkSel = document.createElement('select'); mkSel.setAttribute('aria-label', tr('Pazar', 'Market'));
+        const none = document.createElement('option'); none.value = ''; none.textContent = tr('— bu maç kupona girmesin —', '— leave this match out —'); mkSel.append(none);
+        const list = marketsOf(m);
+        for (const mk of list) { const o = document.createElement('option'); o.value = mk.id; o.textContent = mk.name + (mk.mbs > 1 ? ' · MBS ' + mk.mbs : ''); mkSel.append(o); }
+        const outSel = document.createElement('select'); outSel.setAttribute('aria-label', tr('Seçim', 'Pick'));
+        const odd = document.createElement('span'); odd.className = 'odd';
+        const fillOut = () => {
+          outSel.textContent = ''; const p = c.picks[m.id], mk = p && list.find(x => x.id === p.mk);
+          outSel.hidden = !mk; odd.textContent = '';
+          if (!mk) return;
+          for (const oc of mk.outcomes) { const o = document.createElement('option'); o.value = oc.name; o.textContent = C.label(oc.sel, m, en ? 'en' : 'tr') + ' · ' + oc.odds.toFixed(2); outSel.append(o); }
+          if (!mk.outcomes.some(x => x.name === p.out)) p.out = mk.outcomes[0].name;
+          outSel.value = p.out; odd.textContent = mk.outcomes.find(x => x.name === p.out).odds.toFixed(2);
+        };
+        const p0 = c.picks[m.id];
+        if (p0 && !list.some(x => x.id === p0.mk)) delete c.picks[m.id];
+        mkSel.value = c.picks[m.id] ? c.picks[m.id].mk : '';
+        mkSel.onchange = () => { if (!mkSel.value) delete c.picks[m.id]; else c.picks[m.id] = { mk: mkSel.value, out: null }; fillOut(); ownTotal(c, tot); ownChanged(); };
+        outSel.onchange = () => { c.picks[m.id].out = outSel.value; fillOut(); ownTotal(c, tot); ownChanged(); };
+        fillOut();
+        const info = document.createElement('div'); info.append(b, sm);
+        const pick = document.createElement('div'); pick.className = 'own-pick'; pick.append(mkSel, outSel);
+        li.append(info, odd, pick); ol.append(li);
+      });
+      card.append(ol); ownTotal(c, tot); card.append(tot); box.append(card);
+    });
+    $('kpOwnAdd').disabled = busy || own.length >= OWN_MAX;
+  }
+  $('kpOwnAdd').onclick = () => { if (own.length < OWN_MAX) { own.push({ name: '', picks: {} }); renderOwn(); ownChanged(); } };
+  $('kpSource').onchange = () => { $('kpSlots').hidden = ownMode(); prepareVideo(); };
 
   // ---- club crests from the site's own logo archive (BSD id -> catalog id, else name)
   let bsdMap = null;
@@ -278,8 +409,9 @@
     for (const id of ['kpSlot1', 'kpSlot2', 'kpSlot3']) { const v = $(id).value; if (v !== 'none' && !out.includes(v)) out.push(v); }
     return out;
   }
+  function videoCoupons(tiers) { return ownMode() ? ownCoupons() : (tiers || []).map(k => result && result.coupons[k]).filter(Boolean); }
   function spec(tiers, lang) {
-    const coupons = (tiers || []).map(k => result && result.coupons[k]).filter(Boolean);
+    const coupons = videoCoupons(tiers);
     if (!coupons.length) return null;
     const multi = coupons.some(c => C.spansDays(c));
     const dates = [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
@@ -294,11 +426,12 @@
     const tiers = chosenTiers();
     const s = spec(tiers, $('kpLang').value);
     video = s ? V.createShow(s) : null;
-    if (result && tiers.length && !s) status(tr('Seçilen risk seviyeleri için kupon yok; başka seviye seç.', 'No coupon for the chosen risk levels; pick another level.'));
+    if (result && ownMode() && !s) status(tr('Kendi kuponunda henüz seçim yok: 4. adımda maçlara pazar ve seçim ekle.', 'Your own coupon has no picks yet: add markets in step 4.'));
+    else if (result && tiers.length && !s) status(tr('Seçilen risk seviyeleri için kupon yok; başka seviye seç.', 'No coupon for the chosen risk levels; pick another level.'));
     clock = 0; playing = false; stopVoice(); $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
-    $('kpBatch').disabled = busy || !result || !C.ORDER.some(k => result.coupons[k]);
+    $('kpBatch').disabled = busy || !result || ownMode() || !C.ORDER.some(k => result.coupons[k]);
     $('kpCopy').disabled = !s;
     $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf }) : '';
     showDuration();
@@ -365,15 +498,18 @@
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
-    $('kpBatch').disabled = v || !result || !C.ORDER.some(k => result && result.coupons[k]);
+    $('kpBatch').disabled = v || !result || ownMode() || !C.ORDER.some(k => result && result.coupons[k]);
+    $('kpSource').disabled = v; $('kpOwnAdd').disabled = v || !ownMatches().length || own.length >= OWN_MAX;
+    for (const i of document.querySelectorAll('#kpOwn input,#kpOwn select,#kpOwn button')) i.disabled = v;
+    renderOrder();
   }
 
   function fileName(tiers, lang, noSpeed) {
-    const cs = tiers.map(k => result && result.coupons[k]).filter(Boolean);
+    const cs = videoCoupons(tiers);
     const dates = cs.length ? [...new Set(cs.flatMap(c => c.legs.map(l => localDate(l.match))))].sort() : [day ? day.date : ''];
     const tag = dates.length > 1 ? dates[0] + '_' + dates[dates.length - 1] : dates[0];
     const sp = Number($('kpSpeed').value) || 1;
-    return 'next90sim-kupon-' + tag + '-' + tiers.join('-') + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
+    return 'next90sim-kupon-' + tag + '-' + (ownMode() ? 'kendi-' + cs.length : tiers.join('-')) + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
   }
   async function render(tiers, lang, onProgress) {
     const s = spec(tiers, lang);

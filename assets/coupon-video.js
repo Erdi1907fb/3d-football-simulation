@@ -19,7 +19,7 @@
   const HAND = "'Next90 Hand', 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive";
   const SERIF = "Georgia, 'Times New Roman', serif";
   const PAPER = '#fbf7ee', KRAFT = '#ddd2bd', INK = '#1c1a17', INK2 = '#57524a', RULE = 'rgba(28,26,23,.22)';
-  const ACCENT = { low: '#1f7a4c', medium: '#b5740b', high: '#c0392b', mix: '#2c4b7c' };
+  const ACCENT = { low: '#1f7a4c', medium: '#b5740b', high: '#c0392b', mix: '#2c4b7c', c1: '#1d6a8f', c2: '#7b3f9e', c3: '#b4531c' };
   /* V308: no title slip — the video opens on the first match (the hook note on that card says what the viewer is
    * looking at), so T_INTRO / T_TIER are 0. */
   const T_INTRO = 0, T_LEG = 4.2, T_SUMMARY = 5.2, T_OUTRO = 3.2, T_TIER = 0, T_COMPARE = 5.0;
@@ -221,7 +221,10 @@
     const seed0 = hash(coupon.tier + legs.map(l => l.selection.key || l.match.id).join());
     const iddaa = coupon.source === 'iddaa';
     const oddsWord = iddaa ? (tr ? 'İDDAA ORANI' : 'IDDAA ODDS') : (tr ? 'ORTALAMA ORAN' : 'AVERAGE ODDS');
-    const tierUp = up(C.tierName(coupon.tier, lang), lang);
+    /* V312 custom coupons: the user's own picks — the coupon's name instead of a risk level, no chance, no analysis. */
+    const custom = !!coupon.custom;
+    const nameOf = c => (c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
+    const tierUp = up(nameOf(coupon), lang);
     const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
 
     /* Slip transform: slides in from below (or the side), settles with a small overshoot, then lifts away. */
@@ -247,7 +250,7 @@
     }
     function footer(ctx) {
       ctx.fillStyle = INK2; ctx.font = font(27, 'cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      fitLine(ctx, tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE!', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6, SAFE.x1 - SAFE.x0, 27, 'cond', INK2);
+      fitLine(ctx, custom ? (tr ? '+18 · KİŞİSEL SEÇİM · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · PERSONAL PICKS · NOT BETTING ADVICE!') : tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE!', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6, SAFE.x1 - SAFE.x0, 27, 'cond', INK2);
       ctx.textAlign = 'left';
     }
     function background(ctx, t) { desk(ctx, t, accent); }
@@ -266,12 +269,13 @@
       ctx.fillStyle = '#f7e27c'; ctx.fillRect(x, y, w, h);
       grain(ctx, x, y, w, h, seed0 + 77, 0.10);
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + w / 2 - 60, y - 12, 120, 26);
-      const n = legs.length, tot = coupon.totalOdds.toFixed(2), tn = C.tierName(coupon.tier, lang);
+      const n = legs.length, tot = coupon.totalOdds.toFixed(2), tn = nameOf(coupon);
       const l1 = hookIndex === 0
         ? (spec.dateLabel ? spec.dateLabel + ' · ' : '') + n + (tr ? ' maç' : n === 1 ? ' match' : ' matches') + (hookCount > 1 ? (tr ? ', ' + hookCount + ' kupon' : ', ' + hookCount + ' coupons') : '')
         : (tr ? 'Sıradaki: ' + tn : 'Next up: ' + tn);
       const l2 = hookIndex === 0
-        ? (hookCount > 1 ? (tr ? '1. kupon ' : 'Coupon 1 ') : '') + tn + (tr ? ' · toplam oran ' : ' · total odds ') + tot
+        ? (hookCount > 1 && !(custom && !coupon.name) ? (tr ? '1. kupon ' : 'Coupon 1 ') : '') + tn + (tr ? ' · toplam oran ' : ' · total odds ') + tot
+        : custom ? (tr ? n + ' seçim · toplam oran ' : n + ' ' + (n === 1 ? 'pick' : 'picks') + ' · total odds ') + tot
         : (tr ? 'Aynı ' + n + ' maç · toplam oran ' : 'Same ' + n + ' ' + (n === 1 ? 'match' : 'matches') + ' · total odds ') + tot;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       fitLine(ctx, l1, x + 24, y + 50, w - 48, 46, 'hand', INK);
@@ -339,6 +343,24 @@
       ctx.fillText(ot, x0 + 20, oddsY);
       inkStroke(ctx, loopPts(x0 + 20 + ow / 2, oddsY - 66, ow / 2 + 44, 104, sd + 7), accent, 11, ease((t - 0.6) / 0.55));
       ctx.fillStyle = INK2; ctx.font = font(28, 'cond'); ctx.fillText(oddsWord, x0 + 24, oddsY + 64);
+      if (custom) {
+        /* Running total of the coupon so far, in handwriting — prices only. */
+        const run = legs.slice(0, i + 1).reduce((v, l) => v * l.selection.odds, 1);
+        const nk = ease((t - 0.95) / 0.45);
+        ctx.save(); ctx.globalAlpha = a * nk; ctx.translate(690, oddsY - 120); ctx.rotate(-0.07);
+        ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = font(44, 'hand');
+        ctx.fillText(i === 0 ? (tr ? 'ilk seçim' : 'first pick') : (tr ? 'şu ana kadar' : 'so far'), 0, -10);
+        ctx.font = font(92, 'hand'); ctx.fillText('×' + (i === 0 ? s.odds : run).toFixed(2), 0, 76);
+        ctx.restore();
+        const ry = oddsY + 140;
+        ctx.globalAlpha = a * ease((t - 1.2) / 0.5);
+        ctx.fillStyle = INK2; ctx.font = font(34, 'serif'); ctx.textAlign = 'left';
+        const mk = s.marketName && tr ? 'Pazar: ' + s.marketName : ''; // iddaa market names are Turkish only
+        if (mk) wrap(ctx, mk, x1 - x0, 2).forEach((ln, j) => ctx.fillText(ln, x0, ry + 60 + j * 46));
+        ctx.restore();
+        if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
+        return;
+      }
       // Margin note: the chance, in handwriting, with an arrow to the odds.
       const nk = ease((t - 0.95) / 0.45);
       ctx.save(); ctx.globalAlpha = a * nk; ctx.translate(690, oddsY - 120); ctx.rotate(-0.07);
@@ -373,7 +395,8 @@
       const x0 = 100, x1 = 860;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
       ctx.fillText(tr ? 'KUPON ÖZETİ' : 'COUPON SUMMARY', x0, 440);
-      stamp(ctx, tierUp, 720, 410, 34, accent, 0.09, ease((t - 0.2) / 0.3), seed0 + 6);
+      ctx.font = font(34, 'cond'); const stw = ctx.measureText(tierUp).width;
+      stamp(ctx, tierUp, 720, 410, stw > 230 ? Math.max(20, 34 * 230 / stw) : 34, accent, 0.09, ease((t - 0.2) / 0.3), seed0 + 6);
       ctx.fillStyle = INK; ctx.fillRect(x0, 466, x1 - x0, 3);
       const rowH = Math.min(118, 600 / Math.max(1, legs.length));
       legs.forEach((leg, i) => {
@@ -409,10 +432,12 @@
       const tw = ctx.measureText(coupon.totalOdds.toFixed(2)).width;
       inkStroke(ctx, linePts(x0, yb + 236, x0 + tw + 20, yb + 230, seed0 + 31, 5), accent, 10, ease((t - 1.8) / 0.35));
       inkStroke(ctx, linePts(x0 + 10, yb + 256, x0 + tw + 6, yb + 252, seed0 + 32, 5), accent, 8, ease((t - 2.05) / 0.35));
+      if (!custom) {
       ctx.save(); ctx.globalAlpha = a * ease((t - 1.9) / 0.4); ctx.translate(700, yb + 150); ctx.rotate(-0.06);
       ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = font(84, 'hand'); ctx.fillText('~' + pctTxt(coupon.hitChance * k), 0, 0);
       ctx.font = font(40, 'hand'); ctx.fillText(tr ? 'tutma ihtimali' : 'hit chance', 0, 50);
       ctx.restore();
+      }
       ctx.fillStyle = INK2; ctx.font = font(28, 'serif'); ctx.textAlign = 'left';
       const note = fitText(ctx, C.oddsNote(coupon, lang), x1 - x0, 28, 'serif', 20);
       ctx.font = font(note.size, 'serif'); ctx.fillText(note.text, x0, yb + 296); // V309: lifted off the torn edge
@@ -431,7 +456,8 @@
       const hw = Math.min(700, ctx.measureText(head).width);
       inkStroke(ctx, linePts(cx - hw / 2, 772, cx + hw / 2, 766, seed0 + 40, 8), ACCENT[coupon.tier] || ACCENT.mix, 10, ease((t - 0.4) / 0.5));
       ctx.fillStyle = INK2; ctx.font = font(36, 'serif');
-      const lines = tr ? ['Bu video istatistiksel bir analizdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This video is a statistical analysis;', 'it promises no result or winnings.', 'Odds can change. 18+'];
+      const lines = custom ? (tr ? ['Bu kupon kişisel seçimdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This coupon is a personal pick;', 'it promises no result or winnings.', 'Odds can change. 18+'])
+        : tr ? ['Bu video istatistiksel bir analizdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This video is a statistical analysis;', 'it promises no result or winnings.', 'Odds can change. 18+'];
       lines.forEach((l, i) => fitLine(ctx, l, cx, 860 + i * 54, 780, 36, 'serif', INK2));
       // Brand line: the HD logo next to the name.
       ctx.font = font(64, 'cond');
@@ -461,7 +487,8 @@
     const cues = [{ t: 0, kind: body ? 'tier' : 'intro', tier: coupon.tier }];
     legs.forEach((leg, i) => {
       const t0 = tLegs + i * TL;
-      cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + 0.6, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds }, { t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
+      cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + 0.6, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds });
+      if (!custom) cues.push({ t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
     });
     cues.push({ t: tSummary, kind: 'card', tier: coupon.tier });
     legs.forEach((leg, i) => cues.push({ t: tSummary + 0.25 + i * 0.12, kind: 'tick', tier: coupon.tier }));
@@ -485,6 +512,7 @@
     const tCompare = t, tOutro = tCompare + T_COMPARE, duration = tOutro + T_OUTRO;
     const seed0 = hash(coupons.map(c => c.tier + c.totalOdds).join());
     const pct = p => (tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%');
+    const custom = coupons.some(c => c.custom);
 
     function enter(ctx, t, len) {
       const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
@@ -497,22 +525,23 @@
       slip(ctx, 40, 340, 880, 1110, seed0 + 1);
       const x0 = 100, x1 = 860;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
-      ctx.fillText(tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
-      fitLine(ctx, tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
+      ctx.fillText(custom ? (tr ? 'KUPONLARIM' : 'MY COUPONS') : tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
+      fitLine(ctx, custom ? (tr ? coupons.length + ' kupon · kişisel seçim' : coupons.length + ' coupons · personal picks') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
       ctx.fillStyle = INK; ctx.fillRect(x0, 524, x1 - x0, 3);
       const rowH = Math.min(260, 780 / coupons.length);
       coupons.forEach((c, i) => {
         const k = ease((t - 0.2 - i * 0.2) / 0.45);
         ctx.globalAlpha = a * k;
         const y = 550 + i * rowH, acc = ACCENT[c.tier] || ACCENT.mix, mid = y + rowH / 2;
-        stamp(ctx, up(C.tierName(c.tier, lang), lang), x0 + 150, mid - 18, Math.min(40, rowH * 0.17), acc, (i % 2 ? 0.05 : -0.06), k, seed0 + 20 + i);
+        const sn = up(c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang), lang), ss = Math.min(40, rowH * 0.17);
+        ctx.font = font(ss, 'cond'); const sw = ctx.measureText(sn).width;
+        stamp(ctx, sn, x0 + 150, mid - 18, sw > 220 ? Math.max(18, ss * 220 / sw) : ss, acc, (i % 2 ? 0.05 : -0.06), k, seed0 + 20 + i);
         ctx.globalAlpha = a * k;
         ctx.fillStyle = INK2; ctx.font = font(Math.min(30, rowH * 0.13), 'cond'); ctx.textAlign = 'left';
         ctx.fillText(c.legs.length + (tr ? ' MAÇ' : c.legs.length === 1 ? ' MATCH' : ' MATCHES'), x0 + 50, mid + rowH * 0.26);
         ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(96, rowH * 0.4), 'cond');
-        ctx.fillText(c.totalOdds.toFixed(2), x1 - 200, mid + rowH * 0.12);
-        ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand');
-        ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1);
+        ctx.fillText(c.totalOdds.toFixed(2), custom ? x1 : x1 - 200, mid + rowH * 0.12);
+        if (!custom) { ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand'); ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1); }
         if (i < coupons.length - 1) perforation(ctx, x0, x1, y + rowH - 4);
       });
       ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.fillStyle = INK2;

@@ -34,6 +34,13 @@
   const pct = v => (typeof v === 'number' && isFinite(v) ? v / 100 : null);
   const round2 = v => Math.round(v * 100) / 100;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* V312: legs follow the order in which the user ticked the matches (opts.order = match ids); kick-off order otherwise. */
+  function sortLegs(legs, opts) {
+    const order = opts && Array.isArray(opts.order) ? opts.order.map(Number) : null;
+    const at = m => { const i = order ? order.indexOf(Number(m.id)) : -1; return i < 0 ? 1e9 : i; };
+    legs.sort((a, b) => at(a.match) - at(b.match) || a.match.kickoff.localeCompare(b.match.kickoff) || a.match.id - b.match.id);
+    return legs;
+  }
 
   function lineKey(market, outcome, line) {
     return market + '|' + outcome + '|' + (line == null ? '' : Number(line).toFixed(1));
@@ -425,6 +432,18 @@
       case 915: return o + (tr ? ' ofsayt' : ' offsides');
       case 917: return o + (tr ? ' taç' : ' throw-ins');
       case 918: return o + (tr ? ' kale vuruşu' : ' goal kicks');
+      /* V312: markets outside the analysis families (custom coupons can use every market on the bulletin). */
+      case 91: case 719: case 737: { const h = sel.st === 719 ? (tr ? 'İY ' : '1st half ') : sel.st === 737 ? (tr ? 'Korner ' : 'Corners ') : (tr ? 'Gol ' : 'Goals '); return h + (o === 'Tek' ? (tr ? 'tek' : 'odd') : o === 'Çift' ? (tr ? 'çift' : 'even') : o); }
+      case 658: return tr ? 'Kart ' + l + ' ' + au(o) : au(o) + ' ' + l + ' cards';
+      case 865: return tr ? 'İY kart ' + l + ' ' + au(o) : '1st half ' + au(o).toLowerCase() + ' ' + l + ' cards';
+      case 824: return o === '0' ? (tr ? 'Kart sayısı eşit' : 'Equal cards') : tr ? 'Daha çok kart: ' + side(o) : 'More cards: ' + side(o);
+      case 17: return (tr ? 'Kırmızı kart: ' : 'Red card: ') + vy(o);
+      case 802: return (tr ? 'Penaltı: ' : 'Penalty: ') + vy(o);
+      case 729: return (tr ? 'İki yarıda da 1.5 alt: ' : 'Under 1.5 in both halves: ') + vy(o);
+      case 730: return (tr ? 'İki yarıda da 1.5 üst: ' : 'Over 1.5 in both halves: ') + vy(o);
+      case 866: return (tr ? 'İY / 2Y KG: ' : 'BTTS 1st / 2nd half: ') + o.split(' / ').map(vy).join(' / ');
+      case 937: return (tr ? 'Kombo: ' : 'Combo: ') + o.replace(/Gol/g, tr ? 'Gol' : 'Goals').replace(/Korner/g, tr ? 'Korner' : 'Corners');
+      case 718: return (tr ? 'İY/MS skoru ' : 'HT/FT score ') + o.replace(' ', ' / ');
       default: return (sel.marketName || '') + ': ' + o;
     }
   }
@@ -515,7 +534,7 @@
       legs.push({ match: m, sel: pick });
     }
     if (!legs.length) return null;
-    legs.sort((a, b) => a.match.kickoff.localeCompare(b.match.kickoff) || a.match.id - b.match.id);
+    sortLegs(legs, opts);
     const totalOdds = round2(legs.reduce((v, c) => v * c.sel.odds, 1));
     return { tier: tierKey, legs: legs.map(c => ({ match: c.match, selection: c.sel })), totalOdds, hitChance: legs.reduce((v, c) => v * c.sel.p, 1), reachedTarget: true, allMatches: true };
   }
@@ -530,8 +549,8 @@
     if (FAMILY_CAP[sel.family] != null && n >= FAMILY_CAP[sel.family]) return Infinity;
     return n * 0.35;
   }
-  function finish(tierKey, legs, extra) {
-    legs.sort((a, b) => a.match.kickoff.localeCompare(b.match.kickoff) || a.match.id - b.match.id);
+  function finish(tierKey, legs, extra, opts) {
+    sortLegs(legs, opts);
     const totalOdds = round2(legs.reduce((v, c) => v * c.sel.odds, 1));
     return Object.assign({ tier: tierKey, source: 'iddaa', legs: legs.map(c => ({ match: c.match, selection: c.sel })), totalOdds, hitChance: legs.reduce((v, c) => v * c.sel.p, 1) }, extra);
   }
@@ -599,7 +618,7 @@
       }
     }
     refine(pool, pick, target);
-    const c = finish(tierKey, pick.legs, { target: round2(target), allMatches: true });
+    const c = finish(tierKey, pick.legs, { target: round2(target), allMatches: true }, opts);
     c.reachedTarget = c.totalOdds >= round2(target) - 1e-9;
     return c;
   }
@@ -631,7 +650,7 @@
       if (singleMatch) break;
     }
     if (!legs.length) return null;
-    legs.sort((a, b) => a.match.kickoff.localeCompare(b.match.kickoff) || a.match.id - b.match.id);
+    sortLegs(legs, opts);
     const totalOdds = round2(legs.reduce((v, c) => v * c.sel.odds, 1));
     const hit = legs.reduce((v, c) => v * c.sel.p, 1);
     return {
@@ -654,12 +673,62 @@
     let prevTotal = 1;
     for (const key of ORDER) {
       /* V308: on the iddaa source every selected match goes into every coupon (the unused BSD fallback keeps its own). */
-      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: iddaa || !!opts.allMatches, iddaa, prevTotal });
+      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: iddaa || !!opts.allMatches, iddaa, prevTotal, order: opts.order });
       coupons[key] = c;
       if (c) prevTotal = c.totalOdds;
       if (c) for (const l of c.legs) used.add(l.match.id);
     }
     return { coupons, pricedMatches: priced.length };
+  }
+
+  /* V312 custom coupons ("Kendi kuponun"): every market and outcome iddaa prices for a match, as plain picks. No chance,
+   * no risk level, no analysis: the user chooses, the coupon only multiplies the odds. */
+  function marketList(match, ev) {
+    const out = [];
+    for (const mk of (ev && ev.markets) || []) {
+      if (!mk || !mk.outcomes || !mk.outcomes.length) continue;
+      const id = mk.st + '|' + (mk.line == null ? '' : mk.line) + '|' + (mk.name || '');
+      const outcomes = mk.outcomes.filter(o => o && Number(o.odds) > 1).map(o => ({
+        name: o.name, odds: Number(o.odds),
+        sel: { matchId: match.id, market: 'iddaa', st: mk.st, family: FAMILY[mk.st] || 'other', marketName: mk.name, outcome: o.name, line: mk.line, odds: Number(o.odds), mbs: mk.mbs || 1, custom: true,
+          key: match.id + '|' + mk.st + '|' + (mk.line == null ? '' : mk.line) + '|' + o.name },
+      }));
+      if (outcomes.length) out.push({ id, st: mk.st, name: mk.name || String(mk.st), line: mk.line, mbs: mk.mbs || 1, family: FAMILY[mk.st] || 'other', outcomes });
+    }
+    /* Bulletin order is kept inside a family; the main markets come first. */
+    const rank = { result: 0, goals: 1, btts: 2, half: 3, combo: 4, corners: 5, stats: 6, player: 7, score: 8, other: 9 };
+    return out.map((m, i) => [m, i]).sort((a, b) => rank[a[0].family] - rank[b[0].family] || a[1] - b[1]).map(x => x[0]);
+  }
+  /* legs: [{match, selection}] in the order the user wants them shown. index: 1..3. */
+  function customCoupon(legs, index, name) {
+    const list = (legs || []).filter(l => l && l.match && l.selection && Number(l.selection.odds) > 1);
+    if (!list.length) return null;
+    return { custom: true, tier: 'c' + (index || 1), index: index || 1, name: String(name || '').trim(), source: 'iddaa', legs: list,
+      totalOdds: round2(list.reduce((v, l) => v * l.selection.odds, 1)), minMbs: Math.max(1, ...list.map(l => l.selection.mbs || 1)) };
+  }
+  function customName(coupon, lang) {
+    if (!coupon) return '';
+    return coupon.name || (lang === 'en' ? 'Coupon ' : 'Kupon ') + (coupon.index || 1);
+  }
+  /* Caption for custom coupons: picks, odds and totals only. */
+  function customCaption(list, lang, info) {
+    const tr = lang !== 'en';
+    list = (list || []).filter(Boolean);
+    if (!list.length) return '';
+    const lines = [(list.length > 1 ? (tr ? '🎟️ Kuponlarım' : '🎟️ My coupons') : (tr ? '🎟️ Kuponum' : '🎟️ My coupon')) + (info && info.dateLabel ? ' · ' + info.dateLabel : '')];
+    for (const c of list) {
+      if (list.length > 1) lines.push('', '▪️ ' + customName(c, lang).toLocaleUpperCase(tr ? 'tr-TR' : 'en-GB'));
+      else lines.push('');
+      c.legs.forEach((l, i) => {
+        lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
+        lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
+      });
+      lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2));
+    }
+    lines.push('', oddsNote(list[0], lang));
+    lines.push(tr ? 'Kişisel seçimdir, bahis tavsiyesi değildir. +18' : 'Personal picks, not betting advice. 18+');
+    lines.push('', tr ? '#futbol #kupon #next90sim' : '#football #coupon #next90sim');
+    return lines.join('\n');
   }
 
   function tierName(key, lang) {
@@ -682,6 +751,7 @@
 
   /* Text post for Instagram / YouTube. No bookmaker names, no calls to bet. */
   function caption(coupon, lang, info) {
+    if (Array.isArray(coupon) ? coupon.some(c => c && c.custom) : coupon && coupon.custom) return customCaption([].concat(coupon), lang, info);
     if (Array.isArray(coupon)) {
       const list = coupon.filter(Boolean);
       if (list.length <= 1) return caption(list[0], lang, info);
@@ -739,5 +809,5 @@
     return days.size > 1;
   }
 
-  return { spansDays, oddsNote, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
+  return { spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
 });

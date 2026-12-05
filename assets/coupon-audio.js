@@ -16,6 +16,7 @@
     high: { chords: [[57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62]], bass: [33, 29, 38, 28], pop: 659.3, chime: 784 },
   };
   MOODS.mix = MOODS.medium;
+  MOODS.c1 = MOODS.low; MOODS.c2 = MOODS.medium; MOODS.c3 = MOODS.high; /* V312 custom coupons */
 
   function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   function moodAt(tiers, t) { let k = 'medium'; for (const x of tiers || []) if (t >= x.t - 1e-6) k = x.tier; return MOODS[k] || MOODS.medium; }

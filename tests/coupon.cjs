@@ -284,6 +284,39 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
   assert(seen2.has('+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!'), 'footer ends with !');
   assert(seen2.has('next90sim') && seen2.has('Sorumlu oyna.'), 'outro brand');
   assert(v2.cues[0].t === 0 && v2.cues[0].kind === 'intro' && v2.cues.filter(c => c.kind === 'pill').length === 0, 'music starts on the first match');
+  // V312: legs follow the tick order (opts.order); the picks themselves do not change.
+  { const order = sm.map(m => m.id).reverse(), ro = C.build(sm, ev, { order });
+    for (const k of C.ORDER) {
+      assert.deepStrictEqual(ro.coupons[k].legs.map(l => l.match.id), order, 'tick order ' + k);
+      assert.deepStrictEqual(ro.coupons[k].legs.map(l => l.selection.key).sort(), rs.coupons[k].legs.map(l => l.selection.key).sort(), 'same picks ' + k);
+      assert.strictEqual(ro.coupons[k].totalOdds, rs.coupons[k].totalOdds, 'same total ' + k);
+    } }
+  // V312 custom coupons: every bulletin market is offered (also ones the analysis never uses); no chance, no risk level.
+  { const all = C.marketList(ms[0], ev[String(ms[0].id)]);
+    assert.strictEqual(all.length, ev[String(ms[0].id)].markets.length, 'every market listed');
+    assert(all.some(m => m.family === 'other') && all.some(m => m.st === 12) && all.some(m => m.st === 863), 'cards/odd-even, player and handicap markets');
+    for (const mk of all) for (const o of mk.outcomes) for (const lang of ['tr', 'en']) assert(!/undefined|\{|NaN/.test(C.label(o.sel, ms[0], lang) + C.shortLabel(o.sel, ms[0], lang)), 'custom label ' + o.sel.key);
+    const pickOf = (m, st, i) => { const L = C.marketList(m, ev[String(m.id)]), mk = L.find(x => x.st === st) || L[0]; return { match: m, selection: mk.outcomes[Math.min(i || 0, mk.outcomes.length - 1)].sel }; };
+    const legs1 = [pickOf(ms[2], 101, 1), pickOf(ms[0], 658), pickOf(ms[1], 12)];
+    const c1 = C.customCoupon(legs1, 1, ''), c2 = C.customCoupon([pickOf(ms[3], 863)], 2, 'Gece kuponu');
+    assert(c1.custom && c1.tier === 'c1' && c1.hitChance === undefined, 'custom coupon carries no chance');
+    assert.deepStrictEqual(c1.legs.map(l => l.match.id), [ms[2].id, ms[0].id, ms[1].id], 'custom keeps the user order');
+    assert.strictEqual(c1.totalOdds, Math.round(legs1.reduce((v, l) => v * l.selection.odds, 1) * 100) / 100, 'custom total');
+    assert.strictEqual(C.customName(c1, 'tr'), 'Kupon 1'); assert.strictEqual(C.customName(c1, 'en'), 'Coupon 1'); assert.strictEqual(C.customName(c2, 'tr'), 'Gece kuponu');
+    assert.strictEqual(C.customCoupon([], 1, ''), null, 'empty custom coupon');
+    const cap = C.caption([c1, c2], 'tr', { dateLabel: 'x', time: () => '20:00 TSİ' });
+    assert(/Toplam oran: /.test(cap) && /GECE KUPONU/.test(cap) && !/ihtimal|Risk|analiz/i.test(cap), 'custom caption: ' + cap);
+    const vc = V.createShow({ coupons: [c1, c2], lang: 'tr', dateLabel: '5 Aralık Cumartesi', timeOf: () => '20:00 TSİ' });
+    const seen = new Set();
+    for (let t = 0; t <= vc.duration; t += 0.2) { const ctx = mockCtx(); vc.draw(ctx, t); for (const x of ctx.texts) seen.add(x.t); }
+    const txt = [...seen].join(' | ');
+    assert(!/%|ihtimal|Risk|RİSK|analiz|ANALİZ/.test(txt), 'custom video shows no chance, risk or analysis: ' + txt);
+    assert(seen.has('KUPONLARIM') && seen.has('TOPLAM ORAN') && seen.has(c1.totalOdds.toFixed(2)) && seen.has(c2.totalOdds.toFixed(2)), 'custom totals');
+    assert([...seen].some(x => /^Sıradaki: Gece kuponu$/.test(x)) && seen.has('+18 · KİŞİSEL SEÇİM · BAHİS TAVSİYESİ DEĞİLDİR!'), 'custom hook and footer');
+    assert(!vc.cues.some(c => c.kind === 'prob'), 'no chance cue');
+    const ve = V.createShow({ coupons: [c1], lang: 'en', dateLabel: 'Saturday 5 December', timeOf: () => '20:00' });
+    const seenE = new Set(); for (let t = 0; t <= ve.duration; t += 0.2) { const ctx = mockCtx(); ve.draw(ctx, t); for (const x of ctx.texts) seenE.add(x.t); }
+    assert(!/%|hit chance|~|Risk|RISK|analysis|ANALYSIS/.test([...seenE].join('|')) && seenE.has('COUPON 1'), 'custom EN video: ' + [...seenE].join(' | ')); }
 }
 // V310: iddaa club names -> catalog crests. Every club of the six top flights resolves; reserves, women, other
 // countries' namesakes and lower-tier namesakes never borrow a crest.
