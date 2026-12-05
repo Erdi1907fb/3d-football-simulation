@@ -168,7 +168,7 @@ function targets(c,t,players){
 
   }else{
    const compact=(1-clamp((g.x-28)/22)*.22)*(c.defenceMode==='compact'?.85:1),trap=c.review==='disallowed'&&c.reason==='offside'&&t<2.8,line=trap?34.5:clamp(g.x+(c.defenceMode==='compact'?11:c.defenceMode==='highPress'?6.5:9),c.defenceMode==='highPress'?28:32,45.5),side=g.z*.35;
-   if(i===0)q=point(c.pattern==='penalty'?51.8:50.2,clamp(g.z*2.3/Math.max(5,52.5-g.x),-2.6,2.6));
+   if(i===0)q=point(c.pattern==='penalty'?52.45:50.2,clamp(g.z*2.3/Math.max(5,52.5-g.x),-2.6,2.6));
    else if(i<=4)q=point(line,[-17,-5.5,5.5,17][i-1]*compact+side);
    else if(i<=8)q=point(line-8.7,[-20,-7,7,20][i-5]*compact+g.z*.42);
    else q=point(line-21,(i===Players.index(c,9)?-9:9)+g.z*.35);
@@ -182,7 +182,7 @@ function targets(c,t,players){
    if(i>=1&&i<=4&&!lead.set&&!trap&&p.id!==presser){const id=c.marking?.[i],threat=id==null?null:players[id];if(threat){const blend=c.defenceMode==='manCover'?.58:[.24,.35,.48][c.recipe?.defence??1];q=point(lerp(q.x,Math.min(47,threat.x+1.6),blend),lerp(q.z,threat.z+Math.sign(g.z-threat.z)*.65,blend));}}
    if(c.contactFoul&&i===3&&t>1.1&&t<2.7)q=point(lead.striker.x+.2,lead.striker.z+.72);
    if(c.pattern==='freeKick'&&i>=5&&i<=8)q=point(40,5+(i-6.5)*.9);
-   if(i===0&&t>SHOT){const reaction=c.result==='goal'?.18:.12,u=clamp((t-SHOT-reaction)/.52);q.z=lerp(q.z,c.pattern==='penalty'&&c.result==='goal'?-c.target*.72:c.target*.64,u);q.x=c.result==='save'?49.9:50.4;}
+   if(i===0&&t>SHOT){const reaction=c.result==='goal'?.18:.12,u=clamp((t-SHOT-reaction)/.52);q.z=lerp(q.z,c.pattern==='penalty'&&c.result==='goal'?-c.target*.72:c.target*.64,u);q.x=c.pattern==='penalty'?52.48-.34*u:c.result==='save'?49.9:50.4;/* V314 laws 14: on a penalty the keeper keeps a foot on (or level with) the goal line until the kick; the dive goes sideways along the line, as in the penalty studio, not 2 m off it */}
   }
   const roleTarget=Players.target(c,p,lead,g,t);if(roleTarget)q=roleTarget;
   if(c.pattern==='penalty'&&i>0&&!(att&&i===Players.index(c,9))&&t<SHOT+.08){q.x=Math.min(q.x,35.3);if(Math.abs(q.z)<10)q.z=Math.sign(q.z||i%2-.5)*11;}
@@ -193,7 +193,7 @@ function targets(c,t,players){
   }
   if(c.defenceMode==='wideTrap'&&!att&&[1,4,6,7].includes(i)&&Math.abs(g.z)>12&&t<SHOT){q.z=lerp(q.z,g.z,.28);q.x=lerp(q.x,g.x+3,.18);}
   if(t>IMPACT&&c.result==='goal'&&!c.followUpGoal&&!p.keeper)q=point(p.x,p.z);
-  if(c.ai)q=AI.target(c,p,q,g,t,players);q=coordinatedTarget(c,p,q,t,players);if(c.ai)q=AI.openTarget(c,p,q,t,players);q=deadBallTarget(c,p,q,t);out.push({x:clamp(q.x,-50.5,52),z:clamp(q.z,-33.5,c.pattern==='corner'&&att&&i===Players.index(c,7)?35.5:33.5)});
+  if(c.ai)q=AI.target(c,p,q,g,t,players);q=coordinatedTarget(c,p,q,t,players);if(c.ai)q=AI.openTarget(c,p,q,t,players);q=deadBallTarget(c,p,q,t);out.push({x:clamp(q.x,-50.5,c.pattern==='penalty'&&!att&&i===0?52.48:52),z:clamp(q.z,-33.5,c.pattern==='corner'&&att&&i===Players.index(c,7)?35.5:33.5)});
  }
  return out;
 }
@@ -225,7 +225,7 @@ function bake(c){
    const attr=c.ai?.profiles[j],energy=attr?AI.energy(c,j):1,vmax=attr?attr.pace*(.83+.17*energy):p.keeper?4.7:5.6+(j%4)*.37,mag=Math.hypot(dx,dz);if(mag>vmax){dx*=vmax/mag;dz*=vmax/mag;}
    const velocity=PlayerMotion.velocity(o,{x:dx,z:dz},attr,energy,DT);let ax=velocity.x-o.vx,az=velocity.z-o.vz;
    if(t>SHOT&&t<IMPACT&&p.team===c.team&&p.id%11===Players.index(c,9)){ax=-o.vx*Math.min(1,DT*7);az=-o.vz*Math.min(1,DT*7);}
-   p.vx=o.vx+ax;p.vz=o.vz+az;p.x=clamp(o.x+p.vx*DT,-51,52);p.z=clamp(o.z+p.vz*DT,-33.7,c.pattern==='corner'&&p.team===c.team&&p.id%11===Players.index(c,7)?35.5:33.7);p.speed=Math.hypot(p.vx,p.vz);p.travel+=p.speed*DT;
+   p.vx=o.vx+ax;p.vz=o.vz+az;p.x=clamp(o.x+p.vx*DT,-51,c.pattern==='penalty'&&p.keeper&&p.team!==c.team?52.48:52);p.z=clamp(o.z+p.vz*DT,-33.7,c.pattern==='corner'&&p.team===c.team&&p.id%11===Players.index(c,7)?35.5:33.7);p.speed=Math.hypot(p.vx,p.vz);p.travel+=p.speed*DT;
    let facing=p.speed>.45?Math.atan2(p.vx,p.vz):Math.atan2(lead.guide.x-p.x,lead.guide.z-p.z);if(p.team===c.team){const contact=j%11===Players.index(c,9)?SHOT:j%11===Players.index(c,7)?2.45:.55;if([5,7,9].includes(j%11)&&t>contact-.35&&t<contact+.32){const aim=j%11===Players.index(c,9)?point(52.5,c.target):j%11===Players.index(c,7)?lead.striker:lead.wide;facing=Math.atan2(aim.x-p.x,aim.z-p.z);}}else if(p.keeper&&t>SHOT-.4)facing=-Math.PI/2;else if(p.team!==c.team&&j%11<=8&&p.id!==c.activePresser&&t<SHOT)facing=Math.atan2(lead.guide.x-p.x,lead.guide.z-p.z);const plan=possessionPlan(c);if(plan)for(const [from,to,at]of plan){const actorId=(from<11?c.team*11:(1-c.team)*11)+from%11,receiverId=(to<11?c.team*11:(1-c.team)*11)+to%11;if(j===actorId&&Math.abs(t-at)<.3){const aim=old[receiverId];facing=Math.atan2(aim.x-p.x,aim.z-p.z);}}if(c.pattern==='corner'&&p.team===c.team&&j%11===Players.index(c,7)&&t<1.3)facing=Math.atan2(lead.striker.x-p.x,lead.striker.z-p.z);const turnLimit=Math.min(4.7,1.9+5/(p.speed+1));p.heading=o.heading+clamp(angleDelta(o.heading,facing),-turnLimit*DT,turnLimit*DT);
   }
   for(let pass=0;pass<3;pass++)for(let i=0;i<22;i++)for(let j=0;j<i;j++){const a=players[i],b=players[j];if(a.dismissed||b.dismissed)continue;const dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz);if(d<.72){const nx=d>.0001?dx/d:Math.cos((i+j)*1.91),nz=d>.0001?dz/d:Math.sin((i+j)*1.91),push=(.72-d)*.5;a.x+=nx*push;a.z+=nz*push;b.x-=nx*push;b.z-=nz*push;}}
