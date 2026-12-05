@@ -1,3 +1,6 @@
+## V312 · Kendi kuponun, işaretleme sırası, araba futbolu tekrar hızı
+- Kupon: maçlar işaretleme sırasında (numara rozeti, ▲▼); adım 4'te iddaa'nın tüm pazarlarından 1–3 kendi kuponu, videoda yalnız seçim/oran/toplam (ihtimal, risk, analiz yok). Araba futbolu: tekrarlar video hızında, TEKRAR etiketi skorbordun üstünde, isteğe bağlı hareket bulanıklığı. Video çekirdeği: yavaş karede yanlış "disk/kodlayıcı yanıt vermiyor" zaman aşımı giderildi. Kurulum paketi 310 tabanlı.
+
 ## V311 · 1440p video ve çözünürlüğe göre bitrate
 - Tüm stüdyolarda 1080p / 1440p seçimi (ortak tercih). 1440p60 80 Mbps, H.264 level 5.1; kaplamalar mantıksal 1080 koordinatta ölçeklenir, sahne/ışık değişmedi. Kurulum paketi 307 tabanlı.
 

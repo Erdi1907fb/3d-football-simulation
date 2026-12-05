@@ -1,3 +1,7 @@
+## D-082 · V312 · Kendi kuponlarında analiz yok; zaman aşımı sayfa meşguliyetini saymaz
+
+Kullanıcının kendi kurduğu kuponlar yalnız seçim, oran ve toplam oranı gösterir: ihtimal, risk seviyesi, gerekçe ve "kişisel seçim" ibaresi yazılmaz. Video dışa aktarma beklemelerinde geç tetiklenen zamanlayıcı (ana iş parçacığı uzun bir kare çizdi) iş askıda sayılmaz; süre bir kez daha verilir.
+
 ## D-081 · V311 · Kalite yalnız kodlamadan artırılır
 
 Video kalitesi iyileştirmeleri sahne, ışık, logo parlaklığı veya model ayarlarına dokunmadan yapılır: çözünürlük, bitrate, H.264 seviyesi ve süper örnekleme. 1440p kaplamaları 1080 mantıksal koordinatta çizilip ölçeklenir; böylece yerleşim tüm çözünürlüklerde aynıdır.
