@@ -312,7 +312,7 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
     const txt = [...seen].join(' | ');
     assert(!/%|ihtimal|Risk|RİSK|analiz|ANALİZ/.test(txt), 'custom video shows no chance, risk or analysis: ' + txt);
     assert(seen.has('KUPONLARIM') && seen.has('TOPLAM ORAN') && seen.has(c1.totalOdds.toFixed(2)) && seen.has(c2.totalOdds.toFixed(2)), 'custom totals');
-    assert([...seen].some(x => /^Sıradaki: Gece kuponu$/.test(x)) && seen.has('+18 · KİŞİSEL SEÇİM · BAHİS TAVSİYESİ DEĞİLDİR!'), 'custom hook and footer');
+    assert([...seen].some(x => /^Sıradaki: Gece kuponu$/.test(x)) && seen.has('+18 · BAHİS TAVSİYESİ DEĞİLDİR!') && ![...seen].some(x => /Pazar:|kişisel/i.test(x)), 'custom hook and footer');
     assert(!vc.cues.some(c => c.kind === 'prob'), 'no chance cue');
     const ve = V.createShow({ coupons: [c1], lang: 'en', dateLabel: 'Saturday 5 December', timeOf: () => '20:00' });
     const seenE = new Set(); for (let t = 0; t <= ve.duration; t += 0.2) { const ctx = mockCtx(); ve.draw(ctx, t); for (const x of ctx.texts) seenE.add(x.t); }

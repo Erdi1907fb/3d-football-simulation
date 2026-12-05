@@ -726,7 +726,7 @@
       lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2));
     }
     lines.push('', oddsNote(list[0], lang));
-    lines.push(tr ? 'Kişisel seçimdir, bahis tavsiyesi değildir. +18' : 'Personal picks, not betting advice. 18+');
+    lines.push(tr ? 'Bahis tavsiyesi değildir. +18' : 'Not betting advice. 18+');
     lines.push('', tr ? '#futbol #kupon #next90sim' : '#football #coupon #next90sim');
     return lines.join('\n');
   }

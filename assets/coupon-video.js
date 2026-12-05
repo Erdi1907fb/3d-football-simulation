@@ -250,7 +250,7 @@
     }
     function footer(ctx) {
       ctx.fillStyle = INK2; ctx.font = font(27, 'cond'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      fitLine(ctx, custom ? (tr ? '+18 · KİŞİSEL SEÇİM · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · PERSONAL PICKS · NOT BETTING ADVICE!') : tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE!', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6, SAFE.x1 - SAFE.x0, 27, 'cond', INK2);
+      fitLine(ctx, custom ? (tr ? '+18 · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · NOT BETTING ADVICE!') : tr ? '+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!' : '18+ · STATISTICAL ANALYSIS · NOT BETTING ADVICE!', (SAFE.x0 + SAFE.x1) / 2, SAFE.y1 - 6, SAFE.x1 - SAFE.x0, 27, 'cond', INK2);
       ctx.textAlign = 'left';
     }
     function background(ctx, t) { desk(ctx, t, accent); }
@@ -352,11 +352,6 @@
         ctx.fillText(i === 0 ? (tr ? 'ilk seçim' : 'first pick') : (tr ? 'şu ana kadar' : 'so far'), 0, -10);
         ctx.font = font(92, 'hand'); ctx.fillText('×' + (i === 0 ? s.odds : run).toFixed(2), 0, 76);
         ctx.restore();
-        const ry = oddsY + 140;
-        ctx.globalAlpha = a * ease((t - 1.2) / 0.5);
-        ctx.fillStyle = INK2; ctx.font = font(34, 'serif'); ctx.textAlign = 'left';
-        const mk = s.marketName && tr ? 'Pazar: ' + s.marketName : ''; // iddaa market names are Turkish only
-        if (mk) wrap(ctx, mk, x1 - x0, 2).forEach((ln, j) => ctx.fillText(ln, x0, ry + 60 + j * 46));
         ctx.restore();
         if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
         return;
@@ -456,7 +451,7 @@
       const hw = Math.min(700, ctx.measureText(head).width);
       inkStroke(ctx, linePts(cx - hw / 2, 772, cx + hw / 2, 766, seed0 + 40, 8), ACCENT[coupon.tier] || ACCENT.mix, 10, ease((t - 0.4) / 0.5));
       ctx.fillStyle = INK2; ctx.font = font(36, 'serif');
-      const lines = custom ? (tr ? ['Bu kupon kişisel seçimdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This coupon is a personal pick;', 'it promises no result or winnings.', 'Odds can change. 18+'])
+      const lines = custom ? (tr ? ['Bu kupon kesin sonuç veya', 'kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This coupon promises', 'no result or winnings.', 'Odds can change. 18+'])
         : tr ? ['Bu video istatistiksel bir analizdir;', 'kesin sonuç veya kazanç vaadi içermez.', 'Oranlar değişebilir. +18'] : ['This video is a statistical analysis;', 'it promises no result or winnings.', 'Odds can change. 18+'];
       lines.forEach((l, i) => fitLine(ctx, l, cx, 860 + i * 54, 780, 36, 'serif', INK2));
       // Brand line: the HD logo next to the name.
@@ -526,7 +521,7 @@
       const x0 = 100, x1 = 860;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
       ctx.fillText(custom ? (tr ? 'KUPONLARIM' : 'MY COUPONS') : tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
-      fitLine(ctx, custom ? (tr ? coupons.length + ' kupon · kişisel seçim' : coupons.length + ' coupons · personal picks') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
+      fitLine(ctx, custom ? (tr ? coupons.length + ' kupon' : coupons.length + ' coupons') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
       ctx.fillStyle = INK; ctx.fillRect(x0, 524, x1 - x0, 3);
       const rowH = Math.min(260, 780 / coupons.length);
       coupons.forEach((c, i) => {
