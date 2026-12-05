@@ -1,6 +1,9 @@
 - T-473 · done · claude · V313: mevkiye oturmayan sağlayıcı 11'i gevşek atamayla (Fenerbahçe kadrosu düşüyordu); kurulum 312 → 313. files: future/lineup-core.js, assets/player-runtime.js, tests/lineup-relaxed.cjs, tests/fixtures/lineup-fenerbahce-20261205.json, tests/run-all.cjs.
 - T-474 · done (V314) · claude · Yüzler (ad+doğum yedeği), 11v11 hızda kayma, penaltı kalecisi/penaltıcı, yan hakem; iddaa kadro kaynağı T-475'e taşındı.
-- T-475 · open · claude · iddaa kadro kaynağı (yalnız iddaa JS paketindeki yollar); kafası olmayan oyuncular için kaynak.
+- T-475 · in-progress · claude · iddaa kadrosu birinci kaynak (`statisticsv2 statistics/soccer/lineup/{iddaa maç no}`; bülten ~2,5 gün ileri): bulunduğu an kullanılır, yoksa mevcut kaynaklar; oyuncular kulüp kadrosu/kimlik/doğum tarihi ile eşlenir.
+- T-476 · in-progress · claude · Penaltı modunda seri bitince kazanan takım için tekrar sevinç sesi.
+- T-477 · in-progress · claude · 5v5 videosu karartıyla (siyahtan açılma) başlamasın; ilk kare normal ışıkta.
+- T-478 · open · claude · Kafası olmayan oyuncular için kafa kaynağı.
 - T-472 · done · claude · V312: kendi kuponun (tüm iddaa pazarları, ihtimalsiz video), işaretleme sırası + numara + ▲▼, araba futbolu tekrar hızı ve etiket yeri, isteğe bağlı hareket bulanıklığı, `wait()` geç zamanlayıcı düzeltmesi; kurulum 310 → 312. files: assets/coupon-engine.js, assets/coupon-video.js, assets/coupon-audio.js, assets/coupon-ui.js, kupon.html, tests/coupon.cjs, assets/carball-presentation.js, assets/carball-ui.js, carball.html, assets/video-core.js.
 - T-471 · done · claude · V311: 1440p dışa aktarma (tüm stüdyolar), çözünürlük/FPS'e göre bitrate ve H.264 seviyesi, ortak çözünürlük seçici; kurulum 307 → 311. files: assets/video-core.js, assets/device-profile.js, assets/*-ui.js, assets/competition-renderer.js, assets/footbasket-presentation.js, index.html.
 - T-470 · done · claude · V310: iddaa kulüp adları → katalog logosu (Coventry, Bayern Münih, B. Dortmund, Marsilya…), lig kapısı, test fikstürü; kurulum 307 → 310. files: assets/club-name-match.js, assets/coupon-ui.js, kupon.html, tests/coupon.cjs, tests/fixtures/iddaa-club-names-20261205.json.
