@@ -1,3 +1,6 @@
+## V316 · Büyük kulüp atmosferi ve gol bitirişi çeşitliliği
+- Büyük kulüpler evde tüm statta, deplasmanda tüm deplasman tribünüyle (bayrak, meşale, tezahürat) daha güçlü; gol bitirişleri örüntüye göre çeşitli (plase payı %45 → %26). Ayrıntı: HANDOFF V316. Kurulum paketi 315 tabanlı.
+
 ## V315 · iddaa birinci kadro kaynağı, veri çakışmasıyla kaybolan yüz kalmadı, penaltı final sevinci, 5v5 karartısız açılış
 - Canlı maç kadrosu önce iddaa'dan (yayınlandığı an, ~2,5 gün önce; muhtemel/açıklanan), yoksa eski kaynaklar. Kafa/foto: 248 kafa kimliği + 83 yazım + 371 milli baraj + 2117 foto bağlantısı; tüm modlar aynı motordan geçer. Ayrıntı: HANDOFF V315. Kurulum paketi 314 tabanlı.
 

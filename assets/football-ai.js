@@ -127,8 +127,10 @@ function prepareFinish(c,frames,at){
  c.oneOnOne=['through','counter','turnover','dribble','keeperError'].includes(c.pattern)&&d<24&&behind<=1;
  if(c.oneOnOne){const advance=c.quickRelease?0:Math.min(4.5,Math.max(0,(24-d)*.35),Math.max(0,keeper.x-shooter.x-1.1));for(let j=0;j<frames.length;j++){const t=j/60,q=clamp((t-1.1)/2.7),slot=keeper.id*7;frames[j][slot]-=advance*q*q*(3-2*q);if(j){frames[j][slot+2]=(frames[j][slot]-frames[j-1][slot])*60;frames[j][slot+6]=Math.hypot(frames[j][slot+2],frames[j][slot+3]);}}c.keeperRush=advance;}
  const aerial=c.liveGeometry&&c.proceduralOpening?!!c.liveDeliveryAerial:['cross','corner','overlapCross','earlyCross'].includes(c.pattern)&&c.family!=='lowCross';
- if(!aerial&&['header','volley','halfVolley','bicycle'].includes(c.finish))c.finish='placed';
- if(c.finish==='chip'&&(!c.oneOnOne||!(c.keeperRush>1.1)))c.finish='placed';
+ /* V316: a finish that cannot happen here becomes a struck or bent shot as often as a side-foot */
+ const alt=()=>{const n=r();return d>17?(n<.5?'curl':'driven'):n<.4?'placed':n<.72?'driven':'curl';};
+ if(!aerial&&['header','volley','halfVolley','bicycle'].includes(c.finish))c.finish=alt();
+ if(c.finish==='chip'&&(!c.oneOnOne||!(c.keeperRush>1.1)))c.finish=alt();
  if(c.oneOnOne&&c.keeperRush>1.1&&r()<.38)c.finish='chip';/* V168: a keeper off his line is lobbed more often */
  if(aerial){const n=r();c.finish=n<.68?'header':n<.91?'volley':'halfVolley';}
  c.finishContext={oneOnOne:!!c.oneOnOne,keeperAdvance:c.keeperRush||0,aerial};
