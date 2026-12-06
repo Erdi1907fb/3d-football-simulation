@@ -311,7 +311,10 @@
       ctx.save();
       const a = slipIn(ctx, tReal, TL, 'side', first);
       ctx.globalAlpha = a;
-      slip(ctx, 40, 350, 880, 1090, sd);
+      /* V320: with the chances hidden the card carries no ruler or analysis text, so the slip is shorter and re-centred. */
+      const plain = !custom && !legChance;
+      if (plain) ctx.translate(0, 110);
+      slip(ctx, 40, 350, 880, plain ? 870 : 1090, sd);
       const x0 = 100, x1 = 860;
       // Meta row.
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -378,10 +381,10 @@
       for (let j = 0; j <= 10; j++) { const x = x0 + rw * j / 10; ctx.fillStyle = INK2; ctx.fillRect(x - 1.5, ry + (j % 5 ? 4 : -6), 3, j % 5 ? 18 : 30); }
       ctx.fillRect(x0, ry + 22, rw, 2);
       }
-      // Why, in a quiet italic.
+      // Why, in a quiet italic (left out with the chances hidden).
       ctx.globalAlpha = a * ease((t - 1.2) / 0.5);
       ctx.fillStyle = INK2; ctx.font = font(34, 'serif'); ctx.textAlign = 'left';
-      wrap(ctx, legChance ? C.reason(s, m, lang) : C.reason(s, m, lang).split(/(?<=\.)\s+/).filter(x => !/%/.test(x)).join(' '), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
+      if (legChance) wrap(ctx, C.reason(s, m, lang), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
       ctx.restore();
       if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
     }

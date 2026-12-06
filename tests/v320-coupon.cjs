@@ -37,4 +37,5 @@ assert.ok(/counts: tierCounts\(\)/.test(ui), 'counts passed to the engine');
 assert.ok(/legChance: \$\('kpLegChance'\)\.checked, couponChance: \$\('kpCouponChance'\)\.checked/.test(ui), 'flags passed to the video');
 assert.ok(/couponChance: s\.couponChance/.test(ui), 'flag passed to the caption');
 assert.ok(/spec\.legChance !== false/.test(vid) && /spec\.couponChance !== false/.test(vid) && /spec\.couponChance === false/.test(vid), 'video honours the flags');
+assert.ok(/if \(legChance\) wrap\(ctx, C\.reason/.test(vid) && /plain \? 870 : 1090/.test(vid), 'analysis text dropped and slip shortened with chances hidden');
 console.log('v320 coupon options ok');

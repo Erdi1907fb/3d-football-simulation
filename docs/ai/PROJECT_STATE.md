@@ -1,3 +1,6 @@
+## V321 · Kupon: ihtimaller kapalıyken analiz yazısı yok, maç kartı kısa ve ortalı
+- Ayrıntı: HANDOFF V321. Kurulum paketi 315 tabanlı (V316–V321).
+
 ## V320 · Kupon: ihtimal yazılarını gizleme seçenekleri + risk seviyesine göre maç sayısı
 - Ayrıntı: HANDOFF V320. Kurulum paketi 315 tabanlı (V316–V320).
 

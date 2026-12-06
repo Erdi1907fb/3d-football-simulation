@@ -1,3 +1,9 @@
+## [2026-12-06] Claude · V321 — Kupon: ihtimaller kapalıyken maç kartı sade ve ortalı
+
+- Kullanıcı: ihtimaller kapatıldığında alttaki analiz yazıları (gol attı/yedi, maç başı vb.) da kalksın, kâğıt Reels/Shorts için düzgün dursun.
+- `coupon-video.js legCard`: `legChance` kapalıysa gerekçe metni hiç çizilmez; kâğıt 1090 → 870 px kısalır ve +110 px kaydırılıp dikeyde ortalanır (özel kupon düzeni değişmedi).
+- Test: `tests/v320-coupon.cjs` genişletildi; kupon testleri PASS; Playwright kare kontrolü temiz. Paket taban 315 (V316–V321).
+
 ## [2026-12-06] Claude · V320 — Kupon: ihtimal yazılarını gizleme + risk seviyesine göre maç sayısı
 
 - Kullanıcı: tutma ihtimali yazılarını (maç başı ve kupon sonu) videoda kapatma seçeneği; düşük/orta/yüksek kuponlarda farklı maç sayısı (örn. 4/7/10), video ve normal seçim aynı şekilde etkilensin.
