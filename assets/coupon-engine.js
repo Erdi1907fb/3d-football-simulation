@@ -804,7 +804,13 @@
       : priced;
     for (const key of ORDER) {
       const n = Math.floor(Number(counts[key]) || 0);
-      const pool = n > 0 && n < ordered.length ? ordered.slice(0, n) : priced;
+      let pool = n > 0 && n < ordered.length ? ordered.slice(0, n) : priced;
+      /* V322: an explicit match list per coupon (ids); an empty list leaves that coupon out. */
+      if (opts.sets && Array.isArray(opts.sets[key])) {
+        const ids = new Set(opts.sets[key].map(String));
+        pool = ordered.filter(m => ids.has(String(m.id)));
+        if (!pool.length) { coupons[key] = null; continue; }
+      }
       /* V308: on the iddaa source every selected match goes into every coupon (the unused BSD fallback keeps its own). */
       const c = buildTier(key, pool, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: iddaa || !!opts.allMatches, iddaa, prevTotal, order: opts.order });
       coupons[key] = c;

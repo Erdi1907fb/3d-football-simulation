@@ -1,3 +1,6 @@
+## V322 · Kupon: her risk kuponuna ayrı maç seçimi
+- Ayrıntı: HANDOFF V322. Kurulum paketi 315 tabanlı (V316–V322).
+
 ## V321 · Kupon: ihtimaller kapalıyken analiz yazısı yok, maç kartı kısa ve ortalı
 - Ayrıntı: HANDOFF V321. Kurulum paketi 315 tabanlı (V316–V321).
 

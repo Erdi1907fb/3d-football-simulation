@@ -32,8 +32,14 @@ assert.ok(!/hit chance/i.test(C.caption([sized.coupons.low, sized.coupons.medium
 const html = fs.readFileSync(path.join(root, 'kupon.html'), 'utf8');
 const ui = fs.readFileSync(path.join(root, 'assets/coupon-ui.js'), 'utf8');
 const vid = fs.readFileSync(path.join(root, 'assets/coupon-video.js'), 'utf8');
-for (const id of ['kpCountLow', 'kpCountMedium', 'kpCountHigh', 'kpLegChance', 'kpCouponChance']) assert.ok(html.includes('id="' + id + '"'), id + ' in page');
-assert.ok(/counts: tierCounts\(\)/.test(ui), 'counts passed to the engine');
+for (const id of ['kpTierSets', 'kpTierList', 'kpLegChance', 'kpCouponChance']) assert.ok(html.includes('id="' + id + '"'), id + ' in page');
+assert.ok(/sets: tierSets\(\)/.test(ui) && /function renderTierSets/.test(ui), 'per-coupon match lists passed to the engine');
+// V322: explicit match list per coupon.
+const ids = order.filter(id => events[String(id)]).map(String);
+const per = C.build(matches, events, { order, sets: { low: ids.slice(0, 2), medium: ids.slice(1, 5), high: [] } });
+assert.deepStrictEqual(per.coupons.low.legs.map(l => String(l.match.id)).sort(), ids.slice(0, 2).sort(), 'low uses its own matches');
+assert.deepStrictEqual(per.coupons.medium.legs.map(l => String(l.match.id)).sort(), ids.slice(1, 5).sort(), 'medium uses its own matches');
+assert.strictEqual(per.coupons.high, null, 'empty list leaves the coupon out');
 assert.ok(/legChance: \$\('kpLegChance'\)\.checked, couponChance: \$\('kpCouponChance'\)\.checked/.test(ui), 'flags passed to the video');
 assert.ok(/couponChance: s\.couponChance/.test(ui), 'flag passed to the caption');
 assert.ok(/spec\.legChance !== false/.test(vid) && /spec\.couponChance !== false/.test(vid) && /spec\.couponChance === false/.test(vid), 'video honours the flags');

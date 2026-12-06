@@ -1,3 +1,12 @@
+## [2026-12-06] Claude · V322 — Kupon: her risk kuponuna ayrı maç seçimi
+
+- Kullanıcı: sayı kutuları karışık; her kupon (düşük/orta/yüksek; kendi kuponlarında 1./2./3.) için maçları ayrı ayrı seçebilmek istiyor.
+- `kupon.html` 3. adım: "Her kupona maç seç" — her risk seviyesi için açılır liste (Tümü/Hiçbiri + maç kutuları, başlıkta "2 / 6 maç"). Sayı kutuları (V320 kpCount*) kaldırıldı.
+- `coupon-ui.js`: `tierOff` (seviye başına çıkarılan maçlar; yeni seçilen maç her kupona girer), `tierSets()` → `C.build(..., {sets})`; değişiklikte kuponlar ve video yeniden kurulur.
+- `coupon-engine.js build`: `opts.sets[tier]` = o kuponun maç kimlikleri; boş liste → o kupon yok. (`opts.counts` motor desteği duruyor, arayüzde yok.)
+- Kendi kuponlarında her maçta zaten "bu maç kupona girmesin" var (kupon başına ayrı seçim).
+- Test: `tests/v320-coupon.cjs` (sets), kupon testleri PASS; Playwright: düşük 2 maç, yüksek 0 → kupon yok, hata yok. Paket taban 315 (V316–V322).
+
 ## [2026-12-06] Claude · V321 — Kupon: ihtimaller kapalıyken maç kartı sade ve ortalı
 
 - Kullanıcı: ihtimaller kapatıldığında alttaki analiz yazıları (gol attı/yedi, maç başı vb.) da kalksın, kâğıt Reels/Shorts için düzgün dursun.

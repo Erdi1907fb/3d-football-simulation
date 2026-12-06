@@ -1,3 +1,4 @@
+- T-490 · done (V322) · claude · Kupon: her risk kuponu için ayrı maç listesi (Tümü/Hiçbiri), sayı kutuları kaldırıldı.
 - T-489 · done (V321) · claude · Kupon videosu: ihtimaller kapalıyken analiz yazısı kalkar, kâğıt kısalıp ortalanır.
 - T-488 · done (V320) · claude · Kupon: videoda maç/kupon ihtimal yazılarını gizleme seçenekleri; risk seviyesine göre maç sayısı (kpCountLow/Medium/High).
 - T-484 · done (V318) · claude · Kupon: seçili maçları yeniden analiz, karma kupon modu, 'MAÇ i / n' başlığı, Karma/Kuponum etiketleri kaldırıldı.

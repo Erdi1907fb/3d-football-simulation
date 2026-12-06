@@ -19,7 +19,7 @@
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], tier: ['Videodaki kuponlar (sırasıyla)', 'Coupons in the video (in order)'], slotNone: ['— yok —', '— none —'],
     pLow: ['Sadece düşük', 'Low only'], pMedium: ['Sadece orta', 'Medium only'], pHigh: ['Sadece yüksek', 'High only'], pUp: ['Üçü: düşük → yüksek', 'All: low → high'], pDown: ['Üçü: yüksek → düşük', 'All: high → low'],
     audio: ['Müzik ve efektler (chill, videoya göre)', 'Music and effects (chill, timed to the video)'],
-    counts: ['Risk seviyesine göre maç sayısı', 'Matches per risk level'], countsNote: ['Boş bırakırsan seçilen tüm maçlar girer. Örn. düşük 4, orta 7, yüksek 10: ilk N maç (işaretleme sırası) o kupona girer; video ve metin de buna göre değişir.', 'Leave blank to use every selected match. E.g. low 4, medium 7, high 10: the first N matches (tick order) go into that coupon; the video and caption follow.'],
+    counts: ['Her kupona maç seç', 'Pick matches for each coupon'], countsNote: ['Her risk kuponu için hangi maçların gireceğini ayrı ayrı işaretle (örn. düşükte 4, ortada 7, yüksekte 10 maç). Kendi kuponlarında her maçta “bu maç kupona girmesin” seçeneği var. Video ve paylaşım metni buna göre değişir.', 'Tick which matches go into each risk coupon separately (e.g. 4 in low, 7 in medium, 10 in high). In your own coupons each match can be left out. The video and caption follow.'],
     legChance: ['Videoda maç ihtimallerini göster', 'Show per-match chances in the video'], couponChance: ['Videoda ve metinde kupon tutma ihtimalini göster', 'Show the coupon hit chance in the video and caption'],
     pace: ['Video uzunluğu', 'Video length'], paceShort: ['Kısa (maç başı ~3 sn)', 'Short (~3 s per match)'], paceNormal: ['Normal (maç başı ~4 sn)', 'Normal (~4 s per match)'], paceLong: ['Uzun (maç başı ~6 sn)', 'Long (~6 s per match)'], speed: ['Video hızı (hızlı = daha kısa, daha hızlı üretim)', 'Video speed (faster = shorter, quicker export)'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
     videoLang: ['Video dili', 'Video language'], export: ['Videoyu üret', 'Create video'], cancel: ['İptal', 'Cancel'], download: ['İndir', 'Download'], share: ['Paylaş', 'Share'],
@@ -144,6 +144,7 @@
     const n = selectedIds().length;
     $('kpCount').textContent = tr(n + ' maç seçili (en fazla ' + MAX + ')', n + ' selected (max ' + MAX + ')');
     $('kpBuild').disabled = busy || n === 0;
+    renderTierSets();
   }
   const norm = s => String(s || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
   function applySearch() {
@@ -242,14 +243,39 @@
     return selectedIds().map(id => ms.find(m => m.id === id)).filter(m => m && ids.has(m.id));
   }
   /* V320: optional number of matches per risk level (blank = all selected). */
-  function tierCounts() { const v = id => Math.max(0, Math.floor(Number($(id).value) || 0)); return { low: v('kpCountLow'), medium: v('kpCountMedium'), high: v('kpCountHigh') }; }
+  /* V322: each risk coupon has its own match list (unticked matches per tier; newly selected matches start ticked). */
+  const tierOff = { low: new Set(), medium: new Set(), high: new Set() };
+  function tierSets() { const ids = selectedIds(), o = {}; for (const k of C.ORDER) o[k] = ids.filter(id => !tierOff[k].has(id)); return o; }
+  function renderTierSets() {
+    const box = $('kpTierList'); if (!box) return;
+    const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k));
+    box.textContent = '';
+    const ms = chosenMatches();
+    $('kpTierSets').hidden = !ms.length;
+    const changed = () => { renderTierSets(); if (odds && result) rebuild(); };
+    for (const k of C.ORDER) {
+      const d = document.createElement('details'); d.dataset.k = k; if (open.has(k)) d.open = true;
+      const on = ms.filter(m => !tierOff[k].has(m.id)).length;
+      const sm = document.createElement('summary'); sm.textContent = (C.ORDER.indexOf(k) + 1) + '. ' + C.tierName(k, en ? 'en' : 'tr') + ' · ' + on + ' / ' + ms.length + tr(' maç', ' matches'); d.append(sm);
+      const tools = document.createElement('div'); tools.className = 'tools';
+      const all = document.createElement('button'); all.type = 'button'; all.textContent = tr('Tümü', 'All'); all.onclick = () => { tierOff[k].clear(); changed(); };
+      const none = document.createElement('button'); none.type = 'button'; none.textContent = tr('Hiçbiri', 'None'); none.onclick = () => { ms.forEach(m => tierOff[k].add(m.id)); changed(); };
+      tools.append(all, none); d.append(tools);
+      ms.forEach((m, i) => {
+        const l = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !tierOff[k].has(m.id);
+        cb.onchange = () => { if (cb.checked) tierOff[k].delete(m.id); else tierOff[k].add(m.id); changed(); };
+        const sp = document.createElement('span'); sp.textContent = (i + 1) + '. ' + m.home + ' – ' + m.away; l.append(cb, sp); d.append(l);
+      });
+      box.append(d);
+    }
+  }
   function rebuild() {
     /* V308: every selected match is in every coupon; iddaa statistics (form, table, goals) feed the analysis. */
     const stats = (odds && odds.stats) || {};
     const prev = new Map(analysed.map(m => [m.id, m]));
     const ms = chosenMatches().map(m => { const o = prev.get(m.id); return o && o.stats === (stats[String(m.id)] || null) ? o : Object.assign({}, m, { stats: stats[String(m.id)] || null }); });
     analysed = ms;
-    const events = (odds && odds.events) || {}, opts = { excluded, order: selectedIds(), counts: tierCounts() };
+    const events = (odds && odds.events) || {}, opts = { excluded, order: selectedIds(), sets: tierSets() };
     base = C.build(ms, events, opts);
     result = { pricedMatches: base.pricedMatches, coupons: {} };
     for (const k of C.ORDER) result.coupons[k] = overrides[k] && overrides[k].size ? C.withPicks(base.coupons[k], overrides[k], ms, events, opts) : base.coupons[k];
@@ -545,7 +571,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=321')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=322')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -655,7 +681,6 @@
     $('kpSeek').value = String(Math.round(clock / video.duration * 1000));
   }
   $('kpSlot1').onchange = $('kpSlot2').onchange = $('kpSlot3').onchange = $('kpLang').onchange = $('kpPace').onchange = $('kpLegChance').onchange = $('kpCouponChance').onchange = prepareVideo;
-  $('kpCountLow').onchange = $('kpCountMedium').onchange = $('kpCountHigh').onchange = () => { if (odds && result) rebuild(); };
   $('kpSpeed').onchange = showDuration;
   for (const b of document.querySelectorAll('[data-preset]')) b.onclick = () => {
     const list = b.dataset.preset.split(',');
