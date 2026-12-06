@@ -1,3 +1,6 @@
+## V317 · 11v11 kontra ve taç başlangıçları, duran top hakemi, akıcı koşu/şut, yarı vole
+- Top kapma sonrası kontralar (pas arası / top kapma / kötü dokunuş), kısa-orta-uzun taçla başlayan ataklar (elle atış duruşu), penaltı/serbest vuruşta hakem sabit yan duruş ve koşu topun içinden, şut sonrası doğal yavaşlama. Kurulum paketi 315 tabanlı (V316+V317). Ayrıntı: HANDOFF V317.
+
 ## V316 · Büyük kulüp atmosferi ve gol bitirişi çeşitliliği
 - Büyük kulüpler evde tüm statta, deplasmanda tüm deplasman tribünüyle (bayrak, meşale, tezahürat) daha güçlü; gol bitirişleri örüntüye göre çeşitli (plase payı %45 → %26). Ayrıntı: HANDOFF V316. Kurulum paketi 315 tabanlı.
 
