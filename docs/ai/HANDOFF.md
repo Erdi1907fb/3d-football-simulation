@@ -1,3 +1,11 @@
+## [2026-12-06] Claude · V320 — Kupon: ihtimal yazılarını gizleme + risk seviyesine göre maç sayısı
+
+- Kullanıcı: tutma ihtimali yazılarını (maç başı ve kupon sonu) videoda kapatma seçeneği; düşük/orta/yüksek kuponlarda farklı maç sayısı (örn. 4/7/10), video ve normal seçim aynı şekilde etkilensin.
+- `kupon.html`: 3. adımda "Risk seviyesine göre maç sayısı" (kpCountLow/Medium/High, boş = tüm seçilen maçlar); teslim bölümünde "Videoda maç ihtimallerini göster" (kpLegChance) ve "Videoda ve metinde kupon tutma ihtimalini göster" (kpCouponChance).
+- `coupon-engine.js build`: `opts.counts` → her seviye işaretleme sırasındaki ilk N maçla kurulur; `caption(..., {couponChance:false})` tutma ihtimalini metinden çıkarır.
+- `coupon-video.js`: `spec.legChance === false` → maç kartında ihtimal notu, ok, ihtimal cetveli, 'prob' ses efekti ve gerekçedeki yüzdeli cümle gizlenir; `spec.couponChance === false` → özet 'tutma ihtimali' ve karşılaştırma kartındaki yüzdeler gizlenir.
+- Test: yeni `tests/v320-coupon.cjs`, `coupon.cjs`, `v318-coupon.cjs`, PHP kupon testleri PASS; Playwright (düşük 2/orta 4 maç, ihtimaller kapalı) hatasız. Paket taban 315 (V316–V320).
+
 ## [2026-12-06] Claude · V319 — Kupon: yeniden analizden sonra eski video indirilmesin
 
 - Kullanıcı: "analizleri tekrar yaptırıyoruz, videoda değişim olmuyor sanki". Doğrulama: önizleme/altyazı yeniden analizden sonra doğru güncelleniyordu (Playwright: Orta Risk 2 maç yeniden analiz → açıklama metni yeni seçimlerle), ama daha önce üretilmiş MP4 ve Kaydet/Paylaş bağlantısı ekranda kalıyordu → kullanıcı eski kuponun videosunu indiriyordu.

@@ -1,3 +1,4 @@
+- T-488 · done (V320) · claude · Kupon: videoda maç/kupon ihtimal yazılarını gizleme seçenekleri; risk seviyesine göre maç sayısı (kpCountLow/Medium/High).
 - T-484 · done (V318) · claude · Kupon: seçili maçları yeniden analiz, karma kupon modu, 'MAÇ i / n' başlığı, Karma/Kuponum etiketleri kaldırıldı.
 - T-485 · done (V318) · claude · Araba futbolu: altın gol yok, istenen skor senaryosu, AI düzeltmeleri, kasıtlı dokunuşlar.
 - T-486 · done (V318) · claude · Foto kafa göz hizası/kırpma, sakal lekesi; penaltı hakemi yeri; pres kayması (gaitSteps).

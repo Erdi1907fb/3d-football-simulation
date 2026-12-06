@@ -795,9 +795,18 @@
     const used = new Set();
     const coupons = {};
     let prevTotal = 1;
+    /* V320: optional match count per risk level (e.g. low 4, medium 7, high 10); blank/0 = every selected match.
+     * The first n matches in the selection order go into that coupon. */
+    const counts = opts.counts || {};
+    const ord = (opts.order || []).map(String);
+    const ordered = ord.length
+      ? priced.slice().sort((x, y) => { const ix = ord.indexOf(String(x.id)), iy = ord.indexOf(String(y.id)); return (ix < 0 ? 1e9 : ix) - (iy < 0 ? 1e9 : iy); })
+      : priced;
     for (const key of ORDER) {
+      const n = Math.floor(Number(counts[key]) || 0);
+      const pool = n > 0 && n < ordered.length ? ordered.slice(0, n) : priced;
       /* V308: on the iddaa source every selected match goes into every coupon (the unused BSD fallback keeps its own). */
-      const c = buildTier(key, priced, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: iddaa || !!opts.allMatches, iddaa, prevTotal, order: opts.order });
+      const c = buildTier(key, pool, oddsByEvent, { excluded: opts.excluded, usedMatches: used, allMatches: iddaa || !!opts.allMatches, iddaa, prevTotal, order: opts.order });
       coupons[key] = c;
       if (c) prevTotal = c.totalOdds;
       if (c) for (const l of c.legs) used.add(l.match.id);
@@ -892,7 +901,7 @@
       lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
     });
     lines.push('');
-    lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + coupon.totalOdds.toFixed(2) + ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(coupon.hitChance) : 'Estimated hit chance: ' + fmtPct(coupon.hitChance)));
+    lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + coupon.totalOdds.toFixed(2) + (info && info.couponChance === false ? '' : ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(coupon.hitChance) : 'Estimated hit chance: ' + fmtPct(coupon.hitChance))));
     lines.push(oddsNote(coupon, lang));
     lines.push(tr ? 'Bu içerik istatistiksel analizdir, bahis tavsiyesi değildir. +18' : 'Statistical analysis, not betting advice. 18+');
     lines.push('');
@@ -911,7 +920,7 @@
         lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
         lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
       });
-      lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2) + ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(c.hitChance) : 'Estimated hit chance: ' + fmtPct(c.hitChance)));
+      lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2) + (info && info.couponChance === false ? '' : ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(c.hitChance) : 'Estimated hit chance: ' + fmtPct(c.hitChance))));
     }
     lines.push('', oddsNote(list[0], lang));
     lines.push(tr ? 'Bu içerik istatistiksel analizdir, bahis tavsiyesi değildir. +18' : 'Statistical analysis, not betting advice. 18+');

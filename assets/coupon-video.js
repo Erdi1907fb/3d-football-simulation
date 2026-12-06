@@ -223,6 +223,8 @@
     const oddsWord = iddaa ? (tr ? 'İDDAA ORANI' : 'IDDAA ODDS') : (tr ? 'ORTALAMA ORAN' : 'AVERAGE ODDS');
     /* V312 custom coupons: the user's own picks — the coupon's name instead of a risk level, no chance, no analysis. */
     const custom = !!coupon.custom;
+    /* V320: the viewer can hide the per-match chance and/or the coupon hit chance. */
+    const legChance = !custom && spec.legChance !== false, couponChance = !custom && spec.couponChance !== false;
     const nameOf = c => (C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
     const tierUp = up(nameOf(coupon), lang);
     const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
@@ -355,6 +357,8 @@
         if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
         return;
       }
+      const ry = oddsY + 140;
+      if (legChance) {
       // Margin note: the chance, in handwriting, with an arrow to the odds.
       const nk = ease((t - 0.95) / 0.45);
       ctx.save(); ctx.globalAlpha = a * nk; ctx.translate(690, oddsY - 120); ctx.rotate(-0.07);
@@ -367,16 +371,17 @@
         if (t > 1.45) inkStroke(ctx, arrowHead(ax1, ay1, Math.atan2(ay1 - ay0, ax1 - ax0), 26), accent, 6, 1);
       }
       // Chance ruler: ten hand ticks, highlighter up to p.
-      const ry = oddsY + 140, rw = x1 - x0;
+      const rw = x1 - x0;
       ctx.globalAlpha = a * 0.35;
       inkStroke(ctx, linePts(x0, ry, x0 + Math.max(16, rw * s.p * k), ry, sd + 13, 2), accent, 30, 1);
       ctx.globalAlpha = a;
       for (let j = 0; j <= 10; j++) { const x = x0 + rw * j / 10; ctx.fillStyle = INK2; ctx.fillRect(x - 1.5, ry + (j % 5 ? 4 : -6), 3, j % 5 ? 18 : 30); }
       ctx.fillRect(x0, ry + 22, rw, 2);
+      }
       // Why, in a quiet italic.
       ctx.globalAlpha = a * ease((t - 1.2) / 0.5);
       ctx.fillStyle = INK2; ctx.font = font(34, 'serif'); ctx.textAlign = 'left';
-      wrap(ctx, C.reason(s, m, lang), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
+      wrap(ctx, legChance ? C.reason(s, m, lang) : C.reason(s, m, lang).split(/(?<=\.)\s+/).filter(x => !/%/.test(x)).join(' '), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
       ctx.restore();
       if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
     }
@@ -426,7 +431,7 @@
       const tw = ctx.measureText(coupon.totalOdds.toFixed(2)).width;
       inkStroke(ctx, linePts(x0, yb + 236, x0 + tw + 20, yb + 230, seed0 + 31, 5), accent, 10, ease((t - 1.8) / 0.35));
       inkStroke(ctx, linePts(x0 + 10, yb + 256, x0 + tw + 6, yb + 252, seed0 + 32, 5), accent, 8, ease((t - 2.05) / 0.35));
-      if (!custom) {
+      if (couponChance) {
       ctx.save(); ctx.globalAlpha = a * ease((t - 1.9) / 0.4); ctx.translate(700, yb + 150); ctx.rotate(-0.06);
       ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = font(84, 'hand'); ctx.fillText('~' + pctTxt(coupon.hitChance * k), 0, 0);
       ctx.font = font(40, 'hand'); ctx.fillText(tr ? 'tutma ihtimali' : 'hit chance', 0, 50);
@@ -482,7 +487,7 @@
     legs.forEach((leg, i) => {
       const t0 = tLegs + i * TL;
       cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + 0.6, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds });
-      if (!custom) cues.push({ t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
+      if (legChance) cues.push({ t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
     });
     cues.push({ t: tSummary, kind: 'card', tier: coupon.tier });
     legs.forEach((leg, i) => cues.push({ t: tSummary + 0.25 + i * 0.12, kind: 'tick', tier: coupon.tier }));
@@ -506,7 +511,7 @@
     const tCompare = t, tOutro = tCompare + T_COMPARE, duration = tOutro + T_OUTRO;
     const seed0 = hash(coupons.map(c => c.tier + c.totalOdds).join());
     const pct = p => (tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%');
-    const custom = coupons.some(c => c.custom);
+    const custom = coupons.some(c => c.custom), noChance = custom || spec.couponChance === false;
 
     function enter(ctx, t, len) {
       const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
@@ -520,7 +525,7 @@
       const x0 = 100, x1 = 860;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
       ctx.fillText(custom ? (tr ? 'KUPONLAR' : 'COUPONS') : tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
-      fitLine(ctx, custom ? (tr ? coupons.length + ' kupon' : coupons.length + ' coupons') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
+      fitLine(ctx, noChance ? (tr ? coupons.length + ' kupon' : coupons.length + ' coupons') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
       ctx.fillStyle = INK; ctx.fillRect(x0, 524, x1 - x0, 3);
       const rowH = Math.min(260, 780 / coupons.length);
       coupons.forEach((c, i) => {
@@ -534,8 +539,8 @@
         ctx.fillStyle = INK2; ctx.font = font(Math.min(30, rowH * 0.13), 'cond'); ctx.textAlign = 'left';
         ctx.fillText(c.legs.length + (tr ? ' MAÇ' : c.legs.length === 1 ? ' MATCH' : ' MATCHES'), x0 + 50, mid + rowH * 0.26);
         ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(96, rowH * 0.4), 'cond');
-        ctx.fillText(c.totalOdds.toFixed(2), custom ? x1 : x1 - 200, mid + rowH * 0.12);
-        if (!custom) { ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand'); ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1); }
+        ctx.fillText(c.totalOdds.toFixed(2), noChance ? x1 : x1 - 200, mid + rowH * 0.12);
+        if (!noChance) { ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand'); ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1); }
         if (i < coupons.length - 1) perforation(ctx, x0, x1, y + rowH - 4);
       });
       ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.fillStyle = INK2;

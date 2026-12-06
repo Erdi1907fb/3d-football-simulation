@@ -19,6 +19,8 @@
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], tier: ['Videodaki kuponlar (sırasıyla)', 'Coupons in the video (in order)'], slotNone: ['— yok —', '— none —'],
     pLow: ['Sadece düşük', 'Low only'], pMedium: ['Sadece orta', 'Medium only'], pHigh: ['Sadece yüksek', 'High only'], pUp: ['Üçü: düşük → yüksek', 'All: low → high'], pDown: ['Üçü: yüksek → düşük', 'All: high → low'],
     audio: ['Müzik ve efektler (chill, videoya göre)', 'Music and effects (chill, timed to the video)'],
+    counts: ['Risk seviyesine göre maç sayısı', 'Matches per risk level'], countsNote: ['Boş bırakırsan seçilen tüm maçlar girer. Örn. düşük 4, orta 7, yüksek 10: ilk N maç (işaretleme sırası) o kupona girer; video ve metin de buna göre değişir.', 'Leave blank to use every selected match. E.g. low 4, medium 7, high 10: the first N matches (tick order) go into that coupon; the video and caption follow.'],
+    legChance: ['Videoda maç ihtimallerini göster', 'Show per-match chances in the video'], couponChance: ['Videoda ve metinde kupon tutma ihtimalini göster', 'Show the coupon hit chance in the video and caption'],
     pace: ['Video uzunluğu', 'Video length'], paceShort: ['Kısa (maç başı ~3 sn)', 'Short (~3 s per match)'], paceNormal: ['Normal (maç başı ~4 sn)', 'Normal (~4 s per match)'], paceLong: ['Uzun (maç başı ~6 sn)', 'Long (~6 s per match)'], speed: ['Video hızı (hızlı = daha kısa, daha hızlı üretim)', 'Video speed (faster = shorter, quicker export)'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
     videoLang: ['Video dili', 'Video language'], export: ['Videoyu üret', 'Create video'], cancel: ['İptal', 'Cancel'], download: ['İndir', 'Download'], share: ['Paylaş', 'Share'],
     step4: ['4 · Kendi kuponun', '4 · Your own coupon'],
@@ -239,13 +241,15 @@
     const ms = day ? day.matches : [];
     return selectedIds().map(id => ms.find(m => m.id === id)).filter(m => m && ids.has(m.id));
   }
+  /* V320: optional number of matches per risk level (blank = all selected). */
+  function tierCounts() { const v = id => Math.max(0, Math.floor(Number($(id).value) || 0)); return { low: v('kpCountLow'), medium: v('kpCountMedium'), high: v('kpCountHigh') }; }
   function rebuild() {
     /* V308: every selected match is in every coupon; iddaa statistics (form, table, goals) feed the analysis. */
     const stats = (odds && odds.stats) || {};
     const prev = new Map(analysed.map(m => [m.id, m]));
     const ms = chosenMatches().map(m => { const o = prev.get(m.id); return o && o.stats === (stats[String(m.id)] || null) ? o : Object.assign({}, m, { stats: stats[String(m.id)] || null }); });
     analysed = ms;
-    const events = (odds && odds.events) || {}, opts = { excluded, order: selectedIds() };
+    const events = (odds && odds.events) || {}, opts = { excluded, order: selectedIds(), counts: tierCounts() };
     base = C.build(ms, events, opts);
     result = { pricedMatches: base.pricedMatches, coupons: {} };
     for (const k of C.ORDER) result.coupons[k] = overrides[k] && overrides[k].size ? C.withPicks(base.coupons[k], overrides[k], ms, events, opts) : base.coupons[k];
@@ -541,7 +545,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=319')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=320')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -588,7 +592,7 @@
     if (!coupons.length) return null;
     const multi = coupons.some(c => C.spansDays(c));
     const dates = [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
-    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), timeOf: m => timeOf(m, lang, multi) };
+    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, legChance: $('kpLegChance').checked, couponChance: $('kpCouponChance').checked, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), timeOf: m => timeOf(m, lang, multi) };
   }
   function clockText(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function showDuration() {
@@ -614,7 +618,7 @@
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
     $('kpBatch').disabled = busy || !result || ownMode() || mixMode() || !C.ORDER.some(k => result.coupons[k]);
     $('kpCopy').disabled = !s;
-    $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf }) : '';
+    $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf, couponChance: s.couponChance }) : '';
     showDuration();
     draw();
   }
@@ -650,7 +654,8 @@
     video.draw(ctx, clock);
     $('kpSeek').value = String(Math.round(clock / video.duration * 1000));
   }
-  $('kpSlot1').onchange = $('kpSlot2').onchange = $('kpSlot3').onchange = $('kpLang').onchange = $('kpPace').onchange = prepareVideo;
+  $('kpSlot1').onchange = $('kpSlot2').onchange = $('kpSlot3').onchange = $('kpLang').onchange = $('kpPace').onchange = $('kpLegChance').onchange = $('kpCouponChance').onchange = prepareVideo;
+  $('kpCountLow').onchange = $('kpCountMedium').onchange = $('kpCountHigh').onchange = () => { if (odds && result) rebuild(); };
   $('kpSpeed').onchange = showDuration;
   for (const b of document.querySelectorAll('[data-preset]')) b.onclick = () => {
     const list = b.dataset.preset.split(',');

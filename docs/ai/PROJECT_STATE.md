@@ -1,3 +1,6 @@
+## V320 · Kupon: ihtimal yazılarını gizleme seçenekleri + risk seviyesine göre maç sayısı
+- Ayrıntı: HANDOFF V320. Kurulum paketi 315 tabanlı (V316–V320).
+
 ## V319 · Kupon: yeniden analizden sonra eski MP4/indirme bağlantısı temizlenir
 - Ayrıntı: HANDOFF V319. Kurulum paketi 315 tabanlı (V316–V319).
 
