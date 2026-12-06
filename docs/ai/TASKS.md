@@ -1,3 +1,7 @@
+- T-484 · done (V318) · claude · Kupon: seçili maçları yeniden analiz, karma kupon modu, 'MAÇ i / n' başlığı, Karma/Kuponum etiketleri kaldırıldı.
+- T-485 · done (V318) · claude · Araba futbolu: altın gol yok, istenen skor senaryosu, AI düzeltmeleri, kasıtlı dokunuşlar.
+- T-486 · done (V318) · claude · Foto kafa göz hizası/kırpma, sakal lekesi; penaltı hakemi yeri; pres kayması (gaitSteps).
+- T-487 · open · — · Prosedürel (çizim) kafaları profesyonelleştir (ten, kaş, göz, saç, vücut tipi).
 - T-473 · done · claude · V313: mevkiye oturmayan sağlayıcı 11'i gevşek atamayla (Fenerbahçe kadrosu düşüyordu); kurulum 312 → 313. files: future/lineup-core.js, assets/player-runtime.js, tests/lineup-relaxed.cjs, tests/fixtures/lineup-fenerbahce-20261205.json, tests/run-all.cjs.
 - T-474 · done (V314) · claude · Yüzler (ad+doğum yedeği), 11v11 hızda kayma, penaltı kalecisi/penaltıcı, yan hakem; iddaa kadro kaynağı T-475'e taşındı.
 - T-475 · done (V315) · claude · iddaa kadrosu birinci kaynak (`statisticsv2 statistics/soccer/lineup/{iddaa maç no}`; bülten ~2,5 gün ileri), oyuncular kadro/kafa kaydı/doğum tarihi ile eşlenir; yoksa mevcut kaynaklar. files: server/iddaa-lineups.php, server/player-lineups.php, server/iddaa.php, assets/app.js, tests/iddaa-lineups.php, tests/fixtures/iddaa-lineups-20261206.json.

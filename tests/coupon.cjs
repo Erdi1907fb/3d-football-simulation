@@ -179,7 +179,7 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
       for (const x of ctx.texts) {
         seen.add(x.t);
         assert(!/undefined|NaN|itibarıyla|as of|14:00/.test(x.t), 'text "' + x.t + '"');
-        const inLeg = ctx.texts.some(y => / \/ \d+$/.test(y.t) && /^\d+ \/ \d+$/.test(y.t));
+        const inLeg = ctx.texts.some(y => /^(MAÇ |MATCH )?\d+ \/ \d+$/.test(y.t));
         if (!inLeg) assert(x.x0 >= V.SAFE.x0 - 1 && x.x1 <= V.SAFE.x1 + 1, 'show safe area ' + tiers + ' "' + x.t + '"');
       }
     }
@@ -278,7 +278,7 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
   // V308 video: no title slip — frame 0 is already the first match with the hook note; later coupons open with "Sıradaki";
   // the footer warning ends with "!"; the outro carries the brand name.
   { const c0 = mockCtx(); v2.draw(c0, 0.6); const t0 = c0.texts.map(x => x.t);
-    assert(t0.includes('1 / ' + rs.coupons.low.legs.length) && t0.some(x => /^5 Aralık Cumartesi · \d+ maç, 3 kupon$/.test(x)) && t0.some(x => /^1\. kupon Düşük Risk · toplam oran /.test(x)), 'hook on the first frame: ' + t0.join(' | '));
+    assert(t0.includes('MAÇ 1 / ' + rs.coupons.low.legs.length) && t0.some(x => /^5 Aralık Cumartesi · \d+ maç, 3 kupon$/.test(x)) && t0.some(x => /^1\. kupon Düşük Risk · toplam oran /.test(x)), 'hook on the first frame: ' + t0.join(' | '));
     assert(!t0.some(x => /MAÇ ANALİZİ|KUPON ÖZETİ/.test(x)), 'no title slip'); }
   assert([...seen2].some(x => /^Sıradaki: Orta Risk$/.test(x)) && [...seen2].some(x => /^Aynı \d+ maç · toplam oran /.test(x)), 'next coupon hook');
   assert(seen2.has('+18 · İSTATİSTİKSEL ANALİZ · BAHİS TAVSİYESİ DEĞİLDİR!'), 'footer ends with !');
@@ -311,7 +311,7 @@ for (const lang of ['tr', 'en']) for (const k of C.ORDER) {
     for (let t = 0; t <= vc.duration; t += 0.2) { const ctx = mockCtx(); vc.draw(ctx, t); for (const x of ctx.texts) seen.add(x.t); }
     const txt = [...seen].join(' | ');
     assert(!/%|ihtimal|Risk|RİSK|analiz|ANALİZ/.test(txt), 'custom video shows no chance, risk or analysis: ' + txt);
-    assert(seen.has('KUPONLARIM') && seen.has('TOPLAM ORAN') && seen.has(c1.totalOdds.toFixed(2)) && seen.has(c2.totalOdds.toFixed(2)), 'custom totals');
+    assert(seen.has('KUPONLAR') && seen.has('TOPLAM ORAN') && seen.has(c1.totalOdds.toFixed(2)) && seen.has(c2.totalOdds.toFixed(2)), 'custom totals');
     assert([...seen].some(x => /^Sıradaki: Gece kuponu$/.test(x)) && seen.has('+18 · BAHİS TAVSİYESİ DEĞİLDİR!') && ![...seen].some(x => /Pazar:|kişisel/i.test(x)), 'custom hook and footer');
     assert(!vc.cues.some(c => c.kind === 'prob'), 'no chance cue');
     const ve = V.createShow({ coupons: [c1], lang: 'en', dateLabel: 'Saturday 5 December', timeOf: () => '20:00' });

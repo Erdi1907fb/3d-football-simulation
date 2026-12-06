@@ -26,6 +26,11 @@
     ownEmpty: ['Önce maç seçip oranları çek.', 'Select matches and fetch the odds first.'],
     ownAdd: ['+ Kupon ekle', '+ Add coupon'], source: ['Videoda', 'In the video'], srcAuto: ['Analiz kuponları (risk seviyeleri)', 'Analysis coupons (risk levels)'], srcOwn: ['Kendi kuponlarım', 'My own coupons'],
     order: ['Videodaki maç sırası (işaretleme sırası)', 'Match order in the video (tick order)'],
+    reHint: ['Beğenmediğin maçlara dokun (bir, birkaç ya da hepsi), sonra yeniden analiz et: o maçlara başka pazardan yeni seçim gelir, toplam oran bu risk seviyesinde kalır.', 'Tap the matches you do not like (one, several or all), then re-analyse: those matches get a new pick from another market and the total stays at this risk level.'],
+    reRun: ['↻ Seçilenleri yeniden analiz et', '↻ Re-analyse the marked picks'], reAll: ['Hepsini işaretle', 'Mark all'], reReset: ['Analizin ilk hali', 'Original analysis'], reNew: ['YENİ', 'NEW'],
+    step5: ['5 · Karma kupon (analiz + kendi seçimin)', '5 · Mixed coupon (analysis + your picks)'],
+    mixIntro: ['Analiz kuponundan başla ya da boş başla; her maçta pazarı ve seçimi istediğin gibi değiştir, beğenmediklerini işaretleyip yeniden analiz ettir. Kuponun ihtimali, risk seviyesi ve maç analizleri ortaya çıkan seçimlere göre yeniden hesaplanır ve videoya girer. En fazla 3 kupon.', 'Start from an analysis coupon or from scratch; change any match’s market and pick, mark the ones you do not like and have them re-analysed. The chance, risk level and match analysis are recomputed for the resulting picks and go into the video. Up to 3 coupons.'],
+    mixAdd: ['+ Karma kupon ekle', '+ Add mixed coupon'], mixFill: ['Analiz kuponundan doldur', 'Fill from the analysis coupon'], mixFrom: ['Başlangıç', 'Start from'], srcMix: ['Karma kuponlarım (analizli)', 'My mixed coupons (with analysis)'],
     batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
   };
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
@@ -34,7 +39,11 @@
 
   const canvas = $('kpCanvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/next90sim.png';
-  let picked = [], own = [];
+  let picked = [], own = [], mixes = [];
+  /* V318 re-analysis state per risk level: marked match ids, fixed new picks, turned-down picks, freshly changed ids. */
+  let marks = {}, overrides = {}, avoid = {}, fresh = {}, base = null, analysed = [], seq = Math.floor(Math.random() * 1e6);
+  function resetRe() { for (const k of ['low', 'medium', 'high']) { marks[k] = new Set(); overrides[k] = new Map(); avoid[k] = new Set(); fresh[k] = new Set(); } }
+  resetRe();
   let day = null, odds = null, result = null, excluded = new Set(), video = null, clock = 0, playing = false, last = 0, busy = false, controller = null, url = null, produced = null;
   const batchUrls = [];
 
@@ -201,7 +210,7 @@
       } else day = await getJson('kupon-api.php?action=day&date=' + encodeURIComponent($('kpDate').value));
       const dk = day.source === 'iddaa' ? TEXT.disclaimer : TEXT.disclaimerBsd;
       document.querySelector('[data-text="disclaimer"]').textContent = tr(dk[0], dk[1]);
-      odds = null; result = null; excluded = new Set(); picked = []; own = []; renderCoupons(); renderOwn(); renderMatches();
+      odds = null; result = null; excluded = new Set(); picked = []; own = []; mixes = []; resetRe(); renderCoupons(); renderOwn(); renderMix(); renderMatches();
       status(tr(visibleMatches().length + ' maç bulundu. Seçimi kontrol et.', visibleMatches().length + ' matches found. Check the selection.'));
     } catch (e) { status(e.message); } finally { setBusy(false); updateCount(); }
   };
@@ -218,7 +227,7 @@
     try {
       odds = await getJson('kupon-api.php?action=odds&ids=' + ids.join(','));
       await loadCrests(chosenMatches());
-      excluded = new Set();
+      excluded = new Set(); resetRe();
       rebuild();
       const priced = result.pricedMatches;
       status(priced ? tr(priced + ' maçın oranı alındı. Kuponlar hazır.', 'Odds for ' + priced + ' matches. Coupons ready.') : tr('Seçilen maçlar için henüz oran yok.', 'No odds yet for the selected matches.'));
@@ -233,10 +242,16 @@
   function rebuild() {
     /* V308: every selected match is in every coupon; iddaa statistics (form, table, goals) feed the analysis. */
     const stats = (odds && odds.stats) || {};
-    const ms = chosenMatches().map(m => Object.assign({}, m, { stats: stats[String(m.id)] || null }));
-    result = C.build(ms, (odds && odds.events) || {}, { excluded, order: selectedIds() });
+    const prev = new Map(analysed.map(m => [m.id, m]));
+    const ms = chosenMatches().map(m => { const o = prev.get(m.id); return o && o.stats === (stats[String(m.id)] || null) ? o : Object.assign({}, m, { stats: stats[String(m.id)] || null }); });
+    analysed = ms;
+    const events = (odds && odds.events) || {}, opts = { excluded, order: selectedIds() };
+    base = C.build(ms, events, opts);
+    result = { pricedMatches: base.pricedMatches, coupons: {} };
+    for (const k of C.ORDER) result.coupons[k] = overrides[k] && overrides[k].size ? C.withPicks(base.coupons[k], overrides[k], ms, events, opts) : base.coupons[k];
     renderCoupons();
     renderOwn();
+    renderMix();
     prepareVideo();
   }
   const COLORS = { low: '#2fd47a', medium: '#f5b630', high: '#ff5a5f' };
@@ -252,14 +267,20 @@
       if (!c) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = tr('Bu seviyeye uygun seçim bulunamadı; daha fazla maç seç.', 'No suitable picks for this level; select more matches.'); card.append(e); box.append(card); continue; }
       const ol = document.createElement('ol');
       for (const leg of c.legs) {
-        const li = document.createElement('li');
+        const li = document.createElement('li'); li.className = 're-pick';
+        const mid = Number(leg.match.id);
+        if (marks[key].has(mid)) li.classList.add('marked');
+        li.tabIndex = 0; li.setAttribute('role', 'checkbox'); li.setAttribute('aria-checked', String(marks[key].has(mid)));
+        const toggle = ev => { if (busy || ev.target.closest('button')) return; if (marks[key].has(mid)) marks[key].delete(mid); else marks[key].add(mid); renderCoupons(); };
+        li.onclick = toggle; li.onkeydown = ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); toggle(ev); } };
         const info = document.createElement('div');
         const b = document.createElement('b'); b.textContent = (picked.indexOf(leg.match.id) + 1 || '•') + '. ' + leg.match.home + ' – ' + leg.match.away;
+        if (fresh[key].has(mid)) { const nw = document.createElement('em'); nw.className = 'new'; nw.textContent = tr(TEXT.reNew[0], TEXT.reNew[1]); b.append(' ', nw); }
         const sm = document.createElement('small'); sm.textContent = C.label(leg.selection, leg.match, lang) + ' · ' + tr('ihtimal %', 'chance ') + Math.round(leg.selection.p * 100) + (en ? '%' : '') + ' · ' + timeOf(leg.match, lang, C.spansDays(c));
         info.append(b, sm);
         const odd = document.createElement('span'); odd.className = 'odd'; odd.textContent = leg.selection.odds.toFixed(2);
         const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = tr('Bu seçimi çıkar', 'Remove this pick');
-        x.onclick = () => { excluded.add(leg.selection.key); rebuild(); };
+        x.onclick = () => { excluded.add(leg.selection.key); overrides[key].delete(mid); rebuild(); };
         li.append(info, odd, x); ol.append(li);
       }
       card.append(ol);
@@ -267,6 +288,16 @@
       const a = document.createElement('span'); a.textContent = tr('Toplam oran ', 'Total odds ') + c.totalOdds.toFixed(2);
       const p = document.createElement('span'); p.textContent = tr('Tutma ihtimali ~%', 'Hit chance ~') + Math.round(c.hitChance * 100) + (en ? '%' : '');
       tot.append(a, p); card.append(tot);
+      const bar = document.createElement('div'); bar.className = 're-bar';
+      const run = document.createElement('button'); run.type = 'button'; run.className = 'primary';
+      run.textContent = tr(TEXT.reRun[0], TEXT.reRun[1]) + (marks[key].size ? ' (' + marks[key].size + ')' : ''); run.disabled = busy || !marks[key].size;
+      run.onclick = () => reanalyseTier(key);
+      const all = document.createElement('button'); all.type = 'button'; all.textContent = tr(TEXT.reAll[0], TEXT.reAll[1]); all.disabled = busy;
+      all.onclick = () => { marks[key] = new Set(c.legs.map(l => Number(l.match.id))); renderCoupons(); };
+      bar.append(run, all);
+      if (overrides[key].size) { const z = document.createElement('button'); z.type = 'button'; z.textContent = tr(TEXT.reReset[0], TEXT.reReset[1]); z.disabled = busy; z.onclick = () => { overrides[key] = new Map(); avoid[key] = new Set(); fresh[key] = new Set(); marks[key] = new Set(); rebuild(); }; bar.append(z); }
+      const hint = document.createElement('p'); hint.className = 'sub re-hint'; hint.textContent = tr(TEXT.reHint[0], TEXT.reHint[1]);
+      card.append(bar, hint);
       if (!c.reachedTarget) { const n = document.createElement('p'); n.className = 'sub'; n.style.marginTop = '8px'; n.textContent = tr('Hedef orana ulaşmak için yeterli uygun maç yok.', 'Not enough suitable matches to reach the target odds.'); card.append(n); }
       box.append(card);
     }
@@ -360,7 +391,149 @@
     $('kpOwnAdd').disabled = busy || own.length >= OWN_MAX;
   }
   $('kpOwnAdd').onclick = () => { if (own.length < OWN_MAX) { own.push({ name: '', picks: {} }); renderOwn(); ownChanged(); } };
-  $('kpSource').onchange = () => { $('kpSlots').hidden = ownMode(); prepareVideo(); };
+  $('kpSource').onchange = () => { $('kpSlots').hidden = ownMode() || mixMode(); prepareVideo(); };
+
+  function reanalyseTier(key) {
+    const c = result && result.coupons[key], b = base && base.coupons[key];
+    if (!c || !b || !marks[key].size || busy) return;
+    const events = (odds && odds.events) || {};
+    const nc = C.reanalyse(c, marks[key], analysed, events, { avoid: avoid[key], excluded, order: selectedIds(), seed: ++seq, target: Math.max(b.target || 0, b.totalOdds * 0.92) });
+    for (const l of c.legs) if (marks[key].has(Number(l.match.id))) avoid[key].add(l.selection.key);
+    let changed = 0;
+    for (const l of nc.legs) if (marks[key].has(Number(l.match.id))) { overrides[key].set(Number(l.match.id), l.selection.key); changed++; }
+    fresh[key] = new Set(marks[key]); marks[key] = new Set();
+    rebuild();
+    const now = result.coupons[key];
+    status(tr(C.tierName(key, 'tr') + ': ' + changed + ' maç yeniden analiz edildi · toplam oran ' + now.totalOdds.toFixed(2) + ' (ilk analiz ' + b.totalOdds.toFixed(2) + ')', C.tierName(key, 'en') + ': ' + changed + ' matches re-analysed · total odds ' + now.totalOdds.toFixed(2) + ' (first analysis ' + b.totalOdds.toFixed(2) + ')'));
+  }
+
+  // ---- V318 step 5: mixed coupons (analysis picks + the user's own picks, priced and risk-rated)
+  const MIX_MAX = 3, MIX_COLORS = ['#5fd0c0', '#e88fb4', '#c6d45a'], RISK_COLORS = COLORS;
+  const mixMode = () => $('kpSource').value === 'mix';
+  function newMix() { return { name: '', from: 'medium', picks: {}, marks: new Set(), avoid: new Set(), fresh: new Set() }; }
+  function pickOf(m, key) { for (const mk of marketsOf(m)) for (const oc of mk.outcomes) if (oc.sel.key === key) return { mk: mk.id, out: oc.name }; return null; }
+  function analysedOf(m) { return analysed.find(x => x.id === m.id) || m; }
+  function mixSel(m, p) {
+    const mk = p && marketsOf(m).find(x => x.id === p.mk), o = mk && mk.outcomes.find(x => x.name === p.out);
+    return o ? C.priceSelection(analysedOf(m), odds.events[String(m.id)], o.sel.key) : null;
+  }
+  function mixLegs(c) {
+    const legs = [];
+    for (const m of ownMatches()) { const s = c.picks[m.id] && mixSel(m, c.picks[m.id]); if (s) legs.push({ match: analysedOf(m), selection: s }); }
+    return legs;
+  }
+  function mixCoupons() { return mixes.map((c, i) => C.mixCoupon(mixLegs(c), i + 1, c.name)).filter(Boolean); }
+  function mixChanged() { if (mixMode()) prepareVideo(); }
+  function seedMix(c) {
+    const src = result && result.coupons[c.from];
+    if (!src) return;
+    c.picks = {}; c.fresh = new Set(); c.marks = new Set();
+    for (const l of src.legs) { const p = pickOf(l.match, l.selection.key); if (p) c.picks[l.match.id] = Object.assign(p, { ai: true }); }
+  }
+  function fillMix(c) { seedMix(c); renderMix(); mixChanged(); }
+  function reanalyseMix(c, ci) {
+    if (!c.marks.size || busy) return;
+    const ADD = { low: 1.3, medium: 1.75, high: 2.6 };
+    const cur = C.mixCoupon(mixLegs(c), ci + 1, c.name) || { mix: true, tier: c.from, legs: [], totalOdds: 1, index: ci + 1, name: c.name };
+    const tier = cur.legs.length ? cur.tier : c.from;
+    const added = [...c.marks].filter(id => !cur.legs.some(l => Number(l.match.id) === id)).length;
+    const target = Math.max(1.05, cur.totalOdds * 0.95 * Math.pow(ADD[tier], added));
+    const nc = C.reanalyse(Object.assign({}, cur, { tier }), c.marks, analysed, odds.events, { avoid: c.avoid, excluded: new Set(), order: selectedIds(), seed: ++seq, target });
+    for (const l of cur.legs) if (c.marks.has(Number(l.match.id))) c.avoid.add(l.selection.key);
+    for (const l of nc.legs) if (c.marks.has(Number(l.match.id))) { const p = pickOf(l.match, l.selection.key); if (p) c.picks[l.match.id] = Object.assign(p, { ai: true }); }
+    c.fresh = new Set(c.marks); c.marks = new Set();
+    renderMix(); mixChanged();
+  }
+  function mixTotal(c, ci, el) {
+    const cp = C.mixCoupon(mixLegs(c), ci + 1, c.name);
+    el.textContent = '';
+    const a = document.createElement('span');
+    a.textContent = cp ? tr(cp.legs.length + ' seçim · Toplam oran ', cp.legs.length + ' picks · Total odds ') + cp.totalOdds.toFixed(2) : tr('Henüz seçim yok', 'No picks yet');
+    el.append(a);
+    if (cp) {
+      const p = document.createElement('span'); p.textContent = tr('Tutma ihtimali ~%', 'Hit chance ~') + (cp.hitChance * 100 < 1 ? (cp.hitChance * 100).toFixed(1) : Math.round(cp.hitChance * 100)) + (en ? '%' : '');
+      const r = document.createElement('span'); r.className = 'risk'; r.style.color = RISK_COLORS[cp.tier]; r.textContent = C.tierName(cp.tier, en ? 'en' : 'tr');
+      el.append(p, r);
+      if (cp.minMbs > cp.legs.length) { const w = document.createElement('span'); w.className = 'mbs'; w.textContent = tr('MBS ' + cp.minMbs + ': iddaa’da en az ' + cp.minMbs + ' maçla oynanır', 'Min. ' + cp.minMbs + ' matches on iddaa (MBS)'); el.append(w); }
+    }
+  }
+  function renderMix() {
+    const box = $('kpMix'); if (!box) return; box.textContent = '';
+    const ms = result ? ownMatches() : [];
+    $('kpMixAdd').disabled = busy || !ms.length || mixes.length >= MIX_MAX;
+    if (!ms.length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = tr(TEXT.ownEmpty[0], TEXT.ownEmpty[1]); box.append(p); return; }
+    if (!mixes.length) { const c = newMix(); mixes.push(c); seedMix(c); }
+    const lang = en ? 'en' : 'tr';
+    mixes.forEach((c, ci) => {
+      const card = document.createElement('div'); card.className = 'coupon own mix'; card.style.setProperty('--c', MIX_COLORS[ci]);
+      const head = document.createElement('div'); head.className = 'own-head';
+      const name = document.createElement('input'); name.type = 'text'; name.maxLength = 22; name.value = c.name; name.placeholder = tr('Karma ', 'Mix ') + (ci + 1);
+      name.setAttribute('aria-label', tr('Kupon adı', 'Coupon name'));
+      name.oninput = () => { c.name = name.value; }; name.onchange = mixChanged;
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = tr('Kuponu sil', 'Delete coupon');
+      del.onclick = () => { mixes.splice(ci, 1); renderMix(); mixChanged(); };
+      head.append(name, del); card.append(head);
+      const from = document.createElement('div'); from.className = 'mix-from';
+      const fl = document.createElement('span'); fl.textContent = tr(TEXT.mixFrom[0], TEXT.mixFrom[1]);
+      const fs = document.createElement('select'); fs.setAttribute('aria-label', tr(TEXT.mixFrom[0], TEXT.mixFrom[1]));
+      for (const k of C.ORDER) { const o = document.createElement('option'); o.value = k; o.textContent = C.tierName(k, lang); o.disabled = !(result && result.coupons[k]); fs.append(o); }
+      fs.value = c.from; fs.onchange = () => { c.from = fs.value; };
+      const fb = document.createElement('button'); fb.type = 'button'; fb.textContent = tr(TEXT.mixFill[0], TEXT.mixFill[1]); fb.onclick = () => fillMix(c);
+      from.append(fl, fs, fb); card.append(from);
+      const ol = document.createElement('ol');
+      const tot = document.createElement('div'); tot.className = 'total';
+      ms.forEach(m => {
+        const li = document.createElement('li'); li.className = 'own-row';
+        const mid = Number(m.id);
+        if (c.marks.has(mid)) li.classList.add('marked');
+        const mark = document.createElement('label'); mark.className = 'mix-mark';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = c.marks.has(mid);
+        cb.onchange = () => { if (cb.checked) c.marks.add(mid); else c.marks.delete(mid); renderMix(); };
+        const cbt = document.createElement('span'); cbt.textContent = tr('değiştir', 'change');
+        mark.append(cb, cbt);
+        const b = document.createElement('b'); b.textContent = (picked.indexOf(m.id) + 1) + '. ' + m.home + ' – ' + m.away;
+        if (c.fresh.has(mid)) { const nw = document.createElement('em'); nw.className = 'new'; nw.textContent = tr(TEXT.reNew[0], TEXT.reNew[1]); b.append(' ', nw); }
+        const sm = document.createElement('small');
+        const mkSel = document.createElement('select'); mkSel.setAttribute('aria-label', tr('Pazar', 'Market'));
+        const none = document.createElement('option'); none.value = ''; none.textContent = tr('— bu maç kupona girmesin —', '— leave this match out —'); mkSel.append(none);
+        const list = marketsOf(m);
+        for (const mk of list) { const o = document.createElement('option'); o.value = mk.id; o.textContent = mk.name + (mk.mbs > 1 ? ' · MBS ' + mk.mbs : ''); mkSel.append(o); }
+        const outSel = document.createElement('select'); outSel.setAttribute('aria-label', tr('Seçim', 'Pick'));
+        const odd = document.createElement('span'); odd.className = 'odd';
+        const fillOut = () => {
+          outSel.textContent = ''; const p = c.picks[m.id], mk = p && list.find(x => x.id === p.mk);
+          outSel.hidden = !mk; odd.textContent = '';
+          sm.textContent = timeOf(m, null, day && day.multi);
+          if (!mk) return;
+          for (const oc of mk.outcomes) { const o = document.createElement('option'); o.value = oc.name; o.textContent = C.label(oc.sel, m, lang) + ' · ' + oc.odds.toFixed(2); outSel.append(o); }
+          if (!mk.outcomes.some(x => x.name === p.out)) p.out = mk.outcomes[0].name;
+          outSel.value = p.out; odd.textContent = mk.outcomes.find(x => x.name === p.out).odds.toFixed(2);
+          const s = mixSel(m, p);
+          if (s) sm.textContent = tr('ihtimal %', 'chance ') + Math.round(s.p * 100) + (en ? '%' : '') + ' · ' + (p.ai ? tr('analiz seçimi', 'analysis pick') : tr('senin seçimin', 'your pick')) + ' · ' + timeOf(m, null, day && day.multi);
+        };
+        const p0 = c.picks[m.id];
+        if (p0 && !list.some(x => x.id === p0.mk)) delete c.picks[m.id];
+        mkSel.value = c.picks[m.id] ? c.picks[m.id].mk : '';
+        mkSel.onchange = () => { if (!mkSel.value) delete c.picks[m.id]; else c.picks[m.id] = { mk: mkSel.value, out: null, ai: false }; c.fresh.delete(mid); fillOut(); mixTotal(c, ci, tot); mixChanged(); };
+        outSel.onchange = () => { c.picks[m.id].out = outSel.value; c.picks[m.id].ai = false; c.fresh.delete(mid); fillOut(); mixTotal(c, ci, tot); mixChanged(); };
+        fillOut();
+        const info = document.createElement('div'); info.append(b, sm);
+        const pick = document.createElement('div'); pick.className = 'own-pick'; pick.append(mkSel, outSel);
+        li.append(info, odd, mark, pick); ol.append(li);
+      });
+      card.append(ol); mixTotal(c, ci, tot); card.append(tot);
+      const bar = document.createElement('div'); bar.className = 're-bar';
+      const run = document.createElement('button'); run.type = 'button'; run.className = 'primary';
+      run.textContent = tr(TEXT.reRun[0], TEXT.reRun[1]) + (c.marks.size ? ' (' + c.marks.size + ')' : ''); run.disabled = busy || !c.marks.size;
+      run.onclick = () => reanalyseMix(c, ci);
+      const all = document.createElement('button'); all.type = 'button'; all.textContent = tr(TEXT.reAll[0], TEXT.reAll[1]);
+      all.onclick = () => { c.marks = new Set(ms.map(m => Number(m.id))); renderMix(); };
+      bar.append(run, all); card.append(bar);
+      box.append(card);
+    });
+    $('kpMixAdd').disabled = busy || mixes.length >= MIX_MAX;
+  }
+  $('kpMixAdd').onclick = () => { if (mixes.length < MIX_MAX) { const c = newMix(); mixes.push(c); fillMix(c); } };
 
   // ---- club crests from the site's own logo archive (BSD id -> catalog id, else name)
   let bsdMap = null;
@@ -368,7 +541,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=317')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=318')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -409,7 +582,7 @@
     for (const id of ['kpSlot1', 'kpSlot2', 'kpSlot3']) { const v = $(id).value; if (v !== 'none' && !out.includes(v)) out.push(v); }
     return out;
   }
-  function videoCoupons(tiers) { return ownMode() ? ownCoupons() : (tiers || []).map(k => result && result.coupons[k]).filter(Boolean); }
+  function videoCoupons(tiers) { return ownMode() ? ownCoupons() : mixMode() ? mixCoupons() : (tiers || []).map(k => result && result.coupons[k]).filter(Boolean); }
   function spec(tiers, lang) {
     const coupons = videoCoupons(tiers);
     if (!coupons.length) return null;
@@ -426,12 +599,13 @@
     const tiers = chosenTiers();
     const s = spec(tiers, $('kpLang').value);
     video = s ? V.createShow(s) : null;
-    if (result && ownMode() && !s) status(tr('Kendi kuponunda henüz seçim yok: 4. adımda maçlara pazar ve seçim ekle.', 'Your own coupon has no picks yet: add markets in step 4.'));
+    if (result && mixMode() && !s) status(tr('Karma kuponda henüz seçim yok: 5. adımda analiz kuponundan doldur ya da pazar seç.', 'Your mixed coupon has no picks yet: fill it from an analysis coupon or pick markets in step 5.'));
+    else if (result && ownMode() && !s) status(tr('Kendi kuponunda henüz seçim yok: 4. adımda maçlara pazar ve seçim ekle.', 'Your own coupon has no picks yet: add markets in step 4.'));
     else if (result && tiers.length && !s) status(tr('Seçilen risk seviyeleri için kupon yok; başka seviye seç.', 'No coupon for the chosen risk levels; pick another level.'));
     clock = 0; playing = false; stopVoice(); $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
-    $('kpBatch').disabled = busy || !result || ownMode() || !C.ORDER.some(k => result.coupons[k]);
+    $('kpBatch').disabled = busy || !result || ownMode() || mixMode() || !C.ORDER.some(k => result.coupons[k]);
     $('kpCopy').disabled = !s;
     $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf }) : '';
     showDuration();
@@ -498,9 +672,10 @@
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
-    $('kpBatch').disabled = v || !result || ownMode() || !C.ORDER.some(k => result && result.coupons[k]);
+    $('kpBatch').disabled = v || !result || ownMode() || mixMode() || !C.ORDER.some(k => result && result.coupons[k]);
     $('kpSource').disabled = v; $('kpOwnAdd').disabled = v || !ownMatches().length || own.length >= OWN_MAX;
-    for (const i of document.querySelectorAll('#kpOwn input,#kpOwn select,#kpOwn button')) i.disabled = v;
+    for (const i of document.querySelectorAll('#kpOwn input,#kpOwn select,#kpOwn button,#kpMix input,#kpMix select,#kpMix button')) i.disabled = v;
+    $('kpMixAdd').disabled = v || !(result && ownMatches().length) || mixes.length >= MIX_MAX;
     renderOrder();
   }
 
@@ -509,7 +684,7 @@
     const dates = cs.length ? [...new Set(cs.flatMap(c => c.legs.map(l => localDate(l.match))))].sort() : [day ? day.date : ''];
     const tag = dates.length > 1 ? dates[0] + '_' + dates[dates.length - 1] : dates[0];
     const sp = Number($('kpSpeed').value) || 1;
-    return 'next90sim-kupon-' + tag + '-' + (ownMode() ? 'kendi-' + cs.length : tiers.join('-')) + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
+    return 'next90sim-kupon-' + tag + '-' + (ownMode() ? 'kendi-' + cs.length : mixMode() ? 'karma-' + cs.map(c => c.tier).join('-') : tiers.join('-')) + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
   }
   async function render(tiers, lang, onProgress) {
     const s = spec(tiers, lang);
@@ -595,5 +770,5 @@
     catch { $('kpCaption').select(); document.execCommand?.('copy'); }
   };
 
-  window.Next90CouponStudio = { get state() { return { day, odds, result, video }; }, draw: t => { clock = t; draw(); } };
+  window.Next90CouponStudio = { get state() { return { day, odds, result, base, video, mixes, marks, overrides }; }, reanalyse: reanalyseTier, mark: (k, id) => { marks[k].add(Number(id)); renderCoupons(); }, draw: t => { clock = t; draw(); } };
 })();

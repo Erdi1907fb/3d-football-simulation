@@ -223,7 +223,7 @@
     const oddsWord = iddaa ? (tr ? 'İDDAA ORANI' : 'IDDAA ODDS') : (tr ? 'ORTALAMA ORAN' : 'AVERAGE ODDS');
     /* V312 custom coupons: the user's own picks — the coupon's name instead of a risk level, no chance, no analysis. */
     const custom = !!coupon.custom;
-    const nameOf = c => (c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
+    const nameOf = c => (C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
     const tierUp = up(nameOf(coupon), lang);
     const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
 
@@ -275,7 +275,7 @@
         : (tr ? 'Sıradaki: ' + tn : 'Next up: ' + tn);
       const l2 = hookIndex === 0
         ? (hookCount > 1 && !(custom && !coupon.name) ? (tr ? '1. kupon ' : 'Coupon 1 ') : '') + tn + (tr ? ' · toplam oran ' : ' · total odds ') + tot
-        : custom ? (tr ? n + ' seçim · toplam oran ' : n + ' ' + (n === 1 ? 'pick' : 'picks') + ' · total odds ') + tot
+        : custom || coupon.mix ? (tr ? n + ' seçim · toplam oran ' : n + ' ' + (n === 1 ? 'pick' : 'picks') + ' · total odds ') + tot
         : (tr ? 'Aynı ' + n + ' maç · toplam oran ' : 'Same ' + n + ' ' + (n === 1 ? 'match' : 'matches') + ' · total odds ') + tot;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       fitLine(ctx, l1, x + 24, y + 50, w - 48, 46, 'hand', INK);
@@ -313,9 +313,8 @@
       const x0 = 100, x1 = 860;
       // Meta row.
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = accent; ctx.font = font(40, 'cond'); ctx.fillText((i + 1) + ' / ' + legs.length, x0, 430);
-      const nw = ctx.measureText((i + 1) + ' / ' + legs.length).width;
-      const tl = fitText(ctx, tierUp, 230, 30, 'cond', 20); ctx.font = font(tl.size, 'cond'); ctx.fillText(tl.text, x0 + nw + 18, 428);
+      /* V318: only "MAÇ 2 / 6" here (no coupon kind / name); a bare "2 / 6" next to odds read like a price. */
+      ctx.fillStyle = accent; ctx.font = font(40, 'cond'); ctx.fillText((tr ? 'MAÇ ' : 'MATCH ') + (i + 1) + ' / ' + legs.length, x0, 430);
       const meta = fitText(ctx, up((m.league && m.league.name ? m.league.name + ' · ' : '') + timeOf(m), lang), 400, 30, 'cond', 20);
       ctx.fillStyle = INK2; ctx.font = font(meta.size, 'cond'); ctx.textAlign = 'right'; ctx.fillText(meta.text, x1, 428);
       ctx.fillStyle = INK; ctx.fillRect(x0, 450, x1 - x0, 3);
@@ -520,7 +519,7 @@
       slip(ctx, 40, 340, 880, 1110, seed0 + 1);
       const x0 = 100, x1 = 860;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
-      ctx.fillText(custom ? (tr ? 'KUPONLARIM' : 'MY COUPONS') : tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
+      ctx.fillText(custom ? (tr ? 'KUPONLAR' : 'COUPONS') : tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
       fitLine(ctx, custom ? (tr ? coupons.length + ' kupon' : coupons.length + ' coupons') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
       ctx.fillStyle = INK; ctx.fillRect(x0, 524, x1 - x0, 3);
       const rowH = Math.min(260, 780 / coupons.length);
@@ -528,7 +527,7 @@
         const k = ease((t - 0.2 - i * 0.2) / 0.45);
         ctx.globalAlpha = a * k;
         const y = 550 + i * rowH, acc = ACCENT[c.tier] || ACCENT.mix, mid = y + rowH / 2;
-        const sn = up(c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang), lang), ss = Math.min(40, rowH * 0.17);
+        const sn = up(C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang), lang), ss = Math.min(40, rowH * 0.17);
         ctx.font = font(ss, 'cond'); const sw = ctx.measureText(sn).width;
         stamp(ctx, sn, x0 + 150, mid - 18, sw > 220 ? Math.max(18, ss * 220 / sw) : ss, acc, (i % 2 ? 0.05 : -0.06), k, seed0 + 20 + i);
         ctx.globalAlpha = a * k;

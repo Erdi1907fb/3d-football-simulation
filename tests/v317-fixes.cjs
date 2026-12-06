@@ -47,7 +47,10 @@ for (const x of [pen, fk].filter(Boolean)) {
   A(kick != null, 'set-piece kick found');
   const s = m.sample(kick), ref = s.officials[0], b = s.ball, taker = m.sample(kick - .1).players[c.team * 11 + (c.finisher ?? 9)];
   A(ref.speed < .05 && ref.sideOn, c.pattern + ': referee still and side-on');
-  A(Math.hypot(ref.x - b.x, ref.z - b.z) > 8, c.pattern + ': referee clear of the ball');
+  const rd = Math.hypot(ref.x - b.x, ref.z - b.z);
+  // V318: on a penalty the referee stands inside the box, diagonally behind the spot (not out on the box line).
+  if (c.pattern === 'penalty') A(rd > 2.5 && rd < 6 && Math.abs(ref.x) > 36.2 && Math.abs(ref.x) < Math.abs(b.x) && Math.abs(ref.z - b.z) > 2.5, 'penalty: referee inside the box on the taker\'s diagonal ' + ref.x.toFixed(1) + ',' + ref.z.toFixed(1));
+  else A(rd > 8, c.pattern + ': referee clear of the ball');
   A(taker.speed > 2.4, c.pattern + ': run-up through the ball ' + taker.speed.toFixed(2));
 }
 

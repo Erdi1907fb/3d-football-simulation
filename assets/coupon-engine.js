@@ -564,13 +564,13 @@
       return { match: m, options: opts };
     }).filter(c => c.options.length);
   }
-  function choose(pool, lambda) {
-    const counts = {}, legs = [];
+  function choose(pool, lambda, ctx) {
+    const counts = Object.assign({}, ctx && ctx.counts), legs = [], bias = (ctx && ctx.bias) || (() => 0);
     let logTotal = 0;
     for (const c of pool) {
       let best = null, bestR = -Infinity;
       for (const s of c.options) {
-        const r = Math.log(s.p) + lambda * Math.log(s.odds) + 0.25 * clarity(s) - familyPenalty(s, counts);
+        const r = Math.log(s.p) + lambda * Math.log(s.odds) + 0.25 * clarity(s) + bias(s) - familyPenalty(s, counts);
         if (r > bestR || (r === bestR && best && s.key < best.key)) { best = s; bestR = r; }
       }
       if (!best || bestR === -Infinity) { best = c.options.slice().sort((x, y) => y.p - x.p || (x.key < y.key ? -1 : 1))[0]; }
@@ -582,17 +582,18 @@
   }
   /* Bisection lands on a discrete jump and can overshoot the target; trade single picks back to likelier ones while the
    * total stays at or above the target (largest chance gain first). */
-  function refine(pool, pick, target) {
+  function refine(pool, pick, target, ctx) {
+    const bias = (ctx && ctx.bias) || (() => 0);
     for (let guard = 0; guard < 60; guard++) {
       let best = null, gain = 1e-9;
       pick.legs.forEach((leg, i) => {
-        const counts = {};
+        const counts = Object.assign({}, ctx && ctx.counts);
         pick.legs.forEach((l, j) => { if (j !== i) counts[l.sel.family] = (counts[l.sel.family] || 0) + 1; });
         for (const s of pool[i].options) {
           if (s === leg.sel || s.p <= leg.sel.p) continue;
           if (pick.total * s.odds / leg.sel.odds < target - 1e-9) continue;
           if (familyPenalty(s, counts) === Infinity) continue;
-          const g = Math.log(s.p) - Math.log(leg.sel.p) + 0.25 * (clarity(s) - clarity(leg.sel)) - 0.35 * ((counts[s.family] || 0) - (counts[leg.sel.family] || 0));
+          const g = Math.log(s.p) - Math.log(leg.sel.p) + 0.25 * (clarity(s) - clarity(leg.sel)) + bias(s) - bias(leg.sel) - 0.35 * ((counts[s.family] || 0) - (counts[leg.sel.family] || 0));
           if (g > gain) { gain = g; best = { i, s }; }
         }
       });
@@ -621,6 +622,129 @@
     const c = finish(tierKey, pick.legs, { target: round2(target), allMatches: true }, opts);
     c.reachedTarget = c.totalOdds >= round2(target) - 1e-9;
     return c;
+  }
+
+  /* V318 re-analysis ("beğenmediklerimi değiştir"). The user marks legs of a coupon; those matches get a new pick from
+   * a different market while the coupon keeps its level: the kept legs stay as they are and the new picks are chosen
+   * with the same "most likely coupon that still pays the target" rule, the target being the original coupon's total
+   * (the tier target at least). Picks the user already turned down (opts.avoid) are not offered again; markets of the
+   * same type as a turned-down pick and a small seeded jitter make every press a different, still sensible scenario. */
+  function seeded(seed, key) {
+    let h = 2166136261 ^ (seed >>> 0);
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 10007) / 10007;
+  }
+  function selKey(matchId, st, line, outcome) { return matchId + '|' + st + '|' + (line == null ? '' : line) + '|' + outcome; }
+  /* Priced selection for any bulletin outcome (the analysis families via iddaaSelections, other markets margin-free). */
+  function priceSelection(match, ev, key) {
+    const hit = iddaaSelections(match, ev).find(s => s.key === key);
+    if (hit) return hit;
+    const markets = (ev && ev.markets) || [], M = matchMargin(markets);
+    for (const mk of markets) for (const o of mk.outcomes || []) {
+      if (selKey(match.id, mk.st, mk.line, o.name) !== key || !(Number(o.odds) > 1)) continue;
+      const odds = Number(o.odds), sum = mk.outcomes.reduce((a, x) => a + 1 / x.odds, 0), exact = mk.outcomes.length > 1 && sum > 1 && sum < 1.6;
+      const p = clamp(exact ? (1 / odds) / sum : 1 / odds / (M * 1.07), 0.001, 0.97);
+      const order = mk.outcomes.map((x, i) => i).sort((a, b) => mk.outcomes[a].odds - mk.outcomes[b].odds);
+      return { matchId: match.id, market: 'iddaa', st: mk.st, family: FAMILY[mk.st] || 'other', marketName: mk.name, outcome: o.name, line: mk.line, odds,
+        pModel: null, pMarket: p, p, edge: p * odds - 1, mbs: mk.mbs || 1, rank: order.indexOf(mk.outcomes.indexOf(o)) + 1, of: mk.outcomes.length, key };
+    }
+    return null;
+  }
+  function reanalyse(coupon, swapIds, matches, oddsByEvent, opts) {
+    opts = opts || {};
+    if (!coupon) return null;
+    const swap = new Set([...(swapIds || [])].map(Number));
+    const tierKey = IDD_TIERS[coupon.tier] ? coupon.tier : 'medium', tier = IDD_TIERS[tierKey];
+    const byId = new Map((matches || []).map(m => [Number(m.id), m]));
+    const kept = coupon.legs.filter(l => !swap.has(Number(l.match.id))).map(l => ({ match: l.match, sel: l.selection }));
+    const current = new Map(coupon.legs.map(l => [Number(l.match.id), l.selection]));
+    const swapMs = [...swap].map(id => byId.get(id)).filter(m => m && oddsByEvent[String(m.id)]);
+    if (!swapMs.length) return coupon;
+    const n = kept.length + swapMs.length, excluded = opts.excluded || new Set(), avoid = new Set(opts.avoid || []);
+    for (const id of swap) if (current.has(id)) avoid.add(current.get(id).key);
+    const avoidSt = new Map();
+    for (const k of avoid) { const [mid, st] = k.split('|'); if (!avoidSt.has(mid)) avoidSt.set(mid, new Set()); avoidSt.get(mid).add(st); }
+    const pool = swapMs.map(m => {
+      const all = iddaaSelections(m, oddsByEvent[String(m.id)]).filter(s => !excluded.has(s.key) && s.mbs <= n && s.odds >= 1.1 && s.odds <= 15 && s.p >= 0.04);
+      const fresh = all.filter(s => !avoid.has(s.key));
+      const cur = current.get(Number(m.id));
+      const base = fresh.length ? fresh : all.filter(s => !cur || s.key !== cur.key);
+      let o = base.filter(s => tier.families.includes(s.family) && s.p >= tier.minP && s.odds >= tier.legMin && s.odds <= tier.legMax);
+      if (!o.length) o = base.filter(s => tier.families.includes(s.family));
+      if (!o.length) o = base;
+      return { match: m, options: o };
+    }).filter(c => c.options.length);
+    if (!pool.length) return coupon;
+    const seed = Number(opts.seed) || 1;
+    const bias = s => -(avoidSt.get(String(s.matchId)) && avoidSt.get(String(s.matchId)).has(String(s.st)) ? 0.6 : 0) + (seeded(seed, s.key) - 0.5) * 0.3;
+    const counts = {};
+    for (const l of kept) counts[l.sel.family] = (counts[l.sel.family] || 0) + 1;
+    const target = Number(opts.target) > 0 ? Number(opts.target) : Math.max(coupon.target || 0, coupon.totalOdds * 0.92);
+    const keptTotal = kept.reduce((v, l) => v * l.sel.odds, 1), sub = target / keptTotal;
+    const ctx = { counts, bias };
+    let pick = choose(pool, 0, ctx);
+    if (pick.total < sub) {
+      let lo = 0, hi = 1, top = choose(pool, hi, ctx);
+      while (top.total < sub && hi < 64) { lo = hi; hi *= 2; top = choose(pool, hi, ctx); }
+      pick = top;
+      if (top.total >= sub) for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2, c = choose(pool, mid, ctx); if (c.total >= sub) { hi = mid; pick = c; } else lo = mid; }
+    }
+    refine(pool, pick, sub, ctx);
+    /* Keep the level: a discrete jump can overshoot the target; bring the total back towards it (≤ +20 %). */
+    for (let guard = 0; guard < 12 && pick.total > sub * 1.2; guard++) {
+      let best = null, bestM = Infinity;
+      pick.legs.forEach((leg, i) => {
+        for (const s of pool[i].options) {
+          const nt = pick.total * s.odds / leg.sel.odds;
+          if (s === leg.sel || nt < sub - 1e-9 || nt >= pick.total) continue;
+          const m = Math.abs(Math.log(nt / sub)) - 0.5 * (Math.log(s.p) - Math.log(leg.sel.p)) - bias(s);
+          if (m < bestM) { bestM = m; best = { i, s, nt }; }
+        }
+      });
+      if (!best) break;
+      pick.legs[best.i] = { match: pick.legs[best.i].match, sel: best.s }; pick.total = best.nt;
+    }
+    const out = finish(tierKey, kept.concat(pick.legs), { target: round2(target), allMatches: coupon.allMatches !== false }, opts);
+    out.reachedTarget = out.totalOdds >= round2(target) - 1e-9;
+    out.changed = pick.legs.map(l => Number(l.match.id));
+    for (const k of ['mix', 'name', 'index']) if (coupon[k] != null) out[k] = coupon[k];
+    if (coupon.mix) { out.tier = riskLevel(out.legs.length, out.totalOdds); out.minMbs = Math.max(1, ...out.legs.map(l => l.selection.mbs || 1)); }
+    return out;
+  }
+  /* A coupon with some legs replaced by fixed picks (matchId -> selection key), e.g. after a re-analysis. */
+  function withPicks(coupon, picks, matches, oddsByEvent, opts) {
+    if (!coupon || !picks || !picks.size) return coupon;
+    const excluded = (opts && opts.excluded) || new Set();
+    const legs = coupon.legs.map(l => {
+      const k = picks.get(Number(l.match.id));
+      const s = k && !excluded.has(k) ? priceSelection(l.match, oddsByEvent[String(l.match.id)], k) : null;
+      return { match: l.match, sel: s || l.selection };
+    });
+    const out = finish(coupon.tier, legs, { target: coupon.target, allMatches: coupon.allMatches }, opts);
+    out.reachedTarget = coupon.target == null || out.totalOdds >= coupon.target - 1e-9;
+    return out;
+  }
+  /* Risk level of any coupon from its size and total, against the analysis targets for that many matches. */
+  function riskLevel(n, total) {
+    const t1 = IDD_TIERS.low.target(n), t2 = IDD_TIERS.medium.target(n, t1), t3 = IDD_TIERS.high.target(n, t2);
+    return total < Math.sqrt(t1 * t2) ? 'low' : total < Math.sqrt(t2 * t3) ? 'medium' : 'high';
+  }
+  /* V318 mixed coupon ("Karma kupon"): analysis picks and the user's own picks together. Every leg is priced like an
+   * analysis pick (chance, reason) and the coupon gets the risk level its total implies. legs: [{match, selection}]. */
+  function mixCoupon(legs, index, name) {
+    const list = (legs || []).filter(l => l && l.match && l.selection && Number(l.selection.odds) > 1 && l.selection.p > 0);
+    if (!list.length) return null;
+    const totalOdds = round2(list.reduce((v, l) => v * l.selection.odds, 1));
+    return { mix: true, tier: riskLevel(list.length, totalOdds), index: index || 1, name: String(name || '').trim(), source: 'iddaa', legs: list, totalOdds,
+      hitChance: list.reduce((v, l) => v * l.selection.p, 1), minMbs: Math.max(1, ...list.map(l => l.selection.mbs || 1)), allMatches: false };
+  }
+  /* Title of a coupon in the page, the video and the caption. */
+  function title(coupon, lang) {
+    if (!coupon) return '';
+    if (coupon.custom) return customName(coupon, lang);
+    /* V318: a mixed coupon is shown by its risk level only (its own name if the user typed one); no "mix" label. */
+    if (coupon.mix) return (coupon.name ? coupon.name + ' · ' : '') + tierName(coupon.tier, lang);
+    return tierName(coupon.tier, lang);
   }
 
   /* Greedy, deterministic coupon for one tier. */
@@ -715,7 +839,7 @@
     const tr = lang !== 'en';
     list = (list || []).filter(Boolean);
     if (!list.length) return '';
-    const lines = [(list.length > 1 ? (tr ? '🎟️ Kuponlarım' : '🎟️ My coupons') : (tr ? '🎟️ Kuponum' : '🎟️ My coupon')) + (info && info.dateLabel ? ' · ' + info.dateLabel : '')];
+    const lines = [(list.length > 1 ? (tr ? '🎟️ Kuponlar' : '🎟️ Coupons') : (tr ? '🎟️ Kupon' : '🎟️ Coupon')) + (info && info.dateLabel ? ' · ' + info.dateLabel : '')];
     for (const c of list) {
       if (list.length > 1) lines.push('', '▪️ ' + customName(c, lang).toLocaleUpperCase(tr ? 'tr-TR' : 'en-GB'));
       else lines.push('');
@@ -761,7 +885,7 @@
     const tr = lang !== 'en';
     const lines = [];
     const multi = spansDays(coupon);
-    lines.push((multi ? (tr ? '📊 Haftanın maç analizi · ' : '📊 Match analysis of the week · ') : (tr ? '📊 Günün maç analizi · ' : '📊 Match analysis of the day · ')) + tierName(coupon.tier, lang) + (info && info.dateLabel ? ' · ' + info.dateLabel : ''));
+    lines.push((multi ? (tr ? '📊 Haftanın maç analizi · ' : '📊 Match analysis of the week · ') : (tr ? '📊 Günün maç analizi · ' : '📊 Match analysis of the day · ')) + title(coupon, lang) + (info && info.dateLabel ? ' · ' + info.dateLabel : ''));
     lines.push('');
     coupon.legs.forEach((l, i) => {
       lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
@@ -780,9 +904,9 @@
   function captionMany(list, lang, info) {
     const tr = lang !== 'en';
     const multi = list.some(spansDays);
-    const lines = [(multi ? (tr ? '📊 Haftanın maç analizi' : '📊 Match analysis of the week') : (tr ? '📊 Günün maç analizi' : '📊 Match analysis of the day')) + ' · ' + list.map(c => tierName(c.tier, lang)).join(' / ') + (info && info.dateLabel ? ' · ' + info.dateLabel : '')];
+    const lines = [(multi ? (tr ? '📊 Haftanın maç analizi' : '📊 Match analysis of the week') : (tr ? '📊 Günün maç analizi' : '📊 Match analysis of the day')) + ' · ' + list.map(c => title(c, lang)).join(' / ') + (info && info.dateLabel ? ' · ' + info.dateLabel : '')];
     for (const c of list) {
-      lines.push('', '▪️ ' + tierName(c.tier, lang).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR'));
+      lines.push('', '▪️ ' + title(c, lang).toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR'));
       c.legs.forEach((l, i) => {
         lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
         lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
@@ -809,5 +933,5 @@
     return days.size > 1;
   }
 
-  return { spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
+  return { reanalyse, withPicks, priceSelection, riskLevel, mixCoupon, title, spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
 });

@@ -91,11 +91,11 @@ function skillOf(p,teamStrength){const roles=p?.naturalRoles?.length?p.naturalRo
 
 // ---------------------------------------------------------------- match
 function create(options={}){
- const n=clamp(Math.round(options.perSide)||2,1,5),A=arenaFor(n),rng=random(options.seed),open=(()=>{const r=random((options.seed>>>0)^0x5bd1e995),a=r();/* match character: tight (.7) … open end-to-end (1.9) */return a<.22?.7+r()*.25:a<.5?.95+r()*.3:1.3+r()*.8;})(),seconds=clamp(Number(options.seconds)||120,30,300),sides=options.sides||[{},{}];
+ const n=clamp(Math.round(options.perSide)||2,1,5),A=arenaFor(n),rng=(()=>{let g=random(options.seed);const f=()=>g();f.reseed=v=>{g=random(v);};return f;})(),open=(()=>{const r=random((options.seed>>>0)^0x5bd1e995),a=r();/* match character: tight (.7) … open end-to-end (1.9) */return a<.22?.7+r()*.25:a<.5?.95+r()*.3:1.3+r()*.8;})(),seconds=clamp(Number(options.seconds)||120,30,300),sides=options.sides||[{},{}];/* V318 scripted score: the studio asks for a final score; the AI plays it out (see need()) and the studio keeps the seed that lands on it exactly */const script=Array.isArray(options.script)&&options.script.length===2&&options.script.every(v=>Number.isFinite(Number(v)))?options.script.map(v=>clamp(Math.round(Number(v)),0,12)):null;
  const teams=[0,1].map(t=>({name:sides[t].name||('Team '+(t+1)),strength:sides[t].strength,players:(sides[t].players||[]).slice(0,n)}));
  const cars=[];for(let t=0;t<2;t++)for(let i=0;i<n;i++){const p=teams[t].players[i]||{id:t+'-'+i,name:(teams[t].name||'')+' '+(i+1)},sk=skillOf(p,teams[t].strength);cars.push({id:cars.length,team:t,slot:i,player:p,skill:sk,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,roll:0,flip:0,flipAxis:null,onGround:true,onWall:false,up:{x:0,y:1,z:0},fwd:{x:1,y:0,z:0},airTime:0,canDodge:false,jumpReady:0,boost:33,boosting:false,wheel:0,speed:0,events:[],ai:{role:'support',react:.05+(1-sk.drive)*.2,next:0,plan:null,noise:{x:0,z:0}}});}
  const ball={x:0,y:A.ballR,z:0,vx:0,vy:0,vz:0},pads=padsFor(A),score=[0,0],events=[],frames=[],touches=[];let clock=0,phase='kickoff',phaseT=0,overtime=false,lastTouch=null,prevTouch=null,winner=null;
- const dirOf=t=>t===0?1:-1;/* team 0 attacks +x */
+ const dirOf=t=>t===0?1:-1;const need=t=>script?script[t]-score[t]:null;const pressOf=t=>script?clamp(need(t)/Math.max(.3,(seconds-clock)/seconds*(script[0]+script[1]+1)*.8),0,2):0;/* team 0 attacks +x */
  function kickoffPositions(){ball.x=0;ball.y=A.ballR;ball.z=0;ball.vx=ball.vy=ball.vz=0;const flipZ=rng()<.5?1:-1,D=Math.min(A.L*.36,15+n*1.5);
   // slot 0 takes the kickoff head-on, slot 1/2 diagonal, slot 3 last man, slot 4 wide back; the other team is the point mirror
   const spots=[[D,0],[D*1.05,A.W*.3],[D*1.05,-A.W*.3],[A.L*.44,0],[A.L*.3,A.W*.36]];
@@ -107,9 +107,11 @@ function create(options={}){
  function think(time,pred){for(const t of[0,1]){const mine=cars.filter(c=>c.team===t),d=dirOf(t),ownGoal={x:-d*A.L/2,z:0};
    // roles: closest sensible attacker first, the car nearest own goal is the last man
    const rank=mine.map(c=>({c,score:Math.hypot(c.x-ball.x,c.z-ball.z)+(Math.sign(ball.x-c.x)!==d?7:0)-c.boost*.02+(c.ai.recoverUntil>time?25:0)+(Math.abs(c.x)>A.L/2?20:0)+(n>1&&lastTouch?.car===c.id?Math.max(0,1-(time-lastTouch.t)/1.0)*4.5:0)})).sort((a,b)=>a.score-b.score);
+   /* V318 role hysteresis: the current attacker keeps the ball unless a team-mate is clearly better placed — no two cars swapping chase/defend every few frames */
+   {const cur=rank.findIndex(r=>r.c.ai.role==='attack'&&r.c.ai.recoverUntil<=time);if(cur>0&&rank[cur].score<rank[0].score+4.5&&time-(rank[cur].c.ai.roleAt||0)<6){rank.unshift(...rank.splice(cur,1));}}
    const flyer=mine.find(c=>c.ai.flight&&!c.onGround);if(flyer){const k=rank.findIndex(r=>r.c===flyer);rank.unshift(...rank.splice(k,1));}
    const last=(n>1?rank.slice(1).map(r=>r.c):mine).slice().sort((a,b)=>Math.hypot(a.x-ownGoal.x,a.z)-Math.hypot(b.x-ownGoal.x,b.z))[0];
-   rank.forEach((r,i)=>{r.c.ai.role=i===0?'attack':(r.c===last&&n>1?'last':'support');});if(n===1){const c=rank[0].c,opp=cars.find(o=>o.team!==t),mineD=Math.hypot(c.x-ball.x,c.z-ball.z),oppD=Math.hypot(opp.x-ball.x,opp.z-ball.z),ownHalf=Math.sign(ball.x)===-d;c.ai.role=oppD+2<mineD&&(ownHalf||Math.sign(ball.vx)===-d)&&Math.sign(c.x-ball.x)===d?'last':'attack';}
+   rank.forEach((r,i)=>{const nr=i===0?'attack':(r.c===last&&n>1?'last':'support');if(nr==='attack'&&r.c.ai.role!=='attack')r.c.ai.roleAt=time;r.c.ai.role=nr;});if(n===1){const c=rank[0].c,opp=cars.find(o=>o.team!==t),mineD=Math.hypot(c.x-ball.x,c.z-ball.z),oppD=Math.hypot(opp.x-ball.x,opp.z-ball.z),ownHalf=Math.sign(ball.x)===-d;c.ai.role=oppD+2<mineD&&(ownHalf||Math.sign(ball.vx)===-d)&&Math.sign(c.x-ball.x)===d?'last':'attack';}
    /* the closest car of the team that is beaten (goal-side of nobody) recovers to goal instead of chasing from behind */for(const r of rank)if(r.c.ai.role==='attack'&&Math.sign(ball.x-r.c.x)===-d&&Math.abs(ball.x-r.c.x)>6&&n>1)r.c.ai.role='support';if(!mine.some(c=>c.ai.role==='attack'))rank[0].c.ai.role='attack';}
   for(const c of cars){const sk=c.skill,d=dirOf(c.team),oppGoal={x:d*A.L/2,z:0},ownGoal={x:-d*A.L/2,z:0},role=c.ai.role;let plan;
    if(role==='attack'){// earliest reachable predicted ball point, approached from behind (relative to the target)
@@ -117,13 +119,15 @@ function create(options={}){
     const danger=Math.abs(target.x-ownGoal.x)<A.L*.32&&Math.sign(ball.vx)===-d;const aimAt=danger?{x:target.x,z:Math.sign(target.z||1)*A.W*.48}:(()=>{/* V287: aim at the corner away from the nearest defender (a centred shot is an easy save) */const opp=cars.filter(o=>o.team!==c.team).sort((a,b)=>Math.hypot(a.x-oppGoal.x,a.z)-Math.hypot(b.x-oppGoal.x,b.z))[0],side=opp&&Math.abs(opp.x-oppGoal.x)<A.L*.25?(opp.z>0?-1:1):(target.z>0?-1:1);return{x:oppGoal.x,z:clamp(side*A.goalW*(.30+.08*sk.aim)+(rng()-.5)*A.goalW*(1-sk.aim)*.35,-A.goalW*.4,A.goalW*.4)};})();
     const ux=target.x-aimAt.x,uz=target.z-aimAt.z,ul=Math.hypot(ux,uz)||1,off=A.ballR+CAR.len*.55;plan={kind:'hit',x:target.x+ux/ul*off,z:target.z+uz/ul*off,ball:target,aim:aimAt,t:target.t};}
    else if(role==='last'&&n>1&&open>1.3&&Math.sign(ball.x)===d&&Math.abs(ball.x)>A.L*.18){plan={kind:'support',x:clamp(ball.x-d*A.L*.22,-A.L*.37,A.L*.37),z:clamp(ball.z*.4,-A.W*.3,A.W*.3)};}
-   else if(role==='last'){const back=(.8+.15*(1-sk.defend))*open,gx=ownGoal.x+d*A.L*.08*back,gz=clamp(ball.z*.35,-A.goalW*.45,A.goalW*.45);plan={kind:'guard',x:gx,z:gz};const shot=pred.find(p=>Math.sign(p.x-ownGoal.x)===d&&Math.abs(p.x-ownGoal.x)<A.L*.18);if(shot&&Math.abs(shot.z)<A.goalW*.7)plan={kind:'save',x:shot.x,z:shot.z+(rng()-.5)*A.goalW*.3*Math.max(0,open-.9)*(1.15-sk.defend),ball:shot,t:shot.t};/* open matches: keepers read shots less cleanly */}
+   else if(role==='last'){const back=(.8+.15*(1-sk.defend))*open*(1+.9*Math.min(1.5,pressOf(1-c.team)))/* scripted: a side chasing goals pins the defence further out */,gx=ownGoal.x+d*A.L*.08*back,gz=clamp(ball.z*.35,-A.goalW*.45,A.goalW*.45);plan={kind:'guard',x:gx,z:gz};const shot=pred.find(p=>Math.sign(p.x-ownGoal.x)===d&&Math.abs(p.x-ownGoal.x)<A.L*.18);if(shot&&Math.abs(shot.z)<A.goalW*.7)plan={kind:'save',x:shot.x,z:shot.z+(script&&need(1-c.team)<=0?0:(rng()-.5)*A.goalW*(.3*Math.max(0,open-.9)+(script?.4*Math.min(1,pressOf(1-c.team)):0))*(1.15-sk.defend)),ball:shot,t:shot.t};/* open matches: keepers read shots less cleanly */}
    else{/* V287: one support car runs ahead to the far post for rebounds and crosses, the others hold behind the ball */const runner=n>1&&c.slot%2===1&&Math.sign(ball.x)===d,sx=runner?clamp(ball.x+d*A.L*.14,-A.L*.37,A.L*.37):clamp(ball.x-d*(7+c.slot*1.2)/open,-A.L*.37,A.L*.37),sz=runner?clamp(-Math.sign(ball.z||1)*A.goalW*.45,-A.W*.42,A.W*.42):clamp(ball.z*.35+(c.slot%2?1:-1)*A.W*.22,-A.W*.42,A.W*.42);plan={kind:'support',x:sx,z:sz};const pad=pads.filter(p=>p.ready<=time&&p.big).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];if(c.boost<40&&pad&&Math.hypot(pad.x-c.x,pad.z-c.z)<A.L*.3)plan={kind:'pad',x:pad.x,z:pad.z};}
    /* V287 detour: a car that is goal-side of the opponents' end (ball between it and its own goal) never drives
       straight through the ball — it swings past the side of the ball first, so it stops knocking it into its own net */
    {const ahead0=(c.x-ball.x)*d;if(ahead0>-.5&&Math.abs(ball.x-ownGoal.x)<A.L*.3&&role!=='support')plan={kind:'recover',x:clamp(ball.x-d*(A.ballR+CAR.len*.9),-A.L/2+3.4,A.L/2-3.4),z:ball.z};/* beaten near our goal: get goal-side of the ball first */}
    {const ahead=(c.x-ball.x)*d,tx=plan.x-c.x,tz=plan.z-c.z,tl=Math.hypot(tx,tz)||1,bx=ball.x-c.x,bz=ball.z-c.z,along=(bx*tx+bz*tz)/tl,perp=Math.abs(bx*tz-bz*tx)/tl,clear=A.ballR+CAR.wid*.75+.6;
     if(ahead>-.5&&along>0&&along<tl+1&&perp<clear&&ball.y<A.ballR+2.2&&Math.hypot(bx,bz)<26){const side=Math.sign(c.z-ball.z)||(ball.z>0?-1:1);plan={...plan,x:ball.x-d*.5,z:clamp(ball.z+side*(clear+1.6),-A.W/2+3.4,A.W/2-3.4),detour:true};}}
+   /* V318: support and guard cars shadow the play instead of parking: a slow drift around their spot */
+   if(plan.kind==='support'||plan.kind==='guard'){const w=time*.55+c.id*1.9;plan.x+=Math.sin(w)*(plan.kind==='guard'?1.2:2.4);plan.z+=Math.cos(w*.8)*(plan.kind==='guard'?2:3.2);}
    // aim noise (execution) shrinks with skill
    const e=(1-sk.drive)*(role==='attack'?.7:1.4);c.ai.noise={x:(rng()-.5)*e,z:(rng()-.5)*e};plan.x=clamp(plan.x,-A.L/2+3.4,A.L/2-3.4);plan.z=clamp(plan.z,-A.W/2+3.4,A.W/2-3.4);if((role==='attack'||role==='last'&&plan.kind==='save')&&c.onGround&&c.boost>26&&!mineFlying(c.team)&&time>(c.ai.airCooldown||0)){const air=airIntercept(c,pred,A,time);if(air)plan.air=air;}c.ai.plan=plan;}}
  function mineFlying(team){return cars.some(c=>c.team===team&&c.ai.flight&&!c.onGround);}
@@ -149,14 +153,24 @@ if(!p)return{throttle:0,steer:0};if(c.onWall){const u=c.up,f=c.fwd,tgt={x:p.x-c.
   {const d=c.team===0?1:-1,wrongSide=(c.x-ball.x)*d>-.5,sx=tx-c.x,sz=tz-c.z,l2=sx*sx+sz*sz||1,u=clamp(((ball.x-c.x)*sx+(ball.z-c.z)*sz)/l2,0,1),px=c.x+sx*u-ball.x,pz=c.z+sz*u-ball.z,clear=A.ballR+2.4;
    if(wrongSide&&u>0&&u<1&&Math.hypot(px,pz)<clear&&ball.y<A.ballR+2.5){const side=Math.sign(c.z-ball.z)||(c.slot%2?1:-1),wz=clamp(ball.z+side*(A.ballR+4.2),-A.W/2+2.2,A.W/2-2.2);tx=ball.x-d*1.2;tz=Math.abs(wz-ball.z)<A.ballR+3?ball.z-side*(A.ballR+4.2):wz;c.ai.detour=true;}else c.ai.detour=false;}
   if(p.kind==='hit'&&Math.hypot(tx-c.x,tz-c.z)<4.5&&(ball.x-c.x)*dirOf(c.team)>.2&&Math.abs(wrap(Math.atan2(ball.z-c.z,ball.x-c.x)-c.yaw))<.55){tx=ball.x+(p.aim.x-ball.x)*.28;tz=ball.z+(p.aim.z-ball.z)*.28;}
+  /* V318 shot line: line up behind the ball on the ball→aim line (a staging point further back when the approach angle is
+     wrong, so the car arrives straight) and drive through it when lined up — no orbiting, no side-swipes. */
+  if(p.kind==='hit'&&!c.ai.detour&&c.onGround&&p.aim&&ball.y<A.ballR+2.2){const bx=ball.x-c.x,bz=ball.z-c.z,bd=Math.hypot(bx,bz)||1,ax=p.aim.x-ball.x,az=p.aim.z-ball.z,al=Math.hypot(ax,az)||1,ux=ax/al,uz=az/al,mis=Math.acos(clamp((bx*ux+bz*uz)/bd,-1,1));
+   if(mis<.42&&bd<11){tx=ball.x+ux*2;tz=ball.z+uz*2;c.ai.direct=true;}
+   else if(mis<1.6&&bd>3.5&&bd<22){const back=A.ballR+CAR.len*.55+clamp(bd*.45,2,9)*Math.min(1,mis/.9);tx=clamp(ball.x-ux*back,-A.L/2+3.4,A.L/2-3.4);tz=clamp(ball.z-uz*back,-A.W/2+3.4,A.W/2-3.4);c.ai.direct=false;}
+   else c.ai.direct=false;}
   const dx=tx-c.x,dz=tz-c.z,dist=Math.hypot(dx,dz),ang=wrap(Math.atan2(dz,dx)-c.yaw),sk=c.skill,inp={throttle:1,steer:clamp(ang*2.6,-1,1),boost:false,jump:false,dodge:false};
-  if(!a.reverse&&Math.abs(ang)>2.2&&dist<14)a.reverse=true;else if(a.reverse&&(Math.abs(ang)<1.15||dist>18))a.reverse=false;if(a.reverse){inp.throttle=-1;inp.steer=clamp(-wrap(ang+Math.PI)*2.6,-1,1);}else if(Math.abs(ang)>1.2)inp.throttle=.55;
+  /* V318: reverse only for a short back-up (≤1.1 s, close target), never long backwards drives across the pitch */{const free=p.kind==='exit'||Math.abs(c.x)>A.L/2-6;if(!a.reverse&&Math.abs(ang)>2.2&&(dist<9||free&&dist<14)&&(free||time>(a.reverseBan||0))){a.reverse=true;a.reverseAt=time;}else if(a.reverse&&(Math.abs(ang)<1.15||dist>(free?18:12)||!free&&time-a.reverseAt>1.1)){if(!free&&time-a.reverseAt>1.1)a.reverseBan=time+1.5;a.reverse=false;}}if(a.reverse){inp.throttle=-1;inp.steer=clamp(-wrap(ang+Math.PI)*2.6,-1,1);}else if(Math.abs(ang)>1.2)inp.throttle=.55;
   if(p.kind==='guard'||p.kind==='support'){if(dist<2.5){inp.throttle=0;}else if(dist<7)inp.throttle=.5;}
   inp.wallOk=p.kind==='hit'&&Math.abs(ball.x)<A.L/2-5;inp.handbrake=Math.abs(ang)>.8&&c.speed>9;
+  /* V318: ball close but behind the shoulder: slow down and pivot (handbrake) instead of a wide loop around it */
+  if(p.kind==='hit'&&!a.reverse&&Math.hypot(ball.x-c.x,ball.z-c.z)<8&&Math.abs(ang)>1.2&&c.speed>5){inp.throttle=.3;inp.handbrake=true;}
   const urgent=(p.kind==='hit'||p.kind==='save')&&!c.ai.detour;if(urgent&&Math.abs(ang)<.35&&dist>6&&c.boost>8&&c.onGround)inp.boost=rng()<.55+sk.drive*.4;if(p.kind==='pad'&&Math.abs(ang)<.3)inp.boost=false;
   // contact moves: jump/aerial at a high ball, dodge into a low ball when close and lined up
   const b=ball,bd=Math.hypot(b.x-c.x,b.z-c.z),toBall=wrap(Math.atan2(b.z-c.z,b.x-c.x)-c.yaw);
   if(urgent&&c.onGround&&bd<4.6+A.ballR&&Math.abs(toBall)<.5&&b.y<A.ballR+1.4&&c.jumpReady<=0&&rng()<.18+sk.aim*.35){inp.jump=true;c.ai.dodgeAt=time+.08;}
+  /* V318: a defender on the shot line jumps to block a ball coming at bonnet/roof height instead of letting it fly past */
+  if((p.kind==='save'||p.kind==='guard')&&c.onGround&&c.jumpReady<=0){const rx=ball.x-c.x,rz=ball.z-c.z,rd=Math.hypot(rx,rz),closing=-(rx*ball.vx+rz*ball.vz)/(rd||1);if(rd<7.5&&closing>6&&ball.y>A.ballR+.7&&ball.y<A.ballR+4.2&&rd/closing<.55){inp.jump=true;if(ball.y>A.ballR+2)c.ai.dodgeAt=null;}}
   if(p.air&&c.onGround&&c.jumpReady<=0&&!mineFlying(c.team)&&time>(c.ai.airCooldown||0)){inp.jump=true;inp.boost=true;c.ai.flight={...p.air};events.push({type:'aerial',at:time,car:c.id,team:c.team,arrival:p.air.arrival,target:{x:p.air.x,y:p.air.y,z:p.air.z}});}
   if(!c.onGround){if(c.ai.dodgeAt&&time>=c.ai.dodgeAt&&c.canDodge){inp.dodge=true;const aim=p.aim||{x:b.x+(b.x-c.x),z:b.z+(b.z-c.z)};inp.dodgeDir={x:b.x-c.x+(aim.x-b.x)*.15,z:b.z-c.z+(aim.z-b.z)*.15};c.ai.dodgeAt=null;}
    }
@@ -168,21 +182,42 @@ if(!p)return{throttle:0,steer:0};if(c.onWall){const u=c.up,f=c.fwd,tgt={x:p.x-c.
   // "punch": an extra impulse along car→ball (flattened), stronger with relative speed — gives shots their pop
   const rel=Math.hypot(rvx,rvy,rvz),px=ball.x-c.x,pz=ball.z-c.z,py=(ball.y-(c.y+CAR.hgt*.4))*(c.onGround?.35:.8),pl=Math.hypot(px,py,pz)||1,punch=clamp(rel,0,46)*.30*(.9+.25*open)*(c.flip>0?1.3:1);
   if(!quiet&&(!c.lastHit||time-c.lastHit>.12)){ball.vx+=px/pl*punch;ball.vy+=Math.max(0,py/pl*punch)+(c.flip>0?1.5:0);ball.vz+=pz/pl*punch;c.lastHit=time;const speed=Math.hypot(ball.vx,ball.vy,ball.vz);touches.push({t:time,car:c.id,team:c.team,speed});if(lastTouch?.car!==c.id)prevTouch=lastTouch;lastTouch={car:c.id,team:c.team,t:time};events.push({type:'touch',at:time,car:c.id,team:c.team,speed:+speed.toFixed(1),x:ball.x,y:ball.y,z:ball.z,airborne:!c.onGround&&!c.onWall,aerial:!!c.ai.flight,carY:c.y,power:speed>26?'shot':speed>14?'hit':'touch'});}
+   if(!quiet&&c.lastHit===time)intentTouch(c,time);
   return true;}
+ /* V318 touch intent: a player directs a clean touch (skill-limited, never more than a plausible correction of the
+    physical bounce): a shot at the chosen corner, a pass into a team-mate's run, a lofted cross from the byline into
+    the box, or a clearance to the side wall. Contested, aerial-wild and weak touches stay purely physical. */
+ function intentTouch(c,time){const d=dirOf(c.team),sk=c.skill,hs=Math.hypot(ball.vx,ball.vz);if(hs<9||c.onWall||!c.ai.plan)return;
+  const opp=cars.filter(o=>o.team!==c.team),mates=cars.filter(o=>o.team===c.team&&o!==c);
+  if(opp.some(o=>Math.hypot(o.x-ball.x,o.z-ball.z)<3.2&&Math.abs(o.y-ball.y)<2.5))return;/* 50-50: pure physics */
+  const fwd=ball.x*d,laneFree=(tx,tz)=>!opp.some(o=>{const sx=tx-ball.x,sz=tz-ball.z,l2=sx*sx+sz*sz||1,u=clamp(((o.x-ball.x)*sx+(o.z-ball.z)*sz)/l2,0,1);return Math.hypot(ball.x+sx*u-o.x,ball.z+sz*u-o.z)<2.6;});
+  let kind=null,tx=0,tz=0,loft=0;
+  const wide=Math.abs(ball.z)>A.goalW*.62&&fwd>A.L*.27,goalX=d*A.L/2;
+  const mate=mates.map(m=>({m,ahead:(m.x-ball.x)*d,dist:Math.hypot(m.x-ball.x,m.z-ball.z)})).filter(o=>o.ahead>-1&&o.dist>6&&o.dist<32&&Math.abs(o.m.x)<A.L/2-2).sort((a,b)=>(b.m.x*d)-(a.m.x*d))[0];
+  if(wide&&rng()<.7){kind='cross';tx=goalX-d*(5+rng()*4);tz=(rng()-.5)*A.goalW*.6;loft=6+rng()*4;}
+  else if(mate&&fwd>-A.L*.15&&rng()<(fwd>A.L*.25&&Math.abs(ball.z)<A.goalW*.8?.15:.55)){const lead=.55;tx=mate.m.x+mate.m.vx*lead+d*2;tz=mate.m.z+mate.m.vz*lead;if(laneFree(tx,tz))kind='pass';}
+  if(!kind&&fwd>-A.L*.05&&c.ai.plan.aim){kind='shot';tx=c.ai.plan.aim.x;tz=c.ai.plan.aim.z;}
+  if(!kind&&fwd<=-A.L*.05){kind='clear';tx=d*A.L*.3;tz=Math.sign(ball.z||(rng()-.5))*A.W*.4;}
+  if(!kind)return;
+  const cur=Math.atan2(ball.vz,ball.vx),want=Math.atan2(tz-ball.z,tx-ball.x),delta=wrap(want-cur);if(Math.abs(delta)>(kind==='shot'&&script?1.15+.3*Math.min(1,pressOf(c.team)):1.15))return;/* not physically reachable from this contact */
+  const press=script&&kind==='shot'?pressOf(c.team):0,maxTurn=(kind==='shot'?.32+.38*sk.aim+.4*Math.min(1.5,press):kind==='clear'?.6:.45+.3*sk.aim),err=(rng()-.5)*.22*(1.1-sk.aim)*(1-.5*Math.min(1,press)),turn=clamp(delta,-maxTurn,maxTurn)+err,a=cur+turn;
+  let sp=hs;if(kind==='pass'){const dist=Math.hypot(tx-ball.x,tz-ball.z);sp=clamp(Math.min(hs,dist*1.15+9),12,hs);}if(kind==='cross')sp=clamp(hs,16,26);if(kind==='shot'&&press>.6)sp=Math.max(sp,24);
+  ball.vx=Math.cos(a)*sp;ball.vz=Math.sin(a)*sp;if(loft)ball.vy=Math.max(ball.vy,loft);
+  events.push({type:'intent',at:time,car:c.id,team:c.team,kind});}
  function carCar(a,b){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),min=2.25;if(d>=min||d<1e-6||Math.abs(a.y-b.y)>1.6)return;const nx=dx/d,nz=dz/d,pen=(min-d)/2;a.x-=nx*pen;a.z-=nz*pen;b.x+=nx*pen;b.z+=nz*pen;const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){const j=-rv*.9/2;a.vx-=j*nx;a.vz-=j*nz;b.vx+=j*nx;b.vz+=j*nz;}}
  // After a goal/full-time, release boost and let airborne cars land under the same physics.
  function settleCars(time){for(const c of cars){c.ai.flight=null;c.events.length=0;stepCar(A,c,{throttle:0,steer:0,boost:false,jump:c.onWall,wallOk:false},DT,rng);}for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)carCar(cars[i],cars[j]);for(const c of cars)carBall(c,time,true);}
  // ---------------- loop
- const record=()=>{const f=new Float32Array(6+cars.length*25);f[0]=clock;f[1]=ball.x;f[2]=ball.y;f[3]=ball.z;f[4]=score[0];f[5]=score[1];let k=6;for(const c of cars){f[k++]=c.x;f[k++]=c.y;f[k++]=c.z;f[k++]=c.yaw;f[k++]=c.pitch;f[k++]=c.flip>0?1-c.flip/.62:0;f[k++]=c.flipAxis?Math.atan2(c.flipAxis.z,c.flipAxis.x):0;f[k++]=c.boosting?1:0;f[k++]=c.boost;f[k++]=c.wheel;f[k++]=c.speed;f[k++]=c.onGround?1:0;const U=c.up||{x:0,y:1,z:0},F=c.fwd||{x:Math.cos(c.yaw),y:0,z:Math.sin(c.yaw)};f[k++]=U.x;f[k++]=U.y;f[k++]=U.z;f[k++]=F.x;f[k++]=F.y;f[k++]=F.z;f[k++]=c.onWall?1:0;f[k++]=c.drift||0;f[k++]=c.driverOut||0;f[k++]=c.driver?.x??c.x;f[k++]=c.driver?.z??c.z;f[k++]=c.driver?.yaw??0;f[k++]=c.ai.flight?1:0;}frames.push({f,phase,overtime});};
+ const record=()=>{const f=new Float32Array(6+cars.length*25);f[0]=clock;f[1]=ball.x;f[2]=ball.y;f[3]=ball.z;f[4]=score[0];f[5]=score[1];let k=6;for(const c of cars){f[k++]=c.x;f[k++]=c.y;f[k++]=c.z;f[k++]=c.yaw;f[k++]=c.pitch;f[k++]=c.flip>0?1-c.flip/.62:0;f[k++]=c.flipAxis?Math.atan2(c.flipAxis.z,c.flipAxis.x):0;f[k++]=c.boosting?1:0;f[k++]=c.boost;f[k++]=c.wheel;f[k++]=c.speed;f[k++]=c.onGround?1:0;const U=c.up||{x:0,y:1,z:0},F=c.fwd||{x:Math.cos(c.yaw),y:0,z:Math.sin(c.yaw)};f[k++]=U.x;f[k++]=U.y;f[k++]=U.z;f[k++]=F.x;f[k++]=F.y;f[k++]=F.z;f[k++]=c.onWall?1:0;f[k++]=c.drift||0;f[k++]=c.driverOut||0;f[k++]=c.driver?.x??c.x;f[k++]=c.driver?.z??c.z;f[k++]=c.driver?.yaw??0;f[k++]=c.ai.flight?1:0;}frames.push(options.debug?{f,phase,overtime,plans:cars.map(c=>(c.ai.recoverUntil>time?'esc:':'')+(c.ai.plan?c.ai.plan.kind+(c.ai.plan.detour?'*':''):'-')+':'+c.ai.role)}:{f,phase,overtime});};
 
  // V272 full-time celebration: the winners drive to their own fans' end and drift donuts (tyre smoke), then the
  // drivers climb out and jump with their supporters; the losers roll to a stop and stay in their cars.
  const CELEB=Celebration.DURATION;function celebrate(t){Celebration.move(cars,A,n,winner,t,DT);
   ball.vx*=.98;ball.vz*=.98;stepBall(A,ball,DT,null);}
- let pred=predict(),time=0,goalPause=0;/* V287: no 3-2-1 countdown — the video opens on BAŞLA and play starts at once */let KICKOFF_WAIT=.6;const GOAL_WAIT=4.2,SAFETY=seconds+120;events.push({type:'kickoff',at:0,wait:KICKOFF_WAIT});
+ let pred=predict(),time=0,goalPause=0,halt=false;/* V287: no 3-2-1 countdown — the video opens on BAŞLA and play starts at once */let KICKOFF_WAIT=.6;const GOAL_WAIT=4.2,SAFETY=seconds+120;events.push({type:'kickoff',at:0,wait:KICKOFF_WAIT});
  while(time<SAFETY+180){
   if(phase==='kickoff'){phaseT+=DT;if(phaseT>=KICKOFF_WAIT){phase='play';phaseT=0;}}
-  else if(phase==='goal'){phaseT+=DT;stepBall(A,ball,DT,null);settleCars(time);if(phaseT>=GOAL_WAIT){if(options.allowDraw===true&&clock>=seconds){winner=score[0]===score[1]?null:score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:winner==null});}else if(winner!==null){phase='end';phaseT=0;}else{phase='kickoff';phaseT=0;kickoffPositions();pred=predict();KICKOFF_WAIT=1.2;events.push({wait:1.2,type:'kickoff',at:time});}}}
+  else if(phase==='goal'){phaseT+=DT;stepBall(A,ball,DT,null);settleCars(time);if(phaseT>=GOAL_WAIT){if(options.allowDraw===true&&clock>=seconds){winner=score[0]===score[1]?null:score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:winner==null});}else if(winner!==null){phase='end';phaseT=0;}else{phase='kickoff';phaseT=0;/* V318: each kickoff can start its own random stream (scripted score search picks segment by segment) */{const k=events.filter(e=>e.type==='goal').length;if(Array.isArray(options.kickSeeds)&&options.kickSeeds[k]!=null)rng.reseed(options.kickSeeds[k]);}kickoffPositions();pred=predict();KICKOFF_WAIT=1.2;events.push({wait:1.2,type:'kickoff',at:time});}}}
   else if(phase==='end'){phaseT+=DT;settleCars(time);if(winner!=null&&phaseT>.35&&(cars.every(c=>c.onGround&&!c.onWall)||phaseT>4.2)){phase='celebrate';phaseT=0;events.push({type:'celebrate',at:time,team:winner});}else if(winner==null&&phaseT>3)break;}
   else if(phase==='celebrate'){phaseT+=DT;celebrate(phaseT);if(phaseT>CELEB)break;}
   if(phase==='play'){clock+=DT;
@@ -194,17 +229,36 @@ if(!p)return{throttle:0,steer:0};if(c.onWall){const u=c.up,f=c.fwd,tgt={x:p.x-c.
    // goal: the whole ball over the line inside the mouth
    if(Math.abs(ball.x)>A.L/2+A.ballR&&Math.abs(ball.z)<A.goalW/2&&ball.y<A.goalH){const scoredOn=ball.x>0?1:0,team=1-scoredOn;score[team]++;const credit=touches.slice().reverse().find(t=>t.team===team&&time-t.t<4)/* V272: a shot deflected in by a defender is credited to the shooter */,scorer=credit?cars[credit.car]:null,own=!credit&&lastTouch&&lastTouch.team!==team?cars[lastTouch.car]:null,assist=scorer&&prevTouch&&prevTouch.team===team&&prevTouch.car!==scorer.id&&time-prevTouch.t<6?cars[prevTouch.car]:null,shotSpeed=Math.hypot(ball.vx,ball.vy,ball.vz);
     events.push({type:'goal',at:time,clock,team,scorer:scorer?.id??null,scorerName:scorer?.player?.name||null,own:!!own,ownBy:own?.id??null,assist:assist?.id??null,assistName:assist?.player?.name||null,speed:+(shotSpeed*3.6).toFixed(0),score:score.slice(),overtime});
-    phase='goal';phaseT=0;if(overtime)winner=team;}
+    phase='goal';phaseT=0;if(overtime)winner=team;if(options.haltAtGoal&&events.filter(e=>e.type==='goal').length>=options.haltAtGoal)halt=true;}
    if(clock>=seconds&&!overtime&&phase==='play'){if(Math.abs(ball.y)<A.ballR+.5||clock>=seconds+3){/* buzzer when the ball is grounded or after 3 s of grace */if(score[0]!==score[1]){winner=score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else if(options.allowDraw===true){phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:true});}else{overtime=true;events.push({type:'overtime',at:time});phase='kickoff';phaseT=0;kickoffPositions();pred=predict();}}}
    if(overtime&&clock>=SAFETY&&phase==='play'){phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:true});}}
-  record();time+=DT;}
+  record();time+=DT;if(halt)break;}
  if(winner===null&&score[0]!==score[1])winner=score[0]>score[1]?0:1;
  const duration=(frames.length-1)*DT;
  function frameAt(t){const x=clamp(t/DT,0,frames.length-1),i=Math.min(frames.length-2,Math.floor(x)),u=x-i,a=frames[i].f,b=frames[i+1].f,L=(k)=>a[k]+(b[k]-a[k])*u,Ly=k=>a[k]+wrap(b[k]-a[k])*u;
-  const out={time:t,clock:L(0),ball:{x:L(1),y:L(2),z:L(3)},score:[a[4],a[5]],phase:frames[i].phase,overtime:frames[i].overtime,cars:[]};let k=6;for(const c of cars){out.cars.push({id:c.id,team:c.team,slot:c.slot,player:c.player,x:L(k),y:L(k+1),z:L(k+2),yaw:Ly(k+3),pitch:L(k+4),flip:a[k+5]>0&&b[k+5]>0?L(k+5):a[k+5],flipDir:a[k+6],boosting:a[k+7]>.5,boost:a[k+8],wheel:L(k+9),speed:L(k+10),onGround:a[k+11]>.5,up:{x:L(k+12),y:L(k+13),z:L(k+14)},fwd:{x:L(k+15),y:L(k+16),z:L(k+17)},onWall:a[k+18]>.5,drift:L(k+19),driverOut:L(k+20),driver:{x:L(k+21),z:L(k+22),yaw:a[k+23]},aerialFlight:a[k+24]>.5});k+=25;}return out;}
+  const out={time:t,clock:L(0),ball:{x:L(1),y:Math.max(A.ballR,L(2))/* V318: a whistle mid-bounce froze the ball inside the floor */,z:L(3)},score:[a[4],a[5]],phase:frames[i].phase,overtime:frames[i].overtime,cars:[]};let k=6;for(const c of cars){out.cars.push({id:c.id,team:c.team,slot:c.slot,player:c.player,x:L(k),y:L(k+1),z:L(k+2),yaw:Ly(k+3),pitch:L(k+4),flip:a[k+5]>0&&b[k+5]>0?L(k+5):a[k+5],flipDir:a[k+6],boosting:a[k+7]>.5,boost:a[k+8],wheel:L(k+9),speed:L(k+10),onGround:a[k+11]>.5,up:{x:L(k+12),y:L(k+13),z:L(k+14)},fwd:{x:L(k+15),y:L(k+16),z:L(k+17)},onWall:a[k+18]>.5,drift:L(k+19),driverOut:L(k+20),driver:{x:L(k+21),z:L(k+22),yaw:a[k+23]},aerialFlight:a[k+24]>.5});k+=25;}return out;}
  const goals=events.filter(e=>e.type==='goal');
- return{version:'carball-v274',seed:options.seed>>>0,perSide:n,arena:A,pads,teams,cars:cars.map(c=>({id:c.id,team:c.team,slot:c.slot,player:c.player,skill:c.skill})),seconds,score:score.slice(),winner,duration,events,goals,touches,frameAt,dt:DT,carSize:CAR,
+ return{debugFrames:options.debug?frames:undefined,version:'carball-v274',seed:options.seed>>>0,perSide:n,arena:A,pads,teams,cars:cars.map(c=>({id:c.id,team:c.team,slot:c.slot,player:c.player,skill:c.skill})),seconds,score:score.slice(),winner,duration,events,goals,touches,frameAt,dt:DT,carSize:CAR,
   analysis:{basis:'seeded-physics-with-ai-drivers',shots:events.filter(e=>e.type==='touch'&&e.power==='shot').length,touches:touches.length,overtime:events.some(e=>e.type==='overtime')}};
 }
-return{create,arenaFor,skillOf,shellSDF,CAR,version:'carball-v274'};
+/* V318 scripted score. A match is a chain of kickoff segments (every kickoff resets cars, ball, boost and pads), so the
+   search picks, segment by segment, a random stream whose play ends in a goal for a side that still needs one, at a
+   sensible time (goals spread over the match), and finally a last segment that runs to the buzzer without a goal.
+   Everything on screen is the normal physics and AI; only the choice of streams is searched. Yields progress; returns
+   the options for create() (or null when the score is out of reach in this time). */
+function* scriptSearch(base,target,limits){const t=target.map(v=>Math.max(0,Math.round(Number(v)||0))),G=t[0]+t[1],seconds=clamp(Number(base.seconds)||120,30,300),per=(limits&&limits.perSegment)||24;
+ const r=random(((base.seed>>>0)^0x2545f491)||7),seeds=[],out={...base,allowDraw:true,script:t};delete out.kickSeeds;let seed0=base.seed>>>0,prevClock=0,tries=0;
+ if(G>maxGoals(seconds))return null;
+ for(let i=0;i<=G;i++){let ok=false;
+  for(let k=0;k<per&&!ok;k++){tries++;const cand=Math.floor(r()*4294967295)>>>0||1;const o={...out,seed:i===0?cand:seed0,kickSeeds:i===0?[]:seeds.concat(i>0?[]:[])};if(i>0){o.kickSeeds=seeds.slice();o.kickSeeds[i]=cand;}
+   if(i<G)o.haltAtGoal=i+1;const c=create(o);yield{tries,goal:i,of:G};
+   if(i<G){const g=c.goals[i];if(!g||g.overtime)continue;const sc=g.score,ideal=seconds*(i+1)/(G+1),sp=seconds/(G+1),strict=k<per*.6;
+    if(sc[0]>t[0]||sc[1]>t[1])continue;if(g.clock<prevClock+2||g.clock>seconds-(G-i-1)*5-3)continue;if(strict&&Math.abs(g.clock-ideal)>sp*.6)continue;
+    ok=true;prevClock=g.clock;if(i===0)seed0=cand;else seeds[i]=cand;}
+   else{if(c.score[0]===t[0]&&c.score[1]===t[1]){ok=true;if(i===0)seed0=cand;else seeds[i]=cand;}}}
+  if(!ok)return null;}
+ return{...out,seed:seed0,kickSeeds:seeds};}
+function maxGoals(seconds){return Math.max(2,Math.floor(seconds/9));}
+function scripted(base,target,limits){const it=scriptSearch(base,target,limits);let v=it.next();while(!v.done)v=it.next();return v.value?create(v.value):null;}
+return{create,scriptSearch,scripted,maxGoals,arenaFor,skillOf,shellSDF,CAR,version:'carball-v274'};
 });
