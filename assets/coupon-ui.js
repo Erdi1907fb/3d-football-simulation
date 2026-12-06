@@ -44,10 +44,10 @@
   let marks = {}, overrides = {}, avoid = {}, fresh = {}, base = null, analysed = [], seq = Math.floor(Math.random() * 1e6);
   function resetRe() { for (const k of ['low', 'medium', 'high']) { marks[k] = new Set(); overrides[k] = new Map(); avoid[k] = new Set(); fresh[k] = new Set(); } }
   resetRe();
-  let day = null, odds = null, result = null, excluded = new Set(), video = null, clock = 0, playing = false, last = 0, busy = false, controller = null, url = null, produced = null;
+  let day = null, odds = null, result = null, excluded = new Set(), video = null, clock = 0, playing = false, last = 0, busy = false, controller = null, url = null, produced = null, stale = false;
   const batchUrls = [];
 
-  const status = s => { $('kpStatus').textContent = s; };
+  const status = s => { $('kpStatus').textContent = s + (stale && !busy ? tr(' · Kupon değişti: yeni video için “Videoyu üret”e tekrar bas.', ' · Coupon changed: press “Create video” again for the new video.') : ''); };
   const tz = 'Europe/Istanbul';
   function timeOf(m, lang, withDay) {
     const d = new Date(m.kickoff);
@@ -541,7 +541,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=318')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=319')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -596,6 +596,13 @@
     $('kpDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + clockText(video.duration / sp) + (sp > 1 ? ' (' + sp + '×)' : '') : '';
   }
   function prepareVideo() {
+    /* V318: any change to the coupons (re-analysis, mixed picks, tiers, language) makes an already exported MP4 stale:
+     * it used to stay on screen with its Save link, so the old coupon was downloaded after a re-analysis. */
+    if (!busy && (produced || url)) {
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      produced = null; $('kpVideo').removeAttribute('src'); $('kpVideo').hidden = $('kpDownload').hidden = $('kpShare').hidden = true;
+      stale = true;
+    }
     const tiers = chosenTiers();
     const s = spec(tiers, $('kpLang').value);
     video = s ? V.createShow(s) : null;
@@ -719,6 +726,7 @@
     const tiers = chosenTiers(), lang = $('kpLang').value;
     try {
       status(tr('1080×1920 / 60 FPS video hazırlanıyor…', 'Preparing 1080×1920 / 60 FPS video…'));
+      stale = false;
       produced = await render(tiers, lang, p => status(tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
       url = SekmeVideo.resultUrl(produced);
       $('kpVideo').src = url; $('kpVideo').hidden = false;

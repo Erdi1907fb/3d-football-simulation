@@ -1,3 +1,6 @@
+## V319 · Kupon: yeniden analizden sonra eski MP4/indirme bağlantısı temizlenir
+- Ayrıntı: HANDOFF V319. Kurulum paketi 315 tabanlı (V316–V319).
+
 ## V318 · Kupon yeniden analiz + karma kupon, araba futbolu beraberlik/istenen skor/AI, foto kafa hizalama, penaltı hakemi, pres kayması
 - Ayrıntı: HANDOFF V318. Kurulum paketi 315 tabanlı (V316+V317+V318). Açık iş: prosedürel (çizim) kafaların profesyonelleştirilmesi.
 

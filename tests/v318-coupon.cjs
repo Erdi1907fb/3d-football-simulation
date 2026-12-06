@@ -40,5 +40,7 @@ A(show.duration > 5 && show.cues.some(c => c.kind === 'prob'), 'mixed video show
 // Page wiring.
 const ui = fs.readFileSync(root + '/assets/coupon-ui.js', 'utf8'), html = fs.readFileSync(root + '/kupon.html', 'utf8');
 A(/C\.reanalyse\(c, marks\[key\]/.test(ui) && /C\.withPicks\(base\.coupons\[k\]/.test(ui) && /mixMode\(\) \? mixCoupons\(\)/.test(ui));
+// V319: a re-analysis (or any coupon change) drops an already exported MP4 and its Save link, so the old coupon can't be downloaded.
+{ const i = ui.indexOf('function prepareVideo()'), body = ui.slice(i, i + 700); A(/URL\.revokeObjectURL\(url\)/.test(body) && /produced = null/.test(body) && /kpDownload'\)\.hidden = /.test(body) && /reanalyseTier[\s\S]*?rebuild\(\)/.test(ui), 'stale export cleared after re-analysis'); }
 A(/id="kpMix"/.test(html) && /value="mix"/.test(html));
 console.log(JSON.stringify({ pass: true, mix: { tier: mx.tier, total: mx.totalOdds } }));

@@ -1,3 +1,9 @@
+## [2026-12-06] Claude · V319 — Kupon: yeniden analizden sonra eski video indirilmesin
+
+- Kullanıcı: "analizleri tekrar yaptırıyoruz, videoda değişim olmuyor sanki". Doğrulama: önizleme/altyazı yeniden analizden sonra doğru güncelleniyordu (Playwright: Orta Risk 2 maç yeniden analiz → açıklama metni yeni seçimlerle), ama daha önce üretilmiş MP4 ve Kaydet/Paylaş bağlantısı ekranda kalıyordu → kullanıcı eski kuponun videosunu indiriyordu.
+- `coupon-ui.js prepareVideo`: kupon değişince (yeniden analiz, karma seçim, seviye, dil) üretilmiş video, indirme ve paylaşım bağlantısı kaldırılır, URL bırakılır; durum satırına "Kupon değişti: yeni video için “Videoyu üret”e tekrar bas." eklenir; yeni üretimde uyarı kalkar.
+- Test: `tests/v318-coupon.cjs` (eski çıktı temizliği), `coupon.cjs`, PHP kupon testleri PASS. Paket taban 315 (V316–V319).
+
 ## [2026-12-06] Claude · V318 — Kupon yeniden analiz + karma kupon, araba futbolu (beraberlik, istenen skor, AI), foto kafalar, penaltı hakemi, pres kayması
 
 - Kullanıcı istekleri: analiz kuponunda beğenilmeyen maçları işaretleyip yeniden analiz; 3. mod "karma" (analiz + elle pazar seçimi, risk/olasılık yeniden hesap, video); kupon video/başlıklarında "Karma/Kuponum/analiz" yazısı yok, kart başlığı "MAÇ 2 / 6"; yüzü olmayan oyuncuların foto/çizim kafaları; araba futbolunda altın gol yok (beraberlikte sevinç yok, kazananda drift + inen sürücüler); istenen skor senaryosu, AI saçma hareketleri, skor çeşitliliği, kasıtlı dokunuşlar (şut/pas/orta/hava topu); 11'likte penaltı hakemi yeri; pres yapan oyuncuların koşu animasyonsuz kayması. Paket **taban 315** (V316+V317+V318).
