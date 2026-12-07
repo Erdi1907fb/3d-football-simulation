@@ -1,3 +1,4 @@
+- T-502 · done (V330) · claude · Oyuncu değişikliği VAR dışında + LED tabela, mod sırası, langırt/5v5 golcü fotoğrafı, langırt senaryo bölümü videonun altında, ayak tenisi ilk servis köşede.
 - T-500 · done (V329) · claude · Eski kaynaklar kapalı, tohumlu veri ağırlıklı skor senaryosu (katı kural yok), eski tahmin temizliği, iddaa teknik direktör kesin.
 - T-501 · open · Takım gücü için ek kaynak (ör. Elo) — kullanıcı "gerekiyorsa" dedi.
 - T-499 · done (V328) · claude · Eski 11v11 tahminleri iddaa verisiyle yeniden; skor stüdyosu yayınlanmış skoru kullanır; idl_team_same kadın/B/şehir/aynı şehir; 12→11; iddaa teknik direktör.

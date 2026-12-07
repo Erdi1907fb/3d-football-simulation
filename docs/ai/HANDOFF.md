@@ -1,3 +1,12 @@
+## [2026-12-07] Claude · V330 — Gerçekçi oyuncu değişikliği, haftanın maçları sırası, langırt/5v5 golcü fotoğrafı, ayak tenisi hızlı açılış
+
+- Oyuncu değişikliği (11v11, `scene.js`): oyuncular artık VAR monitörünün (x=0) içinden geçmiyor. Değişim noktası `SUB_EXCHANGE_X=-2.1` (VAR ile 4. hakem arası). Çıkan oyuncu çizgiye yürür, giren oyuncu 4. hakemin yanında bekler, el çakışırlar (`armTarget`), giren sahaya girer, çıkan çizginin dışından kendi kulübesine (takım 0 x<0, takım 1 x>0) döner. 4. hakem değişiklikte değişim noktasına yaklaşır (`match.js`). Kamera değişim noktasına bakar. Tabela LED görünümlü: yalnız çıkan numara kırmızı, giren yeşil (ok yok, kullanıcı isteği), ışıltı ve nokta matrisi. Alttaki değişiklik paneli (`broadcast.js incidentRibbon`, `scene.js` yedek HUD) artık canlı istatistik şeridinin (dikey %80, yatay %73) üstünde kalır; yatayda önceden üstüne biniyordu. Süre (değişiklik başına 3 sn) değişmedi.
+- Haftanın maçları (`index.html`): Üst direk ve Araba futbolu en sona, Karşı karşıya'dan sonra, ince bir ayraçla (`.mode-gap`) ve hafif soluk.
+- Dev Langırt: gol anında alt panelde golcünün yuvarlak fotoğrafı (kadro `portrait`), numarası, adı ve takımı; kendi kalesine gol ayrı yazılır. "4 · Analiz ve senaryo" (Yeni senaryo) bölümü videonun hemen altına taşındı.
+- 5v5/11v11 gol şeridi (`broadcast.js goalRibbon`): golcünün fotoğrafı (önce `assets/faces/player-portraits.json` doğrulanmış dosyası, yoksa `portrait.php`), takım logosu küçük rozet; fotoğraf yoksa eski logo düzeni.
+- Ayak tenisi (`footvolley-engine.js`): maçın ilk servisinde herkes yerinde başlar, servisi atacak oyuncu doğrudan servis köşesinde topu sektirmeye hemen başlar (ilk servis ~2.7 sn). Sonraki servisler eskisi gibi.
+- Testler (kullanıcı isteğiyle kısa): footvolley, footvolley-net, foosball, competition, broadcast ilgili testler + paket testleri.
+
 ## [2026-12-07] Claude · V329 — Tam iddaa sistemi: eski kaynaklar kapalı, veriye dayalı ama sürprize açık skor, eski tahminler temizlendi
 
 - Kullanıcı (ekran: Barcelona–City 6-1, AEK kadrosu yok, GS 1-3 → 2-1): eski kaynaklar kaldırılsın, çakışma olmasın; skorlar ve analizler mantıklı, kadrolar/teknik direktörler sorunsuz olsun.

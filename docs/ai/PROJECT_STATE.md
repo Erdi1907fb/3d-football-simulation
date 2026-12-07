@@ -1,3 +1,6 @@
+## V330 · Gerçekçi oyuncu değişikliği (4. hakem LED tabela, el çakma, kulübeye dönüş), haftanın maçları sırası, langırt/5v5 golcü fotoğrafı, ayak tenisi hızlı açılış
+- Ayrıntı: HANDOFF V330. Kurulum paketi 315 tabanlı (V316–V330).
+
 ## V329 · Tam iddaa sistemi (eski analiz/kadro kaynakları kapalı), veriye dayalı sürprize açık skor senaryosu, eski tahmin temizliği
 - Ayrıntı: HANDOFF V329. Kurulum paketi 315 tabanlı (V316–V329).
 
