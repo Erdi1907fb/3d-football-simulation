@@ -4,6 +4,9 @@
 - `index.html` başlığı "next90sim · v162" kalmıştı; artık gerçek sürüm (`bump.sh` başlığı da günceller).
 - Araba futbolu gol paneli: golcünün (kendi kalesine golde topa son dokunanın) yuvarlak fotoğrafı GOL/isim yazısının solunda, forma renginde çerçeve (`cbFace`, gol anlarındaki fotoğraflar hazırlıkta önceden yüklenir).
 - Hata: iddaa yedekleri yalnız geniş mevki taşıyor (MID/DEF/FWD); `substitutions.js` bunları ilk 11'deki ayrıntılı mevkiyle (DM, AM, LW…) eşleştiremediği için 11v11'de otomatik oyuncu değişikliği hiç oluşmuyordu. `roleSet` geniş mevkiyi hattın tüm rollerine açar (MID→DM/CM/AM/LM/RM, DEF→CB/LB/RB/LWB/RWB, FWD→ST/LW/RW/CF). Gerçek veriyle (bülten maçı) 69' ve 81' değişiklik oluşuyor.
+- Oyuncu değişikliği tabelası görünmüyordu: tam-gövde karakter (`fullbody-runtime.js`) aktörün altındaki tüm eski meshleri gizliyor, 4. hakemin tabelası da gidiyordu. Tabela meshleri `wosFullBodyEquipment` ile işaretlendi; artık kırmızı çıkan / yeşil giren numara görünüyor.
+- Değişiklik sırasında skor saati önceki pozisyonun dakikasında (ör. 56') kalıyordu; `match.js` artık değişiklik başladığında saati değişiklik dakikasına (ör. 69') alır.
+- Değişiklik tabelasında 4. hakemin elleri numaraların üstüne geliyordu (kullanıcı geri bildirimi); eller artık tabelanın dış kenarlarını tutar (`armTarget` x ±.355).
 - Testler: engine-test, actual-video-timeline, kickoff-referee, competition-stadium + paket testleri.
 
 ## [2026-12-07] Claude · V330 — Gerçekçi oyuncu değişikliği, haftanın maçları sırası, langırt/5v5 golcü fotoğrafı, ayak tenisi hızlı açılış
