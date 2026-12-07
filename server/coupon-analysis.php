@@ -21,6 +21,12 @@ function ca_paths(int $id): array {
     ];
 }
 
+/* V323: the competition logo iddaa shows on its match card; only its own image host is passed on. */
+function ca_logo($u): string {
+    $u = is_string($u) ? trim($u) : '';
+    return preg_match('~^https://smart-images\.iddaa\.com/[A-Za-z0-9_./%-]{1,300}$~', $u) ? $u : '';
+}
+
 /* Compact the statistics payloads before caching. */
 function ca_compact(string $p, array $d): ?array {
     if (str_contains($p, 'recent-matches/')) {
@@ -44,7 +50,7 @@ function ca_compact(string $p, array $d): ?array {
         }
         return ['league' => mb_substr((string)($d['lg']['n'] ?? ''), 0, 60), 'teams' => count($rows), 'goalsPerTeamGame' => $gp > 0 ? round($gf / $gp, 3) : null, 'rows' => $rows];
     }
-    if (str_contains($p, 'match-card/')) return ['shi' => (string)($d['shi'] ?? ''), 'sai' => (string)($d['sai'] ?? ''), 'league' => mb_substr((string)($d['lg']['n'] ?? ''), 0, 60)];
+    if (str_contains($p, 'match-card/')) return ['shi' => (string)($d['shi'] ?? ''), 'sai' => (string)($d['sai'] ?? ''), 'league' => mb_substr((string)($d['lg']['n'] ?? ''), 0, 60), 'logo' => ca_logo($d['lg']['dlu'] ?? '')];
     return null;
 }
 
@@ -90,7 +96,7 @@ function ca_stats(array $cfg, array $ids, DateTimeImmutable $now, ?callable $fet
             'home' => ['name' => $hn, 'recent' => $h ? ca_recent($h, $hn) : [], 'table' => $th],
             'away' => ['name' => $an, 'recent' => $a ? ca_recent($a, $an) : [], 'table' => $ta],
             'h2h' => $h2h,
-            'league' => ['name' => (string)($t['league'] ?? ''), 'teams' => (int)($t['teams'] ?? 0), 'goalsPerTeamGame' => $th && $ta ? ($t['goalsPerTeamGame'] ?? null) : null],
+            'league' => ['name' => (string)($t['league'] ?? ''), 'teams' => (int)($t['teams'] ?? 0), 'goalsPerTeamGame' => $th && $ta ? ($t['goalsPerTeamGame'] ?? null) : null, 'logo' => (string)($c['logo'] ?? '')],
         ];
     }
     return $out ?: (object)[];

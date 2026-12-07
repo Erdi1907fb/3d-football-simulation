@@ -948,5 +948,5 @@
     return days.size > 1;
   }
 
-  return { reanalyse, withPicks, priceSelection, riskLevel, mixCoupon, title, spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
+  return { matchModel, poissonGrid, gridP, reanalyse, withPicks, priceSelection, riskLevel, mixCoupon, title, spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
 });

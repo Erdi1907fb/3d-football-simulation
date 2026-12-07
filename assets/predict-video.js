@@ -1,0 +1,299 @@
+/* V323 Skor Tahmini · 90 Dakika — the 9:16 video (1080×1920 layout, drawn at any export size).
+ * Header: competition title in its own colours, "score predictions" line, a 90-minute timeline with the running clock.
+ * Body: up to 10 matches, one row each — crests, names and the running score on the left, a pressure ("momentum")
+ * chart on the right that is drawn minute by minute (home above, away below, half-time gap), goal markers on the
+ * chart edge when a goal goes in. Full time holds the predicted scores with a call to comment.
+ * Half time is a real pause: the clock stops at 45' for a couple of seconds (two-blow whistle), then the second half
+ * kicks off with its own whistle; full time uses the three-blow whistle (the site's own recordings, assets/audio).
+ * The competition logo (local HD file or iddaa's logo) sits in the header like the club crests; goal markers use a
+ * shaded football sprite (assets/predict/ball-spin.png, CC0) that spins in when the goal goes in. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./predict-engine.js'));
+  else root.Next90PredictVideo = factory(root.Next90Predict);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P) {
+  'use strict';
+  const W = 1080, H = 1920;
+  const COND = '"Next90 Cond", "Barlow Condensed", "Arial Narrow", Arial, sans-serif';
+  /* At 1x: kick-off almost at once (0.4 s so the whistle is heard), 90 minutes in 45 s, a 2.4 s half-time break,
+   2.6 s at full time with the whistle -> about 50 s. Video speed (1x-3x) scales the whole timeline. */
+  const T_INTRO = 0.4, T_GAME = 45, T_HT = 2.4, T_FT = 2.6;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = x => { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); };
+  const back = x => { x = clamp(x, 0, 1); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const font = (s, w) => (w || '700') + ' ' + Math.round(s) + 'px ' + COND;
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+  function fit(ctx, text, maxW, size, min, w) { let s = size; ctx.font = font(s, w); while (ctx.measureText(text).width > maxW && s > min) { s -= 1; ctx.font = font(s, w); } if (ctx.measureText(text).width > maxW) { let t = text; while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; } return text; }
+  const up = (s, lang) => String(s || '').toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR');
+  /* Club names: Turkish casing only for names with Turkish letters ("Leeds United" must not become "UNİTED"). */
+  const upName = s => String(s || '').toLocaleUpperCase(/[çğıöşüÇĞİÖŞÜ]/.test(String(s || '')) ? 'tr-TR' : 'en-GB');
+  function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+  function createShow(spec) {
+    const preds = (spec.preds || []).slice(0, 10);
+    if (!preds.length) return null;
+    const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
+    const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
+    const SP = clamp(Number(spec.speed) || 1, 1, 3), D = T_GAME / SP;
+    // the breaks never get shorter than the whistles (two blows 0.9 s, three blows 1.4 s)
+    const tGame = T_INTRO / SP, tHT = tGame + D / 2, tH2 = tHT + Math.max(1.1, T_HT / SP), tFT = tH2 + D / 2, duration = tFT + Math.max(1.7, T_FT / SP);
+    /* Match minute for a video time: the clock runs through the first half, stands at 45' during the break. */
+    const minuteAt = t => t < tHT ? clamp((t - tGame) / D * 90, 0, 45) : t < tH2 ? 45 : clamp(45 + (t - tH2) / D * 90, 45, 90);
+    const timeOf = mm => mm <= 45 ? tGame + mm / 90 * D : tH2 + (mm - 45) / 90 * D;
+    const isBreak = t => t >= tHT && t < tH2;
+    const n = preds.length;
+    const top = 452, bottom = 1622, gap = n > 8 ? 10 : 14;
+    const rowH = Math.min(214, (bottom - top - gap * (n - 1)) / n);
+    const y0 = top + Math.max(0, (bottom - top - (rowH * n + gap * (n - 1))) / 2);
+    const title = (spec.title || (tr ? th.tr : th.en) || '').trim();
+    const sub = spec.subtitle || (tr ? 'SKOR TAHMİNLERİ' : 'SCORE PREDICTIONS');
+    const goalTimes = [];
+    preds.forEach((p, i) => p.story.goals.forEach(g => goalTimes.push({ t: timeOf(g.min), row: i, side: g.side })));
+
+    function crestImg(name) { const im = spec.crests && spec.crests[name]; return im && im.width && im.height && im.complete !== false ? im : null; }
+    function crest(ctx, name, x, y, r, color) {
+      const im = crestImg(name);
+      if (im) {
+        const s = (r * 2) / Math.max(im.width, im.height);
+        ctx.save(); ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); ctx.restore();
+        return;
+      }
+      ctx.save();
+      ctx.fillStyle = hexA(color, 0.18); ctx.strokeStyle = hexA(color, 0.9); ctx.lineWidth = Math.max(2, r * 0.1);
+      ctx.beginPath(); ctx.arc(x, y, r * 0.92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const words = String(name).replace(/\b(FC|CF|SC|AC|AFC|SK|FK|SV|AS|FCSB)\b/g, '').trim().split(/\s+/).filter(Boolean);
+      const ini = (words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 2).map(w => w[0]).join('')).toLocaleUpperCase('tr-TR');
+      ctx.fillStyle = '#fff'; ctx.font = font(r * 0.78); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini || '?', x, y + 1);
+      ctx.restore();
+    }
+
+    /* Backdrop: the competition's colours, a soft top glow and sweeping light ribbons (bottom-left and top-right). */
+    function background(ctx, t) {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // Faint mowing stripes, like a pitch seen from the stand
+      for (let k = 0; k < 12; k++) if (k % 2) { ctx.fillStyle = 'rgba(255,255,255,.018)'; ctx.fillRect(0, k * H / 12, W, H / 12); }
+      ctx.save(); ctx.lineCap = 'round';
+      const ph = t * 0.25;
+      for (let k = 0; k < 8; k++) {
+        const col = th.streak[k % th.streak.length];
+        ctx.strokeStyle = hexA(col, 0.07 + (k % 3) * 0.03); ctx.lineWidth = 3 + (k % 3);
+        const o = k * 26 + Math.sin(ph + k) * 6;
+        ctx.beginPath(); ctx.moveTo(-60, H - 380 + o); ctx.bezierCurveTo(260, H - 240 + o, 420, H + 40 + o * 0.4, 760, H + 120); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W + 60, 60 + o * 0.7); ctx.bezierCurveTo(W - 220, 120 + o, W - 330, -40 + o * 0.3, W - 620, -90); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const leagueLogo = spec.leagueLogo && spec.leagueLogo.width ? spec.leagueLogo : null;
+    function drawContain(ctx, im, x, y, w, h) {
+      const s = Math.min(w / im.width, h / im.height);
+      ctx.save(); ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s); ctx.restore();
+    }
+    /* Competition badge: the logo on a white tile, sized like a big club crest. */
+    function leagueBadge(ctx, x, y, s) {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = s * 0.12; ctx.shadowOffsetY = s * 0.04;
+      rr(ctx, x, y, s, s, s * 0.2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+      drawContain(ctx, leagueLogo, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
+    }
+
+    function header(ctx, t) {
+      const k = 1;
+      ctx.save(); ctx.globalAlpha = k;
+      // Brand + date
+      let bx = 60;
+      if (spec.logo && spec.logo.width) { ctx.save(); rr(ctx, bx, 128, 46, 46, 10); ctx.clip(); ctx.drawImage(spec.logo, bx, 128, 46, 46); ctx.restore(); bx += 58; }
+      ctx.fillStyle = '#fff'; ctx.font = font(34); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('next90sim', bx, 152);
+      ctx.textAlign = 'right'; ctx.fillStyle = hexA('#ffffff', 0.8); ctx.font = font(32, '600');
+      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 152);
+      // Competition badge + title, italic and heavy
+      const tx = leagueLogo ? 214 : 60;
+      if (leagueLogo) { const kb = back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
+      ctx.save(); ctx.translate(tx, 262); ctx.transform(1, 0, -0.14, 1, 0, 0);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      const tt = fit(ctx, up(title, lang), 1020 - tx, 104, 50);
+      ctx.fillStyle = hexA(th.accent, 0.35); ctx.fillText(tt, 6, 6);
+      ctx.fillStyle = '#fff'; ctx.fillText(tt, 0, 0);
+      ctx.restore();
+      // Subtitle with a prediction chip
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = font(36, '600'); ctx.fillStyle = th.accent;
+      const st = up(sub, lang); ctx.fillText(st, tx + 2, 308);
+      const sw = ctx.measureText(st).width, chip = tr ? 'TAHMİN' : 'PREDICTION';
+      ctx.font = font(24); const cw = ctx.measureText(chip).width + 26;
+      rr(ctx, tx + 2 + sw + 18, 292, cw, 34, 17); ctx.fillStyle = hexA(th.accent, 0.18); ctx.fill(); ctx.strokeStyle = th.accent; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(chip, tx + 2 + sw + 31, 310);
+      ctx.restore();
+    }
+
+    /* The 90-minute timeline with the moving clock. */
+    function clockBar(ctx, t) {
+      const m = minuteAt(t), x0 = 62, x1 = 1018, y = 404;
+      ctx.save(); ctx.globalAlpha = ease((t - 0.3) / 0.6);
+      rr(ctx, x0, y - 6, x1 - x0, 12, 6); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
+      const fx = x0 + (x1 - x0) * m / 90;
+      const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, th.accent); g.addColorStop(1, th.accent2 || '#fff');
+      if (m > 0) { rr(ctx, x0, y - 6, Math.max(12, fx - x0), 12, 6); ctx.fillStyle = g; ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect((x0 + x1) / 2 - 1.5, y - 14, 3, 28);
+      ctx.font = font(22, '600'); ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.6)';
+      ctx.fillText("0'", x0, y + 14); ctx.textAlign = 'center'; ctx.fillText("45'", (x0 + x1) / 2, y + 14); ctx.textAlign = 'right'; ctx.fillText("90'", x1, y + 14);
+      // Clock pill
+      const label = t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? (tr ? 'BAŞLIYOR' : 'KICK-OFF') : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : Math.max(1, Math.ceil(m)) + "'";
+      ctx.font = font(30); const pw = ctx.measureText(label).width + 30;
+      const px = clamp(fx, x0 + pw / 2, x1 - pw / 2);
+      rr(ctx, px - pw / 2, y - 52, pw, 40, 20); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.fillStyle = th.bg[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, px, y - 31);
+      ctx.restore();
+    }
+
+    const sprite = spec.ball && spec.ball.width >= spec.ball.height * 2 ? spec.ball : null;
+    /* Goal marker: the shaded ball sprite (8 spin frames side by side), a fine coloured ring for the side. */
+    function ball(ctx, x, y, r, ring, spin) {
+      if (sprite) {
+        const nF = Math.max(1, Math.round(sprite.width / sprite.height)), fw = sprite.width / nF, f = Math.floor(((spin || 0) % 1 + 1) % 1 * nF) % nF;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(x, y + r * 0.08, r * 1.08, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+        ctx.strokeStyle = ring; ctx.lineWidth = Math.max(2, r * 0.16); ctx.beginPath(); ctx.arc(x, y, r * 1.1, 0, Math.PI * 2); ctx.stroke();
+        ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(sprite, f * fw, 0, fw, sprite.height, x - r, y - r, r * 2, r * 2);
+        ctx.restore(); return;
+      }
+      ctx.save();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = ring; ctx.lineWidth = Math.max(2, r * 0.28);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; ctx.lineTo(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42); } ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function row(ctx, t, i) {
+      const p = preds[i], m = p.match, y = y0 + i * (rowH + gap);
+      const kin = 1;
+      if (kin <= 0) return;
+      ctx.save();
+      ctx.translate((1 - kin) * 700, 0); ctx.globalAlpha = clamp(kin * 1.4, 0, 1);
+      const minute = minuteAt(t), sc = t < tGame ? [0, 0] : P.scoreAt(p.story, minute);
+      // Goal flash on the row
+      let flash = 0;
+      for (const g of p.story.goals) { const tg = timeOf(g.min); if (t >= tg && t < tg + 1.2) flash = Math.max(flash, 1 - (t - tg) / 1.2); }
+      rr(ctx, 40, y, 1000, rowH, Math.min(22, rowH * 0.2));
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.065 + flash * 0.12) + ')'; ctx.fill();
+      ctx.strokeStyle = flash > 0 ? hexA(th.accent, 0.4 + 0.6 * flash) : 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = th.accent; rr(ctx, 40, y + rowH * 0.18, 6, rowH * 0.64, 3); ctx.fill();
+      // Teams + score
+      const cr = Math.min(30, rowH * 0.17), fs = Math.min(40, rowH * 0.25), ss = Math.min(56, rowH * 0.34);
+      const lines = [[m.home, y + rowH * 0.3, 0], [m.away, y + rowH * 0.72, 1]];
+      const ft = t >= tFT, win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+      for (const [name, ly, side] of lines) {
+        crest(ctx, name, 82, ly, cr, side ? th.away : th.home);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(255,255,255,.62)' : '#fff';
+        const nm = fit(ctx, upName(name), 318, fs, 20);
+        ctx.fillText(nm, 82 + cr + 16, ly + 1);
+        // Score digit with a pop when it changes
+        let pop = 0;
+        for (const g of p.story.goals) { if (g.side !== side) continue; const tg = timeOf(g.min); if (t >= tg && t < tg + 0.7) pop = Math.max(pop, 1 - (t - tg) / 0.7); }
+        // Score in a white box, like a stadium scoreboard; it flashes the competition colour on a goal
+        const bw = Math.min(62, rowH * 0.36), bh = Math.min(66, rowH * 0.38);
+        ctx.save(); ctx.translate(486, ly + 1); ctx.scale(1 + pop * 0.22, 1 + pop * 0.22);
+        rr(ctx, -bw / 2, -bh / 2, bw, bh, 8); ctx.fillStyle = pop > 0 ? th.accent : ft && win === side ? '#ffffff' : 'rgba(255,255,255,.9)'; ctx.fill();
+        ctx.font = font(ss); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(10,14,28,.55)' : '#0a0e1c';
+        ctx.fillText(String(sc[side]), 0, 3); ctx.restore();
+      }
+      // Momentum chart
+      const cx0 = 530, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34, half = cw / 2, hgap = 6;
+      const xAt = mm => (mm <= 45 ? cx0 + (half - hgap / 2) * (mm / 45) : cx0 + half + hgap / 2 + (half - hgap / 2) * ((mm - 45) / 45));
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill(); rr(ctx, cx0 + half + hgap / 2, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(cx0, cy - 1, cw, 2);
+      const mom = p.story.momentum, upto = t < tGame ? 0 : minute;
+      const valAt = mm => { const a = Math.floor(mm), b = Math.min(90, a + 1), f = mm - a; return mom[a] * (1 - f) + mom[b] * f; };
+      for (const [from, to] of [[0, 45], [45, 90]]) {
+        if (upto <= from) continue;
+        const end = Math.min(to, upto);
+        const pts = [];
+        for (let mm = from; mm <= end + 1e-6; mm += 0.5) pts.push([xAt(Math.min(mm, end)), cy - valAt(Math.min(mm, end)) * hh]);
+        pts.push([xAt(end), cy - valAt(end) * hh]);
+        for (const [clipY, clipH, col] of [[cy - hh - 6, hh + 6, th.home], [cy, hh + 6, th.away]]) {
+          ctx.save(); ctx.beginPath(); ctx.rect(cx0 - 2, clipY, cw + 4, clipH); ctx.clip();
+          ctx.beginPath(); ctx.moveTo(xAt(from), cy); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.lineTo(xAt(end), cy); ctx.closePath();
+          ctx.fillStyle = hexA(col, 0.88); ctx.fill(); ctx.restore();
+        }
+      }
+      // Live edge
+      if (t >= tGame && t < tFT) { const ex = xAt(upto); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(ex - 1, cy - hh - 4, 2, hh * 2 + 8); }
+      // Goal markers on the chart edge (home on top, away below)
+      const br = Math.max(8, Math.min(13, rowH * 0.085));
+      for (const g of p.story.goals) {
+        const tg = timeOf(g.min); if (t < tg) continue;
+        const k = back((t - tg) / 0.35);
+        const gx = xAt(g.min), gy = g.side === 0 ? cy - hh + br * 0.2 : cy + hh - br * 0.2;
+        const spin = Math.min(1.5, (t - tg) / 0.6);
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); ball(ctx, 0, 0, br, g.side === 0 ? th.home : th.away, spin); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    /* Half-time break: a short banner, the clock waits at 45'. */
+    function htBanner(ctx, t) {
+      if (!isBreak(t)) return;
+      const a = Math.min(1, (t - tHT) / 0.25, (tH2 - t) / 0.25), k = back((t - tHT) / 0.45);
+      ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
+      const txt = tr ? 'DEVRE ARASI' : 'HALF TIME', y = 1668;
+      ctx.translate(540, y); ctx.scale(k, k);
+      ctx.font = font(34); const w = ctx.measureText(txt).width + 50;
+      rr(ctx, -w / 2, -26, w, 52, 26); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.fillStyle = th.bg[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, 2);
+      ctx.restore();
+    }
+    function ftBanner(ctx, t) {
+      if (t < tFT) return;
+      const k = back((t - tFT) / 0.5);
+      ctx.save(); ctx.globalAlpha = clamp((t - tFT) / 0.3, 0, 1);
+      const y = 1668, txt = tr ? 'TAHMİNLER · MAÇ SONU' : 'PREDICTIONS · FULL TIME';
+      ctx.translate(540, y); ctx.scale(k, k);
+      ctx.font = font(34); const w = ctx.measureText(txt).width + 50;
+      rr(ctx, -w / 2, -26, w, 52, 26); ctx.fillStyle = th.accent; ctx.fill();
+      ctx.fillStyle = th.bg[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, 2);
+      ctx.restore();
+    }
+    function footer(ctx, t) {
+      ctx.save();
+      if (t >= tFT) { // full-time call to action, in place of a separate outro
+        ctx.globalAlpha = clamp((t - tFT - 0.35) / 0.3, 0, 1); ctx.fillStyle = '#fff'; ctx.font = font(36); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1774); ctx.globalAlpha = 1;
+      } ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = font(24, '600'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1726);
+      ctx.restore();
+    }
+    function draw(ctx, t) {
+      t = clamp(t, 0, duration);
+      ctx.save();
+      ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
+      background(ctx, t);
+      header(ctx, t);
+      clockBar(ctx, t);
+      for (let i = 0; i < n; i++) row(ctx, t, i);
+      htBanner(ctx, t);
+      ftBanner(ctx, t);
+      footer(ctx, t);
+      ctx.restore();
+    }
+
+    /* Audio: whistles, goals, crowd intensity per second (mean pressure of the visible matches). */
+    const cues = [{ t: tGame, kind: 'whistleStart' }, { t: tHT, kind: 'whistleHalf' }, { t: tH2, kind: 'whistleStart' }, { t: tFT, kind: 'whistleFull' }];
+    for (const g of goalTimes) cues.push({ t: g.t, kind: 'goal', side: g.side, row: g.row });
+    cues.sort((a, b) => a.t - b.t);
+    const intensity = [];
+    for (let s = 0; s <= Math.ceil(duration); s++) {
+      if (s < tGame) { intensity.push(0.35); continue; }
+      if (s > tFT) { intensity.push(0.45); continue; }
+      if (isBreak(s)) { intensity.push(0.28); continue; }
+      const mm = minuteAt(s); let v = 0;
+      for (const p of preds) v += Math.abs(p.story.momentum[Math.min(90, Math.round(mm))]);
+      intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
+    }
+    return { duration, draw, cues, intensity, sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th };
+  }
+
+  return { createShow, W, H };
+});

@@ -1,0 +1,278 @@
+/* V323 Skor Tahmini · 90 Dakika — page controller: iddaa bulletin of the next days, pick a competition and its days,
+ * up to 10 matches, analyse (iddaa prices + statistics), edit scores if wanted, render the 90-minute video (TR/EN). */
+(function () {
+  'use strict';
+  const P = window.Next90Predict, PV = window.Next90PredictVideo, PA = window.Next90PredictAudio, CV = window.Next90CouponVideo;
+  const $ = id => document.getElementById(id);
+  const en = new URLSearchParams(location.search).get('lang') === 'en';
+  const tr = (a, b) => (en ? b : a);
+  const MAX = 10, DAYS = 8;
+  const TEXT = {
+    home: ['← Ana sayfa', '← Home'], title: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'], eyebrow: ['YENİ · HAFTANIN MAÇLARI PRO', 'NEW · MATCHES OF THE WEEK PRO'],
+    subtitle: ['Turnuvayı ve günü seç (ör. Şampiyonlar Ligi salı / çarşamba), en fazla 10 maç: iddaa oranları ve istatistiklerle skor tahmini, 90 dakikalık momentum grafikli video (TR/EN, 1080p/1440p, 60 FPS).', 'Pick the competition and day (e.g. Champions League Tuesday / Wednesday), up to 10 matches: score predictions from iddaa prices and statistics, a 90-minute momentum video (TR/EN, 1080p/1440p, 60 FPS).'],
+    step1: ['1 · Bülten', '1 · Bulletin'], load: ['Önümüzdeki 8 günün maçlarını getir', 'Load the next 8 days'],
+    step2: ['2 · Turnuva, gün ve maçlar', '2 · Competition, days and matches'], comp: ['Turnuva / lig', 'Competition / league'],
+    selectAll: ['İlk 10’u seç', 'Select first 10'], selectNone: ['Temizle', 'Clear'], build: ['Analiz et ve tahminleri hazırla', 'Analyse and predict'],
+    step3: ['3 · Tahminler', '3 · Predictions'], empty: ['Maç seçip analiz et.', 'Pick matches and analyse.'],
+    editNote: ['Skoru değiştirmek istersen kutulara yaz; video ve gol dakikaları ona göre yeniden kurulur.', 'Type another score if you want; the video and goal minutes follow.'],
+    disclaimer: ['Tahmin, iddaa bülteninin oranları (marj çıkarılmış 1/X/2 ve gol çizgileri) ile iddaa istatistiklerinin (puan durumu, son maçlar, aralarındaki maçlar) birleşimidir. Momentum grafiği bu tahmine göre çizilen bir senaryodur; gerçek maç verisi değildir. +18', 'Predictions combine the iddaa prices (margin-free 1/X/2 and goal lines) with iddaa statistics (table, recent results, head-to-head). The momentum chart is a scenario drawn from that prediction, not live data. 18+'],
+    play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
+    videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
+    export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Stadyum sesi ve düdükler', 'Stadium sound and whistles'],
+    download: ['Videoyu kaydet', 'Save video'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
+  };
+  for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
+  document.documentElement.lang = en ? 'en' : 'tr';
+  const canvas = $('prCanvas'), ctx = canvas.getContext('2d');
+  const logo = new Image(); logo.src = 'assets/next90sim.png';
+  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = 'assets/predict/ball-spin.png?v=322';
+  const leagueLogos = {};
+  const status = s => { $('prStatus').textContent = s; };
+
+  let all = [], picked = [], preds = [], video = null, clock = 0, playing = false, last = 0, busy = false, controller = null;
+  const outs = [], crests = {};
+  const istDay = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(0, 10);
+  const hhmm = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(11, 16);
+  const dayName = (d, lang) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+  $('prLoad').onclick = async () => {
+    if (busy) return;
+    $('prLoad').disabled = true; status(tr('Bülten yükleniyor…', 'Loading the bulletin…'));
+    const base = Date.now() + 3 * 3600000, dates = [];
+    for (let i = 0; i < DAYS; i++) dates.push(new Date(base + i * 86400000).toISOString().slice(0, 10));
+    const got = await Promise.all(dates.map(d => fetch('kupon-api.php?action=day&date=' + d, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null)));
+    const seen = new Set(); all = [];
+    for (const g of got) for (const m of (g && g.matches) || []) if (!seen.has(m.id)) { seen.add(m.id); all.push(m); }
+    $('prLoaded').textContent = all.length ? tr(all.length + ' maç bulundu.', all.length + ' matches found.') : '';
+    status(all.length ? tr('Turnuvayı seç.', 'Choose a competition.') : tr('Bülten alınamadı; tekrar dene.', 'Could not load the bulletin; try again.'));
+    $('prLoad').disabled = false;
+    renderComps();
+  };
+
+  function comps() {
+    const map = new Map();
+    for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, n: 0 }); map.get(k).n++; }
+    return [...map.values()].sort((a, b) => (b.site - a.site) || /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(b.name) - /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(a.name) || a.prio - b.prio || a.name.localeCompare(b.name, 'tr'));
+  }
+  function renderComps() {
+    const sel = $('prComp'); sel.textContent = '';
+    for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name + ' (' + c.n + ')'; sel.append(o); }
+    sel.disabled = !all.length;
+    picked = []; renderDays();
+  }
+  $('prComp').onchange = () => { picked = []; renderDays(); };
+  function compMatches() { return all.filter(m => String(m.league.id) === $('prComp').value).sort((a, b) => a.kickoff.localeCompare(b.kickoff)); }
+  function renderDays() {
+    const box = $('prDays'); box.textContent = '';
+    const ms = compMatches(), days = [...new Set(ms.map(m => istDay(m.kickoff)))];
+    for (const d of days) {
+      const l = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = d; cb.checked = true;
+      cb.onchange = renderMatches;
+      const s = document.createElement('span'); s.textContent = dayName(d, en ? 'en' : 'tr') + ' · ' + ms.filter(m => istDay(m.kickoff) === d).length;
+      l.append(cb, s); box.append(l);
+    }
+    renderMatches();
+  }
+  function shownMatches() { const on = new Set([...document.querySelectorAll('#prDays input:checked')].map(i => i.value)); return compMatches().filter(m => on.has(istDay(m.kickoff))); }
+  function renderMatches() {
+    const box = $('prMatches'); box.textContent = '';
+    const ms = shownMatches(); picked = picked.filter(id => ms.some(m => m.id === id));
+    let lastDay = '';
+    for (const m of ms) {
+      const d = istDay(m.kickoff);
+      if (d !== lastDay) { const h = document.createElement('h3'); h.textContent = dayName(d, en ? 'en' : 'tr'); box.append(h); lastDay = d; }
+      const l = document.createElement('label'); l.className = 'match-row';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = picked.includes(m.id);
+      cb.onchange = () => { if (cb.checked) { if (picked.length >= MAX) { cb.checked = false; status(tr('En fazla 10 maç.', 'Up to 10 matches.')); return; } picked.push(m.id); } else picked = picked.filter(x => x !== m.id); count(); };
+      const t = document.createElement('time'); t.textContent = hhmm(m.kickoff);
+      const s = document.createElement('span'); s.textContent = m.home + ' – ' + m.away;
+      l.append(cb, t, s); box.append(l);
+    }
+    box.hidden = !ms.length;
+    $('prAll').disabled = $('prNone').disabled = !ms.length;
+    count();
+  }
+  function count() { $('prCount').textContent = tr(picked.length + ' maç seçili (en fazla 10)', picked.length + ' selected (max 10)'); $('prBuild').disabled = busy || !picked.length; }
+  $('prAll').onclick = () => { picked = shownMatches().slice(0, MAX).map(m => m.id); renderMatches(); };
+  $('prNone').onclick = () => { picked = []; renderMatches(); };
+
+  $('prBuild').onclick = async () => {
+    if (busy || !picked.length) return;
+    $('prBuild').disabled = true; status(tr('Oranlar ve istatistikler çekiliyor…', 'Fetching prices and statistics…'));
+    try {
+      const r = await fetch('kupon-api.php?action=odds&ids=' + picked.join(','), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const odds = await r.json(), stats = odds.stats || {};
+      const ms = picked.map(id => all.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
+      preds = ms.map(m => P.predict(Object.assign({}, m, { stats: stats[String(m.id)] || null }), (odds.events || {})[String(m.id)]));
+      status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
+      await loadCrests();
+      renderPreds(); prepareVideo();
+    } catch (e) { status(tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
+    finally { count(); }
+  };
+
+  function renderPreds() {
+    const box = $('prPreds'); box.textContent = '';
+    preds.forEach((p, i) => {
+      const d = document.createElement('div'); d.className = 'pred';
+      const top = document.createElement('div'); top.className = 'top';
+      const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
+      const sc = document.createElement('div'); sc.className = 'sc';
+      const mk = side => { const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 9; inp.value = p.score[side]; inp.setAttribute('aria-label', side ? p.match.away : p.match.home);
+        inp.onchange = () => { const v = Math.max(0, Math.min(9, Math.round(Number(inp.value) || 0))); inp.value = v; const s = p.score.slice(); s[side] = v; preds[i] = Object.assign({}, p, { score: s, story: P.timeline(p.match, s[0], s[1], p.info.lh, p.info.la), edited: true }); renderPreds(); prepareVideo(); };
+        return inp; };
+      const dash = document.createElement('span'); dash.textContent = '–'; dash.style.margin = '0';
+      sc.append(mk(0), dash, mk(1)); top.append(b, sc);
+      const sm = document.createElement('small'); sm.textContent = P.reason(p, en ? 'en' : 'tr') + (p.edited ? tr(' · skor elle değiştirildi', ' · score edited') : '');
+      d.append(top, sm); box.append(d);
+    });
+  }
+
+  async function loadCrests() {
+    const Cat = window.SekmeCatalog, Match = window.Next90ClubMatch; if (!Cat) return;
+    const jobs = [];
+    for (const p of preds) for (const name of [p.match.home, p.match.away]) {
+      if (name in crests) continue; crests[name] = null;
+      const team = Match ? Match.resolve(Cat, name, p.match.league && p.match.league.name) : Cat.find(name);
+      const src = team && Cat.logo(team);
+      if (src) jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { crests[name] = im; res(); }; im.onerror = () => res(); im.src = src; setTimeout(res, 8000); }));
+    }
+    await Promise.all(jobs);
+    await loadLeagueLogo();
+  }
+  /* Competition logo: the site's own HD file for the big competitions, otherwise the logo iddaa shows for the league. */
+  function leagueLogoFor() {
+    const p0 = preds[0]; if (!p0) return null;
+    const key = String(p0.match.league && p0.match.league.id || ''), im = leagueLogos[key];
+    return im && im.width ? im : null;
+  }
+  async function loadLeagueLogo() {
+    const p0 = preds[0]; if (!p0) return;
+    const key = String(p0.match.league && p0.match.league.id || ''); if (key in leagueLogos) return;
+    leagueLogos[key] = null;
+    const th = P.theme(p0.match.league && p0.match.league.name);
+    const remote = (preds.map(p => p.match.stats && p.match.stats.league && p.match.stats.league.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || ''))) || '';
+    const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
+    leagueLogos[key] = (th.logo && await load(th.logo + '?v=322')) || await load(remote);
+  }
+  function dateLabel(lang) {
+    const ds = [...new Set(preds.map(p => istDay(p.match.kickoff)))].sort();
+    if (!ds.length) return '';
+    if (ds.length === 1) return dayName(ds[0], lang);
+    const f = d => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return f(ds[0]) + ' – ' + f(ds[ds.length - 1]);
+  }
+  function spec(lang) {
+    if (!preds.length) return null;
+    const th = P.theme(preds[0].match.league && preds[0].match.league.name);
+    return { preds, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+  }
+  function caption(lang) {
+    if (!preds.length) return '';
+    const T = lang === 'en', th = P.theme(preds[0].match.league && preds[0].match.league.name);
+    const head = ($('prTitle').value.trim() || (T ? th.en : th.tr));
+    const L = ['⚽ ' + head + ' · ' + (T ? 'score predictions' : 'skor tahminleri') + ' · ' + dateLabel(lang), ''];
+    for (const p of preds) L.push(p.match.home + ' ' + p.score[0] + '-' + p.score[1] + ' ' + p.match.away);
+    L.push('', T ? 'From iddaa prices and statistics (table, form, head-to-head). Statistical prediction, no certainty. 18+' : 'iddaa oranları ve istatistiklerinden (puan durumu, form, aralarındaki maçlar). İstatistiksel tahmindir, kesinlik içermez. +18');
+    L.push(T ? 'What is your prediction? 👇' : 'Senin tahminin ne? 👇', '', T ? '#football #predictions #next90sim' : '#futbol #skortahmini #next90sim');
+    return L.join('\n');
+  }
+  function prepareVideo() {
+    const s = spec($('prLang').value);
+    video = s ? PV.createShow(s) : null;
+    clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
+    const ok = !!video && !busy;
+    $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = !ok;
+    $('prCaption').value = caption($('prLang').value); $('prCopy').disabled = !video;
+    $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
+    draw();
+  }
+  function draw() {
+    if (!video) { ctx.fillStyle = '#0b1e28'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
+    video.draw(ctx, clock);
+    $('prSeek').value = String(Math.round(clock / video.duration * 1000));
+  }
+  $('prLang').onchange = $('prSpeed').onchange = prepareVideo;
+  $('prTitle').oninput = $('prSub').oninput = () => { if (video) prepareVideo(); };
+
+  // ---- sound
+  let ac = null, voice = null, trackFor = null, trackJob = null, whistles = null;
+  function audioCtx() { if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); } if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); return ac; }
+  async function loadWhistles() {
+    if (whistles) return whistles;
+    const c = audioCtx(); whistles = {};
+    if (!c) return whistles;
+    await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
+    return whistles;
+  }
+  async function trackOf(v) {
+    if (trackFor === v && trackJob) return trackJob;
+    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, intensity: v.intensity, whistles: w })).catch(() => null);
+    return trackJob;
+  }
+  function stopVoice() { if (voice) { try { voice.stop(); } catch {} voice = null; } }
+  async function startVoice() {
+    stopVoice(); if (!$('prAudio').checked || !video || !PA) return;
+    const c = audioCtx(); if (!c) return;
+    const v = video, buf = await trackOf(v); if (!buf || !playing || video !== v) return;
+    const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(0, Math.min(clock, buf.duration - .01)); voice = src;
+  }
+  $('prPlay').onclick = () => { if (!video) return; if (clock >= video.duration) clock = 0; playing = !playing; $('prPlay').textContent = playing ? tr(TEXT.pause[0], TEXT.pause[1]) : tr(TEXT.play[0], TEXT.play[1]); if (playing) { audioCtx(); startVoice(); } else stopVoice(); };
+  $('prSeek').oninput = () => { if (!video) return; playing = false; stopVoice(); clock = Number($('prSeek').value) / 1000 * video.duration; draw(); };
+  function loop(now) {
+    if (playing && video) { if (last) { clock = Math.min(video.duration, clock + Math.min(.1, (now - last) / 1000)); draw(); if (clock >= video.duration) { playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]); } } last = now; } else last = 0;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  const fontsReady = (CV && CV.loadFonts ? CV.loadFonts() : Promise.resolve()).then(() => draw());
+  logo.onload = () => draw();
+
+  // ---- export (1080p or 1440p from the shared resolution picker, 60 FPS)
+  async function render(lang, onProgress) {
+    const s = spec(lang); if (!s) return null;
+    await fontsReady;
+    const v = PV.createShow(s);
+    const q = SekmeVideo.quality(), sz = SekmeVideo.size ? SekmeVideo.size(q, 'portrait') : { width: 1080, height: 1920 };
+    const out = document.createElement('canvas'); out.width = sz.width; out.height = sz.height; const octx = out.getContext('2d');
+    let withAudio = false, audioBuffers = {}, events = [];
+    if ($('prAudio').checked && PA) {
+      audioCtx(); const buf = await trackOf(v);
+      if (buf) { withAudio = true; audioBuffers = { predictTrack: buf }; events = [{ type: 'kickoff', elapsed: 0, at: 0, audioKey: 'predictTrack', audioGain: 1, audioDuration: v.duration }]; }
+    }
+    const day = (preds[0] && istDay(preds[0].match.kickoff)) || 'x';
+    const name = 'next90sim-tahmin-' + (s.theme.key || 'lig') + '-' + day + '-' + lang + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
+    const job = { downloadName: name, canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: q, fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t)), isCut: () => false, onProgress };
+    if ($('prSoftware').checked) job.encodingConfig = { software: true, width: sz.width, height: sz.height };
+    try { return { r: await SekmeVideo.create(job), name }; }
+    catch (error) {
+      if (error.name === 'AbortError' || job.encodingConfig || !SekmeVideo.useSoftware?.(window, q)) throw error;
+      status(tr('Hızlı kodlayıcı yok; yazılım kodlayıcıyla tamamlanıyor…', 'Fast encoder unavailable; completing with the software encoder…'));
+      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } }), name };
+    }
+  }
+  async function exportLangs(langs) {
+    if (busy || !video) return;
+    busy = true; playing = false; controller = new AbortController(); $('prCancel').hidden = false; prepareVideo();
+    for (const u of outs.splice(0)) URL.revokeObjectURL(u);
+    $('prList').textContent = ''; $('prVideo').hidden = $('prDownload').hidden = true;
+    try {
+      for (let i = 0; i < langs.length; i++) {
+        const lang = langs[i];
+        const { r, name } = await render(lang, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
+        const u = SekmeVideo.resultUrl(r); outs.push(u);
+        const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
+        if (langs.length === 1) { $('prVideo').src = u; $('prVideo').hidden = false; $('prDownload').href = u; $('prDownload').download = file; $('prDownload').hidden = false; }
+        else { const a = document.createElement('a'); a.className = 'primary'; a.href = u; a.download = file; a.textContent = tr('İndir · ', 'Download · ') + (lang === 'tr' ? 'Türkçe' : 'English'); $('prList').append(a); }
+      }
+      status(tr('Video hazır.', 'Video ready.'));
+    } catch (e) { status(e.name === 'AbortError' ? tr('İptal edildi.', 'Cancelled.') : tr('Video üretilemedi: ', 'Video failed: ') + (e.message || e)); }
+    finally { busy = false; controller = null; $('prCancel').hidden = true; prepareVideo(); }
+  }
+  $('prExport').onclick = () => exportLangs([$('prLang').value]);
+  $('prBoth').onclick = () => exportLangs(['tr', 'en']);
+  $('prCancel').onclick = () => controller?.abort();
+  $('prCopy').onclick = async () => { try { await navigator.clipboard.writeText($('prCaption').value); status(tr('Metin kopyalandı.', 'Caption copied.')); } catch { $('prCaption').select(); } };
+  draw();
+  window.Next90PredictStudio = { get state() { return { all, picked, preds, video }; }, set clock(v) { clock = v; draw(); } };
+})();
