@@ -58,6 +58,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
    $dest = $root.'/'.$rel; $dir = dirname($dest);
    // Every parent must be inside this actual document root, without symlinks.
    $probe = $root; foreach (explode('/', $rel) as $part) { $probe .= '/'.$part; if (is_link($probe)) throw new RuntimeException('Sembolik bağlantıya yazılamaz: '.$rel); }
+   // V326: a folder added in a later release (e.g. assets/predict) is created inside the site root.
+   if (!is_dir($dir)) { $mk = $root; foreach (array_slice(explode('/', $rel), 0, -1) as $part) { $mk .= '/'.$part; if (is_link($mk)) throw new RuntimeException('Sembolik bağlantıya yazılamaz: '.$rel); if (!is_dir($mk) && !@mkdir($mk, 0755)) throw new RuntimeException('Klasör oluşturulamadı: '.$rel); } }
    if (!is_dir($dir) || !is_writable($dir)) throw new RuntimeException('Klasör yazılabilir değil: '.$rel);
    $bytes = base64_decode($entry['content'], true);
    if ($bytes === false || !hash_equals($entry['sha256'], hash('sha256',$bytes))) throw new RuntimeException('Dosya doğrulanamadı: '.$rel);
