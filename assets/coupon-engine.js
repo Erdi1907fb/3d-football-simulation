@@ -278,7 +278,11 @@
         lt = [avg * att(th) * def(ta) * HOME_EDGE, avg * att(ta) * def(th) / HOME_EDGE];
       }
       if (rh && ra) lr = [(rh.gf + ra.ga) / 2 * Math.sqrt(HOME_EDGE), (ra.gf + rh.ga) / 2 / Math.sqrt(HOME_EDGE)];
-      const l = lt && lr ? [0.6 * lt[0] + 0.4 * lr[0], 0.6 * lt[1] + 0.4 * lr[1]] : lt || lr;
+      let l = lt && lr ? [0.6 * lt[0] + 0.4 * lr[0], 0.6 * lt[1] + 0.4 * lr[1]] : lt || lr;
+      /* V326: the deep iddaa insight (server/iddaa-insight.php: venue tables, half-time split form, morale, motivation,
+       * probable XI, head-to-head bogey side) is the statistics model when the server sent it. */
+      const iq = st.insight && st.insight.model && st.insight.model.lambda;
+      if (iq && iq.home > 0 && iq.away > 0) l = [iq.home, iq.away];
       if (l) {
         const lh = clamp(l[0], 0.25, 3.5), la = clamp(l[1], 0.2, 3.2);
         out = { grid: poissonGrid(lh, la), lh, la, th, ta, rh, ra, h2h: st.h2h || [] };
@@ -452,6 +456,22 @@
   const FORM_TR = { W: 'G', D: 'B', L: 'M' };
   function formTxt(list, tr) { return (list || []).slice(0, 5).map(x => (tr ? FORM_TR[x.res] : x.res)).join(''); }
   const shortName = s => { const w = String(s).replace(/\b(FC|FK|SK|JK|AFC|CF|SC|AC|AŞ)\b/g, '').trim().split(/\s+/); return w[0].length >= 4 || w.length === 1 ? w[0] : w.slice(0, 2).join(' '); };
+  /* V326: one extra fact from the deep iddaa insight that fits the pick (corners, cards, scorer, streak, bogey side). */
+  function insightTail(sel, match, tr) {
+    const iq = match.stats && match.stats.insight;
+    if (!iq) return '';
+    const H = shortName(match.home), A = shortName(match.away), n1 = v => (v == null ? '–' : Number(v).toFixed(1));
+    const c = [iq.home && iq.home.cards, iq.away && iq.away.cards];
+    if (sel.family === 'corners' && c[0] && c[1]) return tr ? ' Korner ort.: ' + H + ' ' + n1(c[0].cornersFor) + ', ' + A + ' ' + n1(c[1].cornersFor) + '.' : ' Corners avg: ' + H + ' ' + n1(c[0].cornersFor) + ', ' + A + ' ' + n1(c[1].cornersFor) + '.';
+    if ([658, 865, 824, 17].includes(sel.st) && c[0] && c[1]) return tr ? ' Sarı kart ort.: ' + H + ' ' + n1(c[0].yellow) + ', ' + A + ' ' + n1(c[1].yellow) + '.' : ' Yellow cards avg: ' + H + ' ' + n1(c[0].yellow) + ', ' + A + ' ' + n1(c[1].yellow) + '.';
+    if (sel.family === 'player') {
+      const sur = String(sel.outcome || '').toLowerCase().split(/[\s.]+/).filter(w => w.length > 2).pop();
+      for (const side of ['home', 'away']) for (const p of ((iq[side] || {}).squad || {}).topScorers || []) if (sur && String(p.name).toLowerCase().includes(sur)) return tr ? ' Bu sezon ' + p.goals + ' gol (' + p.apps + ' maç).' : ' ' + p.goals + ' goals in ' + p.apps + ' apps this season.';
+      return '';
+    }
+    const f = (iq.facts || []).find(x => x.kind === 'bogey') || (iq.facts || []).find(x => x.kind === 'streak');
+    return f ? ' ' + (tr ? f.tr : f.en) + '.' : '';
+  }
   function iddaaReason(sel, match, lang) {
     const tr = lang !== 'en';
     const P = v => (tr ? '%' + Math.round(v * 100) : Math.round(v * 100) + '%');
@@ -471,7 +491,7 @@
         const fh = formTxt(st.home.recent, tr), fa = formTxt(st.away.recent, tr);
         tail = rank + (fh && fa ? (tr ? ' Son 5: ' + fh + ' / ' + fa + '.' : ' Last 5: ' + fh + ' / ' + fa + '.') : '');
       }
-      return head + tail;
+      return head + tail + insightTail(sel, match, tr);
     }
     const head = tr ? 'Oran ' + sel.odds.toFixed(2) + ': marj çıkınca ihtimal yaklaşık ' + P(sel.p) + '.' : 'Odds ' + sel.odds.toFixed(2) + ': about ' + P(sel.p) + ' once the margin is removed.';
     let tail = '';
@@ -479,7 +499,7 @@
     else if (sel.family === 'score') tail = sel.rank === 1 ? (tr ? ' iddaa\'ya göre en olası skor.' : ' The most likely score on the board.') : (tr ? ' En olası ' + sel.rank + '. skor.' : ' #' + sel.rank + ' most likely score.');
     else if (sel.rank === 1 && sel.of > 1) tail = tr ? ' Bu pazarın favorisi.' : ' Favourite in this market.';
     else if (sel.of > 2 && sel.rank >= 3) tail = tr ? ' Sürpriz seçenek.' : ' An outside pick.';
-    return head + tail;
+    return head + tail + insightTail(sel, match, tr);
   }
 
   /* All priced selections for one match, with probabilities. */

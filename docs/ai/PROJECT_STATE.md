@@ -1,3 +1,6 @@
+## V326 · Tek analiz kaynağı iddaa (11v11 tahmin, 100k simülasyon, kupon, skor tahmini); momentumda kart/değişiklik
+- `server/iddaa-insight.php`; eski sağlayıcılar pasif (`analysis_source: legacy` ile geri dönüş). Ayrıntı: HANDOFF V326. Kurulum paketi 315 tabanlı (V316–V326).
+
 ## V325 · Tahmin videosu: sitenin destek sesi + gol sevinci (sakin), sentez ses yok
 - Ayrıntı: HANDOFF V325. Kurulum paketi 315 tabanlı (V316–V325).
 

@@ -1,3 +1,5 @@
+- T-496 · done (V326) · claude · iddaa derin analiz katmanı (form, tablo, h2h ters takım, olası 11, kart/korner, gol stili) 11v11 + Monte Carlo + kupon + skor tahminine bağlandı; ESPN/BSD/misli analiz yolu pasif yedek.
+- T-497 · done (V326) · claude · Tahmin momentum grafiğinde sarı / ikinci sarı / kırmızı kart ve oyuncu değişikliği simgeleri.
 - T-495 · done (V325) · claude · Tahmin videosu sesi: sentez kalabalık kaldırıldı; varsayılan destek sesi + gol sevinci yumuşatılmış.
 - T-494 · done (V324) · claude · Lig şablonlu tablolarda başlık ile takım satırları arasına bant + ayırıcı (ayak tenisi, bowling, ayak basketbolu, langırt).
 - T-491 · done (V323) · claude · Kupon sonucu dosyası + iddaa sonuçlarıyla ✅/❌ + "biz ne dedik ne oldu" videosu.

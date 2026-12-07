@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+// V326 iddaa deep insight: one model for the coupon, the prediction studio and the 11v11 forecasts.
+// Captured iddaa payloads of Kasımpaşa – Göztepe (event 3359622): tests/fixtures/iddaa-insight-3359622.json. No network.
+$root = dirname(__DIR__);
+require $root . '/server/lib.php';
+require_once $root . '/server/iddaa-insight.php';
+function ok($c, string $msg): void { if (!$c) { fwrite(STDERR, "FAIL: $msg\n"); exit(1); } }
+$fx = json_decode(file_get_contents(__DIR__ . '/fixtures/iddaa-insight-3359622.json'), true);
+$id = 3359622; $kick = 1796662800;
+
+// 1. Pure build from the compacted payloads.
+$P = []; foreach (iq_paths($id) as $k => $p) { ok(idd_path_ok($p), 'whitelisted path ' . $p); $P[$k] = iq_compact($p, $fx[$p]); ok(is_array($P[$k]), 'compact ' . $k); }
+ok(idd_path_ok('event/' . $id), 'event path');
+$ev = idd_compact('event/' . $id, $fx['event/' . $id]);
+$x = iq_build($id, $P, $ev);
+ok($x && $x['source'] === 'iddaa' && $x['home']['name'] === 'Kasımpaşa' && $x['away']['name'] === 'Göztepe', 'teams');
+ok($x['missing'] === [], 'nothing missing: ' . json_encode($x['missing']));
+$l = $x['model']['lambda']; ok($l['home'] > 0.6 && $l['home'] < 3 && $l['away'] > 0.5 && $l['away'] < 3, 'model lambdas ' . json_encode($l));
+$ml = $x['market']['lambda']; ok($ml['home'] > 0.8 && $ml['home'] < 2.2 && $ml['away'] > 0.8 && $ml['away'] < 2.2, 'market lambdas ' . json_encode($ml));
+$pm = iq_probs($ml['home'], $ml['away']); ok(abs($pm['home'] - $x['market']['probabilities']['1x2']['home']) < 0.03, 'market fit reproduces 1X2');
+ok($x['home']['form']['n'] >= 8 && $x['home']['form']['halfSample'] >= 5 && $x['home']['form']['firstHalfShareFor'] !== null, 'form with half-time split');
+ok($x['home']['table']['rank'] >= 1 && $x['away']['tableVenue'] !== null, 'overall and venue tables');
+ok($x['home']['cards']['cornersFor'] > 0 && $x['away']['cards']['yellow'] !== null, 'corners and cards');
+ok(($x['home']['squad']['topScorers'][0]['goals'] ?? 0) >= 5 && $x['away']['squad']['xi']['matched'] >= 10, 'squad scorers + probable XI by shirt number');
+ok($x['h2h']['matches'] >= 4 && $x['h2h']['bogey'] === 'away', 'head-to-head bogey side');
+ok(count($x['iddaaFacts']) >= 8 && count($x['facts']) >= 8, 'facts');
+foreach ($x['facts'] as $f) ok($f['tr'] !== '' && $f['en'] !== '' && $f['tr'] !== $f['en'], 'two-language fact');
+ok($x['style']['away']['penaltyRate'] === 0.71 && $x['style']['home']['firstHalfShare'] > 0.3, 'goal style signals');
+$keys = array_column($x['model']['factors'], 'key'); ok(in_array('form', $keys, true) && in_array('h2h', $keys, true), 'factors recorded');
+foreach ($x['model']['factors'] as $f) ok($f['home'] >= 0.85 && $f['home'] <= 1.15 && $f['away'] >= 0.85 && $f['away'] <= 1.15, 'bounded factor');
+
+// 2. 11v11 pipeline: fixture → iddaa event → insight → forecast (iddaa first, legacy providers off).
+$dir = sys_get_temp_dir() . '/next90-iq-' . getmypid(); @mkdir($dir, 0777, true);
+$cfg = ['storage_dir' => $dir, 'timezone' => 'Europe/Istanbul'];
+$calls = [];
+$fetch = function (string $url) use ($fx, $id, $kick, &$calls) {
+    $calls[] = $url;
+    if (str_contains($url, 'events?')) return ['events' => [['i' => $id, 'd' => $kick, 'ci' => 584, 'hn' => 'Kasımpaşa', 'an' => 'Göztepe', 'sid' => 1, 's' => 1, 'mbc' => 1, 'm' => [1], 'oc' => 300]]];
+    foreach ($fx as $p => $d) if (str_ends_with($url, $p)) return $d;
+    throw new RuntimeException('unexpected ' . $url);
+};
+$now = new DateTimeImmutable('@' . ($kick - 2 * 86400));
+$m = ['id' => str_repeat('b', 24), 'date' => gmdate('Y-m-d', $kick), 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $kick), 'competitionId' => 'tr.1', 'neutral' => false,
+    'home' => ['name' => 'Kasımpaşa'], 'away' => ['name' => 'Göztepe'], 'result' => null, 'source' => ['name' => 'test']];
+[$e, $used] = pp_iq_pipeline($m, [], $cfg, $now, $fetch);
+ok($used && isset($e['iddaaInsight']) && $e['analysis']['iddaaStatus'] === 'used', 'pipeline used iddaa');
+ok(abs($e['authorizedInputs']['marketOdds']['home'] - 2.27) < 0.001 && !isset($e['authorizedInputs']['contextFactors']), 'iddaa price is the market input');
+ok(($e['analysis']['market']['provider'] ?? '') === 'iddaa' && count($e['analysis']['iddaa']['facts']) >= 8, 'evidence');
+foreach ($calls as $u) ok(str_contains($u, 'iddaa.com'), 'only iddaa was contacted: ' . $u);
+$f = pp_forecast($e, [], $now);
+ok($f['quality']['modelVersion'] === 'pp-iddaa-insight-1' && $f['quality']['inputs']['iddaaInsight'] === IQ_VERSION && $f['quality']['inputs']['marketOdds'] === true && abs($f['quality']['inputs']['marketWeight'] - 0.65) < 1e-9, 'forecast model: iddaa insight + iddaa price at 65 %');
+$xg = $f['expectedGoals'];
+ok($xg['home'] > 1.0 && $xg['home'] < 2.0 && $xg['away'] > 1.0 && $xg['away'] < 2.0, 'expected goals from iddaa ' . json_encode($xg));
+foreach (['home', 'away'] as $s) ok($f['teamProfiles'][$s]['attack'] >= 40 && $f['teamProfiles'][$s]['attack'] <= 95, 'team profile in the engine range');
+
+// 3. Legacy switch and fallback: 'analysis_source' => 'legacy' never touches iddaa; no iddaa event falls back.
+$calls = [];
+[$e2, $used2] = pp_iq_pipeline($m, [], $cfg + ['analysis_source' => 'legacy', 'analysis_network_enabled' => false], $now, $fetch);
+ok(!$used2 && !isset($e2['iddaaInsight']) && !$calls, 'legacy path');
+$other = array_merge($m, ['home' => ['name' => 'Beşiktaş'], 'away' => ['name' => 'Fenerbahçe']]);
+[$e3, $used3] = pp_iq_pipeline($other, [], $cfg + ['analysis_network_enabled' => false], $now, $fetch);
+ok(!$used3 && !isset($e3['iddaaInsight']), 'fallback when iddaa has no event');
+echo "v326 iddaa insight ok · λ model " . json_encode($l) . " · market " . json_encode($ml) . " · forecast " . json_encode(array_map(fn($v) => round($v, 2), $xg)) . "\n";

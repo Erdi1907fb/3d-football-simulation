@@ -60,8 +60,8 @@
     else if (md) { lh = md.lh; la = md.la; source = 'model'; }
     else { lh = 1.35; la = 1.1; source = 'default'; }
     /* Head-to-head nudges (small): the side that has dominated the fixture gets a little more. */
-    const h2h = (match.stats && match.stats.h2h) || [];
-    if (h2h.length >= 3) {
+    const h2h = (match.stats && match.stats.h2h) || [], iq = match.stats && match.stats.insight;
+    if (h2h.length >= 3 && !(iq && iq.model)) { // V326: the iddaa model already weighs the head-to-head
       const d = h2h.slice(0, 5).reduce((v, x) => v + clamp(x.hs - x.as, -3, 3), 0) / Math.min(5, h2h.length);
       lh *= 1 + clamp(d, -2, 2) * 0.03; la *= 1 - clamp(d, -2, 2) * 0.03;
     }
@@ -89,28 +89,88 @@
       rankH: st.home && st.home.table ? st.home.table.rank : null, rankA: st.away && st.away.table ? st.away.table.rank : null,
       ptsH: st.home && st.home.table ? st.home.table.pt : null, ptsA: st.away && st.away.table ? st.away.table.pt : null,
       h2h: h2h.slice(0, 5).map(x => x.hs + '-' + x.as),
+      /* V326 iddaa insight: readable facts (TR/EN), model factors, the two scorers to watch */
+      facts: iq ? iq.facts || [] : [], iddaaFacts: iq ? iq.iddaaFacts || [] : [], factors: iq && iq.model ? iq.model.factors : [],
+      scorers: iq ? [0, 1].map(s => ((iq[s ? 'away' : 'home'].squad || {}).topScorers || [])[0] || null) : [null, null],
     };
-    const story = timeline(match, best.h, best.a, lh, la);
+    const story = timeline(match, best.h, best.a, lh, la, iq);
     return { match, score: [best.h, best.a], scoreP: best.p, result, info, story };
   }
 
-  /* Goal minutes and the pressure curve. momentum[m] in [-1, 1] for minute m = 0..90 (+ home pressing). */
-  function timeline(match, gh, ga, lh, la) {
+  /* The 90-minute story. V326 with the iddaa insight:
+   *   - goal minutes: each goal falls in the first half with that team's own first-half scoring share (iddaa recent
+   *     results with half-time scores), later goals a little more likely inside a half;
+   *   - goal type: penalty (team's iddaa penalty rate), set piece (corner volume) or open play; scorer drawn from the
+   *     season goal counts (top scorers, the rest of the squad as "others");
+   *   - cards: yellows from the team's iddaa yellow-card average (more after the break), a straight red or a second
+   *     yellow from its red-card rate; substitutions in the usual windows (46', ~60', ~70', late);
+   *   - momentum: expected-goals share, pressure before each goal, the conceding side pushing after, a set-piece
+   *     build-up, and a side down to ten men losing ground.
+   * Deterministic per match. */
+  function timeline(match, gh, ga, lh, la, iq) {
     const r = rng(hash(String(match.id) + '|' + match.home + '|' + match.away));
+    const style = iq && iq.style || {}, sides = ['home', 'away'];
     const minutes = [];
-    const pickMinute = () => {
-      for (let k = 0; k < 40; k++) {
-        const u = r(), m = Math.round(2 + 88 * Math.pow(u, 0.85)); // slightly more goals late
+    const free = (m, gapMin) => minutes.every(x => Math.abs(x - m) >= gapMin);
+    const pickMinute = side => {
+      const fh = (style[sides[side]] && style[sides[side]].firstHalfShare) || 0.44;
+      for (let k = 0; k < 60; k++) {
+        const first = r() < fh, u = Math.pow(r(), 0.85);
+        const m = first ? Math.round(2 + 42 * u) : Math.round(47 + 43 * u);
         if (m === 45 || m === 46) continue;
-        if (minutes.every(x => Math.abs(x - m) >= 4)) { minutes.push(m); return m; }
+        if (free(m, 4)) { minutes.push(m); return m; }
       }
       const m = 3 + Math.floor(r() * 86); minutes.push(m); return m;
     };
+    const kindOf = side => {
+      const st = style[sides[side]] || {}, pen = st.penaltyRate != null ? clamp(st.penaltyRate * 0.18, 0.03, 0.16) : 0.07, sp = st.setPieceWeight != null ? st.setPieceWeight : 0.14;
+      const u = r(); return u < pen ? 'penalty' : u < pen + sp ? 'setpiece' : 'open';
+    };
+    const scorerOf = side => {
+      const t = iq && iq[sides[side]], sq = t && t.squad, list = (sq && sq.topScorers) || [];
+      if (!list.length) return null;
+      const known = list.reduce((v, p) => v + p.goals, 0), other = Math.max(1, (sq.goals || known) - known);
+      let u = r() * (known + other);
+      for (const p of list) { u -= p.goals; if (u <= 0) return p.name; }
+      return null;
+    };
     const goals = [];
-    for (let i = 0; i < gh; i++) goals.push({ min: pickMinute(), side: 0 });
-    for (let i = 0; i < ga; i++) goals.push({ min: pickMinute(), side: 1 });
+    for (let i = 0; i < gh; i++) goals.push({ min: pickMinute(0), side: 0, kind: kindOf(0), scorer: scorerOf(0) });
+    for (let i = 0; i < ga; i++) goals.push({ min: pickMinute(1), side: 1, kind: kindOf(1), scorer: scorerOf(1) });
     goals.sort((x, y) => x.min - y.min);
-    /* Scorer order: the predicted winner usually leads; make sure a draw is not a 'leader scores all late' story. */
+    /* Cards and substitutions. */
+    const events = [];
+    const busy = m => goals.some(g => Math.abs(g.min - m) < 2) || events.some(e => e.type !== 'sub' && Math.abs(e.min - m) < 3);
+    const cardMinute = () => { for (let k = 0; k < 30; k++) { const m = r() < 0.36 ? 8 + Math.floor(r() * 36) : 48 + Math.floor(r() * 42); if (!busy(m)) return m; } return 30 + Math.floor(r() * 55); };
+    const poissonDraw = l => { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L && k < 8); return k - 1; };
+    for (const side of [0, 1]) {
+      const c = iq && iq[sides[side]] && iq[sides[side]].cards;
+      const yAvg = c && c.yellow != null ? c.yellow : 1.9, rAvg = c && c.red != null ? c.red : 0.08;
+      const ny = Math.min(5, poissonDraw(clamp(yAvg * 0.9, 0.6, 3.6)));
+      const ym = []; for (let i = 0; i < ny; i++) ym.push(cardMinute());
+      ym.sort((a, b) => a - b);
+      ym.forEach(m => events.push({ min: m, side, type: 'yellow' }));
+      const red = r() < clamp(rAvg, 0.02, 0.3);
+      if (red) {
+        if (ym.length >= 2 && r() < 0.55) { const m = Math.min(89, ym[ym.length - 1] + 6 + Math.floor(r() * 18)); events.push({ min: m, side, type: 'second-yellow' }); }
+        else events.push({ min: cardMinute(), side, type: 'red' });
+      }
+      /* Substitutions: up to five changes in three or four windows. */
+      const wins = [[46, 46], [55, 64], [66, 76], [78, 87]];
+      const nSub = 3 + Math.floor(r() * 3); // shown per window (2–3 icons), the badge carries the count
+      let used = 0;
+      for (const [a, b] of wins) {
+        if (used >= nSub) break;
+        if (a === 46 && r() > 0.35) continue;
+        const k = Math.min(nSub - used, 1 + (r() < 0.6 ? 1 : 0));
+        const m = a + Math.floor(r() * (b - a + 1));
+        events.push({ min: m, side, type: 'sub', count: k }); used += k;
+      }
+    }
+    events.sort((x, y) => x.min - y.min || x.side - y.side);
+    const sentOff = [null, null];
+    for (const e of events) if ((e.type === 'red' || e.type === 'second-yellow') && sentOff[e.side] == null) sentOff[e.side] = e.min;
+    /* Momentum. */
     const base = clamp((lh - la) / (lh + la) * 0.75, -0.55, 0.55);
     const ph = [r() * 6.28, r() * 6.28, r() * 6.28], fq = [0.11 + r() * 0.05, 0.27 + r() * 0.08, 0.6 + r() * 0.2];
     const raw = [];
@@ -118,9 +178,11 @@
       let v = base + 0.32 * Math.sin(m * fq[0] + ph[0]) + 0.22 * Math.sin(m * fq[1] + ph[1]) + 0.16 * Math.sin(m * fq[2] + ph[2]) + (r() - 0.5) * 0.5;
       for (const g of goals) {
         const s = g.side === 0 ? 1 : -1, d = g.min - m;
-        if (d >= 0 && d <= 6) v += s * 0.95 * Math.exp(-((d - 1) ** 2) / 5);
+        const build = g.kind === 'setpiece' ? 1.1 : g.kind === 'penalty' ? 0.75 : 0.95;
+        if (d >= 0 && d <= 6) v += s * build * Math.exp(-((d - 1) ** 2) / (g.kind === 'penalty' ? 2.5 : 5));
         if (d < 0 && d >= -9) v -= s * 0.4 * Math.exp(-((d + 4) ** 2) / 10);
       }
+      for (const side of [0, 1]) if (sentOff[side] != null && m > sentOff[side]) v += (side === 0 ? -1 : 1) * 0.28 * Math.min(1, (m - sentOff[side]) / 6);
       raw.push(v);
     }
     /* Spiky like a pressure chart: soft-clip, then sharpen the peaks. */
@@ -129,7 +191,7 @@
       const k = Math.sign(c) * Math.pow(Math.abs(c), 1.35);
       return m === 0 || m === 45 ? k * 0.3 : k;
     });
-    return { goals, momentum };
+    return { goals, events, momentum };
   }
 
   /* Score at a match minute (goals up to and including that minute). */
@@ -167,6 +229,9 @@
     if (i.rankH && i.rankA) parts.push((tr ? 'Sıralama ' : 'Table ') + i.rankH + '. vs ' + i.rankA + '.');
     if (i.formH && i.formA) parts.push((tr ? 'Form ' : 'Form ') + (tr ? i.formH.replace(/W/g, 'G').replace(/D/g, 'B').replace(/L/g, 'M') : i.formH) + ' / ' + (tr ? i.formA.replace(/W/g, 'G').replace(/D/g, 'B').replace(/L/g, 'M') : i.formA));
     if (i.h2h.length) parts.push((tr ? 'Son maçlar arası ' : 'H2H ') + i.h2h.slice(0, 3).join(', '));
+    /* V326: the sharpest iddaa facts (streaks, key scorers, absences, bogey side) */
+    const keyFacts = (i.facts || []).filter(f => ['streak', 'scorer', 'absent', 'bogey'].includes(f.kind)).slice(0, 3);
+    for (const f of keyFacts) parts.push(tr ? f.tr : f.en);
     return parts.join(' · ');
   }
 

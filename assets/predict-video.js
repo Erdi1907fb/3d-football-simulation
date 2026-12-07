@@ -228,9 +228,58 @@
         const k = back((t - tg) / 0.35);
         const gx = xAt(g.min), gy = g.side === 0 ? cy - hh + br * 0.2 : cy + hh - br * 0.2;
         const spin = Math.min(1.5, (t - tg) / 0.6);
-        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); ball(ctx, 0, 0, br, g.side === 0 ? th.home : th.away, spin); ctx.restore();
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); ball(ctx, 0, 0, br, g.side === 0 ? th.home : th.away, spin);
+        if (g.kind === 'penalty') { const q = br * 0.62; ctx.beginPath(); ctx.arc(br * 0.95, -br * 0.8, q, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.fillStyle = '#0a0e1c'; ctx.font = font(q * 1.35); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', br * 0.95, -br * 0.76); }
+        ctx.restore();
+      }
+      // V326 cards and substitutions inside the chart: home along the top edge, away along the bottom edge (the same
+      // sides as the goals), nudged sideways so they never sit on a goal ball or on each other.
+      const ih = Math.max(12, Math.min(22, rowH * 0.15));
+      const taken = [[], []];
+      for (const g of p.story.goals) taken[g.side].push(xAt(g.min));
+      for (const e of (p.story.events || [])) {
+        const te = timeOf(e.min); if (t < te) continue;
+        const k = back((t - te) / 0.3);
+        let ex = xAt(e.min);
+        for (let n = 0; n < 6 && taken[e.side].some(px => Math.abs(px - ex) < ih * 1.05); n++) ex += ih * 0.6;
+        ex = Math.min(cx1 - ih * 0.5, ex);
+        taken[e.side].push(ex);
+        const ey = e.side === 0 ? cy - hh + ih * 0.55 : cy + hh - ih * 0.55;
+        ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih); ctx.restore();
       }
       ctx.restore();
+    }
+
+    /* Broadcast-style match-event icons (drawn as vectors, sharp at any export size). */
+    function card(ctx, h, color, dx, dy, rot) {
+      const w = h * 0.7;
+      ctx.save(); ctx.translate(dx, dy); ctx.rotate(rot);
+      rr(ctx, -w / 2, -h / 2, w, h, h * 0.12); ctx.fillStyle = color; ctx.fill();
+      ctx.lineWidth = Math.max(1, h * 0.08); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.28)'; rr(ctx, -w / 2 + h * 0.1, -h / 2 + h * 0.1, w * 0.32, h * 0.8, h * 0.06); ctx.fill();
+      ctx.restore();
+    }
+    function eventIcon(ctx, e, h) {
+      const Y = '#ffd21f', R = '#e8202a';
+      if (e.type === 'yellow') { card(ctx, h, Y, 0, 0, -0.14); return; }
+      if (e.type === 'red') { card(ctx, h, R, 0, 0, -0.14); return; }
+      if (e.type === 'second-yellow') { card(ctx, h, Y, -h * 0.16, -h * 0.04, -0.32); card(ctx, h, R, h * 0.14, h * 0.04, 0.06); return; }
+      if (e.type === 'sub') {
+        const rad = h * 0.56;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,14,26,.88)'; ctx.fill();
+        ctx.lineWidth = Math.max(1, h * 0.07); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+        const arrow = (x, up, col) => {
+          const s = h * 0.34, d = up ? -1 : 1;
+          ctx.beginPath(); ctx.moveTo(x, d * s); ctx.lineTo(x - s * 0.62, d * s * 0.05); ctx.lineTo(x - s * 0.24, d * s * 0.05); ctx.lineTo(x - s * 0.24, -d * s);
+          ctx.lineTo(x + s * 0.24, -d * s); ctx.lineTo(x + s * 0.24, d * s * 0.05); ctx.lineTo(x + s * 0.62, d * s * 0.05); ctx.closePath();
+          ctx.fillStyle = col; ctx.fill();
+        };
+        arrow(-h * 0.19, true, '#2fd35c'); arrow(h * 0.19, false, '#ff4d4d');
+        if (e.count > 1) {
+          ctx.beginPath(); ctx.arc(rad * 0.82, -rad * 0.82, h * 0.3, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.fillStyle = '#0a0e1c'; ctx.font = font(Math.round(h * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(e.count), rad * 0.82, -rad * 0.8);
+        }
+      }
     }
 
     /* Half-time break: a short banner, the clock waits at 45'. */

@@ -5,6 +5,7 @@ require __DIR__ . '/server/lib.php';
 require_once __DIR__ . '/server/coupons.php';
 require_once __DIR__ . '/server/iddaa.php';
 require_once __DIR__ . '/server/coupon-analysis.php';
+require_once __DIR__ . '/server/iddaa-insight.php';
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
@@ -26,6 +27,9 @@ try {
         if (!is_string($ids) || !preg_match('/^\d{1,10}(,\d{1,10}){0,29}$/D', $ids)) throw new InvalidArgumentException('Invalid ids');
         $out = $src === 'bsd' ? cp_odds($cfg, explode(',', $ids), $now) : idd_odds($cfg, explode(',', $ids), $now);
         if ($src === 'iddaa') { try { $out['stats'] = ca_stats($cfg, explode(',', $ids), $now); } catch (Throwable $e) { $out['stats'] = (object)[]; } }
+        /* V326: the deep iddaa insight (form with half-time split, venue tables, motivation, squad and probable XI,
+         * cards/corners, head-to-head, iddaa facts) rides along with the statistics of every match. */
+        if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_insights($cfg, explode(',', $ids), $now, null, true) as $id => $x) if (isset($out['stats'][$id])) $out['stats'][$id]['insight'] = $x; } catch (Throwable $e) {} }
     } elseif ($action === 'results') {
         $date = $_GET['date'] ?? '';
         if (!is_string($date)) throw new InvalidArgumentException('Invalid date');
