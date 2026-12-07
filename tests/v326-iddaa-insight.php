@@ -74,4 +74,8 @@ ok(!pp_iq_market_retry($f + ['kickoff' => $m['kickoff']], $m, $now), 'priced for
 ok($used5 && isset($e5['authorizedInputs']['marketOdds']), 'price picked up on the retry');
 [$e6, $used6] = pp_iq_pipeline($other, [], $cfg + ['analysis_network_enabled' => false], $now, $fetch, PHP_INT_MAX, true);
 ok(!$used6 && !isset($e6['analysis']), 'retry is iddaa-only (no legacy rebuild)');
+// 5. Lineup event match: a moved kick-off (±36 h) still finds the single fixture of these two teams.
+$cfg5 = ['storage_dir' => $dir . '-ev', 'timezone' => 'Europe/Istanbul'];
+ok(idl_event(['home' => ['name' => 'Kasımpaşa'], 'away' => ['name' => 'Göztepe'], 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $kick - 7200)], $cfg5, $now, $fetch) === $id, 'moved kick-off still matched');
+ok(idl_event(['home' => ['name' => 'Kasımpaşa'], 'away' => ['name' => 'Göztepe'], 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $kick - 3 * 86400)], $cfg5, $now, $fetch) === null, 'another week is not matched');
 echo "v326 iddaa insight ok · λ model " . json_encode($l) . " · market " . json_encode($ml) . " · forecast " . json_encode(array_map(fn($v) => round($v, 2), $xg)) . "\n";

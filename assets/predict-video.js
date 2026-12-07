@@ -115,13 +115,9 @@
       ctx.fillStyle = hexA(th.accent, 0.35); ctx.fillText(tt, 6, 6);
       ctx.fillStyle = '#fff'; ctx.fillText(tt, 0, 0);
       ctx.restore();
-      // Subtitle with a prediction chip
+      // Subtitle (V326: no extra 'prediction' chip; the subtitle already says it)
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = font(36, '600'); ctx.fillStyle = th.accent;
       const st = up(sub, lang); ctx.fillText(st, tx + 2, 308);
-      const sw = ctx.measureText(st).width, chip = tr ? 'TAHMİN' : 'PREDICTION';
-      ctx.font = font(24); const cw = ctx.measureText(chip).width + 26;
-      rr(ctx, tx + 2 + sw + 18, 292, cw, 34, 17); ctx.fillStyle = hexA(th.accent, 0.18); ctx.fill(); ctx.strokeStyle = th.accent; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.fillText(chip, tx + 2 + sw + 31, 310);
       ctx.restore();
     }
 
@@ -295,6 +291,7 @@
       ctx.restore();
     }
     function ftBanner(ctx, t) {
+      return; // V326: no 'predictions · full time' pill; the header and the timeline already say it
       if (t < tFT) return;
       const k = back((t - tFT) / 0.5);
       ctx.save(); ctx.globalAlpha = clamp((t - tFT) / 0.3, 0, 1);
@@ -309,9 +306,9 @@
       ctx.save();
       if (t >= tFT) { // full-time call to action, in place of a separate outro
         ctx.globalAlpha = clamp((t - tFT - 0.35) / 0.3, 0, 1); ctx.fillStyle = '#fff'; ctx.font = font(36); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1774); ctx.globalAlpha = 1;
+        ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1722); ctx.globalAlpha = 1;
       } ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = font(24, '600'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1726);
+      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1672);
       ctx.restore();
     }
     function draw(ctx, t) {

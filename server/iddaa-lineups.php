@@ -47,12 +47,15 @@ function idl_event(array $m, array $cfg, DateTimeImmutable $now, ?callable $fetc
     $p = 'events?st=1&type=0&version=0';
     $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact', $fetcher)[$p] ?? null;
     if (!$list) return null;
-    $hit = [];
+    $hit = []; $near = [];
     foreach ($list['data'] as $e) {
-        if (abs((int)$e['d'] - $kick) > 600) continue;
-        if (idl_team_same((string)$e['hn'], (string)($m['home']['name'] ?? '')) && idl_team_same((string)$e['an'], (string)($m['away']['name'] ?? ''))) $hit[(int)$e['i']] = true;
+        $gap = abs((int)$e['d'] - $kick); if ($gap > 129600) continue;
+        if (!idl_team_same((string)$e['hn'], (string)($m['home']['name'] ?? '')) || !idl_team_same((string)$e['an'], (string)($m['away']['name'] ?? ''))) continue;
+        if ($gap <= 600) $hit[(int)$e['i']] = true; else $near[(int)$e['i']] = true;
     }
-    return count($hit) === 1 ? (int)array_key_first($hit) : null;
+    // V326: a kick-off moved by the organiser (or a provider time-zone slip) still finds the one fixture of these teams within ±36 h.
+    if (count($hit) === 1) return (int)array_key_first($hit);
+    return !$hit && count($near) === 1 ? (int)array_key_first($near) : null;
 }
 
 function idl_compact(string $p, array $d): ?array {

@@ -1,3 +1,6 @@
+## V327 · Tahmin videosu sade etiketler; kadro panelinde iddaa nedeni
+- Ayrıntı: HANDOFF V327. Kurulum paketi 315 tabanlı (V316–V327).
+
 ## V326 · Tek analiz kaynağı iddaa (11v11 tahmin, 100k simülasyon, kupon, skor tahmini); momentumda kart/değişiklik
 - `server/iddaa-insight.php`; eski sağlayıcılar pasif (`analysis_source: legacy` ile geri dönüş). Ayrıntı: HANDOFF V326. Kurulum paketi 315 tabanlı (V316–V326).
 

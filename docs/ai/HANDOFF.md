@@ -1,3 +1,9 @@
+## [2026-12-07] Claude · V327 — Tahmin videosunda fazla etiketler kalktı; 11v11 kadrolarında iddaa önceliği görünür
+
+- Kullanıcı: tahmin videosunda başlıktaki "TAHMİN/PREDICTION" kutucuğu ve sondaki "TAHMİNLER · MAÇ SONU" hapı gereksiz; alt yazılar yukarı gelsin. `predict-video.js`: ikisi kaldırıldı, uyarı satırı 1672, "Senin tahminin ne?" 1722.
+- Kullanıcı: ana sayfada AEK–Galatasaray muhtemel 11 kaynağı "FotMob"; iddaa olmalı. Yerelde aynı maçta `pp_iddaa_enrich` iddaa'yı seçiyor (iddaa probable XI var, etkinlik 3361289); sunucuda neden düşmediği görülemedi (site bu ortamdan 403). Önlemler: `idl_event` başlama saati ±10 dk tutmazsa aynı iki takımın ±36 sa içindeki tek maçını kabul eder; kadro paneli artık iddaa kullanılmadığında nedenini yazar ("İlk tercih iddaa: bültende maç yok / muhtemel 11 yok / eşleşmedi / zaman aşımı / erişim reddi"). Kullanıcı ekran görüntüsü atarsa neden oradan okunur.
+- Kurulum paketi: eksik klasör oluşturma (V326 düzeltmesi) dahil. Test: `tests/v326-iddaa-insight.php` (kaymış saat eşleşir, başka hafta eşleşmez). Paket taban 315 (V316–V327).
+
 ## [2026-12-07] Claude · V326 — Tek analiz kaynağı iddaa: 11v11 haftalık tahmin, 100.000 simülasyon, kupon ve skor tahmini; momentum grafiğinde kart/değişiklik
 
 - Kullanıcı: 11v11 analizi de iddaa'ya geçsin, diğer sağlayıcılar pasif kalsın (iddaa bozulursa geri dönülsün); haftanın maçları, kupon tahminleri, 11v11 veri analizi ve "100 kere oynattık" hepsi iddaa'dan ve daha derin (form, h2h/ters takım, oyuncu kalitesi, lig durumu, attığı/yediği gol, moral/motivasyon, gol şekli/dakikası → skor, gol tipi, akış, momentum). Ayrıca tahmin momentum grafiğine sarı, ikinci sarıdan kırmızı, direkt kırmızı ve oyuncu değişikliği.

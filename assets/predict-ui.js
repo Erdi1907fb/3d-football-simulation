@@ -25,7 +25,7 @@
   document.documentElement.lang = en ? 'en' : 'tr';
   const canvas = $('prCanvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/next90sim.png';
-  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=326';
+  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=327';
   const leagueLogos = {};
   const status = s => { $('prStatus').textContent = s; };
 
@@ -154,7 +154,7 @@
     const th = P.theme(p0.match.league && p0.match.league.name);
     const remote = (preds.map(p => p.match.stats && p.match.stats.league && p.match.stats.league.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || ''))) || '';
     const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
-    leagueLogos[key] = (th.logo && await load(th.logo + '?v=326')) || await load(remote);
+    leagueLogos[key] = (th.logo && await load(th.logo + '?v=327')) || await load(remote);
   }
   function dateLabel(lang) {
     const ds = [...new Set(preds.map(p => istDay(p.match.kickoff)))].sort();
@@ -206,7 +206,7 @@
     await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
     // V324: the site's own supporters bed and goal cheer (the same recordings the matches use), loaded only when sound is needed
     try {
-      if (!window.PULSE_AUDIO) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=326'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      if (!window.PULSE_AUDIO) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=327'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
       for (const k of ['ambient', 'goal']) { const raw = window.PULSE_AUDIO?.[k]; if (raw) whistles[k] = await c.decodeAudioData(Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)).buffer); }
     } catch {}
     return whistles;

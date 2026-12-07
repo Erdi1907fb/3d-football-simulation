@@ -1,3 +1,4 @@
+- T-498 · done (V327) · claude · Tahmin videosu TAHMİN çipi + MAÇ SONU hapı kaldırıldı; idl_event ±36 sa tek maç; kadro panelinde iddaa neden notu.
 - T-496 · done (V326) · claude · iddaa derin analiz katmanı (form, tablo, h2h ters takım, olası 11, kart/korner, gol stili) 11v11 + Monte Carlo + kupon + skor tahminine bağlandı; ESPN/BSD/misli analiz yolu pasif yedek.
 - T-497 · done (V326) · claude · Tahmin momentum grafiğinde sarı / ikinci sarı / kırmızı kart ve oyuncu değişikliği simgeleri.
 - T-495 · done (V325) · claude · Tahmin videosu sesi: sentez kalabalık kaldırıldı; varsayılan destek sesi + gol sevinci yumuşatılmış.
