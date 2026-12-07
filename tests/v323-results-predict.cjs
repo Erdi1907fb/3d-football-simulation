@@ -74,7 +74,7 @@ A.ok(Math.abs(pv.sections.halfTime[0] - (0.4 + 22.5)) < 1e-6 && Math.abs(pv.sect
 A.ok(pv.cues.filter(c => c.kind === 'goal').every(c => c.t <= pv.sections.halfTime[0] + 1e-6 || c.t >= pv.sections.halfTime[1] - 1e-6), 'no goal during the break');
 for (const f of ['whistleStart', 'whistleHalf', 'whistleFull']) A.ok(fs.existsSync(root + '/assets/audio/' + f + '.mp3'));
 for (const t of P.THEMES) if (t.logo) A.ok(fs.existsSync(root + '/' + t.logo), t.logo);
-A.ok(fs.existsSync(root + '/assets/predict/ball-spin.png') && /CC0/.test(fs.readFileSync(root + '/assets/predict/SOURCES.json', 'utf8')), 'ball sprite with its licence note');
+A.ok(/^window\.NEXT90_BALL_SPIN='data:image\/png;base64,/m.test(fs.readFileSync(root + '/assets/predict/ball-spin.js', 'utf8')) && /ball-spin\.js/.test(fs.readFileSync(root + '/tahmin.html', 'utf8')) && fs.existsSync(root + '/assets/predict/ball-spin.png') && /CC0/.test(fs.readFileSync(root + '/assets/predict/SOURCES.json', 'utf8')), 'ball sprite with its licence note');
 A.equal(pv.cues.filter(c => c.kind === 'goal').length, preds.concat(preds).slice(0, 10).reduce((v, p) => v + p.score[0] + p.score[1], 0));
 A.ok(pv.cues.some(c => c.kind === 'whistleHalf') && pv.intensity.length >= Math.ceil(pv.duration));
 A.equal(PV.createShow({ preds: [] }), null);
