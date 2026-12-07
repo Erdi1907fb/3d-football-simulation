@@ -78,4 +78,14 @@ ok(!$used6 && !isset($e6['analysis']), 'retry is iddaa-only (no legacy rebuild)'
 $cfg5 = ['storage_dir' => $dir . '-ev', 'timezone' => 'Europe/Istanbul'];
 ok(idl_event(['home' => ['name' => 'Kasımpaşa'], 'away' => ['name' => 'Göztepe'], 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $kick - 7200)], $cfg5, $now, $fetch) === $id, 'moved kick-off still matched');
 ok(idl_event(['home' => ['name' => 'Kasımpaşa'], 'away' => ['name' => 'Göztepe'], 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $kick - 3 * 86400)], $cfg5, $now, $fetch) === null, 'another week is not matched');
+// 6. V327 one score per fixture: a legacy (pre-iddaa) forecast is rebuilt once; names: women's/reserve sides, exonyms, same-city clubs.
+ok(pp_iq_market_retry(['quality' => ['modelVersion' => 'pp-legacy', 'inputs' => ['marketOdds' => true]], 'kickoff' => $m['kickoff']], $m, $now), 'legacy priced forecast is rebuilt from iddaa');
+foreach ([['Athletic Bilbao (K)', 'Athletic Bilbao', false], ['Real Madrid (K)', 'Real Madrid', false], ['Barcelona B', 'Barcelona', false], ['B. Leverkusen', 'Bayer Leverkusen', true],
+    ['Sporting Lizbon', 'Sporting CP', true], ['Bayern Münih', 'Bayern Munich', true], ['Slavia Prag', 'Slavia Prague', true], ['Kızılyıldız', 'Crvena Zvezda', true],
+    ['Manchester City', 'Manchester United', false], ['Real Madrid', 'Atletico Madrid', false], ['Inter', 'AC Milan', false], ['Sheffield Utd', 'Sheffield Wednesday', false],
+    ['Man City', 'Manchester City', true], ['Inter', 'Inter Milan', true], ['Olympiakos', 'Olympiacos', true], ['Jong AZ Alkmaar', 'AZ Alkmaar', false]] as [$a, $b, $want])
+    ok(idl_team_same($a, $b) === $want, "team names $a / $b");
+// 12 listed "starters" without pitch coordinates → 11 by formation lines, and only a probable XI.
+$rows = []; foreach ([['G', 'Kaleci'], ['D1', 'Savunma'], ['D2', 'Savunma'], ['D3', 'Savunma'], ['D4', 'Savunma'], ['M1', 'Orta Saha'], ['M2', 'Orta Saha'], ['M3', 'Orta Saha'], ['M4', 'Orta Saha'], ['F1', 'Hücum'], ['F2', 'Hücum'], ['F3', 'Hücum']] as $i => [$n, $p]) $rows[] = ['n' => 'A.' . $n . 'xx', 'p' => $p, 'ps' => '', 'x' => null, 'y' => null, 'j' => $i + 1, 'r' => false, 'i' => false];
+$xi = idl_pick_xi($rows, '4-2-3-1', null); ok(is_array($xi) && count($xi) === 11, '12 listed starters → 11');
 echo "v326 iddaa insight ok · λ model " . json_encode($l) . " · market " . json_encode($ml) . " · forecast " . json_encode(array_map(fn($v) => round($v, 2), $xg)) . "\n";

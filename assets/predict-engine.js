@@ -66,6 +66,10 @@
       lh *= 1 + clamp(d, -2, 2) * 0.03; la *= 1 - clamp(d, -2, 2) * 0.03;
     }
     lh = clamp(lh, 0.2, 3.8); la = clamp(la, 0.15, 3.5);
+    /* V327: one score per fixture. When the 11v11 analysis has already published this match, its score and expected
+     * goals are used here too (the studio, the coupon and the 11v11 match never disagree). */
+    const fc = match.stats && match.stats.forecast;
+    if (fc && fc.expectedGoals && fc.score) { lh = clamp(+fc.expectedGoals.home, 0.2, 3.8); la = clamp(+fc.expectedGoals.away, 0.15, 3.5); source = 'published'; }
     const grid = C.poissonGrid(lh, la);
     const p1 = C.gridP(grid, (h, a) => h > a), px = C.gridP(grid, (h, a) => h === a), p2 = C.gridP(grid, (h, a) => h < a);
     const top = Math.max(p1, p2);
@@ -81,6 +85,7 @@
     const pool = cands.slice(0, 3), tot = pool.reduce((v, c) => v + c.w * c.w, 0);
     let u = rng(hash('score|' + match.id + '|' + match.home))() * tot, best = pool[0];
     for (const c of pool) { u -= c.w * c.w; if (u <= 0) { best = c; break; } }
+    if (fc && fc.score) { const h = +fc.score.home, a = +fc.score.away; best = { h, a, p: (grid[h] && grid[h][a]) || 0 }; }
     const st = match.stats || {};
     const info = {
       lh: Math.round(lh * 100) / 100, la: Math.round(la * 100) / 100, p1, px, p2, source,
@@ -94,7 +99,8 @@
       scorers: iq ? [0, 1].map(s => ((iq[s ? 'away' : 'home'].squad || {}).topScorers || [])[0] || null) : [null, null],
     };
     const story = timeline(match, best.h, best.a, lh, la, iq);
-    return { match, score: [best.h, best.a], scoreP: best.p, result, info, story };
+    const res = fc && fc.score ? (best.h > best.a ? '1' : best.h < best.a ? '2' : '0') : result;
+    return { match, score: [best.h, best.a], scoreP: best.p, result: res, info, story };
   }
 
   /* The 90-minute story. V326 with the iddaa insight:

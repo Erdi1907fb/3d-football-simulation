@@ -518,13 +518,44 @@ function pp_iq_pipeline(array $m, array $history, array $acfg, DateTimeImmutable
     return [$m, false];
 }
 
-/* V326: a published, unplayed forecast made without a price is retried (at most every 2 h, until 1 h before kick-off)
+/* V326/V327: a published, unplayed forecast made without a price, or made before the iddaa insight, is retried (at most every 2 h, until 1 h before kick-off)
  * so that it is rebuilt once iddaa lists the match or opens its prices. Played, protected or published-video
  * forecasts are never touched. */
 function pp_iq_market_retry(array $p, array $m, DateTimeImmutable $now): bool {
     if (!empty($m['result']) || !empty($p['result']) || !empty($p['weeklyPublished']) || pp_forecast_protected($p)) return false;
-    if (!empty($p['quality']['inputs']['marketOdds'])) return false;
+    // V327: a forecast built before the iddaa insight (legacy ESPN/BSD/misli analysis) is rebuilt from the same iddaa data
+    // the prediction studio reads; an iddaa forecast is final once it carries iddaa's price.
+    $iddaaBuilt = ($p['quality']['modelVersion'] ?? '') === 'pp-iddaa-insight-1';
+    if ($iddaaBuilt && !empty($p['quality']['inputs']['marketOdds'])) return false;
     $kick = strtotime((string)($m['kickoff'] ?? $p['kickoff'] ?? '')); if (!$kick || $kick - $now->getTimestamp() < 3600) return false;
     $last = strtotime((string)($p['marketCheckedAt'] ?? '')); if ($last && $now->getTimestamp() - $last < 7200) return false;
     return true;
+}
+
+/* V327: one score per fixture. The prediction studio and the coupon read the 11v11 forecast already published for
+ * the same fixture (same two teams, kick-off within ±36 h): its published score, expected goals and 1X2. */
+function iq_published_forecast(array $cfg, string $home, string $away, int $kick): ?array {
+    static $preds = null;
+    $preds ??= pp_read(rtrim((string)$cfg['storage_dir'], '/') . '/state.json')['predictions'] ?? [];
+    if (!$kick || $home === '' || $away === '') return null;
+    $hit = null;
+    foreach ($preds as $id => $p) {
+        $t = strtotime((string)($p['kickoff'] ?? ($p['date'] ?? '') . 'T12:00:00Z')) ?: 0;
+        if (!$t || abs($t - $kick) > 129600) continue;
+        if (!idl_team_same((string)($p['home']['name'] ?? ''), $home) || !idl_team_same((string)($p['away']['name'] ?? ''), $away)) continue;
+        if ($hit) return null; // ambiguous
+        $hit = [$id, $p];
+    }
+    if (!$hit) return null;
+    [$id, $p] = $hit; $s = $p['publishedScore'] ?? $p['mostLikelyScore'] ?? null;
+    if (!is_array($s) || !isset($s['home'], $s['away'], $p['expectedGoals']['home'], $p['expectedGoals']['away'])) return null;
+    return ['id' => (string)$id, 'score' => ['home' => (int)$s['home'], 'away' => (int)$s['away']],
+        'expectedGoals' => ['home' => (float)$p['expectedGoals']['home'], 'away' => (float)$p['expectedGoals']['away']],
+        'probabilities' => $p['probabilities'] ?? null, 'modelVersion' => $p['quality']['modelVersion'] ?? null];
+}
+function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now): array {
+    $p = 'events?st=1&type=0&version=0'; $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact')[$p] ?? null; $out = [];
+    $want = array_flip(array_map('intval', $ids));
+    foreach ($list['data'] ?? [] as $e) if (isset($want[(int)$e['i']]) && ($f = iq_published_forecast($cfg, (string)$e['hn'], (string)$e['an'], (int)$e['d']))) $out[(int)$e['i']] = $f;
+    return $out;
 }

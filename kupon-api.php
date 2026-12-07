@@ -30,6 +30,8 @@ try {
         /* V326: the deep iddaa insight (form with half-time split, venue tables, motivation, squad and probable XI,
          * cards/corners, head-to-head, iddaa facts) rides along with the statistics of every match. */
         if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_insights($cfg, explode(',', $ids), $now, null, true) as $id => $x) if (isset($out['stats'][$id])) $out['stats'][$id]['insight'] = $x; } catch (Throwable $e) {} }
+        /* V327: the 11v11 forecast already published for the same fixture decides the score everywhere. */
+        if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_published_for_events($cfg, explode(',', $ids), $now) as $id => $f) if (isset($out['stats'][$id])) $out['stats'][$id]['forecast'] = $f; } catch (Throwable $e) {} }
     } elseif ($action === 'results') {
         $date = $_GET['date'] ?? '';
         if (!is_string($date)) throw new InvalidArgumentException('Invalid date');

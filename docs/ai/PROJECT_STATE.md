@@ -1,3 +1,6 @@
+## V328 · Maç başına tek skor (iddaa verisiyle 11v11); iddaa kadro/isim/teknik direktör eşleşmesi
+- Ayrıntı: HANDOFF V328. Kurulum paketi 315 tabanlı (V316–V328).
+
 ## V327 · Tahmin videosu sade etiketler; kadro panelinde iddaa nedeni
 - Ayrıntı: HANDOFF V327. Kurulum paketi 315 tabanlı (V316–V327).
 

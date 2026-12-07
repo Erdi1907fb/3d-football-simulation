@@ -26,13 +26,51 @@ function idl_tokens(string $s): array {
     return array_values(array_filter(array_map(fn($t) => preg_replace('/[^a-z0-9]/', '', $t), preg_split('/[\s.\-\']+/u', idl_fold($s))), fn($t) => $t !== ''));
 }
 
+/* V327: Turkish exonyms in iddaa's bulletin → the names other providers use. */
+function idl_exonym(string $s): string {
+    static $map = ['munih' => 'munich', 'lizbon' => 'lisbon', 'prag' => 'prague', 'kopenhag' => 'copenhagen', 'atina' => 'athens', 'viyana' => 'vienna',
+        'bukres' => 'bucharest', 'varsova' => 'warsaw', 'belgrad' => 'belgrade', 'moskova' => 'moscow', 'londra' => 'london', 'roma' => 'roma', 'milano' => 'milan',
+        'kiev' => 'kyiv', 'selanik' => 'thessaloniki', 'brugge' => 'brugge', 'zagrep' => 'zagreb', 'sofya' => 'sofia', 'budapeste' => 'budapest', 'pire' => 'piraeus', 'lyon' => 'lyon',
+        'bern' => 'bern', 'cenevre' => 'geneva', 'brüksel' => 'brussels', 'bruksel' => 'brussels', 'hamburg' => 'hamburg', 'koln' => 'koln'];
+    $t = preg_split('/(\s+)/u', idl_fold($s), -1, PREG_SPLIT_DELIM_CAPTURE);
+    foreach ($t as &$w) { $k = preg_replace('/[^a-z0-9]/', '', $w); if (isset($map[$k])) $w = $map[$k]; } unset($w);
+    return implode('', $t);
+}
+/* Clubs whose names share no distinctive token across providers. */
+function idl_canon(string $s): string {
+    static $alias = ['sporting lizbon' => 'sporting-cp', 'sporting lisbon' => 'sporting-cp', 'sporting cp' => 'sporting-cp', 'sporting clube de portugal' => 'sporting-cp',
+        'kizilyildiz' => 'crvena-zvezda', 'crvena zvezda' => 'crvena-zvezda', 'red star belgrade' => 'crvena-zvezda', 'fk crvena zvezda' => 'crvena-zvezda',
+        'bayern munih' => 'bayern', 'bayern munich' => 'bayern', 'bayern munchen' => 'bayern', 'fc bayern munchen' => 'bayern',
+        'slavia prag' => 'slavia-praha', 'slavia prague' => 'slavia-praha', 'slavia praha' => 'slavia-praha', 'sk slavia praha' => 'slavia-praha',
+        'sparta prag' => 'sparta-praha', 'sparta prague' => 'sparta-praha', 'sparta praha' => 'sparta-praha', 'ac sparta praha' => 'sparta-praha',
+        'b leverkusen' => 'leverkusen', 'bayer leverkusen' => 'leverkusen', 'bayer 04 leverkusen' => 'leverkusen',
+        'b dortmund' => 'dortmund', 'borussia dortmund' => 'dortmund', 'b monchengladbach' => 'gladbach', 'borussia monchengladbach' => 'gladbach', 'b m gladbach' => 'gladbach',
+        'psv' => 'psv', 'psv eindhoven' => 'psv', 'inter' => 'inter', 'inter milan' => 'inter', 'internazionale' => 'inter', 'fc internazionale milano' => 'inter',
+        'psg' => 'psg', 'paris saint germain' => 'psg', 'paris sg' => 'psg', 'man city' => 'man-city', 'manchester city' => 'man-city', 'man utd' => 'man-utd', 'manchester united' => 'man-utd',
+        'olympiakos' => 'olympiacos', 'olympiacos' => 'olympiacos', 'olympiakos pire' => 'olympiacos', 'olympiacos piraeus' => 'olympiacos', 'ac milan' => 'milan', 'milan' => 'milan',
+        'atletico madrid' => 'atletico', 'atletico de madrid' => 'atletico', 'real madrid' => 'real-madrid', 'kopenhag' => 'copenhagen', 'fc kopenhag' => 'copenhagen', 'fc copenhagen' => 'copenhagen', 'kobenhavn' => 'copenhagen', 'fc kobenhavn' => 'copenhagen'];
+    $k = trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s)));
+    return $alias[$k] ?? '';
+}
+
 /* Same club? Bulletin names are short ("B. Leverkusen", "Inter"); both sides and the kick-off must agree. */
 function idl_team_same(string $a, string $b): bool {
     if ($a === '' || $b === '') return false;
+    // V327: women's "(K)", reserve and youth sides never match the first team, even when the public names agree.
+    $reserve = function (string $s): string { $f = ' ' . trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s))) . ' '; preg_match_all('/(?:^|\s)(ii|iii|u1[6-9]|u2[0-3]|youth|jong|primavera|kadin|kadinlar|women|w|k|fem|femenino|feminin)(?=\s|$)/u', $f, $m); if (preg_match('/\s(b|c)\s$/', $f, $bc)) $m[1][] = $bc[1]; $t = array_map(fn($x) => in_array($x, ['k', 'w', 'kadin', 'kadinlar', 'women', 'fem', 'femenino', 'feminin'], true) ? 'women' : $x, $m[1]); sort($t); return implode(',', array_unique($t)); };
+    if ($reserve($a) !== $reserve($b)) return false;
     $na = pp_public_name($a); $nb = pp_public_name($b);
     if ($na !== '' && $na === $nb) return true;
-    $reserve = fn($s) => (bool)preg_match('/(?:^|\s)(?:b|c|ii|iii|u1[6-9]|u2[0-3]|youth|kadin|women|w)(?:\s|$)/u', ' ' . idl_fold($s) . ' ');
-    if ($reserve($a) !== $reserve($b)) return false;
+    // V327: iddaa writes Turkish exonyms (Sporting Lizbon, Bayern Münih, Slavia Prag, Kızılyıldız); compare their canonical forms.
+    $ka = idl_canon($a); $kb = idl_canon($b);
+    if ($ka !== '' && $ka === $kb) return true;
+    if ($ka !== '' && $kb !== '' && $ka !== $kb) return false;
+    $a = idl_exonym($a); $b = idl_exonym($b);
+    // Same city, different club: Manchester City / United, Real / Atlético Madrid, Inter / AC Milan.
+    $marks = ['city', 'united', 'real', 'atletico', 'rovers', 'wednesday', 'county', 'inter', 'ac', 'athletic', 'wanderers', 'albion', 'sporting', 'dynamo', 'dinamo', 'spartak', 'lokomotiv', 'cska', 'torpedo', 'rapid', 'austria', 'hapoel', 'maccabi', 'beitar', 'nacional', 'olimpia', 'universidad'];
+    $utd = fn(array $t) => array_map(fn($x) => $x === 'utd' ? 'united' : $x, $t);
+    $ma = array_intersect($utd(idl_tokens($a)), $marks); $mb = array_intersect($utd(idl_tokens($b)), $marks);
+    if ($ma && $mb && !array_intersect($ma, $mb)) return false;
     $generic = ['real', 'club', 'united', 'city', 'sporting', 'athletic', 'atletico', 'deportivo', 'racing', 'stade', 'olympique', 'union', 'borussia', 'sport', 'calcio', 'football', 'futbol', 'kulubu', 'spor', 'clube', 'fc', 'cf', 'sc', 'ac', 'as', 'fk', 'sk', 'jk', 'bk', 'ssc', 'afc', 'rc', 'cd', 'ud', 'sd', 'us', 'vfb', 'vfl', 'tsg', 'rb', 'sv', 'fsv', 'istanbul', 'de', 'del', 'la', 'le'];
     $ta = array_values(array_filter(idl_tokens($a), fn($t) => strlen($t) >= 4 && !in_array($t, $generic, true)));
     $tb = array_values(array_filter(idl_tokens($b), fn($t) => strlen($t) >= 4 && !in_array($t, $generic, true)));
@@ -207,22 +245,65 @@ function idl_pool(array $m, string $side, ?array $team, array $cfg, string $idda
     return $out;
 }
 
+/* V327: iddaa's starters → exactly 11. iddaa sometimes lists 12 "starters" without pitch coordinates (a squad list).
+ * Keep one goalkeeper and fill the formation lines (defence = first digit, attack = last digit, midfield = the rest);
+ * surplus players are chosen by the other provider's XI first, then iddaa's own order; a surplus forward or defender
+ * may cover a missing midfield place. */
+function idl_pick_xi(array $rows, string $formation, ?array $old): ?array {
+    $line = function (array $r): string { $p = idl_fold($r['p']); return str_contains($p, 'kaleci') ? 'G' : (str_contains($p, 'savunma') || str_contains($p, 'defans') ? 'D' : (str_contains($p, 'hucum') || str_contains($p, 'forvet') ? 'F' : 'M')); };
+    if (count($rows) === 11) return count(array_filter($rows, fn($r) => $line($r) === 'G')) === 1 ? $rows : null;
+    if (count($rows) < 11 || count($rows) > 14) return null;
+    $parts = array_map('intval', explode('-', $formation)); $need = ['G' => 1, 'D' => $parts[0] ?? 4, 'F' => count($parts) > 1 ? end($parts) : 1];
+    $need['M'] = 10 - $need['D'] - $need['F'];
+    $oldNames = []; foreach ($old['players'] ?? [] as $p) foreach (idl_tokens((string)($p['name'] ?? '')) as $t) if (strlen($t) >= 4) $oldNames[$t] = true;
+    $score = function (array $r) use ($oldNames): int { $toks = idl_tokens($r['n']); return isset($oldNames[(string)end($toks)]) ? 1 : 0; };
+    $by = ['G' => [], 'D' => [], 'M' => [], 'F' => []];
+    foreach ($rows as $i => $r) $by[$line($r)][] = $r + ['_o' => $i];
+    foreach ($by as &$list) usort($list, fn($a, $b) => [$score($b), $a['_o']] <=> [$score($a), $b['_o']]); unset($list);
+    $pick = []; $spare = [];
+    foreach ($need as $k => $n) { $pick = array_merge($pick, array_slice($by[$k], 0, $n)); $spare = array_merge($spare, array_slice($by[$k], $n)); }
+    usort($spare, fn($a, $b) => [$score($b), $a['_o']] <=> [$score($a), $b['_o']]);
+    foreach ($spare as $r) { if (count($pick) >= 11) break; if ($line($r) !== 'G') $pick[] = $r; }
+    if (count($pick) !== 11 || count(array_filter($pick, fn($r) => $line($r) === 'G')) !== 1) return null;
+    usort($pick, fn($a, $b) => $a['_o'] <=> $b['_o']);
+    return array_map(function ($r) { unset($r['_o']); return $r; }, $pick);
+}
+
+/* V327: the manager comes from iddaa. iddaa writes "C.Martinez": when the other provider's coach has the same surname
+ * its full name is kept for display, otherwise iddaa's form is used. No iddaa manager → the previous one stays. */
+function idl_coach(string $iddaa, ?array $old, array $doc, int $eventId): ?array {
+    $iddaa = trim($iddaa); if ($iddaa === '') return $old;
+    $toks = idl_tokens(preg_replace('/^\s*\p{L}\.\s*/u', '', $iddaa)); $sur = (string)end($toks);
+    $oldToks = $old ? idl_tokens((string)($old['name'] ?? '')) : [];
+    $same = $sur !== '' && $oldToks && (end($oldToks) === $sur || in_array($sur, $oldToks, true));
+    $name = $same ? (string)$old['name'] : $iddaa;
+    return ['id' => $same && !empty($old['id']) ? (string)$old['id'] : 'idd-coach-' . substr(hash('sha256', $iddaa), 0, 10), 'name' => $name, 'source' => 'iddaa',
+        'basis' => $same ? 'iddaa-surname-on-previous-coach' : 'iddaa', 'asOf' => $doc['asOf'] ?? null, 'url' => 'https://www.iddaa.com/', 'providerMatchId' => (string)$eventId, 'stale' => false];
+}
+
 /* Build one team from an iddaa lineup block. */
 function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, array $doc, int $eventId, bool $probable): ?array {
     $formation = preg_match('/^\d(?:-\d){1,4}$/', $raw['f']) ? $raw['f'] : '';
-    $xi = array_values(array_filter($raw['p'], fn($r) => !$r['r'] && !$r['i'] && $r['j'] !== null));
-    if (count($xi) !== 11 || count(array_filter($xi, fn($r) => str_contains(idl_fold($r['p']), 'kaleci'))) !== 1) return null;
+    $pool0 = idl_pool($m, $side, $old, $cfg, (string)$raw['n']);
+    $xi = idl_pick_xi(array_values(array_filter($raw['p'], fn($r) => !$r['r'] && !$r['i'] && $r['j'] !== null)), $formation ?: '4-2-3-1', $old);
+    if (!$xi) return null;
+    // V327: iddaa's "pl=false" block is a published XI only when it carries pitch coordinates; without them it is a squad list.
+    $placedByIddaa = count(array_filter($xi, fn($r) => $r['x'] !== null && $r['y'] !== null)) === 11;
+    if (!$placedByIddaa) $probable = true;
     $rows = array_map(fn($r) => array_merge($r, ['verticalLayout' => ['x' => ($r['x'] ?? 50) / 100, 'y' => ($r['y'] ?? 50) / 100]]), $xi);
     $placed = ($formation && count(array_filter($xi, fn($r) => $r['x'] !== null && $r['y'] !== null)) === 11) ? pp_public_roles($formation, $rows) : null;
     if (!$placed) $placed = array_map(fn($r) => array_merge($r, ['_role' => idl_role_from_text($r['p'], $r['ps'], $formation ?: '4-2-3-1')]), $rows);
     $teamKey = preg_replace('/[^a-z0-9]/', '', pp_public_name($raw['n'] ?: (string)($m[$side]['name'] ?? ''))) ?: $side;
-    $pool = idl_pool($m, $side, $old, $cfg, (string)$raw['n']);
+    $pool = $pool0;
     $club = idl_club_entry($m[$side] ?? [], (string)$raw['n'], (string)($m['competitionId'] ?? ''));
     $espn = (string)($m[$side]['espnId'] ?? ($club['espnId'] ?? ($old['teamId'] ?? '')));
     $registry = idl_registry_pool($espn, $pool);
     $players = []; $seen = [];
     foreach ($placed as $r) {
         $p = idl_player($r, $pool, $teamKey, $r['_role'], $registry);
+        // V327: two iddaa rows on one roster player (duplicate ids in a merged pool) no longer drop the whole team.
+        if (isset($seen[$p['id']])) { $free = array_values(array_filter($pool, fn($q) => !isset($seen[(string)($q['id'] ?? '')]))); $p = idl_player($r, $free, $teamKey, $r['_role'], array_values(array_filter($registry, fn($q) => !isset($seen[(string)$q['id']])))); }
+        if (isset($seen[$p['id']])) $p = array_merge($p, ['id' => 'idd-' . $teamKey . '-' . ($r['j'] ?? substr(hash('sha256', $r['n']), 0, 8)), 'name' => $r['n'], 'shortName' => $r['n'], 'appearance' => null, 'portrait' => null, 'identitySource' => 'iddaa-name-only']);
         if (isset($seen[$p['id']])) return null;
         $seen[$p['id']] = true; $players[] = $p;
     }
@@ -235,8 +316,7 @@ function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, a
         $seen[$p['id']] = true; $p['roles'] = $p['naturalRoles'] ?: [$role]; $bench[] = $p;
     }
     $out = array_values(array_map(fn($r) => ['name' => $r['n'], 'position' => $r['p']], array_filter($raw['p'], fn($r) => $r['i'])));
-    $coach = $old['coach'] ?? null;
-    if (!$coach && $raw['m'] !== '') $coach = ['id' => 'idd-coach-' . substr(hash('sha256', $raw['m']), 0, 10), 'name' => $raw['m'], 'source' => 'iddaa', 'asOf' => $doc['asOf']];
+    $coach = idl_coach((string)$raw['m'], $old['coach'] ?? null, $doc, $eventId);
     $linked = count(array_filter($players, fn($p) => ($p['identitySource'] ?? '') !== 'iddaa-name-only'));
     return array_merge($old ?? [], ['teamId' => $espn, 'formation' => $formation ?: ($old['formation'] ?? '4-2-3-1'), 'coach' => $coach,
         'players' => $players, 'bench' => array_slice($bench, 0, pp_bench_limit((string)($m['competitionId'] ?? ''))), 'unavailable' => $out,
