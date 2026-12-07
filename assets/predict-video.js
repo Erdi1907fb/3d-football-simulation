@@ -102,10 +102,10 @@
       ctx.save(); ctx.globalAlpha = k;
       // Brand + date
       let bx = 60;
-      if (spec.logo && spec.logo.width) { ctx.save(); rr(ctx, bx, 128, 46, 46, 10); ctx.clip(); ctx.drawImage(spec.logo, bx, 128, 46, 46); ctx.restore(); bx += 58; }
-      ctx.fillStyle = '#fff'; ctx.font = font(34); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('next90sim', bx, 152);
+      if (spec.logo && spec.logo.width) { ctx.save(); rr(ctx, bx, 92, 46, 46, 10); ctx.clip(); ctx.drawImage(spec.logo, bx, 92, 46, 46); ctx.restore(); bx += 58; }
+      ctx.fillStyle = '#fff'; ctx.font = font(34); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('next90sim', bx, 116);
       ctx.textAlign = 'right'; ctx.fillStyle = hexA('#ffffff', 0.8); ctx.font = font(32, '600');
-      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 152);
+      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 116);
       // Competition badge + title, italic and heavy
       const tx = leagueLogo ? 214 : 60;
       if (leagueLogo) { const kb = back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
