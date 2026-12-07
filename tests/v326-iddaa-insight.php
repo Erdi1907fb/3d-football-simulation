@@ -61,4 +61,17 @@ ok(!$used2 && !isset($e2['iddaaInsight']) && !$calls, 'legacy path');
 $other = array_merge($m, ['home' => ['name' => 'Beşiktaş'], 'away' => ['name' => 'Fenerbahçe']]);
 [$e3, $used3] = pp_iq_pipeline($other, [], $cfg + ['analysis_network_enabled' => false], $now, $fetch);
 ok(!$used3 && !isset($e3['iddaaInsight']), 'fallback when iddaa has no event');
+// 4. Price arrives later: a forecast made without a price is rebuilt once iddaa opens it (11v11 auto refresh).
+$dir2 = $dir . '-late'; @mkdir($dir2, 0777, true); $cfg2 = ['storage_dir' => $dir2, 'timezone' => 'Europe/Istanbul'];
+$noOdds = function (string $url) use ($fetch, $id) { $d = $fetch($url); if (str_ends_with($url, 'event/' . $id) && is_array($d)) { foreach (['m', 'markets'] as $k) if (isset($d[$k])) $d[$k] = []; if (isset($d['data']['m'])) $d['data']['m'] = []; if (isset($d['data']['markets'])) $d['data']['markets'] = []; } return $d; };
+[$e4, $used4] = pp_iq_pipeline($m, [], $cfg2, $now, $noOdds, PHP_INT_MAX, true);
+ok($used4 && !isset($e4['authorizedInputs']['marketOdds']), 'insight without a price');
+$p4 = pp_build_prediction($e4, [], $now);
+ok(empty($p4['quality']['inputs']['marketOdds']) && pp_iq_market_retry($p4, $m, $now), 'priceless forecast is provisional');
+ok(!pp_iq_market_retry($p4 + ['weeklyPublished' => true], $m, $now) && !pp_iq_market_retry(['marketCheckedAt' => $now->format(DATE_ATOM)] + $p4, $m, $now) && !pp_iq_market_retry($p4, $m, new DateTimeImmutable('@' . ($kick - 1800))), 'published, recently checked or about to start: untouched');
+ok(!pp_iq_market_retry($f + ['kickoff' => $m['kickoff']], $m, $now), 'priced forecast is final');
+[$e5, $used5] = pp_iq_pipeline($m, [], ['storage_dir' => $dir . '-late2', 'timezone' => 'Europe/Istanbul'], $now, $fetch, PHP_INT_MAX, true);
+ok($used5 && isset($e5['authorizedInputs']['marketOdds']), 'price picked up on the retry');
+[$e6, $used6] = pp_iq_pipeline($other, [], $cfg + ['analysis_network_enabled' => false], $now, $fetch, PHP_INT_MAX, true);
+ok(!$used6 && !isset($e6['analysis']), 'retry is iddaa-only (no legacy rebuild)');
 echo "v326 iddaa insight ok · λ model " . json_encode($l) . " · market " . json_encode($ml) . " · forecast " . json_encode(array_map(fn($v) => round($v, 2), $xg)) . "\n";

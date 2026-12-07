@@ -502,7 +502,7 @@ function pp_iq_enrich(array $m, array $cfg, DateTimeImmutable $now, ?callable $f
  * (ESPN summary + misli/Mackolik/Nesine history) run, exactly as before. $netBudget limits fresh iddaa downloads per
  * request (web requests: 1); beyond it only cached iddaa data is used.
  */
-function pp_iq_pipeline(array $m, array $history, array $acfg, DateTimeImmutable $now, ?callable $fetcher = null, int $netBudget = PHP_INT_MAX): array {
+function pp_iq_pipeline(array $m, array $history, array $acfg, DateTimeImmutable $now, ?callable $fetcher = null, int $netBudget = PHP_INT_MAX, bool $iddaaOnly = false): array {
     static $used = 0;
     if (iq_enabled($acfg)) {
         $quiet = $acfg; $quiet['analysis_enabled'] = false; $quiet['analysis_network_enabled'] = false;
@@ -513,6 +513,18 @@ function pp_iq_pipeline(array $m, array $history, array $acfg, DateTimeImmutable
         [$r, $ok] = pp_iq_enrich($q, $acfg, $now, $f);
         if ($ok) return [$r, true];
     }
+    if ($iddaaOnly) return [$m, false];
     $m = pp_analysis_enrich($m, $history, $acfg, $now); $m = pp_passing_enrich($m, $history, $acfg, $now); $m = pp_analysis_v44($m, $now);
     return [$m, false];
+}
+
+/* V326: a published, unplayed forecast made without a price is retried (at most every 2 h, until 1 h before kick-off)
+ * so that it is rebuilt once iddaa lists the match or opens its prices. Played, protected or published-video
+ * forecasts are never touched. */
+function pp_iq_market_retry(array $p, array $m, DateTimeImmutable $now): bool {
+    if (!empty($m['result']) || !empty($p['result']) || !empty($p['weeklyPublished']) || pp_forecast_protected($p)) return false;
+    if (!empty($p['quality']['inputs']['marketOdds'])) return false;
+    $kick = strtotime((string)($m['kickoff'] ?? $p['kickoff'] ?? '')); if (!$kick || $kick - $now->getTimestamp() < 3600) return false;
+    $last = strtotime((string)($p['marketCheckedAt'] ?? '')); if ($last && $now->getTimestamp() - $last < 7200) return false;
+    return true;
 }
