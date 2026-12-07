@@ -1,3 +1,5 @@
+- T-500 · done (V329) · claude · Eski kaynaklar kapalı, likeliest-result-then-score, eski tahmin temizliği, iddaa teknik direktör kesin.
+- T-501 · open · Takım gücü için ek kaynak (ör. Elo) — kullanıcı "gerekiyorsa" dedi.
 - T-499 · done (V328) · claude · Eski 11v11 tahminleri iddaa verisiyle yeniden; skor stüdyosu yayınlanmış skoru kullanır; idl_team_same kadın/B/şehir/aynı şehir; 12→11; iddaa teknik direktör.
 - T-498 · done (V327) · claude · Tahmin videosu TAHMİN çipi + MAÇ SONU hapı kaldırıldı; idl_event ±36 sa tek maç; kadro panelinde iddaa neden notu.
 - T-496 · done (V326) · claude · iddaa derin analiz katmanı (form, tablo, h2h ters takım, olası 11, kart/korner, gol stili) 11v11 + Monte Carlo + kupon + skor tahminine bağlandı; ESPN/BSD/misli analiz yolu pasif yedek.

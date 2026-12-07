@@ -512,6 +512,8 @@ function pp_iq_pipeline(array $m, array $history, array $acfg, DateTimeImmutable
         if ($fetcher === null) $used++;
         [$r, $ok] = pp_iq_enrich($q, $acfg, $now, $f);
         if ($ok) return [$r, true];
+        // V328: full iddaa mode — ESPN/BSD/misli analysis providers are never called; the forecast uses the local ratings only.
+        return [$iddaaOnly ? $m : $q, false];
     }
     if ($iddaaOnly) return [$m, false];
     $m = pp_analysis_enrich($m, $history, $acfg, $now); $m = pp_passing_enrich($m, $history, $acfg, $now); $m = pp_analysis_v44($m, $now);
@@ -558,4 +560,22 @@ function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now)
     $want = array_flip(array_map('intval', $ids));
     foreach ($list['data'] ?? [] as $e) if (isset($want[(int)$e['i']]) && ($f = iq_published_forecast($cfg, (string)$e['hn'], (string)$e['an'], (int)$e['d']))) $out[(int)$e['i']] = $f;
     return $out;
+}
+
+/* V328: one-time switch to the iddaa system. Unplayed forecasts built by the old analysis chain (or published under the
+ * random scenario draw) are removed so the normal publication rebuilds them from iddaa with the new score rule.
+ * Played, protected and already-iddaa forecasts stay; the removed records are kept in a backup file. */
+function pp_iq_purge_legacy(array $state, array $cfg, DateTimeImmutable $now): array {
+    if (!iq_enabled($cfg) || ($state['iddaaSystem'] ?? 0) >= 328) return $state;
+    $gone = [];
+    foreach ($state['predictions'] ?? [] as $id => $p) {
+        if (!empty($p['result']) || pp_forecast_protected($p)) continue;
+        $kick = strtotime((string)($p['kickoff'] ?? '')) ?: strtotime((string)($p['date'] ?? '') . 'T23:59:59Z');
+        if (!$kick || $kick <= $now->getTimestamp()) continue;
+        if (($p['quality']['modelVersion'] ?? '') === 'pp-iddaa-insight-1' && ($p['scoreSelection']['policy'] ?? '') === 'likeliest-result-then-score') continue;
+        $gone[$id] = $p; unset($state['predictions'][$id]);
+    }
+    if ($gone) pp_write(rtrim((string)$cfg['storage_dir'], '/') . '/predictions-before-iddaa-v328.json', ['removedAt' => $now->format(DATE_ATOM), 'predictions' => $gone]);
+    $state['iddaaSystem'] = 328;
+    return $state;
 }

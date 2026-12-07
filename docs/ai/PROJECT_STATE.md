@@ -1,3 +1,6 @@
+## V329 · Tam iddaa sistemi (eski analiz/kadro kaynakları kapalı), sonuç→skor kuralı, eski tahmin temizliği
+- Ayrıntı: HANDOFF V329. Kurulum paketi 315 tabanlı (V316–V329).
+
 ## V328 · Maç başına tek skor (iddaa verisiyle 11v11); iddaa kadro/isim/teknik direktör eşleşmesi
 - Ayrıntı: HANDOFF V328. Kurulum paketi 315 tabanlı (V316–V328).
 

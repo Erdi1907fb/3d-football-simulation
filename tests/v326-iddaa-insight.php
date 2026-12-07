@@ -88,4 +88,11 @@ foreach ([['Athletic Bilbao (K)', 'Athletic Bilbao', false], ['Real Madrid (K)',
 // 12 listed "starters" without pitch coordinates → 11 by formation lines, and only a probable XI.
 $rows = []; foreach ([['G', 'Kaleci'], ['D1', 'Savunma'], ['D2', 'Savunma'], ['D3', 'Savunma'], ['D4', 'Savunma'], ['M1', 'Orta Saha'], ['M2', 'Orta Saha'], ['M3', 'Orta Saha'], ['M4', 'Orta Saha'], ['F1', 'Hücum'], ['F2', 'Hücum'], ['F3', 'Hücum']] as $i => [$n, $p]) $rows[] = ['n' => 'A.' . $n . 'xx', 'p' => $p, 'ps' => '', 'x' => null, 'y' => null, 'j' => $i + 1, 'r' => false, 'i' => false];
 $xi = idl_pick_xi($rows, '4-2-3-1', null); ok(is_array($xi) && count($xi) === 11, '12 listed starters → 11');
+// 7. V328: the score follows the likeliest result; old unplayed forecasts are purged once.
+$d = pp_distribution(1.30, 1.60); ok($d['mostLikelyScore']['away'] > $d['mostLikelyScore']['home'] && $d['scoreSelection']['policy'] === 'likeliest-result-then-score', 'away favourite → away win score ' . json_encode($d['mostLikelyScore']));
+$d = pp_distribution(2.20, 1.42); ok($d['mostLikelyScore'] === ['home' => 2, 'away' => 1], 'Barcelona–City 2-1');
+$d = pp_distribution(1.2, 1.2); ok($d['mostLikelyScore']['home'] === $d['mostLikelyScore']['away'], 'even match → draw');
+$st = ['predictions' => ['old' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-legacy']], 'played' => ['kickoff' => gmdate('c', $now->getTimestamp() - 86400), 'result' => ['home' => 1, 'away' => 0]], 'new' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-iddaa-insight-1'], 'scoreSelection' => ['policy' => 'likeliest-result-then-score']]]];
+$st2 = pp_iq_purge_legacy($st, $cfg, $now); ok(!isset($st2['predictions']['old']) && isset($st2['predictions']['played'], $st2['predictions']['new']) && $st2['iddaaSystem'] === 328, 'legacy forecasts purged once');
+ok(pp_iq_purge_legacy($st + ['iddaaSystem' => 328], $cfg, $now)['predictions'] === $st['predictions'], 'purge runs only once');
 echo "v326 iddaa insight ok · λ model " . json_encode($l) . " · market " . json_encode($ml) . " · forecast " . json_encode(array_map(fn($v) => round($v, 2), $xg)) . "\n";

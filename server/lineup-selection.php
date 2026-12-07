@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-const PP_LINEUP_SELECTION_VERSION=11;
+const PP_LINEUP_SELECTION_VERSION=12; // V328: snapshots from the old provider chain are rebuilt from iddaa
 function pp_lineup_natural_roles(array $p):array {
  $aliases=['G'=>'GK','DC'=>'CB','CD'=>'CB','DL'=>'LB','DR'=>'RB','WBL'=>'LWB','WBR'=>'RWB','DMC'=>'DM','CDM'=>'DM','MC'=>'CM','AMC'=>'AM','CAM'=>'AM','ML'=>'LM','MR'=>'RM','AML'=>'LW','AMR'=>'RW','CF'=>'ST','F'=>'FWD','D'=>'DEF','M'=>'MID'];
  $raw=$p['positionIdsDesc']??$p['naturalRoles']??$p['roles']??$p['position']??[];if(!is_array($raw))$raw=preg_split('/[,;\s\/]+/',strtoupper((string)$raw));$out=[];
