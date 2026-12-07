@@ -69,7 +69,15 @@ ok($used4 && !isset($e4['authorizedInputs']['marketOdds']), 'insight without a p
 $p4 = pp_build_prediction($e4, [], $now);
 ok(empty($p4['quality']['inputs']['marketOdds']) && pp_iq_market_retry($p4, $m, $now), 'priceless forecast is provisional');
 ok(!pp_iq_market_retry($p4 + ['weeklyPublished' => true], $m, $now) && !pp_iq_market_retry(['marketCheckedAt' => $now->format(DATE_ATOM)] + $p4, $m, $now) && !pp_iq_market_retry($p4, $m, new DateTimeImmutable('@' . ($kick - 1800))), 'published, recently checked or about to start: untouched');
-ok(!pp_iq_market_retry($f + ['kickoff' => $m['kickoff']], $m, $now), 'priced forecast is final');
+// V329: a priced iddaa forecast is re-checked for team news, but rebuilt only when the news moved.
+ok(pp_iq_market_retry($f + ['kickoff' => $m['kickoff']], $m, $now), 'priced forecast is re-checked for team news');
+$nw = ['home' => ['xi' => 1.0, 'missing' => []], 'away' => ['xi' => 0.98, 'missing' => ['M. Salah']], 'odds' => ['home' => 2.1, 'draw' => 3.3, 'away' => 3.4]];
+ok(!pp_iq_news_changed($nw, $nw) && !pp_iq_news_changed($nw, array_replace_recursive($nw, ['odds' => ['home' => 2.15]])), 'same news / small price wobble → no rebuild');
+ok(pp_iq_news_changed($nw, array_replace_recursive($nw, ['home' => ['missing' => ['E. Muçi'], 'xi' => 0.9]])), 'a key starter newly injured → rebuild');
+ok(pp_iq_news_changed($nw, array_replace_recursive($nw, ['odds' => ['home' => 2.6, 'away' => 2.7]])), 'iddaa price moved → rebuild');
+ok(!pp_iq_news_changed(null, $nw), 'first check only records the news');
+$em = $m; $em['iddaaInsight'] = ['home' => ['squad' => ['xi' => ['strength' => 0.97, 'missingKey' => [['name' => 'A']]]]], 'away' => ['squad' => []]]; $em['authorizedInputs']['marketOdds'] = ['home' => 2, 'draw' => 3, 'away' => 4];
+$nn = pp_iq_news($em); ok($nn['home']['xi'] === 0.97 && $nn['home']['missing'] === ['A'] && $nn['away']['xi'] === null && $nn['odds']['away'] === 4.0, 'news read from the insight');
 [$e5, $used5] = pp_iq_pipeline($m, [], ['storage_dir' => $dir . '-late2', 'timezone' => 'Europe/Istanbul'], $now, $fetch, PHP_INT_MAX, true);
 ok($used5 && isset($e5['authorizedInputs']['marketOdds']), 'price picked up on the retry');
 [$e6, $used6] = pp_iq_pipeline($other, [], $cfg + ['analysis_network_enabled' => false], $now, $fetch, PHP_INT_MAX, true);

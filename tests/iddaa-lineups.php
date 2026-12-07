@@ -30,6 +30,11 @@ $by = function (array $t, string $re) use ($all) { foreach ($all($t) as $p) if (
 
 $t = $run('Trabzonspor', 'Çorum FK', '2026-12-06T16:00:00Z', 'tur.1');
 ok($t[0] && $t[1], 'both iddaa lineups applied');
+// V329: iddaa's injured (i) and suspended (s) flags are both listed, with their reason and the roster player.
+$u = []; foreach ($t[0]['unavailable'] as $x) $u[$x['iddaaName']] = $x;
+ok(($u['S. Savić']['status'] ?? '') === 'suspended' && ($u['O. Yokuşlu']['status'] ?? '') === 'injured', 'suspended and injured flagged: ' . json_encode(array_map(fn($x) => $x['status'], $u), JSON_UNESCAPED_UNICODE));
+ok(!empty($u['O. Yokuşlu']['id']) && $u['O. Yokuşlu']['name'] !== 'O. Yokuşlu', 'injured player linked to the roster: ' . ($u['O. Yokuşlu']['name'] ?? ''));
+foreach ($t as $x) foreach ($all($x) as $p) ok(!in_array($p['name'], array_column($x['unavailable'], 'name'), true), 'no unavailable player in XI/bench: ' . $p['name']);
 foreach ($t as $x) {
     ok($x['source']['name'] === 'iddaa' && in_array($x['source']['status'], ['provider-predicted', 'provider-lineup'], true), 'iddaa source/status');
     ok(count($x['players']) === 11 && count(array_filter($x['players'], fn($p) => $p['position'] === 'GK')) === 1, '11 starters, one GK');

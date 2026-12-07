@@ -527,11 +527,35 @@ function pp_iq_market_retry(array $p, array $m, DateTimeImmutable $now): bool {
     if (!empty($m['result']) || !empty($p['result']) || !empty($p['weeklyPublished']) || pp_forecast_protected($p)) return false;
     // V327: a forecast built before the iddaa insight (legacy ESPN/BSD/misli analysis) is rebuilt from the same iddaa data
     // the prediction studio reads; an iddaa forecast is final once it carries iddaa's price.
-    $iddaaBuilt = ($p['quality']['modelVersion'] ?? '') === 'pp-iddaa-insight-1';
-    if ($iddaaBuilt && !empty($p['quality']['inputs']['marketOdds'])) return false;
+    // V329: an iddaa forecast with a price is re-checked too (same 2 h rhythm); it is rebuilt only when the news moved (pp_iq_news_changed).
     $kick = strtotime((string)($m['kickoff'] ?? $p['kickoff'] ?? '')); if (!$kick || $kick - $now->getTimestamp() < 3600) return false;
     $last = strtotime((string)($p['marketCheckedAt'] ?? '')); if ($last && $now->getTimestamp() - $last < 7200) return false;
     return true;
+}
+
+/* V329: team news. What a rebuilt iddaa forecast is compared with: the XI strength of both sides (injuries, suspensions,
+ * rotation), the key players missing from the probable/announced XI and iddaa's 1X2 price. A forecast is rebuilt only when
+ * one of them moved (e.g. a starter got injured at the weekend and iddaa's XI and price changed), never on every check. */
+function pp_iq_news(array $em): ?array {
+    $x = $em['iddaaInsight'] ?? null; if (!is_array($x)) return null;
+    $side = fn($t) => ['xi' => $t['squad']['xi']['strength'] ?? null, 'missing' => array_values(array_map(fn($r) => (string)$r['name'], $t['squad']['xi']['missingKey'] ?? []))];
+    $odds = $em['authorizedInputs']['marketOdds'] ?? null;
+    return ['home' => $side($x['home'] ?? []), 'away' => $side($x['away'] ?? []), 'odds' => is_array($odds) ? array_map('floatval', $odds) : null];
+}
+function pp_iq_news_changed(?array $old, ?array $new): bool {
+    if (!$new) return false; if (!$old) return false;
+    foreach (['home', 'away'] as $s) {
+        $a = $old[$s] ?? []; $b = $new[$s] ?? [];
+        $ma = $a['missing'] ?? []; $mb = $b['missing'] ?? []; sort($ma); sort($mb); if ($ma !== $mb) return true;
+        if (isset($a['xi'], $b['xi']) && abs((float)$a['xi'] - (float)$b['xi']) >= 0.04) return true;
+        if (($a['xi'] === null) !== ($b['xi'] === null)) return true;
+    }
+    $oa = $old['odds'] ?? null; $ob = $new['odds'] ?? null;
+    if (is_array($oa) && is_array($ob)) {
+        $imp = function ($o) { $t = 0; foreach (['home', 'draw', 'away'] as $k) $t += 1 / max(1.01, (float)($o[$k] ?? 99)); return array_map(fn($k) => (1 / max(1.01, (float)($o[$k] ?? 99))) / $t, ['home', 'draw', 'away']); };
+        foreach (array_map(null, $imp($oa), $imp($ob)) as [$u, $v]) if (abs($u - $v) >= 0.04) return true;
+    } elseif (is_array($oa) !== is_array($ob)) return true;
+    return false;
 }
 
 /* V327: one score per fixture. The prediction studio and the coupon read the 11v11 forecast already published for

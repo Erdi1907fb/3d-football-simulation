@@ -106,7 +106,7 @@ function idl_compact(string $p, array $d): ?array {
             $n = trim((string)($r['n'] ?? '')); if ($n === '' || mb_strlen($n) > 80) continue;
             $rows[] = ['n' => $n, 'p' => mb_substr((string)($r['p'] ?? ''), 0, 40), 'ps' => mb_substr((string)($r['ps'] ?? ''), 0, 40),
                 'x' => is_numeric($r['px'] ?? null) ? (float)$r['px'] : null, 'y' => is_numeric($r['py'] ?? null) ? (float)$r['py'] : null,
-                'j' => is_numeric($r['j'] ?? null) ? (int)$r['j'] : null, 'r' => (bool)($r['r'] ?? false), 'i' => (bool)($r['i'] ?? false)];
+                'j' => is_numeric($r['j'] ?? null) ? (int)$r['j'] : null, 'r' => (bool)($r['r'] ?? false), 'i' => (bool)($r['i'] ?? false), 's' => (bool)($r['s'] ?? false)];
         }
         return ['n' => (string)($t['n'] ?? ''), 'f' => (string)($t['f'] ?? ''), 'm' => (string)($t['m'] ?? ''), 'p' => $rows];
     };
@@ -285,7 +285,7 @@ function idl_coach(string $iddaa, ?array $old, array $doc, int $eventId): ?array
 function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, array $doc, int $eventId, bool $probable): ?array {
     $formation = preg_match('/^\d(?:-\d){1,4}$/', $raw['f']) ? $raw['f'] : '';
     $pool0 = idl_pool($m, $side, $old, $cfg, (string)$raw['n']);
-    $xi = idl_pick_xi(array_values(array_filter($raw['p'], fn($r) => !$r['r'] && !$r['i'] && $r['j'] !== null)), $formation ?: '4-2-3-1', $old);
+    $xi = idl_pick_xi(array_values(array_filter($raw['p'], fn($r) => !$r['r'] && !$r['i'] && empty($r['s']) && $r['j'] !== null)), $formation ?: '4-2-3-1', $old);
     if (!$xi) return null;
     // V327: iddaa's "pl=false" block is a published XI only when it carries pitch coordinates; without them it is a squad list.
     $placedByIddaa = count(array_filter($xi, fn($r) => $r['x'] !== null && $r['y'] !== null)) === 11;
@@ -309,13 +309,20 @@ function idl_team(array $raw, array $m, string $side, ?array $old, array $cfg, a
     }
     $bench = [];
     foreach ($raw['p'] as $r) {
-        if (!$r['r'] || $r['i']) continue;
+        if (!$r['r'] || $r['i'] || !empty($r['s'])) continue;
         $role = idl_role_from_text($r['p'], $r['ps'], $formation ?: '4-2-3-1');
         $p = idl_player($r, $pool, $teamKey, $role, $registry);
         if (isset($seen[$p['id']])) continue;
         $seen[$p['id']] = true; $p['roles'] = $p['naturalRoles'] ?: [$role]; $bench[] = $p;
     }
-    $out = array_values(array_map(fn($r) => ['name' => $r['n'], 'position' => $r['p']], array_filter($raw['p'], fn($r) => $r['i'])));
+    // V329: iddaa marks injured (i) and suspended (s) players; both are listed with their reason.
+    $out = [];
+    foreach ($raw['p'] as $r) {
+        if (empty($r['i']) && empty($r['s'])) continue;
+        $role = idl_role_from_text($r['p'], (string)($r['ps'] ?? ''), $formation ?: '4-2-3-1');
+        $p = idl_player($r, $pool, $teamKey, $role, $registry); $known = ($p['identitySource'] ?? '') !== 'iddaa-name-only';
+        $out[] = ['name' => $known ? (string)$p['name'] : $r['n'], 'iddaaName' => $r['n'], 'id' => $known ? (string)$p['id'] : null, 'position' => $r['p'], 'status' => !empty($r['i']) ? 'injured' : 'suspended'];
+    }
     $coach = idl_coach((string)$raw['m'], $old['coach'] ?? null, $doc, $eventId);
     $linked = count(array_filter($players, fn($p) => ($p['identitySource'] ?? '') !== 'iddaa-name-only'));
     return array_merge($old ?? [], ['teamId' => $espn, 'formation' => $formation ?: ($old['formation'] ?? '4-2-3-1'), 'coach' => $coach,
