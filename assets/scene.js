@@ -365,7 +365,7 @@ if(!options.penaltyCrowd){
   const bench=options.lineups?.[team]?.bench,count=Array.isArray(bench)?Math.min(15,bench.length):7;
   for(let i=0;i<count;i++){
    const row=Math.floor(i/8),x=cx-5.25+(i%8)*1.5,z=38.3+row*1.2;box(stadium,.82,.13,.65,teams[stadiumTeam].primary,x,.58,z);box(stadium,.82,.80,.10,teams[stadiumTeam].primary,x,1.01,z+.35);
-   const item=addSideline(team,12+i,'substitute',x,z,bench?.[i]);item.warmupSlot=i>=count-3?i-(count-3):null;
+   const item=addSideline(team,12+i,'substitute',x,z,bench?.[i]);item.seat=i;item.warmupSlot=i>=count-3?i-(count-3):null;
   }
   const manager=options.lineups?.[team]?.coach,coach=addSideline(team,22,'coach',cx,35.8,{id:'coach:'+teams[team].id,name:manager?.name||'Coach',staffRole:'manager'});if(options.competitionAwards)for(let j=0;j<2;j++){const tech=addSideline(team,23+j,'technical',cx+2+j,36.2,{id:'generic-technical:'+team+':'+j,name:'Technical staff',staffRole:'technical'});badge(tech.actor.waist,team,.09,.12,-.10,.42,.181);}coach.actor.root.scale.setScalar(1.10);badge(coach.actor.waist,team,.09,.12,-.10,.42,.181);box(coach.actor.waist,.025,.45,.014,teams[team].secondary,0,.30,.17);
  }
@@ -442,7 +442,7 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
  // Broadcast cameras stay below the roof line and inside the occupied bowl.
  // Framing compensates with a bounded field of view instead of moving outside.
  function keepInterior(state,critical=[]){
-  if(state.pregame?.ceremony){scene.userData.interiorCamera={active:false};return;}
+  if(state.pregame?.ceremony||state.substitution){scene.userData.interiorCamera={active:false};return;}
   if(scene.userData.setPieceCamera?.critical)critical=[...critical,...scene.userData.setPieceCamera.critical];
   if(scene.userData.offsideCamera?.critical)critical=[...critical,...scene.userData.offsideCamera.critical];
   const aim=camera.userData.framingAim?.clone()||new T.Vector3(state.ball.x,.8,state.ball.z);
@@ -717,16 +717,25 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
    /* V330: real substitution routine beside the fourth official (never through the VAR station at x=0): the outgoing player
       walks to the touchline, the two slap hands, the substitute steps onto the pitch and the outgoing player turns away
       toward his own bench along the outside of the touchline. */
-   const EX=SUB_EXCHANGE_X,side=team?1:-1,keys=j?[[0,EX-.3,35.15],[.65,EX-.3,35.15],[1.05,EX-.3,34.35],[1.5,EX-.3,34.35],[3,EX-.3,30.7]]:[[0,EX+.3,31.1],[1.05,EX+.3,34.0],[1.5,EX+.3,34.0],[1.95,EX+.3+side*.8,34.75],[3,EX+.3+side*3.3,34.9]];
-   const t=Math.max(0,Math.min(3,sub.age));let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;const [t0,x0,z0]=keys[k],[t1,x1,z1]=keys[k+1],f=t1>t0?Math.max(0,Math.min(1,(t-t0)/(t1-t0))):1,x=x0+(x1-x0)*f,z=z0+(z1-z0)*f,dx=x1-x0,dz=z1-z0,moving=f>0&&f<1&&Math.hypot(dx,dz)>.05;
+   const EX=SUB_EXCHANGE_X,side=team?1:-1,keys=j?[[0,EX-.3,35.15],[.65,EX-.3,35.15],[1.05,EX-.3,34.35],[1.55,EX-.3,34.35],[sub.duration,EX-.3,27.2]]:[[0,EX+.3,31.1],[1.05,EX+.3,34.0],[1.55,EX+.3,34.0],[2.0,EX+.3+side*.8,35.0],[2.45,EX+.3+side*2.2,36.65],[sub.duration,side*9.7,37.0]];
+   const t=Math.max(0,Math.min(sub.duration,sub.age));let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;const [t0,x0,z0]=keys[k],[t1,x1,z1]=keys[k+1],f=t1>t0?Math.max(0,Math.min(1,(t-t0)/(t1-t0))):1,x=x0+(x1-x0)*f,z=z0+(z1-z0)*f,dx=x1-x0,dz=z1-z0,moving=f>0&&f<1&&Math.hypot(dx,dz)>.05;
    const greet=t>=.95&&t<=1.6,heading=greet?(j?Math.PI/2:-Math.PI/2)+.35:moving?Math.atan2(dx,dz):j?Math.PI:(t<1?0:Math.atan2(side,.25));
    poseActor(a,{x,z,heading,speed:moving?Math.hypot(dx,dz)/Math.max(.01,t1-t0):0,gait:sub.age*7,lookAngle:0});
-   if(t>=1.1&&t<=1.45)armTarget(a,j?0:1,[j?-.16:.16,1.52,.24]);}
+   const pulse=Math.min(1,Math.max(0,(t-1.05)/.14),Math.max(0,(1.56-t)/.16));
+   if(pulse>0){a.root.updateWorldMatrix(true,true);const hand=a.waist.worldToLocal(new T.Vector3(EX,1.18,34.17));Motion.solveArm(a,1,hand.toArray(),pulse);}
+  }
   const party=state.competitionCeremony,guestItems=options.competitionAwards&&party?.fullSquad?sidelines.filter(item=>item.team===party.winner&&['substitute','coach','technical'].includes(item.kind)&&!(item.kind==='substitute'&&state.players.some(p=>!p.dismissed&&p.team===item.team&&(String(p.playerId)===String(item.actor.root.userData.playerId)||String(p.playerId).endsWith('-'+item.actor.root.userData.playerId))))):[];scene.userData.competitionGuests=[];
   for(const item of sidelines){const {actor:a,base,kind,team,index}=item,age=goalAge,cheer=['coach','substitute'].includes(kind)&&lastGoal?.team===team&&age>=0&&(kind==='coach'||index%4!==0)&&(age<4.5+energy||supporting)&&state.phase!=='finished',important=energy>1.3;
    const guestIndex=guestItems.indexOf(item),guest=guestIndex>=0?options.competitionGuestPose?.(party,guestIndex,guestItems.length,kind):null;const partyMember=['substitute','coach','technical'].includes(kind);if(options.competitionAwards&&partyMember&&!party?.fullSquad)a.root.visible=true;if(options.competitionAwards&&party?.fullSquad&&partyMember){a.root.visible=!!guest;if(!guest){a.root.userData.competitionGuest=null;continue;}}a.root.userData.competitionGuest=guest?{...guest,kind,team,name:a.identity?.name||a.root.userData.shirtName||kind}:null;
-   if(kind==='substitute'){const onField=state.players.some(p=>p.playerId&&p.playerId===a.root.userData.playerId);a.root.scale.setScalar(onField?0:1);}
-   const warm=kind==='substitute'&&item.warmupSlot!=null&&!cheer&&state.minute>25&&state.minute<88;
+   const benchIdentity=state.lineups?.[team]?.sidelineBench?.[item.seat];
+   if(kind==='substitute'){
+    if(benchIdentity)jersey(a,benchIdentity.number,benchIdentity.id,benchIdentity);
+    const exchanging=benchIdentity?.substitutedOut&&state.substitution?.out.id===benchIdentity.id;
+    const onField=state.players.some(p=>p.playerId&&p.playerId===a.root.userData.playerId);
+    a.root.visible=!exchanging;if(exchanging)continue;
+    a.root.scale.setScalar(onField?0:1);
+   }
+   const warm=kind==='substitute'&&!benchIdentity?.substitutedOut&&item.warmupSlot!=null&&!cheer&&state.minute>25&&state.minute<88;
    let x=base.x,z=base.z,speed=0,heading=Math.PI;
    if(warm){const u=showTime*.7+index,run=Math.sin(u);x=(team?1:-1)*42+run*5;z=36.8+item.warmupSlot*.8;speed=Math.abs(Math.cos(u))*3.5;heading=Math.cos(u)>0?Math.PI/2:-Math.PI/2;}
    if(['medic','ballboy','photographer'].includes(kind))heading=Math.atan2(-x,-z);
@@ -747,8 +756,16 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
   positionCamera(state,aspect,view);const rawCamera=scene.userData.attackCamera;if(rawCamera)stabilizeCamera(state,aspect,view,rawCamera.critical,fitCamera);scene.userData.attackCamera=rawCamera;
 
 
-  if(state.substitution){camera.fov=42;camera.position.set(SUB_EXCHANGE_X-5.2,3.4,26.6);camera.lookAt(SUB_EXCHANGE_X-.6,1.3,34.4);camera.userData.framingAim=new T.Vector3(SUB_EXCHANGE_X-.6,1.3,34.4);camera.updateProjectionMatrix();camera.updateMatrixWorld();}
-  if(state.cardCut){const p=state.players[state.cardCut.actor],r=state.officials[0];if(p&&r){const x=(p.x+r.x)/2,z=(p.z+r.z)/2;camera.fov=38;camera.position.set(x-3.8,2.5,z+5.8);camera.lookAt(x,1.35,z);camera.userData.framingAim=new T.Vector3(x,1.35,z);}}
+  if(state.substitution){
+   const pair=substitutionActors[state.substitution.team].map(a=>a.root.position),board=officials[3].root.position;
+   const aim=new T.Vector3((pair[0].x+pair[1].x+board.x)/3,1.38,(pair[0].z+pair[1].z+board.z)/3);
+   camera.fov=40;camera.position.copy(aim).add(new T.Vector3(-2.8,1.8,aspect<1?-9:-7));
+   camera.lookAt(aim);camera.userData.framingAim=aim;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   const points=[...pair.map(p=>[p.x,1.85,p.z]),...pair.map(p=>[p.x,.10,p.z]),[board.x,2.55,board.z]];
+   const inverse=camera.matrixWorldInverse;let tan=Math.tan(camera.fov*Math.PI/360);
+   for(const p of points){const q=new T.Vector3(...p).applyMatrix4(inverse);if(q.z<-.1)tan=Math.max(tan,Math.abs(q.x)/(-q.z*aspect*.78),Math.abs(q.y)/(-q.z*.72));}
+   camera.fov=Math.atan(tan)*360/Math.PI;
+  }else if(state.cardCut){const p=state.players[state.cardCut.actor],r=state.officials[0];if(p&&r){const x=(p.x+r.x)/2,z=(p.z+r.z)/2;camera.fov=38;camera.position.set(x-3.8,2.5,z+5.8);camera.lookAt(x,1.35,z);camera.userData.framingAim=new T.Vector3(x,1.35,z);}}
   keepInterior(state,rawCamera?.critical);camera.updateProjectionMatrix();camera.updateMatrixWorld();press.face(camera);let smokeIndex=0;for(const e of flares){if(e.active)e.halo.quaternion.copy(camera.quaternion);for(const p of e.smoke){if(p.visible){p.quaternion.copy(camera.quaternion);p.updateMatrix();smokeBatch.setMatrixAt(smokeIndex,p.matrix);}else smokeBatch.setMatrixAt(smokeIndex,effectHidden);smokeIndex++;}}smokeBatch.visible=flares.some(e=>e.active);smokeBatch.instanceMatrix.needsUpdate=true;scene.updateMatrixWorld(true);
   for(const a of [...allVisualActors,...substitutionActors.flat()]){const detailed=actors.includes(a)||substitutionActors.some(side=>side.includes(a))||camera.position.distanceTo(a.root.position)<(quality.id==='high'?105:quality.id==='balanced'?85:65);globalThis.Next90BootDetail?.setLOD(a,camera.position.distanceTo(a.root.position));Characters.setLOD(a,detailed);FullBody.setLOD(a,detailed);if(!a.fullBody?.visible){Characters.sync(a);Characters.setLOD(a,detailed);}const ai=actors.indexOf(a);FullBody.sync(a,ai<0?{}:state.players[ai],state);}
   if(!options.penaltyStudio)updateJerseyDetail();faceRuntime?.updateLOD(camera);remaster.update(state,camera);

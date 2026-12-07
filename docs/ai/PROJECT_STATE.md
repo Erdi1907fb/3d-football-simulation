@@ -1,3 +1,7 @@
+## V335 · Değişiklik kamerası, ikinci toplar ve Dev Langırt skor seçimi
+
+Ortak 11v11 sahnesi değişiklik boyunca dördüncü hakeme ve iki oyuncuya kadraj önceliği verir. Değişiklik segmenti ile sonrasındaki oyun akışı ayrı zamanlanır. Uzun taç ceza sahasının kenarına yönelir. Direkten veya kaleciden dönen toplarda iki takımın yetişme ve temas şansı değerlendirilir. Dev Langırt istenen skoru aynı fizik motorunda tohumlu senaryo aramasıyla bulabilir.
+
 ## V334 · Araba futbolu yapay zekâsı (topa giriş, yan takla, kaleci okuması), devre/maç sonu hakem çakışması, uzak çekimde okunur kafalar
 - Ayrıntı: HANDOFF V334. Kurulum paketi 315 tabanlı (V316–V334).
 

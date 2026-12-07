@@ -1,3 +1,11 @@
+## [2026-12-08] Codex · V335 — Dev Langırt skoru, değişiklik yayını, 11v11 ikinci top ve taç
+
+- Başlangıç `e00e46c2` V334. Canlı Hostinger V334 ve dosyaları eşleşiyordu.
+- Oyuncu değişikliği 4,2 saniye. Dördüncü hakem, kırmızı/yeşil LED, el teması, sahaya giriş ve kulübe tarafına dönüş aynı kesmede. Genel top takibi bu kesmeyi devralmıyor. Kulübe görseli çıkan oyuncuyu girenin eski koltuğuna yerleştiriyor. Aktif yedek listesi ayrı izleniyor ve çıkan oyuncu tekrar oyuna alınmıyor.
+- Uzun taçta kalenin dibine doğrudan hazır forvet konumu kaldırıldı. Kayıtlı toplayan oyuncu yerine gerçek temasa önce ulaşan aday dikkate alınır. Analize ayrılan bir seken top golünde savunma önce temas ederse veya vuruş çok gecikirse var olan doğrudan bitiriş rotası yeniden kurulur. Baskı ve dar açıda ikinci top pasla ya da sürülerek devam edebilir. Serbest 11v11’de çizgi ve son dokunuş taç, köşe ve aut atışını ayırır.
+- Dev Langırt istenen skoru aynı kurallar ve fizik altında en çok 24 tohumla arar. Eşleşme bulununca kullanılabilir senaryo kodunu gösterir. Bulunamayan skor için kullanıcıya durum mesajı verir.
+- V334 tabanına tek PHP, ZIP yok. Kurulum kodu ayrı verilir. [V335 doğrulama notu](research/match-flow-v335/README.md)
+
 ## [2026-12-07] Claude · V334 — Araba futbolu yapay zekâsı, devre/maç sonu hakem çakışması, uzak çekimde okunur kafalar
 
 - Hakem (`end-sequence.js`): devre/maç sonunda hakem oyuncuların ağırlık merkezine konuyordu (çoğu kez bir oyuncunun içine); hakem + iki yardımcı artık oyunculardan ≥1.6 m boş noktaya itilir, yürüyen oyuncular hakemlerin 1.05 m çevresinden dolanır (200 rastgele senaryoda min. mesafe 1.05 m).

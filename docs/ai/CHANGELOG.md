@@ -1,3 +1,7 @@
+## V335 · Dev Langırt skor canlandırma ve 11v11 maç akışı
+
+Dev Langırt’a istenen skoru fiziksel senaryolardan seçme eklendi. 11v11 değişiklik kamerası LED tabelayı ve iki oyuncuyu takip eder. Taç hedefi, ikinci toplara reaksiyon, baskıda devam pası ve çizgiden çıkış kuralları güncellendi.
+
 ## V306 · Günün Kuponu
 - Kupon: önümüzdeki 5 günden karışık maç seçimi, takım arama, "her maç her kupona"; videoda istenen kuponlar istenen sırada (tek ya da 2–3 kupon + karşılaştırma), kısa/normal/uzun, 1–3× video hızı; tarih-saat "itibarıyla" satırı kaldırıldı; Türkçe "RİSK".
 - Penaltı/serbest vuruş/üst direk/karşı karşıya: koşucu topta durmaz; hakem yan durur, başı topa döner, canlı bekleme.
