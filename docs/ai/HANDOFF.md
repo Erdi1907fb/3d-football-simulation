@@ -5,6 +5,7 @@
 - Dev Langırt: gol anında alt panelde golcünün yuvarlak fotoğrafı (kadro `portrait`), numarası, adı ve takımı; kendi kalesine gol ayrı yazılır. "4 · Analiz ve senaryo" (Yeni senaryo) bölümü videonun hemen altına taşındı.
 - 5v5/11v11 gol şeridi (`broadcast.js goalRibbon`): golcünün fotoğrafı (önce `assets/faces/player-portraits.json` doğrulanmış dosyası, yoksa `portrait.php`), takım logosu küçük rozet; fotoğraf yoksa eski logo düzeni.
 - Ayak tenisi (`footvolley-engine.js`): maçın ilk servisinde herkes yerinde başlar, servisi atacak oyuncu doğrudan servis köşesinde topu sektirmeye hemen başlar (ilk servis ~2.7 sn). Sonraki servisler eskisi gibi.
+- Paket aracı: `make-hostinger-update.cjs` ve `hostinger-update.php.in` izin listesine `lineup-freshness|lineup-selection` eklendi (V329 paketi bu yüzden durmuştu).
 - Testler (kullanıcı isteğiyle kısa): footvolley, footvolley-net, foosball, competition, broadcast ilgili testler + paket testleri.
 
 ## [2026-12-07] Claude · V329 — Tam iddaa sistemi: eski kaynaklar kapalı, veriye dayalı ama sürprize açık skor, eski tahminler temizlendi
