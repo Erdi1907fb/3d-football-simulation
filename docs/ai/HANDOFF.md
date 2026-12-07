@@ -6,6 +6,7 @@
 - Kadro (`idl_team`): iddaa'nın 12 "ilk 11" listelediği koordinatsız blok (ör. Leverkusen) diziliş hatlarına göre 11'e indirilir (`idl_pick_xi`: diğer sağlayıcının 11'indeki oyuncu önce, sonra iddaa sırası). Koordinatsız `pl=false` blok "Açıklanan 11" değil muhtemel 11 sayılır (Beşiktaş). Birleşik havuzda iki iddaa satırı aynı oyuncuya düşerse takım düşmez; ikinci satır kalan havuzdan, olmazsa iddaa adıyla eşlenir (Galatasaray "eşleşmedi" olasılığı).
 - Teknik direktör (`idl_coach`): iddaa'nın adı ("C.Martinez") öncelikli; önceki kaynağın soyadı tutarsa tam adı gösterilir, kaynak iddaa, `stale` yok; iddaa ad vermezse önceki kalır. Panel bağlantısı iddaa.com'a izinli.
 - Tarama (bülten, 3 gün, 60 takım): site liglerindeki kulüplerde 11 eşleşir; kalan eşleşmeyenler sitede olmayan alt lig/yabancı takımlar veya yeni transferler (iddaa adıyla gösterilir).
+- Önbellek çakışması (Galatasaray "eşleşmedi"nin büyük olasılıkla asıl nedeni): `idd_get_many` aynı iddaa yolunu (lineup) `idl_compact` ve `iq_compact` ile farklı biçimde aynı dosyaya yazıyordu; anahtar artık sıkıştırıcı adını içerir (`idd_compact` anahtarları değişmedi).
 - Testler: `tests/v326-iddaa-insight.php` (isimler, 12→11, eski tahmin yeniden kurulur), `tests/v326-predict-events.cjs` (yayınlanmış skor). Paket taban 315 (V316–V328).
 
 ## [2026-12-07] Claude · V327 — Tahmin videosunda fazla etiketler kalktı; 11v11 kadrolarında iddaa önceliği görünür

@@ -73,7 +73,10 @@ function idd_get_many(array $paths, array $cfg, DateTimeImmutable $now, int $ttl
     $todo = [];
     foreach ($paths as $p) {
         if (!idd_path_ok($p)) throw new InvalidArgumentException('Invalid iddaa path');
-        $file = $dir . '/idd-' . hash('sha256', $p) . '.json';
+        // V328: the compact form is part of the key — the 11v11 lineup (idl_compact) and the insight (iq_compact) read the
+        // same iddaa path into different shapes and must not overwrite each other's cache.
+        $form = is_string($compact) && $compact !== 'idd_compact' ? '|' . $compact : '';
+        $file = $dir . '/idd-' . hash('sha256', $p . $form) . '.json';
         $c = pp_read($file);
         $age = $now->getTimestamp() - (strtotime((string)($c['asOf'] ?? '')) ?: 0);
         if (isset($c['data']) && $age >= 0 && $age < $ttl) { $out[$p] = ['data' => $c['data'], 'asOf' => $c['asOf'], 'stale' => false]; continue; }

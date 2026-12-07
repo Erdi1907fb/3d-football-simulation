@@ -428,7 +428,7 @@ function iq_build(int $id, array $P, ?array $event = null): ?array {
     $lineup = $P['lineup'] ?? null;
     return ['version' => IQ_VERSION, 'eventId' => $id, 'source' => 'iddaa', 'league' => $T['league'],
         'home' => $T['home'], 'away' => $T['away'], 'h2h' => $T['h2h'],
-        'lineup' => $lineup ? ['probable' => $lineup['probable'], 'home' => $lineup['home']['formation'] ?? '', 'away' => $lineup['away']['formation'] ?? ''] : null,
+        'lineup' => $lineup ? ['probable' => $lineup['probable'] ?? null, 'home' => $lineup['home']['formation'] ?? '', 'away' => $lineup['away']['formation'] ?? ''] : null,
         'model' => $model, 'market' => $market ? ['probabilities' => $market, 'lambda' => $marketLambda] : null,
         'style' => iq_style($T, $facts), 'facts' => iq_facts($T), 'iddaaFacts' => array_slice($facts, 0, 14), 'missing' => $missing];
 }
