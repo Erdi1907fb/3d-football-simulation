@@ -129,11 +129,9 @@ function pp_distribution(float $h, float $a): array {
         if ($v > $best) { $best = $v; $score = ['home' => $i, 'away' => $j]; }
     }
     foreach ($p as &$v) $v /= $sum; unset($v);
-    // V328: the score follows the result. The likeliest result is chosen first (a draw when it is within 3 points of the
-    // favourite or when neither side leads by 5 points), then the likeliest exact score inside that result — a 44 % away favourite is never published as 1-1.
-    $fav = $p['home'] >= $p['away'] ? 'home' : 'away'; $res = ($p['draw'] >= $p[$fav] - 0.03 || abs($p['home'] - $p['away']) < 0.05) ? 'draw' : $fav; $rb = -1.0;
-    foreach ($ph as $i => $hp) foreach ($pa as $j => $ap) { $o = $i > $j ? 'home' : ($i === $j ? 'draw' : 'away'); if ($o === $res && $hp * $ap > $rb) { $rb = $hp * $ap; $score = ['home' => $i, 'away' => $j]; } }
-    return ['probabilities' => $p, 'goalDistribution'=>array_map(fn($v)=>$v/$sum,$totals), 'scoreSelection'=>['policy'=>'likeliest-result-then-score','probability'=>$rb/$sum,'resultProbability'=>$p[$res],'forcedHighScores'=>false], 'mostLikelyScore' => $score, 'modelOdds' => ['home' => round(1 / $p['home'], 2), 'draw' => round(1 / $p['draw'], 2), 'away' => round(1 / $p['away'], 2), 'label' => 'MODEL']];
+    // V329: no fixed result rule here. mostLikelyScore stays the plain modal score (informational); the published score is
+    // the seeded data-weighted scenario (pp_scenario_score_v2): the stronger side usually wins, but upsets and rare big scores stay possible.
+    return ['probabilities' => $p, 'goalDistribution'=>array_map(fn($v)=>$v/$sum,$totals), 'scoreSelection'=>['policy'=>'most-likely-exact-score','probability'=>$best/$sum,'forcedHighScores'=>false], 'mostLikelyScore' => $score, 'modelOdds' => ['home' => round(1 / $p['home'], 2), 'draw' => round(1 / $p['draw'], 2), 'away' => round(1 / $p['away'], 2), 'label' => 'MODEL']];
 }
 // V267: likelihood-weighted scenario. Scores are still drawn from the Poisson model (no cap), but the weights are
 // sharpened (p^2) so the published scenario sits where the model's mass is; an upset or a big score stays possible.

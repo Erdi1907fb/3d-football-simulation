@@ -572,7 +572,7 @@ function pp_iq_purge_legacy(array $state, array $cfg, DateTimeImmutable $now): a
         if (!empty($p['result']) || pp_forecast_protected($p)) continue;
         $kick = strtotime((string)($p['kickoff'] ?? '')) ?: strtotime((string)($p['date'] ?? '') . 'T23:59:59Z');
         if (!$kick || $kick <= $now->getTimestamp()) continue;
-        if (($p['quality']['modelVersion'] ?? '') === 'pp-iddaa-insight-1' && ($p['scoreSelection']['policy'] ?? '') === 'likeliest-result-then-score') continue;
+        if (($p['quality']['modelVersion'] ?? '') === 'pp-iddaa-insight-1') continue;
         $gone[$id] = $p; unset($state['predictions'][$id]);
     }
     if ($gone) pp_write(rtrim((string)$cfg['storage_dir'], '/') . '/predictions-before-iddaa-v328.json', ['removedAt' => $now->format(DATE_ATOM), 'predictions' => $gone]);

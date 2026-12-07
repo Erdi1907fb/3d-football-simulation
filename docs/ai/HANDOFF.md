@@ -1,13 +1,13 @@
-## [2026-12-07] Claude · V329 — Tam iddaa sistemi: eski kaynaklar kapalı, tutarlı skor kuralı, eski tahminler temizlendi
+## [2026-12-07] Claude · V329 — Tam iddaa sistemi: eski kaynaklar kapalı, veriye dayalı ama sürprize açık skor, eski tahminler temizlendi
 
 - Kullanıcı (ekran: Barcelona–City 6-1, AEK kadrosu yok, GS 1-3 → 2-1): eski kaynaklar kaldırılsın, çakışma olmasın; skorlar ve analizler mantıklı, kadrolar/teknik direktörler sorunsuz olsun.
-- Skor kuralı (`pp_distribution`): önce en olası sonuç (beraberlik: favoriye 3 puan yakınsa ya da iki taraf arası 5 puandan azsa), sonra o sonucun en olası skoru (`likeliest-result-then-score`). Önceden en olası tek skor (GS %44 favoriyken 1-1) ve eski rastgele senaryo çekilişleri (6-1, 2-1) vardı. Yerel: Barcelona 2-1 City, AEK 1-2 GS.
-- Eski tahmin temizliği (`pp_iq_purge_legacy`, bir kez, `state.iddaaSystem=328`): oynanmamış ve iddaa+yeni kural ile kurulmamış tüm tahminler kaldırılır (yedek `predictions-before-iddaa-v328.json`), normal yayın iddaa ile yeniden kurar. Kalanlar için yeniden deneme güncelleme başına 6 (web 2).
+- Skor (kullanıcı: "belli kalıplara sıkıştırma, futbol şans oyunu, sürpriz olabilir"): katı "önce en olası sonuç" kuralı geri alındı; `pp_distribution` yine düz en olası skor (bilgi amaçlı). Yayınlanan skor iddaa xG'sinden tohumlu veri ağırlıklı senaryo (`pp_scenario_score_v2`, 2026-11-28 sonrası): sonuç olasılıklardan çekilir (p^1.8 — güçlü taraf çoğu kez kazanır, sürpriz gerçek pay alır), skor o sonuç içinde (p^2), tavan yok. Maç tohumu sabit → stüdyo, 11v11, kupon aynı skor. Yerel 4000 tohum: Barcelona–City (2.20–1.42) %70/12/17, en sık 2-1/3-1/2-0, 4+ fark %4; AEK–GS (1.30–1.60) %28/17/55. Eski 6-1/2-1'ler eski tekdüze/miras senaryodan; temizlikle iddaa+v2 ile yeniden kurulur.
+- Eski tahmin temizliği (`pp_iq_purge_legacy`, bir kez, `state.iddaaSystem=328`): oynanmamış ve iddaa (`pp-iddaa-insight-1`) ile kurulmamış tüm tahminler kaldırılır (yedek `predictions-before-iddaa-v328.json`), normal yayın iddaa ile yeniden kurar. Kalanlar için yeniden deneme güncelleme başına 6 (web 2).
 - Eski kaynaklar kapalı (`analysis_source` varsayılan iddaa; `legacy` geri açar): analizde iddaa yoksa ESPN/BSD/misli ağ çağrısı yok (yerel puanlar); haftalık BSD geçmiş içe aktarımı yok; kadroda SofaScore/BSD/Nesine/Misli/FotMob/ESPN zinciri ve ESPN kadro-teknik direktör çağrısı yok — iddaa, yoksa sitenin kayıtlı kulüp kadrosu (`site-roster`, panelde "Kulüp kadrosu"). `PP_LINEUP_SELECTION_VERSION` 12: eski kaynaklı kadro anlık görüntüleri yenilenir.
 - Teknik direktör: iddaa'nınki kesin (`pp_coaches_finalize` artık üstüne kulüp kaydı yazmaz); iddaa ad vermezse kulüp kaydı, kaynak `site-roster`, FotMob bağlantısı yok.
 - Canlı deneme (yalnız iddaa sunucuları): AEK–GS, Leverkusen–Beşiktaş, Barcelona–City altı takım iddaa muhtemel 11; teknik direktörler iddaa (AEK/GS iddaa'da yok → kulüp kaydı).
 - Sonuçlar/fikstür ESPN'den (çakışma yok). Takım gücü: iddaa oranı %65 + form/tablo/h2h/olası 11 gücü; ayrı güç kaynağı (Elo) istenirse sonraki iş.
-- Testler: `tests/v326-iddaa-insight.php` (skor kuralı, temizlik bir kez). Paket taban 315 (V316–V329).
+- Testler: `tests/v326-iddaa-insight.php` (senaryo: favori çoğu kez, sürpriz ve beraberlik var, büyük fark nadir; aynı tohum aynı skor; temizlik bir kez). Paket taban 315 (V316–V329).
 
 ## [2026-12-07] Claude · V328 — Maç başına tek skor (iddaa verisi 11v11'e), iddaa kadro/isim/teknik direktör eşleşmesi sağlamlaştırıldı
 

@@ -88,11 +88,18 @@ foreach ([['Athletic Bilbao (K)', 'Athletic Bilbao', false], ['Real Madrid (K)',
 // 12 listed "starters" without pitch coordinates → 11 by formation lines, and only a probable XI.
 $rows = []; foreach ([['G', 'Kaleci'], ['D1', 'Savunma'], ['D2', 'Savunma'], ['D3', 'Savunma'], ['D4', 'Savunma'], ['M1', 'Orta Saha'], ['M2', 'Orta Saha'], ['M3', 'Orta Saha'], ['M4', 'Orta Saha'], ['F1', 'Hücum'], ['F2', 'Hücum'], ['F3', 'Hücum']] as $i => [$n, $p]) $rows[] = ['n' => 'A.' . $n . 'xx', 'p' => $p, 'ps' => '', 'x' => null, 'y' => null, 'j' => $i + 1, 'r' => false, 'i' => false];
 $xi = idl_pick_xi($rows, '4-2-3-1', null); ok(is_array($xi) && count($xi) === 11, '12 listed starters → 11');
-// 7. V328: the score follows the likeliest result; old unplayed forecasts are purged once.
-$d = pp_distribution(1.30, 1.60); ok($d['mostLikelyScore']['away'] > $d['mostLikelyScore']['home'] && $d['scoreSelection']['policy'] === 'likeliest-result-then-score', 'away favourite → away win score ' . json_encode($d['mostLikelyScore']));
-$d = pp_distribution(2.20, 1.42); ok($d['mostLikelyScore'] === ['home' => 2, 'away' => 1], 'Barcelona–City 2-1');
-$d = pp_distribution(1.2, 1.2); ok($d['mostLikelyScore']['home'] === $d['mostLikelyScore']['away'], 'even match → draw');
-$st = ['predictions' => ['old' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-legacy']], 'played' => ['kickoff' => gmdate('c', $now->getTimestamp() - 86400), 'result' => ['home' => 1, 'away' => 0]], 'new' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-iddaa-insight-1'], 'scoreSelection' => ['policy' => 'likeliest-result-then-score']]]];
+// 7. V329: no fixed result rule. The published score is the seeded data-weighted scenario: the stronger side wins most
+// often, the weaker side still wins sometimes, a huge margin between close sides is rare but possible; old forecasts are purged once.
+foreach ([[2.20, 1.42, 'home'], [1.30, 1.60, 'away']] as [$h, $a, $fav]) {
+    $r = ['home' => 0, 'draw' => 0, 'away' => 0]; $big = 0;
+    for ($s = 1; $s <= 3000; $s++) { $x = pp_scenario_score_v2($h, $a, $s)['score']; $r[$x['home'] > $x['away'] ? 'home' : ($x['home'] === $x['away'] ? 'draw' : 'away')]++; if (abs($x['home'] - $x['away']) >= 4) $big++; }
+    $dog = $fav === 'home' ? 'away' : 'home';
+    ok($r[$fav] > $r[$dog] && $r[$dog] > 150 && $r['draw'] > 150, "xG $h-$a: favourite usually wins, upsets and draws happen " . json_encode($r));
+    ok($big > 0 && $big < 150, "xG $h-$a: 4+ goal margins rare but not impossible ($big/3000)");
+}
+ok(pp_scenario_score_v2(2.2, 1.42, 77) === pp_scenario_score_v2(2.2, 1.42, 77), 'same fixture seed → same score (studio and 11v11 agree)');
+ok(pp_distribution(2.20, 1.42)['scoreSelection']['policy'] === 'most-likely-exact-score', 'distribution keeps the plain modal score (informational)');
+$st = ['predictions' => ['old' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-legacy']], 'played' => ['kickoff' => gmdate('c', $now->getTimestamp() - 86400), 'result' => ['home' => 1, 'away' => 0]], 'new' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-iddaa-insight-1'], 'scoreSelection' => ['policy' => PP_SCENARIO_POLICY_V2]]]];
 $st2 = pp_iq_purge_legacy($st, $cfg, $now); ok(!isset($st2['predictions']['old']) && isset($st2['predictions']['played'], $st2['predictions']['new']) && $st2['iddaaSystem'] === 328, 'legacy forecasts purged once');
 ok(pp_iq_purge_legacy($st + ['iddaaSystem' => 328], $cfg, $now)['predictions'] === $st['predictions'], 'purge runs only once');
 echo "v326 iddaa insight ok · λ model " . json_encode($l) . " · market " . json_encode($ml) . " · forecast " . json_encode(array_map(fn($v) => round($v, 2), $xg)) . "\n";
