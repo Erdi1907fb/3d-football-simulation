@@ -1,3 +1,10 @@
+## [2026-12-07] Claude · V325 — Tahmin videosu sesi: sitenin kendi destek sesi + gol sevinci, sakin ayar
+
+- Kullanıcı: videodaki arka uğultu gereksiz; kendi koyduğum sesler kalksın, maçlardaki varsayılan destek sesi ve gol sevinci sesi gelsin; üzülme/sinirlenme sesi yok; ikisi de daha sakin, "chill".
+- `predict-audio.js`: sentezlenmiş kalabalık (gürültü katmanları, "ooh" yükselmeleri, gol kükremesi, alçak "thump") tamamen kaldırıldı. Yalnız `PULSE_AUDIO.ambient` (maçlardaki varsayılan taraftar döngüsü) tüm video boyunca: alçak geçiren süzgeç 1,9 kHz, seviye 0,2, 1,6 sn giriş / 2,2 sn çıkış. Her golde `PULSE_AUDIO.goal`: 2,6 kHz süzgeç, seviye 0,34, 0,35 sn yumuşak giriş, en çok 3,4 sn, 1,4 sn sönme. `miss` kullanılmıyor. Düdükler aynı.
+- `predict-ui.js`: `assets/audio-data.js` yalnız ses gerekince sayfaya yüklenir (537 KB), ambient + goal çözülür ve `PA.render`'a verilir. Ses kutusu etiketi "Taraftar sesi, gol sevinci ve düdükler".
+- Test: `tests/v323-results-predict.cjs` (sentez yok, kayıtlar veriliyor, miss yok). Gerçek 1× MP4 dışa aktarımı ile kontrol; örnek kullanıcıya gönderildi. Paket taban 315 (V316–V325).
+
 ## [2026-12-07] Claude · V324 — Lig şablonlu mod tablolarında başlık bandı (takım satırlarına yapışmasın)
 
 - Kullanıcı (ayak tenisi ekran görüntüsü): üstteki lig logo+isim satırı alttaki takım satırları/armalarına çok yakın; tahmin videosundaki başlık gibi pay bırakılsın ama çok yer kaplamasın.

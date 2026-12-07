@@ -1,23 +1,14 @@
-/* V323 Skor Tahmini · 90 Dakika — soundtrack. A stadium bed synthesised with the Web Audio API (no licensed samples):
- * crowd murmur from filtered noise whose level follows the pressure of the matches on screen, short swells, a roar on
- * every goal, plus the site's own referee whistles (kick-off, half time, full time) when they are passed in.
- * Deterministic: the same video gets the same audio. */
+/* V323 Skor Tahmini · 90 Dakika — soundtrack. V324: no synthesised crowd any more — the site's own recordings only:
+ * the default supporters bed (PULSE_AUDIO.ambient) under the whole video and the goal cheer (PULSE_AUDIO.goal) on every
+ * goal, both softened (low-pass, low level, slow fades) for a calm, "chill" studio feel rather than a live stadium;
+ * plus the site's referee whistles (kick-off, half time, full time). No miss/anger sounds. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Next90PredictAudio = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const RATE = 48000;
-  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-  function noiseBuffer(ctx, sec, seed, brown) {
-    const n = Math.floor(RATE * sec), b = ctx.createBuffer(2, n, RATE), r = rng(seed);
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c); let last = 0;
-      for (let i = 0; i < n; i++) { const w = r() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
-    }
-    return b;
-  }
-  /* spec: { duration, cues:[{t, kind}], intensity:[per second 0..1], whistles:{whistleStart, whistleHalf, whistleFull} } */
+  /* spec: { duration, cues:[{t, kind}], whistles:{whistleStart, whistleHalf, whistleFull}, ambient, goal } (AudioBuffers) */
   async function render(spec, OfflineCtx) {
     const Ctx = OfflineCtx || (typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : null);
     if (!Ctx) return null;
@@ -26,43 +17,26 @@
     const master = ctx.createGain(); master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master.connect(comp); comp.connect(ctx.destination);
-    const pink = noiseBuffer(ctx, 4, 7, false), brown = noiseBuffer(ctx, 4, 11, true);
-    // Crowd murmur: band-passed noise, two layers, level from intensity.
-    const bed = ctx.createGain(); bed.connect(master);
-    const layers = [[pink, 'bandpass', 620, 0.7, 0.22], [brown, 'lowpass', 420, 0.5, 0.6], [pink, 'bandpass', 1500, 1.2, 0.06]];
-    for (const [buf, type, f, q, g] of layers) {
-      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-      const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
-      const gn = ctx.createGain(); gn.gain.value = g;
-      src.connect(fl); fl.connect(gn); gn.connect(bed); src.start(0);
-    }
-    const iv = spec.intensity || [];
-    bed.gain.setValueAtTime(0.0001, 0);
-    bed.gain.linearRampToValueAtTime(0.5, 1.2);
-    for (let s = 1; s < iv.length && s < dur; s++) bed.gain.linearRampToValueAtTime(0.35 + 0.65 * iv[s], s + 0.5);
-    bed.gain.linearRampToValueAtTime(0.0001, dur);
-    // Occasional swells ("ooh") on strong pressure.
-    const r = rng(23);
-    for (let s = 3; s < iv.length - 2 && s < dur - 2; s++) {
-      if (iv[s] < 0.62 || r() > 0.35) continue;
-      const src = ctx.createBufferSource(); src.buffer = pink;
-      const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = 2.2; fl.frequency.setValueAtTime(380, s); fl.frequency.linearRampToValueAtTime(640, s + 1.1);
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(0.35, s + 0.5); g.gain.linearRampToValueAtTime(0.0001, s + 1.6);
-      src.connect(fl); fl.connect(g); g.connect(master); src.start(s, r() * 2); src.stop(s + 1.7);
+    // Calm supporters bed: the site's default crowd loop, low-passed and kept low and steady.
+    const LEVEL = { bed: 0.2, goal: 0.34 };
+    if (spec.ambient) {
+      const src = ctx.createBufferSource(); src.buffer = spec.ambient; src.loop = true;
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 1900; fl.Q.value = 0.5;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(LEVEL.bed, 1.6);
+      g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(0.0001, dur);
+      src.connect(fl); fl.connect(g); g.connect(master); src.start(0);
     }
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
-        // Roar: wide noise burst rising in pitch, then a long tail; a soft low thump under it.
-        for (const [f0, f1, q, peak] of [[500, 1100, 0.8, 1.1], [900, 2000, 1.4, 0.35]]) {
-          const src = ctx.createBufferSource(); src.buffer = pink; src.loop = true;
-          const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = q; fl.frequency.setValueAtTime(f0, c.t); fl.frequency.exponentialRampToValueAtTime(f1, c.t + 0.6); fl.frequency.exponentialRampToValueAtTime(f0 * 1.2, c.t + 3.2);
-          const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(peak, c.t + 0.28); g.gain.setTargetAtTime(0.0001, c.t + 1.0, 0.9);
-          src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(Math.min(dur, c.t + 4.5));
-        }
-        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, c.t); o.frequency.exponentialRampToValueAtTime(45, c.t + 0.4);
-        const og = ctx.createGain(); og.gain.setValueAtTime(0.5, c.t); og.gain.exponentialRampToValueAtTime(0.0001, c.t + 0.5);
-        o.connect(og); og.connect(master); o.start(c.t); o.stop(c.t + 0.55);
+        // The site's goal cheer, softened: gentle attack, low-passed, faded out after ~3 s.
+        if (!spec.goal) continue;
+        const src = ctx.createBufferSource(); src.buffer = spec.goal;
+        const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2600; fl.Q.value = 0.5;
+        const g = ctx.createGain(), end = Math.min(dur, c.t + Math.min(3.4, spec.goal.duration));
+        g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(LEVEL.goal, c.t + 0.35);
+        g.gain.setValueAtTime(LEVEL.goal, Math.max(c.t + 0.4, end - 1.4)); g.gain.linearRampToValueAtTime(0.0001, end);
+        src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end + 0.05);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
         if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }

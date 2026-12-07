@@ -76,6 +76,10 @@ for (const f of ['whistleStart', 'whistleHalf', 'whistleFull']) A.ok(fs.existsSy
 for (const t of P.THEMES) if (t.logo) A.ok(fs.existsSync(root + '/' + t.logo), t.logo);
 A.ok(/^window\.NEXT90_BALL_SPIN='data:image\/png;base64,/m.test(fs.readFileSync(root + '/assets/predict/ball-spin.js', 'utf8')) && /ball-spin\.js/.test(fs.readFileSync(root + '/tahmin.html', 'utf8')) && fs.existsSync(root + '/assets/predict/ball-spin.png') && /CC0/.test(fs.readFileSync(root + '/assets/predict/SOURCES.json', 'utf8')), 'ball sprite with its licence note');
 A.equal(pv.cues.filter(c => c.kind === 'goal').length, preds.concat(preds).slice(0, 10).reduce((v, p) => v + p.score[0] + p.score[1], 0));
+// V324: only the site's own recordings (supporters bed + goal cheer), no synthesised crowd/roar
+{ const pa = fs.readFileSync(root + '/assets/predict-audio.js', 'utf8'), pu = fs.readFileSync(root + '/assets/predict-ui.js', 'utf8');
+  A.ok(!/noiseBuffer|createOscillator\(\); o\.type = 'sine'/.test(pa) && /spec\.ambient/.test(pa) && /spec\.goal/.test(pa), 'predict audio uses the site recordings only');
+  A.ok(/assets\/audio-data\.js/.test(pu) && /ambient: w\.ambient, goal: w\.goal/.test(pu) && !/'miss'/.test(pu), 'predict UI passes crowd + goal cheer, no miss sound'); }
 A.ok(pv.cues.some(c => c.kind === 'whistleHalf') && pv.intensity.length >= Math.ceil(pv.duration));
 A.equal(PV.createShow({ preds: [] }), null);
 // Page wiring

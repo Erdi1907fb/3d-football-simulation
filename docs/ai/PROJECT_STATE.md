@@ -1,3 +1,6 @@
+## V325 · Tahmin videosu: sitenin destek sesi + gol sevinci (sakin), sentez ses yok
+- Ayrıntı: HANDOFF V325. Kurulum paketi 315 tabanlı (V316–V325).
+
 ## V324 · Lig şablonlu mod tablolarında başlık bandı
 - Ayrıntı: HANDOFF V324. Kurulum paketi 315 tabanlı (V316–V324).
 

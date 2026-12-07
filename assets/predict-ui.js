@@ -18,14 +18,14 @@
     disclaimer: ['Tahmin, iddaa bülteninin oranları (marj çıkarılmış 1/X/2 ve gol çizgileri) ile iddaa istatistiklerinin (puan durumu, son maçlar, aralarındaki maçlar) birleşimidir. Momentum grafiği bu tahmine göre çizilen bir senaryodur; gerçek maç verisi değildir. +18', 'Predictions combine the iddaa prices (margin-free 1/X/2 and goal lines) with iddaa statistics (table, recent results, head-to-head). The momentum chart is a scenario drawn from that prediction, not live data. 18+'],
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
-    export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Stadyum sesi ve düdükler', 'Stadium sound and whistles'],
+    export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
     download: ['Videoyu kaydet', 'Save video'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
   };
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
   document.documentElement.lang = en ? 'en' : 'tr';
   const canvas = $('prCanvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/next90sim.png';
-  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=324';
+  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=325';
   const leagueLogos = {};
   const status = s => { $('prStatus').textContent = s; };
 
@@ -154,7 +154,7 @@
     const th = P.theme(p0.match.league && p0.match.league.name);
     const remote = (preds.map(p => p.match.stats && p.match.stats.league && p.match.stats.league.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || ''))) || '';
     const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
-    leagueLogos[key] = (th.logo && await load(th.logo + '?v=324')) || await load(remote);
+    leagueLogos[key] = (th.logo && await load(th.logo + '?v=325')) || await load(remote);
   }
   function dateLabel(lang) {
     const ds = [...new Set(preds.map(p => istDay(p.match.kickoff)))].sort();
@@ -204,11 +204,16 @@
     const c = audioCtx(); whistles = {};
     if (!c) return whistles;
     await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
+    // V324: the site's own supporters bed and goal cheer (the same recordings the matches use), loaded only when sound is needed
+    try {
+      if (!window.PULSE_AUDIO) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=325'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      for (const k of ['ambient', 'goal']) { const raw = window.PULSE_AUDIO?.[k]; if (raw) whistles[k] = await c.decodeAudioData(Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)).buffer); }
+    } catch {}
     return whistles;
   }
   async function trackOf(v) {
     if (trackFor === v && trackJob) return trackJob;
-    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, intensity: v.intensity, whistles: w })).catch(() => null);
+    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal })).catch(() => null);
     return trackJob;
   }
   function stopVoice() { if (voice) { try { voice.stop(); } catch {} voice = null; } }
