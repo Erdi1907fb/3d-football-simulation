@@ -1,3 +1,10 @@
+## [2026-12-07] Claude · V332 — Her diziliş tanınır (AEK 4-1-2-1-2 kadrosu düşüyordu)
+
+- Hata: iddaa AEK Athens için `4-1-2-1-2` gönderdi; `future/lineup-core.js` yalnız 19 sabit dizilişi tanıyordu, `buildLineup` "Unsupported formation" atıp kadroyu düşürüyordu → "Kadro bilgisi yok", yüz yok.
+- `formations` artık Proxy: sabit liste (+4-1-2-1-2, 4-1-3-2, 4-2-4, 4-1-2-3, 3-5-1-1, 3-3-3-1, 3-2-4-1, 3-4-1-1-1, 5-2-3, 5-2-1-2) + bilinmeyen her isim rakamlardan otomatik kurulur (`resolveFormation`, "4141", "1-4-3-3", "4-4-2 diamond" gibi yazımlar dahil; toplam 10 olmalı). Tüm modlar `SekmeFutureLineups.formations[...]` okuduğu için hepsi otomatik yararlanır.
+- Maliyet: LM/RM ↔ CM 2 (elmasın iç orta sahaları iddaa'da LM/RM gelir).
+- Açık iş: sunucu `pp_public_roles` (player-sources.php) hâlâ sabit listeli; bilinmeyen dizilişte metinden mevki tahmini kullanılıyor (çalışıyor). İleride rakamlardan genelleştirilebilir.
+
 ## [2026-12-07] Claude · V331 — Mod sırası düzeltmesi, sekme başlığında gerçek sürüm, araba futbolu golcü fotoğrafı, otomatik oyuncu değişikliği hatası
 
 - Mod sırası (kullanıcı ekranı): 11v11, 5v5, Penaltılar, Ayak tenisi, Üst direk, Araba futbolu, Dev Langırt | ayraç | Ayak basketbolu, Futbol bowling, Karşı karşıya. Ayraç sonrası soluklaştırma kaldırıldı.

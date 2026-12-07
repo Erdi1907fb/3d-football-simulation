@@ -6,7 +6,17 @@ const aliases={G:'GK',GOALKEEPER:'GK',KALECI:'GK',STOPER:'CB',CENTREBACK:'CB',CE
 function normalizeRole(value){const key=String(value||'').normalize('NFKD').replace(/[\u0300-\u036f\s_-]/g,'').replace(/ı/g,'i').toUpperCase();return roles[key]?key:aliases[key]||null;}
 const slot=(id,role,x,z)=>Object.freeze({id,role,x,z});
 const back4=[slot('LB','LB',-29,-25),slot('LCB','CB',-34,-8),slot('RCB','CB',-34,8),slot('RB','RB',-29,25)],keeper=slot('GK','GK',-48,0);
-const formations=Object.freeze({
+const named=({
+ '4-1-2-1-2':[keeper,...back4,slot('DM','DM',-15,0),slot('LCM','CM',-3,-14),slot('RCM','CM',-3,14),slot('AM','AM',12,0),slot('LST','ST',28,-7),slot('RST','ST',28,7)],
+ '4-1-3-2':[keeper,...back4,slot('DM','DM',-15,0),slot('LM','LM',2,-24),slot('CM','CM',0,0),slot('RM','RM',2,24),slot('LST','ST',28,-7),slot('RST','ST',28,7)],
+ '4-2-4':[keeper,...back4,slot('LCM','CM',-8,-10),slot('RCM','CM',-8,10),slot('LW','LW',20,-24),slot('LST','ST',28,-7),slot('RST','ST',28,7),slot('RW','RW',20,24)],
+ '4-1-2-3':[keeper,...back4,slot('DM','DM',-14,0),slot('LCM','CM',2,-12),slot('RCM','CM',2,12),slot('LW','LW',21,-24),slot('ST','ST',30,0),slot('RW','RW',21,24)],
+ '3-5-1-1':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('LWB','LWB',-7,-28),slot('LCM','CM',-3,-11),slot('DM','DM',-15,0),slot('RCM','CM',-3,11),slot('RWB','RWB',-7,28),slot('AM','AM',15,0),slot('ST','ST',29,0)],
+ '3-3-3-1':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('LCM','CM',-12,-12),slot('DM','DM',-16,0),slot('RCM','CM',-12,12),slot('LW','LW',13,-24),slot('AM','AM',12,0),slot('RW','RW',13,24),slot('ST','ST',30,0)],
+ '3-2-4-1':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('LDM','DM',-14,-9),slot('RDM','DM',-14,9),slot('LW','LW',12,-26),slot('LAM','AM',12,-9),slot('RAM','AM',12,9),slot('RW','RW',12,26),slot('ST','ST',30,0)],
+ '3-4-1-1-1':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('LWB','LWB',-6,-28),slot('LCM','CM',-6,-9),slot('RCM','CM',-6,9),slot('RWB','RWB',-6,28),slot('AM','AM',13,0),slot('ST2','ST',22,0),slot('ST','ST',30,0)],
+ '5-2-3':[keeper,slot('LWB','LWB',-24,-28),slot('LCB','CB',-34,-14),slot('CB','CB',-37,0),slot('RCB','CB',-34,14),slot('RWB','RWB',-24,28),slot('LCM','CM',-8,-10),slot('RCM','CM',-8,10),slot('LW','LW',20,-22),slot('ST','ST',30,0),slot('RW','RW',20,22)],
+ '5-2-1-2':[keeper,slot('LWB','LWB',-25,-28),slot('LCB','CB',-34,-14),slot('CB','CB',-37,0),slot('RCB','CB',-34,14),slot('RWB','RWB',-25,28),slot('LCM','CM',-9,-10),slot('RCM','CM',-9,10),slot('AM','AM',12,0),slot('LST','ST',28,-7),slot('RST','ST',28,7)],
  '4-3-2-1':[keeper,...back4,slot('LCM','CM',-4,-14),slot('DM','DM',-15,0),slot('RCM','CM',-4,14),slot('LAM','AM',13,-10),slot('RAM','AM',13,10),slot('ST','ST',30,0)],
  '3-4-1-2':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('LWB','LWB',-6,-28),slot('LCM','CM',-6,-9),slot('RCM','CM',-6,9),slot('RWB','RWB',-6,28),slot('AM','AM',15,0),slot('LST','ST',29,-8),slot('RST','ST',29,8)],
  '3-1-4-2':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('DM','DM',-17,0),slot('LM','LM',3,-27),slot('LCM','CM',3,-9),slot('RCM','CM',3,9),slot('RM','RM',3,27),slot('LST','ST',29,-8),slot('RST','ST',29,8)],
@@ -24,11 +34,32 @@ const formations=Object.freeze({
  '5-3-2':[keeper,slot('LWB','LWB',-27,-28),slot('LCB','CB',-34,-14),slot('CB','CB',-37,0),slot('RCB','CB',-34,14),slot('RWB','RWB',-27,28),slot('LCM','CM',-6,-12),slot('DM','DM',-14,0),slot('RCM','CM',-6,12),slot('LST','ST',29,-7),slot('RST','ST',29,7)],
  '5-4-1':[keeper,slot('LWB','LWB',-27,-28),slot('LCB','CB',-34,-14),slot('CB','CB',-37,0),slot('RCB','CB',-34,14),slot('RWB','RWB',-27,28),slot('LM','LM',0,-23),slot('LCM','CM',-8,-8),slot('RCM','CM',-8,8),slot('RM','RM',0,23),slot('ST','ST',29,0)],
  '3-4-2-1':[keeper,slot('LCB','CB',-32,-16),slot('CB','CB',-36,0),slot('RCB','CB',-32,16),slot('LWB','LWB',-6,-28),slot('LCM','CM',-6,-9),slot('RCM','CM',-6,9),slot('RWB','RWB',-6,28),slot('LAM','AM',16,-12),slot('RAM','AM',16,12),slot('ST','ST',30,0)]
-});Object.values(formations).forEach(Object.freeze);
+});
+/* V332: every formation a provider can send. Named shapes below; anything else ("4-1-2-1-2", "4141", "4-4-2 diamond", "3-3-3-1", ...) is built from its digits, so a lineup is never dropped for an unknown formation string. */
+const lineSpec={
+ def:{1:[['CB',0]],2:[['CB',-8],['CB',8]],3:[['CB',-16],['CB',0],['CB',16]],4:[['LB',-25],['CB',-8],['CB',8],['RB',25]],5:[['LWB',-28],['CB',-14],['CB',0],['CB',14],['RWB',28]],6:[['LWB',-29],['CB',-17],['CB',-6],['CB',6],['CB',17],['RWB',29]]},
+ att:{1:[['ST',0]],2:[['ST',-7],['ST',7]],3:[['LW',-22],['ST',0],['RW',22]],4:[['LW',-24],['ST',-7],['ST',7],['RW',24]],5:[['LW',-26],['ST',-12],['ST',0],['ST',12],['RW',26]]},
+ hold:{1:[['DM',0]],2:[['DM',-9],['DM',9]],3:[['CM',-13],['DM',0],['CM',13]],4:[['LM',-25],['DM',-8],['DM',8],['RM',25]],5:[['LWB',-28],['CM',-13],['DM',0],['CM',13],['RWB',28]]},
+ mid:{1:[['CM',0]],2:[['CM',-10],['CM',10]],3:[['CM',-13],['DM',0],['CM',13]],4:[['LM',-25],['CM',-8],['CM',8],['RM',25]],5:[['LM',-27],['CM',-13],['DM',0],['CM',13],['RM',27]],6:[['LM',-28],['CM',-17],['CM',-6],['CM',6],['CM',17],['RM',28]]},
+ centre:{1:[['CM',0]],2:[['CM',-11],['CM',11]],3:[['LM',-20],['CM',0],['RM',20]],4:[['LM',-25],['CM',-8],['CM',8],['RM',25]],5:[['LM',-27],['CM',-13],['CM',0],['CM',13],['RM',27]]},
+ link:{1:[['AM',0]],2:[['AM',-12],['AM',12]],3:[['LW',-23],['AM',0],['RW',23]],4:[['LM',-25],['AM',-8],['AM',8],['RM',25]],5:[['LM',-27],['AM',-13],['AM',0],['AM',13],['RM',27]]}
+};
+const formationAliases={'442DIAMOND':'4-1-2-1-2','442D':'4-1-2-1-2','DIAMOND':'4-1-2-1-2','4312':'4-3-1-2','433FALSE9':'4-3-3','4231DM':'4-2-3-1','4231WIDE':'4-2-3-1','433ATTACK':'4-3-3','433DEFEND':'4-1-4-1','433HOLDING':'4-3-3','4411':'4-4-1-1','451':'4-5-1','41212':'4-1-2-1-2','4141':'4-1-4-1'};
+function digitsOf(name){const raw=String(name||'').toUpperCase().replace(/\s+/g,''),alias=formationAliases[raw.replace(/[^0-9A-Z]/g,'')];if(alias)return alias.split('-').map(Number);let parts=(raw.match(/\d+/g)||[]).map(Number);if(parts.length===1&&String(parts[0]).length>=3)parts=String(parts[0]).split('').map(Number);/* a leading goalkeeper digit ("1-4-3-3") */if(parts.length>2&&parts[0]===1&&parts.slice(1).reduce((a,b)=>a+b,0)===10)parts=parts.slice(1);return parts;}
+function canonicalFormation(name){const d=digitsOf(name);return d.length>=2&&d.length<=5&&d.every(n=>n>=1&&n<=6)&&d.reduce((a,b)=>a+b,0)===10?d.join('-'):null;}
+function generateFormation(digits){const n=digits.length,lines=[],xs=n===2?[-33,22]:n===3?[-33,-4,29]:n===4?[-33,-13,11,29]:[-33,-17,-3,12,29];
+ digits.forEach((k,i)=>{const kind=i===0?'def':i===n-1?'att':n===3?'mid':i===1?'hold':i===n-2?'link':'centre',spec=(lineSpec[kind][k]||lineSpec.mid[k]||lineSpec.mid[Math.min(6,k)]);lines.push(spec.map(([role,z])=>({role,z,x:xs[i]+(['LWB','RWB'].includes(role)&&i===0?6:['LB','RB'].includes(role)?5:['LW','RW'].includes(role)&&i===n-1?-8:0)})));});
+ /* two-line shape (e.g. 4-6): attack line still needs a striker */
+ const all=[keeper],used=new Map();for(const line of lines)for(const p of line){const count=line.filter(q=>q.role===p.role).length;let id=p.role;if(count>1){const side=p.z<0?'L':p.z>0?'R':'';id=side+p.role;}let k=id,i=2;while(used.has(k))k=id+(i++);used.set(k,1);all.push(slot(k,p.role,p.x,p.z));}
+ if(all.length!==11)return null;Object.freeze(all);return all;}
+const generated=new Map();
+function resolveFormation(name){if(name==null)return null;const key=String(name);if(Object.prototype.hasOwnProperty.call(named,key))return named[key];if(generated.has(key))return generated.get(key);const canon=canonicalFormation(key);let slots=null;if(canon)slots=named[canon]||generated.get(canon)||generateFormation(canon.split('-').map(Number));if(slots){generated.set(key,slots);if(canon)generated.set(canon,slots);}return slots;}
+Object.values(named).forEach(Object.freeze);
+const formations=typeof Proxy==='function'?new Proxy(named,{get(t,k){return typeof k==='string'?resolveFormation(k)||undefined:t[k];},has(t,k){return typeof k==='string'?!!resolveFormation(k):k in t;},set(){return false;},defineProperty(){return false;},deleteProperty(){return false;}}):named;
 function cost(slotRole,playerRole){if(slotRole===playerRole)return 0;if(slotRole==='GK'||playerRole==='GK')return Infinity;
  if(playerRole==='DEF')return roles[slotRole].band==='defence'?2:Infinity;if(playerRole==='MID')return roles[slotRole].band==='midfield'?2:Infinity;if(playerRole==='FWD')return roles[slotRole].band==='attack'?2:Infinity;
  for(const group of [['LB','LWB'],['RB','RWB'],['LW','LM'],['RW','RM'],['LM','LWB'],['RM','RWB'],['DM','CM'],['CM','AM']])if(group.includes(slotRole)&&group.includes(playerRole))return 1;
- if(['AM','ST'].includes(slotRole)&&['AM','ST'].includes(playerRole))return 2;
+ if(['AM','ST'].includes(slotRole)&&['AM','ST'].includes(playerRole))return 2;if(['LM','RM'].includes(playerRole)&&slotRole==='CM'||['LM','RM'].includes(slotRole)&&playerRole==='CM')return 2;/* V332: diamond shuttlers listed as LM/RM */
  if(['LW','RW','ST'].includes(slotRole)&&['LW','RW','ST'].includes(playerRole))return 3;return Infinity;
 }
 function buildLineup(input,options={}){const formation=String(input.formation||''),slots=formations[formation];if(!slots)throw Error('Unsupported formation');if(!Array.isArray(input.players)||input.players.length!==11)throw Error('Exactly eleven starters required');
