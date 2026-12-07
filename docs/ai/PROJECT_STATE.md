@@ -1,3 +1,6 @@
+## V323 · Kupon sonucu, Skor Tahmini · 90 Dakika, haftanın maçları modlarında lig şablonu
+- Ayrıntı: HANDOFF V323. Kurulum paketi 315 tabanlı (V316–V323).
+
 ## V322 · Kupon: her risk kuponuna ayrı maç seçimi
 - Ayrıntı: HANDOFF V322. Kurulum paketi 315 tabanlı (V316–V322).
 

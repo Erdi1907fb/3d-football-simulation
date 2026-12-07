@@ -1,3 +1,6 @@
+- T-491 · done (V323) · claude · Kupon sonucu dosyası + iddaa sonuçlarıyla ✅/❌ + "biz ne dedik ne oldu" videosu.
+- T-492 · done (V323) · claude · Skor Tahmini · 90 Dakika stüdyosu (lig logosu, gerçek top, devre arası, hız).
+- T-493 · done (V323) · claude · Haftanın maçları: tüm modlarda lig kimliği (logo, TR/EN ad, renk).
 - T-490 · done (V322) · claude · Kupon: her risk kuponu için ayrı maç listesi (Tümü/Hiçbiri), sayı kutuları kaldırıldı.
 - T-489 · done (V321) · claude · Kupon videosu: ihtimaller kapalıyken analiz yazısı kalkar, kâğıt kısalıp ortalanır.
 - T-488 · done (V320) · claude · Kupon: videoda maç/kupon ihtimal yazılarını gizleme seçenekleri; risk seviyesine göre maç sayısı (kpCountLow/Medium/High).
