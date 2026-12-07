@@ -1,3 +1,11 @@
+## [2026-12-07] Claude · V324 — Lig şablonlu mod tablolarında başlık bandı (takım satırlarına yapışmasın)
+
+- Kullanıcı (ayak tenisi ekran görüntüsü): üstteki lig logo+isim satırı alttaki takım satırları/armalarına çok yakın; tahmin videosundaki başlık gibi pay bırakılsın ama çok yer kaplamasın.
+- Lig seçiliyken (haftanın maçları `?theme=`) başlık ayrı banda alındı + lig renginde ince ayırıcı çizgi (%45 opak, 1,5 px): ayak tenisi `hud` (+16 px), bowling `bowlingHUD` (+14), ayak basketbolu `footbasket-presentation render` (+14), dev langırt paneli (+14, alttaki geri bildirim paneli de aynı kadar aşağı). Lig yokken düzen değişmedi.
+- Penaltı/üst direk/karşı karşıya (logo tablonun sağında, rozet altında) ve araba futbolu (11v11 lig tablosu) zaten ayrık; ekran görüntüsüyle kontrol edildi.
+- Tahmin videosu 1× gerçek MP4 dışa aktarımı doğrulandı (50,4 sn, h264+aac); kullanıcıya ilk 27 sn örnek gönderildi.
+- Test: `tests/v323-league-identity.cjs` başlık bandı kontrolleri; foosball/footvolley/bowling/footbasket testleri PASS. Paket taban 315 (V316–V324).
+
 ## [2026-12-07] Claude · V323 — Kupon sonucu (biz ne dedik, ne oldu), Skor Tahmini · 90 Dakika stüdyosu, haftanın maçları modlarında lig şablonu
 
 - Kupon sonucu: `kupon.html` "Kuponu dosyaya kaydet" (`next90-kupon-*.json`, son 20'si tarayıcıda). Yeni `kupon-sonuc.html` + `assets/coupon-results(-ui).js`: dosya/kayıtlı kupon yüklenir, `kupon-api.php?action=results&date=` (iddaa statisticsv2 `live-results`, bundle yolu) ile skor, İY, korner, kart çekilir; her seçim ✅/❌/iptal/bekliyor. Oyuncu pazarları (şut, gol atar vb.) ve kırmızı kartlı maçta kart toplamları elle işaretlenir (iddaa maç sonrası oyuncu verisi vermiyor). Maçlar bitmeden yüklenirse bekleyenler "BEKLİYOR". TR/EN "Biz ne dedik, ne oldu?" videosu (kupon videosu sonuç modunda: NE OLDU? + TUTTU/YATTI damgası).

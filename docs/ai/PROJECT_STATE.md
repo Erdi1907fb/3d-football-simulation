@@ -1,3 +1,6 @@
+## V324 · Lig şablonlu mod tablolarında başlık bandı
+- Ayrıntı: HANDOFF V324. Kurulum paketi 315 tabanlı (V316–V324).
+
 ## V323 · Kupon sonucu, Skor Tahmini · 90 Dakika, haftanın maçları modlarında lig şablonu
 - Ayrıntı: HANDOFF V323. Kurulum paketi 315 tabanlı (V316–V323).
 

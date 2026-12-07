@@ -25,7 +25,7 @@
   document.documentElement.lang = en ? 'en' : 'tr';
   const canvas = $('prCanvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/next90sim.png';
-  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=323';
+  const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=324';
   const leagueLogos = {};
   const status = s => { $('prStatus').textContent = s; };
 
@@ -154,7 +154,7 @@
     const th = P.theme(p0.match.league && p0.match.league.name);
     const remote = (preds.map(p => p.match.stats && p.match.stats.league && p.match.stats.league.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || ''))) || '';
     const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
-    leagueLogos[key] = (th.logo && await load(th.logo + '?v=323')) || await load(remote);
+    leagueLogos[key] = (th.logo && await load(th.logo + '?v=324')) || await load(remote);
   }
   function dateLabel(lang) {
     const ds = [...new Set(preds.map(p => istDay(p.match.kickoff)))].sort();

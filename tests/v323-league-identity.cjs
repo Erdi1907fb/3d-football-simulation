@@ -37,6 +37,11 @@ for (const [pg, ui] of Object.entries(pages)) {
 for (const ui of ['carball-ui', 'penalty-ui', 'freekick-ui', 'foosball-ui', 'footvolley-ui']) A.ok(/Next90LeagueIdentity/.test(read('assets/' + ui + '.js')), ui + ' uses the league identity');
 A.ok(/league\?league\.accent/.test(read('assets/footbasket-presentation.js')), 'foot basketball board');
 A.ok(/scoreboard-names\.js[\s\S]*domestic-broadcast\.js[\s\S]*broadcast\.js/.test(read('carball.html')), 'car football loads the league scoreboard');
+// V324: the league header gets its own band (rows pushed down) so it never touches the team rows
+A.ok(/dy=lg\?16:0[\s\S]*yy=y\+52\+dy\+i\*58/.test(read('assets/footvolley-ui.js')), 'foot tennis header band');
+A.ok(/dy=lg\?14:0[\s\S]*yy=y\+71\+dy\+side\*62/.test(read('assets/footvolley-ui.js')), 'bowling header band');
+A.ok(/dy=league\?14:0[\s\S]*yy=y\+72\+dy\+i\*60/.test(read('assets/footbasket-presentation.js')), 'foot basketball header band');
+A.ok(/dy=league\?14:0[\s\S]*yy=y\+58\+dy\+i\*44[\s\S]*by=y\+136\+\(league\?14:0\)/.test(read('assets/foosball-ui.js')), 'foosball header band');
 // the weekly page passes the fixture's competition to every mode
 A.ok(/'&theme='\+encodeURIComponent\(fx\.competitionId\)/.test(read('assets/app.js')));
 console.log('v323 league identity ok · ' + keys.length + ' competitions × 8 modes');

@@ -1,3 +1,4 @@
+- T-494 · done (V324) · claude · Lig şablonlu tablolarda başlık ile takım satırları arasına bant + ayırıcı (ayak tenisi, bowling, ayak basketbolu, langırt).
 - T-491 · done (V323) · claude · Kupon sonucu dosyası + iddaa sonuçlarıyla ✅/❌ + "biz ne dedik ne oldu" videosu.
 - T-492 · done (V323) · claude · Skor Tahmini · 90 Dakika stüdyosu (lig logosu, gerçek top, devre arası, hız).
 - T-493 · done (V323) · claude · Haftanın maçları: tüm modlarda lig kimliği (logo, TR/EN ad, renk).
