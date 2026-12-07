@@ -26,6 +26,10 @@ try {
         if (!is_string($ids) || !preg_match('/^\d{1,10}(,\d{1,10}){0,29}$/D', $ids)) throw new InvalidArgumentException('Invalid ids');
         $out = $src === 'bsd' ? cp_odds($cfg, explode(',', $ids), $now) : idd_odds($cfg, explode(',', $ids), $now);
         if ($src === 'iddaa') { try { $out['stats'] = ca_stats($cfg, explode(',', $ids), $now); } catch (Throwable $e) { $out['stats'] = (object)[]; } }
+    } elseif ($action === 'results') {
+        $date = $_GET['date'] ?? '';
+        if (!is_string($date)) throw new InvalidArgumentException('Invalid date');
+        $out = idd_results($cfg, $date, $now);
     } else { http_response_code(404); echo '{"error":"unknown_action"}'; exit; }
     echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 } catch (InvalidArgumentException $e) { http_response_code(400); echo '{"error":"invalid_request"}'; }

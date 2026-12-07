@@ -224,8 +224,11 @@
     /* V312 custom coupons: the user's own picks — the coupon's name instead of a risk level, no chance, no analysis. */
     const custom = !!coupon.custom;
     /* V320: the viewer can hide the per-match chance and/or the coupon hit chance. */
-    const legChance = !custom && spec.legChance !== false, couponChance = !custom && spec.couponChance !== false;
-    const nameOf = c => (C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
+    /* V323 result mode ("biz ne dedik, ne oldu"): coupon.result = { legs: [{status, actual:{tr,en}}], verdict } from
+     * Next90CouponResults; the card shows what happened and a TUTTU / YATTI stamp instead of chances. */
+    const RES = coupon.result || null;
+    const legChance = !RES && !custom && spec.legChance !== false, couponChance = !RES && !custom && spec.couponChance !== false;
+    const nameOf = c => (c.titles ? c.titles[lang] || c.titles.tr : C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
     const tierUp = up(nameOf(coupon), lang);
     const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
 
@@ -272,7 +275,8 @@
       grain(ctx, x, y, w, h, seed0 + 77, 0.10);
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + w / 2 - 60, y - 12, 120, 26);
       const n = legs.length, tot = coupon.totalOdds.toFixed(2), tn = nameOf(coupon);
-      const l1 = hookIndex === 0
+      const l1 = RES && hookIndex === 0 ? (tr ? 'Biz ne dedik, ne oldu?' : 'What we said, what happened')
+        : hookIndex === 0
         ? (spec.dateLabel ? spec.dateLabel + ' · ' : '') + n + (tr ? ' maç' : n === 1 ? ' match' : ' matches') + (hookCount > 1 ? (tr ? ', ' + hookCount + ' kupon' : ', ' + hookCount + ' coupons') : '')
         : (tr ? 'Sıradaki: ' + tn : 'Next up: ' + tn);
       const l2 = hookIndex === 0
@@ -312,7 +316,7 @@
       const a = slipIn(ctx, tReal, TL, 'side', first);
       ctx.globalAlpha = a;
       /* V320: with the chances hidden the card carries no ruler or analysis text, so the slip is shorter and re-centred. */
-      const plain = !custom && !legChance;
+      const plain = !custom && !legChance && !RES;
       if (plain) ctx.translate(0, 110);
       slip(ctx, 40, 350, 880, plain ? 870 : 1090, sd);
       const x0 = 100, x1 = 860;
@@ -334,7 +338,7 @@
       ctx.fillStyle = INK2; ctx.font = font(34, 'hand'); ctx.fillText(tr ? 'karşı' : 'vs', x0 + 116, 606);
       perforation(ctx, x0, x1, 730);
       // The pick.
-      ctx.fillStyle = INK2; ctx.font = font(30, 'cond'); ctx.fillText(tr ? 'SEÇİM' : 'PICK', x0, 790);
+      ctx.fillStyle = INK2; ctx.font = font(30, 'cond'); ctx.fillText(RES ? (tr ? 'BİZ NE DEDİK?' : 'WHAT WE SAID') : tr ? 'SEÇİM' : 'PICK', x0, 790);
       ctx.fillStyle = INK; ctx.font = font(58, 'cond');
       const pl = wrap(ctx, C.label(s, m, lang), x1 - x0, 2);
       pl.forEach((ln, j) => ctx.fillText(ln, x0, 856 + j * 62));
@@ -361,6 +365,7 @@
         return;
       }
       const ry = oddsY + 140;
+      if (RES) resultBlock(ctx, t, i, x0, x1, oddsY, ry, sd, a);
       if (legChance) {
       // Margin note: the chance, in handwriting, with an arrow to the odds.
       const nk = ease((t - 0.95) / 0.45);
@@ -387,6 +392,35 @@
       if (legChance) wrap(ctx, C.reason(s, m, lang), x1 - x0, 3).forEach((ln, j) => ctx.fillText(ln, x0, ry + 100 + j * 46));
       ctx.restore();
       if (i === 0) hookNote(ctx, first ? Math.max(tReal, 1) : tReal);
+    }
+
+    const GOOD = '#1d8a4a', BAD = '#c0392b', WAIT = '#8a7a52';
+    function resWord(st) {
+      return st === 'won' ? (tr ? 'TUTTU' : 'WON') : st === 'lost' ? (tr ? 'YATTI' : 'LOST') : st === 'void' ? (tr ? 'İPTAL' : 'VOID') : (tr ? 'BEKLİYOR' : 'PENDING');
+    }
+    const resColor = st => (st === 'won' ? GOOD : st === 'lost' ? BAD : WAIT);
+    /* Hand-drawn verdict mark: a tick for a win, a cross for a loss. */
+    function verdictMark(ctx, st, x, y, s, seed, k) {
+      if (k <= 0) return;
+      if (st === 'won') inkStroke(ctx, tickPts(x, y, s, seed), GOOD, Math.max(5, s * 0.16), k);
+      else if (st === 'lost') {
+        inkStroke(ctx, linePts(x - s / 2, y - s / 2, x + s / 2, y + s / 2, seed, 3), BAD, Math.max(5, s * 0.14), clamp(k * 2, 0, 1));
+        inkStroke(ctx, linePts(x + s / 2, y - s / 2, x - s / 2, y + s / 2, seed + 1, 3), BAD, Math.max(5, s * 0.14), clamp(k * 2 - 1, 0, 1));
+      }
+    }
+    function resultBlock(ctx, t, i, x0, x1, oddsY, ry, sd, a) {
+      const r = RES.legs[i] || { status: 'pending', actual: { tr: '', en: '' } }, st = r.status;
+      const k = ease((t - 0.9) / 0.45);
+      ctx.save(); ctx.globalAlpha = a * k;
+      ctx.fillStyle = INK2; ctx.font = font(30, 'cond'); ctx.textAlign = 'left'; ctx.fillText(tr ? 'NE OLDU?' : 'WHAT HAPPENED?', x0, ry - 6);
+      ctx.fillStyle = INK; ctx.font = font(50, 'cond');
+      wrap(ctx, (r.actual && (tr ? r.actual.tr : r.actual.en)) || '', x1 - x0, 2).forEach((ln, j) => ctx.fillText(ln, x0, ry + 52 + j * 56));
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = a;
+      const word = resWord(st); ctx.font = font(58, 'cond');
+      stamp(ctx, word, 680, oddsY - 70, 58, resColor(st), -0.08, ease((t - 1.25) / 0.3), sd + 61);
+      verdictMark(ctx, st, 690, oddsY + 60, 70, sd + 63, ease((t - 1.45) / 0.35));
+      ctx.restore();
     }
 
     function summary(ctx, t) {
@@ -421,7 +455,8 @@
         ctx.fillStyle = RULE; for (let x = x0 + 56 + cs + gap + Math.min(ctx.measureText(sl.text).width, 400) + 16; x < x1 - 140; x += 14) ctx.fillRect(x, y + rowH * 0.76, 4, 4);
         ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(54, rowH * 0.48), 'cond');
         ctx.fillText(leg.selection.odds.toFixed(2), x1, y + rowH * 0.66);
-        inkStroke(ctx, tickPts(x0, y + rowH * 0.45, 36, seed0 + 20 + i), accent, 7, ease((t - 0.25 - i * 0.12) / 0.3));
+        if (RES) verdictMark(ctx, (RES.legs[i] || {}).status, x0 + 18, y + rowH * 0.45, 34, seed0 + 20 + i, ease((t - 0.25 - i * 0.12) / 0.3));
+        else inkStroke(ctx, tickPts(x0, y + rowH * 0.45, 36, seed0 + 20 + i), accent, 7, ease((t - 0.25 - i * 0.12) / 0.3));
       });
       ctx.globalAlpha = a; ctx.textAlign = 'left';
       const yb = 480 + legs.length * rowH + 40;
@@ -434,6 +469,11 @@
       const tw = ctx.measureText(coupon.totalOdds.toFixed(2)).width;
       inkStroke(ctx, linePts(x0, yb + 236, x0 + tw + 20, yb + 230, seed0 + 31, 5), accent, 10, ease((t - 1.8) / 0.35));
       inkStroke(ctx, linePts(x0 + 10, yb + 256, x0 + tw + 6, yb + 252, seed0 + 32, 5), accent, 8, ease((t - 2.05) / 0.35));
+      if (RES) {
+        const v = RES.verdict, word = v === 'won' ? (tr ? 'KUPON TUTTU!' : 'COUPON WON!') : v === 'lost' ? (tr ? 'KUPON YATTI' : 'COUPON LOST') : v === 'void' ? (tr ? 'İPTAL' : 'VOID') : (tr ? 'MAÇLAR SÜRÜYOR' : 'STILL OPEN');
+        ctx.font = font(54, 'cond'); const ww = ctx.measureText(word).width;
+        stamp(ctx, word, 650, yb + 150, ww > 380 ? 54 * 380 / ww : 54, v === 'won' ? GOOD : v === 'lost' ? BAD : WAIT, -0.09, ease((t - 1.9) / 0.35), seed0 + 71);
+      }
       if (couponChance) {
       ctx.save(); ctx.globalAlpha = a * ease((t - 1.9) / 0.4); ctx.translate(700, yb + 150); ctx.rotate(-0.06);
       ctx.fillStyle = accent; ctx.textAlign = 'center'; ctx.font = font(84, 'hand'); ctx.fillText('~' + pctTxt(coupon.hitChance * k), 0, 0);
@@ -495,6 +535,7 @@
     cues.push({ t: tSummary, kind: 'card', tier: coupon.tier });
     legs.forEach((leg, i) => cues.push({ t: tSummary + 0.25 + i * 0.12, kind: 'tick', tier: coupon.tier }));
     cues.push({ t: tSummary + 0.6, kind: 'count', tier: coupon.tier, until: tSummary + 1.8 }, { t: tSummary + 1.8, kind: 'chime', tier: coupon.tier });
+    if (RES) legs.forEach((leg, i) => cues.push({ t: tLegs + i * TL + 1.25, kind: 'tick', tier: coupon.tier }));
     if (!body) cues.push({ t: tOutro, kind: 'outro', tier: coupon.tier });
     return { duration, draw, background, header, footer, outro, cues, tiers: [{ t: 0, tier: coupon.tier }], sections: { intro: [0, tLegs], legs: [tLegs, tSummary], summary: [tSummary, tOutro], outro: [tOutro, duration] } };
   }
@@ -514,7 +555,7 @@
     const tCompare = t, tOutro = tCompare + T_COMPARE, duration = tOutro + T_OUTRO;
     const seed0 = hash(coupons.map(c => c.tier + c.totalOdds).join());
     const pct = p => (tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%');
-    const custom = coupons.some(c => c.custom), noChance = custom || spec.couponChance === false;
+    const custom = coupons.some(c => c.custom), results = coupons.some(c => c.result), noChance = custom || results || spec.couponChance === false;
 
     function enter(ctx, t, len) {
       const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
@@ -528,14 +569,14 @@
       const x0 = 100, x1 = 860;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = font(72, 'cond');
       ctx.fillText(custom ? (tr ? 'KUPONLAR' : 'COUPONS') : tr ? 'KARŞILAŞTIRMA' : 'COMPARISON', x0, 440);
-      fitLine(ctx, noChance ? (tr ? coupons.length + ' kupon' : coupons.length + ' coupons') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
+      fitLine(ctx, results ? (tr ? 'biz ne dedik, ne oldu' : 'what we said, what happened') : noChance ? (tr ? coupons.length + ' kupon' : coupons.length + ' coupons') : tr ? 'oran yükseldikçe ihtimal düşer' : 'higher odds, lower chance', x0, 500, 760, 40, 'hand', INK2);
       ctx.fillStyle = INK; ctx.fillRect(x0, 524, x1 - x0, 3);
       const rowH = Math.min(260, 780 / coupons.length);
       coupons.forEach((c, i) => {
         const k = ease((t - 0.2 - i * 0.2) / 0.45);
         ctx.globalAlpha = a * k;
         const y = 550 + i * rowH, acc = ACCENT[c.tier] || ACCENT.mix, mid = y + rowH / 2;
-        const sn = up(C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang), lang), ss = Math.min(40, rowH * 0.17);
+        const sn = up(c.titles ? c.titles[lang] || c.titles.tr : C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang), lang), ss = Math.min(40, rowH * 0.17);
         ctx.font = font(ss, 'cond'); const sw = ctx.measureText(sn).width;
         stamp(ctx, sn, x0 + 150, mid - 18, sw > 220 ? Math.max(18, ss * 220 / sw) : ss, acc, (i % 2 ? 0.05 : -0.06), k, seed0 + 20 + i);
         ctx.globalAlpha = a * k;
@@ -543,6 +584,7 @@
         ctx.fillText(c.legs.length + (tr ? ' MAÇ' : c.legs.length === 1 ? ' MATCH' : ' MATCHES'), x0 + 50, mid + rowH * 0.26);
         ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(96, rowH * 0.4), 'cond');
         ctx.fillText(c.totalOdds.toFixed(2), noChance ? x1 : x1 - 200, mid + rowH * 0.12);
+        if (c.result) { const v = c.result.verdict; ctx.fillStyle = v === 'won' ? '#1d8a4a' : v === 'lost' ? '#c0392b' : '#8a7a52'; ctx.font = font(Math.min(30, rowH * 0.13), 'cond'); ctx.fillText(v === 'won' ? (tr ? 'TUTTU ✓' : 'WON ✓') : v === 'lost' ? (tr ? 'YATTI ✗' : 'LOST ✗') : (tr ? 'SÜRÜYOR' : 'OPEN'), x1, mid + rowH * 0.32); }
         if (!noChance) { ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand'); ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1); }
         if (i < coupons.length - 1) perforation(ctx, x0, x1, y + rowH - 4);
       });

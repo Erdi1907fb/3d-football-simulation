@@ -33,6 +33,8 @@
     step5: ['5 · Karma kupon (analiz + kendi seçimin)', '5 · Mixed coupon (analysis + your picks)'],
     mixIntro: ['Analiz kuponundan başla ya da boş başla; her maçta pazarı ve seçimi istediğin gibi değiştir, beğenmediklerini işaretleyip yeniden analiz ettir. Kuponun ihtimali, risk seviyesi ve maç analizleri ortaya çıkan seçimlere göre yeniden hesaplanır ve videoya girer. En fazla 3 kupon.', 'Start from an analysis coupon or from scratch; change any match’s market and pick, mark the ones you do not like and have them re-analysed. The chance, risk level and match analysis are recomputed for the resulting picks and go into the video. Up to 3 coupons.'],
     mixAdd: ['+ Karma kupon ekle', '+ Add mixed coupon'], mixFill: ['Analiz kuponundan doldur', 'Fill from the analysis coupon'], mixFrom: ['Başlangıç', 'Start from'], srcMix: ['Karma kuponlarım (analizli)', 'My mixed coupons (with analysis)'],
+    resultLink: ['→ Kupon Sonucu sayfası (biz ne dedik, ne oldu)', '→ Coupon Result page (what we said, what happened)'],
+    saveFile: ['Kupon dosyasını indir (sonuç kontrolü için)', 'Download coupon file (for the result check)'], saveNote: ['Maçlar bitince bu dosyayı “Kupon Sonucu” sayfasına yükle: ne dedik, ne oldu videosu hazırlanır.', 'When the matches are over, load this file on the “Coupon Result” page to make the what-we-said / what-happened video.'],
     batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
   };
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
@@ -643,7 +645,7 @@
     const ok = !!video && !busy;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
     $('kpBatch').disabled = busy || !result || ownMode() || mixMode() || !C.ORDER.some(k => result.coupons[k]);
-    $('kpCopy').disabled = !s;
+    $('kpCopy').disabled = !s; $('kpSave').disabled = !s;
     $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf, couponChance: s.couponChance }) : '';
     showDuration();
     draw();
@@ -803,6 +805,22 @@
   $('kpShare').onclick = e => shareFile(e, produced, $('kpDownload').download);
   $('kpDownload').addEventListener('click', e => shareFile(e, produced, $('kpDownload').download));
 
+  /* V323: the coupons of this video as a file for the result page (kupon-sonuc.html); also kept in this browser. */
+  $('kpSave').onclick = () => {
+    const R = window.Next90CouponResults, cs = videoCoupons(chosenTiers());
+    if (!R || !cs.length) return;
+    const lang = $('kpLang').value, file = R.pack(cs, C, { lang });
+    const day0 = R.days(file)[0] || 'kupon';
+    const name = 'next90-kupon-' + day0 + '-' + (ownMode() ? 'kendi' : mixMode() ? 'karma' : chosenTiers().join('-')) + '.json';
+    const blob = new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    try {
+      const key = 'next90-coupon-history', list = JSON.parse(localStorage.getItem(key) || '[]').filter(x => x && x.name !== name);
+      list.unshift({ name, saved: new Date().toISOString(), file }); localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+    } catch {}
+    status(tr('Kupon dosyası indirildi: ', 'Coupon file downloaded: ') + name);
+  };
   $('kpCopy').onclick = async () => {
     try { await navigator.clipboard.writeText($('kpCaption').value); status(tr('Metin kopyalandı.', 'Caption copied.')); }
     catch { $('kpCaption').select(); document.execCommand?.('copy'); }

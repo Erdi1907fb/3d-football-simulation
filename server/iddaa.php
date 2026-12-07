@@ -17,11 +17,12 @@ const IDD_LIST_MARKETS = [3, 12, 788, 789, 791, 792, 793, 797, 798, 799, 852, 85
 function idd_path_ok(string $p): bool {
     return (bool)preg_match('~^(?:events\?st=1&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
         . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false'
-        . '|statistics/soccer/standings/\d{1,10}\?standingType=0&isLive=false|statistics/soccer/match-card/\d{1,10}\?isLive=false|statistics/soccer/lineup/\d{1,10})$~D', $p);
+        . '|statistics/soccer/standings/\d{1,10}\?standingType=0&isLive=false|statistics/soccer/match-card/\d{1,10}\?isLive=false|statistics/soccer/lineup/\d{1,10}'
+        . '|live-results\?sportId=1&date=\d{4}-\d{2}-\d{2})$~D', $p);
 }
 /* V308: match statistics (recent results, head-to-head, league table) come from iddaa's own statistics service. */
 const IDD_STATS_BASE = 'https://statisticsv2.iddaa.com/';
-function idd_url(string $p): string { return (str_starts_with($p, 'statistics/') ? IDD_STATS_BASE : IDD_BASE) . $p; }
+function idd_url(string $p): string { return (str_starts_with($p, 'statistics/') || str_starts_with($p, 'live-results') ? IDD_STATS_BASE : IDD_BASE) . $p; }
 
 /* Raw GET of several feed paths in parallel. Returns [path => decoded array|null]. */
 function idd_http_many(array $paths): array {
@@ -203,6 +204,36 @@ function idd_odds(array $cfg, array $ids, DateTimeImmutable $now, ?callable $fet
     }
     $fetched = array_values(array_map(fn($e) => $e['fetchedAt'], $events));
     return ['asOf' => $fetched ? min($fetched) : $now->format(DATE_ATOM), 'kind' => 'iddaa', 'events' => $events];
+}
+
+/* V323 coupon results: iddaa's own "Canlı Sonuçlar" feed (statisticsv2 /live-results, path from iddaa.com's JS bundle).
+ * Per football event: status, full-time and half-time goals, corners (match and first half), yellow and red cards.
+ * Player statistics are not published there after the match, so player markets are settled by hand on the page. */
+function idd_results_compact(string $p, array $d): ?array {
+    if (!str_starts_with($p, 'live-results')) return null;
+    $sc = is_array($d['sc'] ?? null) ? $d['sc'] : [];
+    $o = [];
+    foreach (($d['events'] ?? []) as $e) {
+        if (!is_array($e) || !isset($e['eventId'])) continue;
+        $id = (int)$e['eventId']; $x = $sc[(string)$id] ?? null;
+        $side = function ($t) { return is_array($t) ? ['g' => (int)($t['r'] ?? 0), 'ht' => (int)($t['ht'] ?? 0), 'co' => isset($t['co']) ? (int)$t['co'] : null,
+            'hco' => isset($t['hco']) ? (int)$t['hco'] : null, 'yc' => isset($t['yc']) ? (int)$t['yc'] : null, 'rc' => isset($t['rc']) ? (int)$t['rc'] : null] : null; };
+        $o[(string)$id] = ['h' => mb_substr((string)($e['homeTeam'] ?? ''), 0, 60), 'a' => mb_substr((string)($e['awayTeam'] ?? ''), 0, 60), 'd' => (int)($e['eventDate'] ?? 0),
+            'phase' => (int)($e['phase'] ?? 0), 's' => is_array($x) ? (int)($x['s'] ?? 0) : 0, 'min' => is_array($x) ? (int)($x['min'] ?? 0) : 0,
+            'home' => is_array($x) ? $side($x['ht'] ?? null) : null, 'away' => is_array($x) ? $side($x['at'] ?? null) : null];
+    }
+    return ['events' => $o];
+}
+function idd_results(array $cfg, string $date, DateTimeImmutable $now, ?callable $fetcher = null): array {
+    if (!cp_valid_date($date)) throw new InvalidArgumentException('Invalid date');
+    $tz = new DateTimeZone($cfg['timezone'] ?? 'Europe/Istanbul');
+    $day = new DateTimeImmutable($date . ' 00:00:00', $tz);
+    $diff = (int)round(($day->getTimestamp() - $now->setTimezone($tz)->setTime(0, 0)->getTimestamp()) / 86400);
+    if ($diff < -30 || $diff > 1) throw new InvalidArgumentException('Date out of range');
+    $p = 'live-results?sportId=1&date=' . $date;
+    $r = idd_get_many([$p], $cfg, $now, $diff < -1 ? 21600 : 90, 'idd_results_compact', $fetcher)[$p] ?? null;
+    if (!$r) throw new RuntimeException('iddaa unavailable');
+    return ['date' => $date, 'asOf' => $r['asOf'], 'stale' => $r['stale'], 'events' => $r['data']['events']];
 }
 
 /* Which source serves the coupon page: 'iddaa' (default) or 'bsd' (kept as the fallback). */
