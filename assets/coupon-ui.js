@@ -573,7 +573,7 @@
   async function clubMap() {
     if (bsdMap) return bsdMap;
     try {
-      const d = await (await fetch('assets/bsd-clubs.json?v=332')).json();
+      const d = await (await fetch('assets/bsd-clubs.json?v=333')).json();
       bsdMap = new Map(Object.values(d.teams || {}).map(t => [Number(t.bsdId), t.catalogId]));
     } catch { bsdMap = new Map(); }
     return bsdMap;
@@ -730,7 +730,8 @@
     if (!s) return null;
     await fontsReady;
     const v = V.createShow(s);
-    const out = document.createElement('canvas'); out.width = 1080; out.height = 1920;
+    const q = SekmeVideo.quality(), sz = SekmeVideo.size ? SekmeVideo.size(q, 'portrait') : { width: 1080, height: 1920 }; /* V333: 1080p / 1440p from the shared picker */
+    const out = document.createElement('canvas'); out.width = sz.width; out.height = sz.height;
     const octx = out.getContext('2d');
     // Speed is applied here (not by withSpeed) so the soundtrack is built for the final timeline: same music tempo, accents on the sped-up cards.
     const sp = Math.min(3, Math.max(1, Number($('kpSpeed').value) || 1)), dur = v.duration / sp;
@@ -740,13 +741,13 @@
       const buf = ctx ? await A.render({ duration: v.duration, cues: v.cues, tiers: v.tiers, speed: sp }) : null;
       if (buf) { withAudio = true; audioBuffers = { couponTrack: buf }; events = [{ type: 'kickoff', elapsed: 0, at: 0, audioKey: 'couponTrack', audioGain: 1, audioDuration: dur }]; }
     }
-    const job = { downloadName: fileName(tiers, lang), canvas: out, duration: dur, speed: 1, appliedSpeed: sp > 1 ? sp : undefined, orientation: 'portrait', quality: SekmeVideo.quality(), fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t * sp)), isCut: () => false, onProgress };
-    if ($('kpSoftware').checked) job.encodingConfig = { software: true, width: 1080, height: 1920 };
+    const job = { downloadName: fileName(tiers, lang), canvas: out, duration: dur, speed: 1, appliedSpeed: sp > 1 ? sp : undefined, orientation: 'portrait', quality: q, fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t * sp)), isCut: () => false, onProgress };
+    if ($('kpSoftware').checked) job.encodingConfig = { software: true, width: sz.width, height: sz.height };
     try { return await SekmeVideo.create(job); }
     catch (error) {
       if (error.name === 'AbortError' || job.encodingConfig || !SekmeVideo.useSoftware?.(window, '1080')) throw error;
       status(tr('Hızlı kodlayıcı yok; yazılım kodlayıcıyla tamamlanıyor…', 'Fast encoder unavailable; completing with the software encoder…'));
-      return await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: 1080, height: 1920 } });
+      return await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } });
     }
   }
 

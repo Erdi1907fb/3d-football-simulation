@@ -1,3 +1,9 @@
+## [2026-12-07] Claude · V333 — Kupon analizi, kupon sonucu ve skor tahmini videolarında 1080p / 1440p seçimi
+
+- `device-profile.js` ortak çözünürlük seçicisi (`RES_IDS`) `ksExport` (kupon sonucu) ve `prExport` (skor tahmini) düğmelerine de eklendi; tahmin sayfası 1440p üretebiliyordu ama seçici görünmüyordu.
+- `coupon-ui.js` ve `coupon-results-ui.js`: video tuvali sabit 1080×1920 idi (1440p seçilse bile büyütülüyordu); artık `SekmeVideo.size(q,'portrait')` → 1440×2560. `coupon-video.js` zaten tuval boyutuna ölçekliyor.
+- Tarayıcı kontrolü: üç sayfada seçici düğmenin yanında (1080p · hızlı / 1440p · en keskin).
+
 ## [2026-12-07] Claude · V332 — Her diziliş tanınır (AEK 4-1-2-1-2 kadrosu düşüyordu)
 
 - Hata: iddaa AEK Athens için `4-1-2-1-2` gönderdi; `future/lineup-core.js` yalnız 19 sabit dizilişi tanıyordu, `buildLineup` "Unsupported formation" atıp kadroyu düşürüyordu → "Kadro bilgisi yok", yüz yok.

@@ -226,7 +226,8 @@
     const s = spec(lang); if (!s) return null;
     await fontsReady; await loadCrests();
     const v = V.createShow(s);
-    const out = document.createElement('canvas'); out.width = 1080; out.height = 1920; const octx = out.getContext('2d');
+    const q = SekmeVideo.quality(), sz = SekmeVideo.size ? SekmeVideo.size(q, 'portrait') : { width: 1080, height: 1920 }; /* V333: 1080p / 1440p from the shared picker */
+    const out = document.createElement('canvas'); out.width = sz.width; out.height = sz.height; const octx = out.getContext('2d');
     let withAudio = false, audioBuffers = {}, events = [];
     if ($('ksAudio').checked && A) {
       const c = audioCtx();
@@ -234,12 +235,12 @@
       if (buf) { withAudio = true; audioBuffers = { couponTrack: buf }; events = [{ type: 'kickoff', elapsed: 0, at: 0, audioKey: 'couponTrack', audioGain: 1, audioDuration: v.duration }]; }
     }
     const name = 'next90sim-kupon-sonuc-' + (R.days(file)[0] || 'x') + '-' + lang + '.mp4';
-    const job = { downloadName: name, canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: SekmeVideo.quality(), fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t)), isCut: () => false, onProgress };
-    if ($('ksSoftware').checked) job.encodingConfig = { software: true, width: 1080, height: 1920 };
+    const job = { downloadName: name, canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: q, fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t)), isCut: () => false, onProgress };
+    if ($('ksSoftware').checked) job.encodingConfig = { software: true, width: sz.width, height: sz.height };
     try { return { r: await SekmeVideo.create(job), name }; }
     catch (error) {
       if (error.name === 'AbortError' || job.encodingConfig || !SekmeVideo.useSoftware?.(window, '1080')) throw error;
-      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: 1080, height: 1920 } }), name };
+      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } }), name };
     }
   }
   async function exportLangs(langs) {
