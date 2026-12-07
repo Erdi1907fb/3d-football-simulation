@@ -1,3 +1,11 @@
+## [2026-12-07] Claude · V331 — Mod sırası düzeltmesi, sekme başlığında gerçek sürüm, araba futbolu golcü fotoğrafı, otomatik oyuncu değişikliği hatası
+
+- Mod sırası (kullanıcı ekranı): 11v11, 5v5, Penaltılar, Ayak tenisi, Üst direk, Araba futbolu, Dev Langırt | ayraç | Ayak basketbolu, Futbol bowling, Karşı karşıya. Ayraç sonrası soluklaştırma kaldırıldı.
+- `index.html` başlığı "next90sim · v162" kalmıştı; artık gerçek sürüm (`bump.sh` başlığı da günceller).
+- Araba futbolu gol paneli: golcünün (kendi kalesine golde topa son dokunanın) yuvarlak fotoğrafı GOL/isim yazısının solunda, forma renginde çerçeve (`cbFace`, gol anlarındaki fotoğraflar hazırlıkta önceden yüklenir).
+- Hata: iddaa yedekleri yalnız geniş mevki taşıyor (MID/DEF/FWD); `substitutions.js` bunları ilk 11'deki ayrıntılı mevkiyle (DM, AM, LW…) eşleştiremediği için 11v11'de otomatik oyuncu değişikliği hiç oluşmuyordu. `roleSet` geniş mevkiyi hattın tüm rollerine açar (MID→DM/CM/AM/LM/RM, DEF→CB/LB/RB/LWB/RWB, FWD→ST/LW/RW/CF). Gerçek veriyle (bülten maçı) 69' ve 81' değişiklik oluşuyor.
+- Testler: engine-test, actual-video-timeline, kickoff-referee, competition-stadium + paket testleri.
+
 ## [2026-12-07] Claude · V330 — Gerçekçi oyuncu değişikliği, haftanın maçları sırası, langırt/5v5 golcü fotoğrafı, ayak tenisi hızlı açılış
 
 - Oyuncu değişikliği (11v11, `scene.js`): oyuncular artık VAR monitörünün (x=0) içinden geçmiyor. Değişim noktası `SUB_EXCHANGE_X=-2.1` (VAR ile 4. hakem arası). Çıkan oyuncu çizgiye yürür, giren oyuncu 4. hakemin yanında bekler, el çakışırlar (`armTarget`), giren sahaya girer, çıkan çizginin dışından kendi kulübesine (takım 0 x<0, takım 1 x>0) döner. 4. hakem değişiklikte değişim noktasına yaklaşır (`match.js`). Kamera değişim noktasına bakar. Tabela LED görünümlü: yalnız çıkan numara kırmızı, giren yeşil (ok yok, kullanıcı isteği), ışıltı ve nokta matrisi. Alttaki değişiklik paneli (`broadcast.js incidentRibbon`, `scene.js` yedek HUD) artık canlı istatistik şeridinin (dikey %80, yatay %73) üstünde kalır; yatayda önceden üstüne biniyordu. Süre (değişiklik başına 3 sn) değişmedi.

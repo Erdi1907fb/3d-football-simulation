@@ -1,3 +1,6 @@
+## V331 · Mod sırası, gerçek sürüm başlığı, araba futbolu golcü fotoğrafı, iddaa yedekleriyle otomatik oyuncu değişikliği düzeltmesi
+- Ayrıntı: HANDOFF V331. Kurulum paketi 315 tabanlı (V316–V331).
+
 ## V330 · Gerçekçi oyuncu değişikliği (4. hakem LED tabela, el çakma, kulübeye dönüş), haftanın maçları sırası, langırt/5v5 golcü fotoğrafı, ayak tenisi hızlı açılış
 - Ayrıntı: HANDOFF V330. Kurulum paketi 315 tabanlı (V316–V330).
 
