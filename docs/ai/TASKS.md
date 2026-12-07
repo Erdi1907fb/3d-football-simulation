@@ -1,3 +1,7 @@
+- T-506 · done (V334) · claude · Araba futbolu AI (topun yanından geçme ~yarıya, kurtarış), devre/maç sonu hakem çakışması, uzak kamerada kafa okunurluğu.
+- T-507 · open · Sunucu `pp_public_roles` (player-sources.php) dizilişleri rakamlardan genelleştir (istemci V332'de yaptı).
+- T-505 · done (V333) · claude · Kupon/kupon sonucu/tahmin videoları 1440p.
+- T-504 · done (V332) · claude · Her diziliş tanınır (lineup-core Proxy + rakamdan üretim).
 - T-503 · done (V331) · claude · Mod sırası, sekme başlığı sürümü, araba futbolu golcü fotoğrafı, MID/DEF/FWD yedeklerle oyuncu değişikliği.
 - T-502 · done (V330) · claude · Oyuncu değişikliği VAR dışında + LED tabela, mod sırası, langırt/5v5 golcü fotoğrafı, langırt senaryo bölümü videonun altında, ayak tenisi ilk servis köşede.
 - T-500 · done (V329) · claude · Eski kaynaklar kapalı, tohumlu veri ağırlıklı skor senaryosu (katı kural yok), eski tahmin temizliği, iddaa teknik direktör kesin.

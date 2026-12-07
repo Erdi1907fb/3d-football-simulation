@@ -1,3 +1,12 @@
+## V334 · Araba futbolu yapay zekâsı (topa giriş, yan takla, kaleci okuması), devre/maç sonu hakem çakışması, uzak çekimde okunur kafalar
+- Ayrıntı: HANDOFF V334. Kurulum paketi 315 tabanlı (V316–V334).
+
+## V333 · Kupon analizi / kupon sonucu / skor tahmini videolarında 1080p–1440p seçimi
+- Ayrıntı: HANDOFF V333.
+
+## V332 · Her diziliş tanınır (rakamlardan otomatik), AEK 4-1-2-1-2 kadrosu düşmüyor
+- Ayrıntı: HANDOFF V332.
+
 ## V331 · Mod sırası, gerçek sürüm başlığı, araba futbolu golcü fotoğrafı, iddaa yedekleriyle otomatik oyuncu değişikliği düzeltmesi
 - Ayrıntı: HANDOFF V331. Kurulum paketi 315 tabanlı (V316–V331).
 

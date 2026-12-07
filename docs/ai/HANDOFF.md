@@ -1,3 +1,16 @@
+## [2026-12-07] Claude · V334 — Araba futbolu yapay zekâsı, devre/maç sonu hakem çakışması, uzak çekimde okunur kafalar
+
+- Hakem (`end-sequence.js`): devre/maç sonunda hakem oyuncuların ağırlık merkezine konuyordu (çoğu kez bir oyuncunun içine); hakem + iki yardımcı artık oyunculardan ≥1.6 m boş noktaya itilir, yürüyen oyuncular hakemlerin 1.05 m çevresinden dolanır (200 rastgele senaryoda min. mesafe 1.05 m).
+- Araba futbolu (`carball-engine.js`):
+  - "Commit": top önünde ve dokunuş kendi kalemize gitmeyecekse araba dizilme noktasına dolanmak yerine topa girer; vuruş, beceriye göre hedef köşeye bükülür.
+  - Yan dokunuş: top yanda kalınca el freniyle döner, menzildeyse yana takla atıp vurur (yanından geçip gitmez). Kendi kalemize yakınken daha sıkı koşul.
+  - Kaleci okuması: tahmini yol kalemizde bitiyorsa zamanında ve kale tarafından yetişebilen araba "save" planı alır (gerekirse havadan); senaryolu skor modunda istenen golün gelmesi için tolerans korunur.
+  - Ölçüm (5 format × 6 maç, eski → yeni): topun yanından geçip gitme 2.7–5.1/dk → 0.9–2.8/dk; kaleyi bulan şutta kurtarış %67–76 → %69–84; kendi kalesine gol 15 → 12 (70 maç).
+  - Hatalar: süre bitince atılan eşitleyici gol sonrası bir karelik başlama vuruşu → artık doğrudan uzatma (veya gol öne geçirdiyse maç sonu); kale içinde direğe sıkışan araba geri vitesle çıkar; `frameAt` faz değişiminde saati enterpole etmez.
+  - Teşhis için `options.onStep` kancası (yalnız testler kullanır).
+- Kafalar (`player-faces.js`, `player-heads.js`): uzak kamerada (yayın, 5v5, penaltı kalecisi, ayak tenisi, langırt…) kafa, ekrandaki boyuta göre en fazla %32 büyür (yakın plan/tekrar/sevinç etkilenmez; `a.head` ölçeği, karakter sisteminin çene/burun ölçeği taban alınır; tam gövde ve gerçek kafa birlikte ölçeklenir). Uzakta yüz dokusuna hafif aydınlatma (emissive) ve keskin örnekleme (−0.65 mip bias, anisotropi 8).
+- Testler: carball, carball-recovery, carball-aerial, v318-carball, engine-test + paket testleri; ekran görüntüsüyle 11v11 yayın ve değişiklik yakın planı kontrol edildi.
+
 ## [2026-12-07] Claude · V333 — Kupon analizi, kupon sonucu ve skor tahmini videolarında 1080p / 1440p seçimi
 
 - `device-profile.js` ortak çözünürlük seçicisi (`RES_IDS`) `ksExport` (kupon sonucu) ve `prExport` (skor tahmini) düğmelerine de eklendi; tahmin sayfası 1440p üretebiliyordu ama seçici görünmüyordu.
