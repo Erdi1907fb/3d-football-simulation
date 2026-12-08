@@ -101,7 +101,12 @@
 
   /* Market name shown in the video and the page. */
   function label(sel, match, lang) {
-    if (sel.st != null) return iddaaLabel(sel, match, lang, false);
+    if (sel.st === 0 && sel.labels?.[lang]) return lang === 'en' ? englishMarket(sel.labels.en) : sel.labels.tr;
+    if (sel.st != null) {
+      if (lang !== 'en' && sel.labels?.tr) return sel.labels.tr;
+      return iddaaLabel(sel, match, lang, false);
+    }
+    if (sel.labels?.[lang]) return sel.labels[lang];
     const tr = lang !== 'en';
     const H = match.home, A = match.away;
     switch (sel.market) {
@@ -147,6 +152,7 @@
 
   /* One factual sentence built only from the forecast numbers. */
   function reason(sel, match, lang) {
+    if (sel.reasons) return sel.reasons[lang] || '';
     if (sel.st != null) return iddaaReason(sel, match, lang);
     const tr = lang !== 'en';
     const P = match.prediction || {};
@@ -351,14 +357,55 @@
   /* Player outcome "Name 3+" -> ["Name", "3+"]. */
   function playerSplit(s) { const m = /^(.*\S)\s+(\d+\+)$/.exec(s); return m ? [m[1], m[2]] : [s, '']; }
 
+  const englishPeriod = value => String(value || '')
+    .replace(/(^|[\s·(/])(?:İY|IY|1Y|İLK YARI|1\.?\s*YARI)(?=$|[\s·):/])/giu, (_, boundary) => boundary + '1st half')
+    .replace(/(^|[\s·(/])(?:2Y|İKİNCİ YARI|2\.?\s*YARI)(?=$|[\s·):/])/giu, (_, boundary) => boundary + '2nd half')
+    .replace(/(^|[\s·(/])MS(?=$|[\s·):/])/gu, '$1FT');
+  function englishMarket(value) {
+    return englishPeriod(value)
+      .replace(/İlk Golü Atan Takım/giu, 'Team to score first')
+      .replace(/En Çok Gol Atılan Yarı/giu, 'Highest scoring half')
+      .replace(/Gol Olmaz/giu, 'No goal')
+      .replace(/Karşılıklı Gol/giu, 'Both teams to score')
+      .replace(/İsabetli Şut/giu, 'Shots on target')
+      .replace(/Kale Vuruşu/giu, 'Goal kicks')
+      .replace(/Kırmızı Kart/giu, 'Red card')
+      .replace(/Sarı Kart/giu, 'Yellow cards')
+      .replace(/Maç Sonucu/giu, 'Match result')
+      .replace(/Toplam/giu, 'Total')
+      .replace(/(?<![\p{L}])(Üst|Alt|Var|Yok|Evet|Hayır|Eşit|Beraberlik|Tek|Çift|Korner|Handikap|Şut|Faul|Ofsayt|Taç|Kart|Gol|Kurtarış)(?![\p{L}])/giu,
+        word => ({üst:'Over',alt:'Under',var:'Yes',yok:'No',evet:'Yes',hayır:'No',eşit:'Equal',beraberlik:'Draw',tek:'Odd',çift:'Even',korner:'Corners',handikap:'Handicap',şut:'Shots',faul:'Fouls',ofsayt:'Offsides',taç:'Throw-ins',kart:'Cards',gol:'Goals',kurtarış:'Saves'})[word.toLocaleLowerCase('tr-TR')] || word);
+  }
+  function leagueLabel(league, lang) {
+    if (!league?.name) return '';
+    const name = league.name;
+    const names = [
+      ['UEFA Şampiyonlar Ligi', 'UEFA Champions League'], ['UEFA Konferans Ligi', 'UEFA Conference League'],
+      ['UEFA Avrupa Ligi', 'UEFA Europa League'], ['UEFA Uluslar Ligi', 'UEFA Nations League'],
+      ['Şampiyonlar Ligi', 'Champions League'], ['Konferans Ligi', 'Conference League'], ['Avrupa Ligi', 'Europa League'],
+      ['Premier Lig', 'Premier League'], ['İngiltere', 'England'], ['İskoçya', 'Scotland'],
+      ['İspanya', 'Spain'], ['Almanya', 'Germany'], ['Fransa', 'France'], ['İtalya', 'Italy'], ['Hollanda', 'Netherlands'],
+      ['Portekiz', 'Portugal'], ['Belçika', 'Belgium'], ['Yunanistan', 'Greece'], ['Avrupa', 'Europe'],
+      ['Kuzey', 'North'], ['Güney', 'South'], ['Amatör', 'Amateur'], ['Ligi', 'League'], ['Kupası', 'Cup'],
+      ['Eleme', 'Qualifying'], ['Kadınlar', 'Women'], ['Erkekler', 'Men'], ['Hazırlık Maçları', 'Friendlies'],
+    ];
+    if (lang !== 'en') {
+      const known = names.slice(0, 8).find(([, english]) => english.toLowerCase() === name.toLowerCase());
+      return known ? known[0] : name;
+    }
+    if (league.nameEn) return league.nameEn;
+    return names.reduce((out, [tr, english]) => out.replace(new RegExp('(?<![\\p{L}])' + tr + '(?![\\p{L}])', 'giu'), english), name);
+  }
+
   function iddaaLabel(sel, match, lang, short) {
     const tr = lang !== 'en';
     const H = match.home, A = match.away, o = sel.outcome, l = num(sel.line);
+    const op = tr ? o : englishPeriod(o);
     const side = x => (x === '1' ? H : x === '2' ? A : null);
     const au = x => (x === 'Üst' ? (tr ? 'Üst' : 'Over') : x === 'Alt' ? (tr ? 'Alt' : 'Under') : x);
     const vy = x => (x === 'Var' || x === 'Evet' ? (tr ? 'Var' : 'Yes') : x === 'Yok' || x === 'Hayır' ? (tr ? 'Yok' : 'No') : x);
     const ou = (pre, x) => (tr ? pre + l + ' ' + au(x) : au(x) + ' ' + l + (pre ? ' ' + pre.trim() : ''));
-    const [P, n] = playerSplit(o);
+    const [P, n] = playerSplit(op);
     switch (sel.st) {
       case 1:
         if (o === '0') return tr ? 'MS X · Beraberlik' : 'Draw';
@@ -406,7 +453,7 @@
       case 724: { const [r, x] = o.split(' ve '); return tr ? 'İY ' + (r === '0' ? 'X' : r) + ' & İY ' + l + ' ' + x : '1st half ' + (r === '0' ? 'draw' : side(r)) + ' & ' + au(x).toLowerCase() + ' ' + l; }
       case 727: case 728: { const t = sel.st === 727 ? H : A; return tr ? t + ' en az bir yarıyı kazanır: ' + vy(o) : t + ' to win either half: ' + vy(o); }
       case 69: case 72: { const t = sel.st === 69 ? H : A; return tr ? t + ' iki yarıyı da kazanır: ' + vy(o) : t + ' to win both halves: ' + vy(o); }
-      case 84: case 85: { const t = sel.st === 84 ? H : A; return tr ? t + ' en çok golü ' + (o === 'Eşit' ? 'iki yarıda eşit' : o + ' yarıda') + ' atar' : t + ' highest scoring half: ' + o; }
+      case 84: case 85: { const t = sel.st === 84 ? H : A; return tr ? t + ' en çok golü ' + (o === 'Eşit' ? 'iki yarıda eşit' : o + ' yarıda') + ' atar' : t + ' highest scoring half: ' + (o === 'Eşit' ? 'equal' : o === '1.' ? '1st' : o === '2.' ? '2nd' : englishPeriod(o)); }
       case 86: return (tr ? 'Maç skoru ' : 'Correct score ') + o.replace(':', '-');
       case 717: return (tr ? 'İY skoru ' : 'HT score ') + o.replace(':', '-');
       case 12: return tr ? P + ' gol atar' : P + ' to score';
@@ -430,12 +477,12 @@
       case 67: return (tr ? 'Toplam korner ' : 'Total corners ') + o;
       case 68: return (tr ? 'İY toplam korner ' : '1st half corners ') + o;
       case 863: case 864: return (sel.st === 864 ? (tr ? 'İY ' : '1st half ') : '') + (tr ? 'Korner handikap ' : 'Corner handicap ') + l + ' · ' + side(o);
-      case 912: return o + (tr ? ' şut' : ' shots');
-      case 913: return o + (tr ? ' isabetli şut' : ' shots on target');
-      case 914: return o + (tr ? ' faul' : ' fouls');
-      case 915: return o + (tr ? ' ofsayt' : ' offsides');
-      case 917: return o + (tr ? ' taç' : ' throw-ins');
-      case 918: return o + (tr ? ' kale vuruşu' : ' goal kicks');
+      case 912: return op + (tr ? ' şut' : ' shots');
+      case 913: return op + (tr ? ' isabetli şut' : ' shots on target');
+      case 914: return op + (tr ? ' faul' : ' fouls');
+      case 915: return op + (tr ? ' ofsayt' : ' offsides');
+      case 917: return op + (tr ? ' taç' : ' throw-ins');
+      case 918: return op + (tr ? ' kale vuruşu' : ' goal kicks');
       /* V312: markets outside the analysis families (custom coupons can use every market on the bulletin). */
       case 91: case 719: case 737: { const h = sel.st === 719 ? (tr ? 'İY ' : '1st half ') : sel.st === 737 ? (tr ? 'Korner ' : 'Corners ') : (tr ? 'Gol ' : 'Goals '); return h + (o === 'Tek' ? (tr ? 'tek' : 'odd') : o === 'Çift' ? (tr ? 'çift' : 'even') : o); }
       case 658: return tr ? 'Kart ' + l + ' ' + au(o) : au(o) + ' ' + l + ' cards';
@@ -448,7 +495,7 @@
       case 866: return (tr ? 'İY / 2Y KG: ' : 'BTTS 1st / 2nd half: ') + o.split(' / ').map(vy).join(' / ');
       case 937: return (tr ? 'Kombo: ' : 'Combo: ') + o.replace(/Gol/g, tr ? 'Gol' : 'Goals').replace(/Korner/g, tr ? 'Korner' : 'Corners');
       case 718: return (tr ? 'İY/MS skoru ' : 'HT/FT score ') + o.replace(' ', ' / ');
-      default: return (sel.marketName || '') + ': ' + o;
+      default: return tr ? [sel.marketName, o].filter(Boolean).join(': ') : [englishMarket(sel.marketName), englishMarket(o)].filter(Boolean).join(': ');
     }
   }
 
@@ -761,6 +808,7 @@
   /* Title of a coupon in the page, the video and the caption. */
   function title(coupon, lang) {
     if (!coupon) return '';
+    if (coupon.titles?.[lang]) return coupon.titles[lang];
     if (coupon.custom) return customName(coupon, lang);
     /* V318: a mixed coupon is shown by its risk level only (its own name if the user typed one); no "mix" label. */
     if (coupon.mix) return (coupon.name ? coupon.name + ' · ' : '') + tierName(coupon.tier, lang);
@@ -867,7 +915,7 @@
   }
   function customName(coupon, lang) {
     if (!coupon) return '';
-    return coupon.name || (lang === 'en' ? 'Coupon ' : 'Kupon ') + (coupon.index || 1);
+    return coupon.titles?.[lang] || coupon.name || (lang === 'en' ? 'Coupon ' : 'Kupon ') + (coupon.index || 1);
   }
   /* Caption for custom coupons: picks, odds and totals only. */
   function customCaption(list, lang, info) {
@@ -927,7 +975,7 @@
       lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
     });
     lines.push('');
-    lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + coupon.totalOdds.toFixed(2) + (info && info.couponChance === false ? '' : ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(coupon.hitChance) : 'Estimated hit chance: ' + fmtPct(coupon.hitChance))));
+    lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + coupon.totalOdds.toFixed(2) + ((info && info.couponChance === false) || !Number.isFinite(coupon.hitChance) ? '' : ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(coupon.hitChance) : 'Estimated hit chance: ' + fmtPct(coupon.hitChance))));
     lines.push(oddsNote(coupon, lang));
     lines.push(tr ? 'Bu içerik istatistiksel analizdir, bahis tavsiyesi değildir. +18' : 'Statistical analysis, not betting advice. 18+');
     lines.push('');
@@ -946,7 +994,7 @@
         lines.push((i + 1) + '. ' + l.match.home + ' – ' + l.match.away + (info && info.time ? ' · ' + info.time(l.match) : ''));
         lines.push('   ' + label(l.selection, l.match, lang) + ' · ' + l.selection.odds.toFixed(2));
       });
-      lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2) + (info && info.couponChance === false ? '' : ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(c.hitChance) : 'Estimated hit chance: ' + fmtPct(c.hitChance))));
+      lines.push((tr ? 'Toplam oran: ' : 'Total odds: ') + c.totalOdds.toFixed(2) + ((info && info.couponChance === false) || !Number.isFinite(c.hitChance) ? '' : ' · ' + (tr ? 'Tahmini tutma ihtimali: ' + fmtPctTr(c.hitChance) : 'Estimated hit chance: ' + fmtPct(c.hitChance))));
     }
     lines.push('', oddsNote(list[0], lang));
     lines.push(tr ? 'Bu içerik istatistiksel analizdir, bahis tavsiyesi değildir. +18' : 'Statistical analysis, not betting advice. 18+');
@@ -968,5 +1016,5 @@
     return days.size > 1;
   }
 
-  return { matchModel, poissonGrid, gridP, reanalyse, withPicks, priceSelection, riskLevel, mixCoupon, title, spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
+  return { leagueLabel, matchModel, poissonGrid, gridP, reanalyse, withPicks, priceSelection, riskLevel, mixCoupon, title, spansDays, oddsNote, marketList, customCoupon, customName, customCaption, sortLegs, IDD_TIERS, FAMILY, iddaaSelections, TIERS, ORDER, selections, build, buildTier, label, shortLabel, reason, tierName, tierNote, caption, fairProbabilities, modelProbability };
 });

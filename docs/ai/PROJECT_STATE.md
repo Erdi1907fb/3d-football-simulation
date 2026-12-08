@@ -1,3 +1,7 @@
+## V336 · Kupon JSON’unu videoda yeniden açma
+
+Günün Kuponu, Kupon Sonucu dosyasını açarak kayıtlı maç sırası, seçim, oran ve ihtimallerle aynı kuponu çizer. V2 dosya video ayarlarını ve iki dilli analiz notunu da içerir. V1 okumaya devam eder. Video ve sonuç metni ortak etiket çevirisini kullanır.
+
 ## V335 · Değişiklik kamerası, ikinci toplar ve Dev Langırt skor seçimi
 
 Ortak 11v11 sahnesi değişiklik boyunca dördüncü hakeme ve iki oyuncuya kadraj önceliği verir. Değişiklik segmenti ile sonrasındaki oyun akışı ayrı zamanlanır. Uzun taç ceza sahasının kenarına yönelir. Direkten veya kaleciden dönen toplarda iki takımın yetişme ve temas şansı değerlendirilir. Dev Langırt istenen skoru aynı fizik motorunda tohumlu senaryo aramasıyla bulabilir.

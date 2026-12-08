@@ -1,3 +1,7 @@
+## V336 · Kupon JSON ve iki dilli video
+
+Günün Kuponu’na kayıtlı kuponu yeniden videoya dönüştürme eklendi. İngilizce maç kartlarında ilk yarı ve yaygın lig adları İngilizce gösterilir.
+
 ## V335 · Dev Langırt skor canlandırma ve 11v11 maç akışı
 
 Dev Langırt’a istenen skoru fiziksel senaryolardan seçme eklendi. 11v11 değişiklik kamerası LED tabelayı ve iki oyuncuyu takip eder. Taç hedefi, ikinci toplara reaksiyon, baskıda devam pası ve çizgiden çıkış kuralları güncellendi.

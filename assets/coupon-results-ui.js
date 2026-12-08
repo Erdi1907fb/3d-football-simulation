@@ -104,12 +104,13 @@
       const v = document.createElement('span'); v.className = 'verdict ' + g.verdict; v.textContent = g.verdict === 'won' ? tr('TUTTU ✅', 'WON ✅') : g.verdict === 'lost' ? tr('YATTI ❌', 'LOST ❌') : g.verdict === 'void' ? tr('İPTAL', 'VOID') : tr('SÜRÜYOR ⏳', 'OPEN ⏳');
       h.append(tt, v); card.append(h);
       const ol = document.createElement('ol');
+      const restored = R.restore(c, ci);
       c.legs.forEach((l, li) => {
         const r = g.legs[li], li_ = document.createElement('li');
         const mk = document.createElement('span'); mk.className = 'mark'; mk.textContent = MARK[r.status] || '⏳';
         const mid = document.createElement('div');
         const b = document.createElement('b'); b.textContent = l.match.home + ' – ' + l.match.away;
-        const said = document.createElement('small'); said.className = 'said'; said.textContent = tr('Dedik: ', 'We said: ') + (en ? l.pick.label.en : l.pick.label.tr);
+        const said = document.createElement('small'); said.className = 'said'; said.textContent = tr('Dedik: ', 'We said: ') + C.label(restored.legs[li].selection, l.match, en ? 'en' : 'tr');
         const got = document.createElement('small'); got.textContent = tr('Oldu: ', 'Happened: ') + (en ? r.actual.en : r.actual.tr);
         mid.append(b, said, got);
         const odd = document.createElement('span'); odd.className = 'odd'; odd.textContent = l.pick.odds.toFixed(2);
@@ -138,9 +139,7 @@
   function toCoupon(c, ci) {
     const g = graded[ci];
     return {
-      tier: c.tier || ['c1', 'c2', 'c3'][ci % 3], custom: c.custom, mix: c.mix, source: 'iddaa', titles: c.title, totalOdds: c.totalOdds, hitChance: c.hitChance || 0,
-      legs: c.legs.map(l => ({ match: { id: l.match.id, home: l.match.home, away: l.match.away, kickoff: l.match.kickoff, league: l.match.league || null },
-        selection: { market: 'iddaa', st: l.pick.st, line: l.pick.line, outcome: l.pick.outcome, odds: l.pick.odds, p: l.pick.p || 0.5, marketName: l.pick.market, key: l.match.id + '|' + l.pick.st + '|' + (l.pick.line == null ? '' : l.pick.line) + '|' + l.pick.outcome } })),
+      ...R.restore(c, ci),
       result: { legs: g.legs.map(x => ({ status: x.status === 'manual' || x.status === 'missing' || x.status === 'live' ? 'pending' : x.status, actual: x.actual })), verdict: g.verdict },
     };
   }
@@ -173,11 +172,12 @@
     const L = [(T ? '📊 What we said, what happened · ' : '📊 Biz ne dedik, ne oldu · ') + dateLabel(lang), ''];
     file.coupons.forEach((c, ci) => {
       const g = graded[ci];
+      const restored = R.restore(c, ci);
       if (file.coupons.length > 1) L.push('▪️ ' + (T ? c.title.en : c.title.tr).toLocaleUpperCase(T ? 'en-GB' : 'tr-TR'));
       c.legs.forEach((l, li) => {
         const r = g.legs[li], s = r.status;
         L.push((s === 'won' ? '✅ ' : s === 'lost' ? '❌ ' : s === 'void' ? '↩️ ' : '⏳ ') + l.match.home + ' – ' + l.match.away);
-        L.push('   ' + (T ? 'We said: ' + l.pick.label.en : 'Dedik: ' + l.pick.label.tr) + ' (' + l.pick.odds.toFixed(2) + ') · ' + (T ? 'Happened: ' + r.actual.en : 'Oldu: ' + r.actual.tr));
+        L.push('   ' + (T ? 'We said: ' : 'Dedik: ') + C.label(restored.legs[li].selection, l.match, lang) + ' (' + l.pick.odds.toFixed(2) + ') · ' + (T ? 'Happened: ' + r.actual.en : 'Oldu: ' + r.actual.tr));
       });
       L.push((T ? 'Total odds: ' : 'Toplam oran: ') + c.totalOdds.toFixed(2) + ' · ' + (g.verdict === 'won' ? (T ? 'COUPON WON ✅' : 'KUPON TUTTU ✅') : g.verdict === 'lost' ? (T ? 'coupon lost ❌' : 'kupon yattı ❌') : (T ? 'still open ⏳' : 'maçlar sürüyor ⏳')), '');
     });

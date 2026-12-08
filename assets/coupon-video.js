@@ -227,7 +227,7 @@
     /* V323 result mode ("biz ne dedik, ne oldu"): coupon.result = { legs: [{status, actual:{tr,en}}], verdict } from
      * Next90CouponResults; the card shows what happened and a TUTTU / YATTI stamp instead of chances. */
     const RES = coupon.result || null;
-    const legChance = !RES && !custom && spec.legChance !== false, couponChance = !RES && !custom && spec.couponChance !== false;
+    const legChanceEnabled = !RES && !custom && spec.legChance !== false, couponChance = !RES && !custom && spec.couponChance !== false && Number.isFinite(coupon.hitChance);
     const nameOf = c => (c.titles ? c.titles[lang] || c.titles.tr : C.title ? C.title(c, lang) : c.custom ? C.customName(c, lang) : C.tierName(c.tier, lang));
     const tierUp = up(nameOf(coupon), lang);
     const legsTxt = legs.length + (tr ? ' maç' : legs.length === 1 ? ' match' : ' matches');
@@ -316,6 +316,7 @@
       const a = slipIn(ctx, tReal, TL, 'side', first);
       ctx.globalAlpha = a;
       /* V320: with the chances hidden the card carries no ruler or analysis text, so the slip is shorter and re-centred. */
+      const legChance = legChanceEnabled && Number.isFinite(s.p);
       const plain = !custom && !legChance && !RES;
       if (plain) ctx.translate(0, 110);
       slip(ctx, 40, 350, 880, plain ? 870 : 1090, sd);
@@ -324,7 +325,8 @@
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       /* V318: only "MAÇ 2 / 6" here (no coupon kind / name); a bare "2 / 6" next to odds read like a price. */
       ctx.fillStyle = accent; ctx.font = font(40, 'cond'); ctx.fillText((tr ? 'MAÇ ' : 'MATCH ') + (i + 1) + ' / ' + legs.length, x0, 430);
-      const meta = fitText(ctx, up((m.league && m.league.name ? m.league.name + ' · ' : '') + timeOf(m), lang), 400, 30, 'cond', 20);
+      const league = C.leagueLabel(m.league, lang);
+      const meta = fitText(ctx, up((league ? league + ' · ' : '') + timeOf(m), lang), 400, 30, 'cond', 20);
       ctx.fillStyle = INK2; ctx.font = font(meta.size, 'cond'); ctx.textAlign = 'right'; ctx.fillText(meta.text, x1, 428);
       ctx.fillStyle = INK; ctx.fillRect(x0, 450, x1 - x0, 3);
       // Teams, one per line like a printed fixture.
@@ -530,7 +532,7 @@
     legs.forEach((leg, i) => {
       const t0 = tLegs + i * TL;
       cues.push({ t: t0, kind: 'card', tier: coupon.tier }, { t: t0 + 0.6, kind: 'odds', tier: coupon.tier, odds: leg.selection.odds });
-      if (legChance) cues.push({ t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
+      if (legChanceEnabled && Number.isFinite(leg.selection.p)) cues.push({ t: t0 + 0.95, kind: 'prob', tier: coupon.tier, p: leg.selection.p });
     });
     cues.push({ t: tSummary, kind: 'card', tier: coupon.tier });
     legs.forEach((leg, i) => cues.push({ t: tSummary + 0.25 + i * 0.12, kind: 'tick', tier: coupon.tier }));
@@ -555,7 +557,7 @@
     const tCompare = t, tOutro = tCompare + T_COMPARE, duration = tOutro + T_OUTRO;
     const seed0 = hash(coupons.map(c => c.tier + c.totalOdds).join());
     const pct = p => (tr ? '%' + Math.round(p * 100) : Math.round(p * 100) + '%');
-    const custom = coupons.some(c => c.custom), results = coupons.some(c => c.result), noChance = custom || results || spec.couponChance === false;
+    const custom = coupons.some(c => c.custom), results = coupons.some(c => c.result), noChance = custom || results || spec.couponChance === false || coupons.every(c => !Number.isFinite(c.hitChance));
 
     function enter(ctx, t, len) {
       const kin = back(t / 0.55), kout = ease((t - (len - 0.35)) / 0.35);
@@ -585,7 +587,7 @@
         ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = font(Math.min(96, rowH * 0.4), 'cond');
         ctx.fillText(c.totalOdds.toFixed(2), noChance ? x1 : x1 - 200, mid + rowH * 0.12);
         if (c.result) { const v = c.result.verdict; ctx.fillStyle = v === 'won' ? '#1d8a4a' : v === 'lost' ? '#c0392b' : '#8a7a52'; ctx.font = font(Math.min(30, rowH * 0.13), 'cond'); ctx.fillText(v === 'won' ? (tr ? 'TUTTU ✓' : 'WON ✓') : v === 'lost' ? (tr ? 'YATTI ✗' : 'LOST ✗') : (tr ? 'SÜRÜYOR' : 'OPEN'), x1, mid + rowH * 0.32); }
-        if (!noChance) { ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand'); ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1); }
+        if (!noChance && Number.isFinite(c.hitChance)) { ctx.fillStyle = acc; ctx.font = font(Math.min(64, rowH * 0.28), 'hand'); ctx.fillText('~' + pct(c.hitChance), x1, mid + rowH * 0.1); }
         if (i < coupons.length - 1) perforation(ctx, x0, x1, y + rowH - 4);
       });
       ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.fillStyle = INK2;

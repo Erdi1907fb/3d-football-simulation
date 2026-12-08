@@ -1,3 +1,10 @@
+## [2026-12-08] Codex · V336 — Kupon JSON’u yeniden üretim ve dil
+
+- Kaynak V335. Canlı V334 doğrulandığı için birikimli tek PHP V334 tabanlıdır. V335 kopyasında da mevcut dosyalar korunarak kurulur.
+- Günün Kuponu `kpFile`: V1 ve V2 Kupon Sonucu JSON’unu açar. Dosya, live oran API'sine gitmeden maç ve kupon sırasını, seçimleri, fiyatları ve olasılıkları kullanır. V2 ayrıca kaynak, iki dilli açıklama, tempo, hız, çözünürlük, ihtimal görünürlüğü ve ses ayarını kaydeder.
+- İngilizce seçimde sağlayıcıdan gelen İY/2Y etiketleri ve maç kartındaki lig adı işlenir. Sonuç sayfası da aynı seçim biçimleyicisini kullanır.
+- Chromium’da eski formatı açma, iki video dili, kayıtlı sıra ve oran, V2 yeniden indirme, ayarları geri yükleme ve gerçek MP4 üretimi doğrulandı. [Güncelleme notu](research/coupon-replay-v336/README.md)
+
 ## [2026-12-08] Codex · V335 — Dev Langırt skoru, değişiklik yayını, 11v11 ikinci top ve taç
 
 - Başlangıç `e00e46c2` V334. Canlı Hostinger V334 ve dosyaları eşleşiyordu.
