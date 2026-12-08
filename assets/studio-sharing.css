@@ -1,0 +1,41 @@
+.simulation-post {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  color: #eef5f9;
+  background: #0e222e;
+  border: 1px solid #2e4b5c;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.simulation-post summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.simulation-post label {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+
+.simulation-post input,
+.simulation-post textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem;
+  color: inherit;
+  background: #091a24;
+  border: 1px solid #3d5968;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.simulation-post button {
+  margin-top: 0.4rem;
+}
+
+.simulation-post p:empty {
+  display: none;
+}

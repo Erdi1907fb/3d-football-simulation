@@ -1,3 +1,9 @@
+## V338 · Türkçe ve İngilizce paylaşım metinleri
+
+- 13 modda, Kupon ve 90 Dakika ekranlarında ayrı başlık ve skorsuz açıklama şablonları.
+- İngilizce Langırt adı sayfada, arenada, oyun içi başlıklarda ve paylaşım metninde Pinball.
+- Tek PHP güncelleyici canlı V336 tabanından V337 ve V338 değişikliklerini birlikte kurar.
+
 ## V337 · Paylaşım başlığı ve açıklaması, iPhone kaydı, forma kontrastı
 
 Günün Kuponu ve Skor Tahmini · 90 Dakika’da Türkçe/İngilizce, skorsuz, beş etiketli paylaşım alanları eklendi. iPhone’da videoyu kaydettikten sonra maç seçimine dönülebilir. Benzer forma setleri otomatik olarak ayrılır.

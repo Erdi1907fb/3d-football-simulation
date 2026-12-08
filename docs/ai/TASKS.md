@@ -1,3 +1,4 @@
+- T-511 · done (V338) · codex · 13 oyun modu, Kupon ve 90 Dakika için iki dilli başlık ve açıklamalar. İngilizce Pinball. V336 tabanlı birikimli PHP. files: studio-sharing, foosball-ui, foosball-scene, sayfa girişleri, studio-posts.
 - T-510 · done (V337) · codex · İki analiz stüdyosunda skorsuz paylaşım metni, iOS video kaydı ve ortak forma kontrastı. Fiziksel iPhone testi açık.
 - T-509 · done (V336) · codex · Günün Kuponu JSON ile yeniden üretim ve video dili. files: coupon-ui, coupon-engine, coupon-video, coupon-results, kupon.html, release.
 - T-508 · done (V335) · codex · V335 Dev Langırt skor canlandırma, oyuncu değişikliği kamerası, taç ve seken top kararları. files: foosball, match, scene, substitutions, loose-play, possession, release.

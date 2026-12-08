@@ -1,3 +1,7 @@
+## V338 · Moda göre paylaşım metinleri
+
+Maç merkezi, bağımsız stüdyolar ve turnuva bölümleri, seçilen dilde kopyalanabilir video başlığı ve skorsuz açıklama sunar. Günün Kuponu ile 90 Dakika ayrı şablon kullanır. İngilizce Langırt adı sayfada ve videoda Pinball’dır.
+
 ## V337 · Paylaşım metni, iPhone kaydı ve forma ayrımı
 
 İki video stüdyosu seçilen dilde skorsuz başlık ve açıklama üretir. iOS dosya paylaşımı uygulama içinde başlar ve gerektiğinde Safari bağlantısı kopyalanabilir. Ortak forma seçimi şort ve çorap kontrastını da hesaba katar. [Sürüm notu](research/social-save-v337/README.md)

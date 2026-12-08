@@ -1,3 +1,10 @@
+## [2026-12-08] Codex · V338 — modlara paylaşım alanı ve Pinball
+
+- Yerel değişiklik, Next90Sim başlığı ve skorsuz paylaşım açıklamasını maç merkezi, alt oyun modları ve bağımsız stüdyoların çıktı bölümüne ekler. Turnuva metni seçilen video bölümünün maçlarını listeler.
+- Kullanıcının YouTube Studio görüntülerindeki 11’e 11, 5v5, Penaltılar, Ayak Tenisi, Araba Futbolu, Üst Direk Kapışması ve Langırt başlıkları referanstır. İngilizce Foot Tennis için son örnekteki ⚽ 🏓, Türkçe Ayak Tenisi için ⚽ 🎾 kullanılır. Karşı Karşıya, Ayak Basketbolu ve Futbol Bowlingi aynı ayraç düzenine uyarlandı.
+- Kullanıcı İngilizce Langırt adını Pinball olarak belirledi. Türkçe Langırt adı korunur. Kupon ve 90 Dakika ekranları ayrı Türkçe ve İngilizce şablon kullanır.
+- Canlı V336 doğrulandı. V338 güncelleyicisi V337 içeriğini de kurar.
+
 ## [2026-12-08] Codex · V337 — Paylaşım metni, iOS kaydı ve forma kontrastı
 
 - Social-copy alanları seçilen çıktı dilini, maç listesini ve turnuvayı kullanır. Tahminler, kupon seçimleri ve oranlar paylaşım başlığına veya açıklamasına girmez. Tekrarlanan maçlar ilk video sırasındaki konumda gösterilir.
