@@ -1,3 +1,4 @@
+- T-510 · done (V337) · codex · İki analiz stüdyosunda skorsuz paylaşım metni, iOS video kaydı ve ortak forma kontrastı. Fiziksel iPhone testi açık.
 - T-509 · done (V336) · codex · Günün Kuponu JSON ile yeniden üretim ve video dili. files: coupon-ui, coupon-engine, coupon-video, coupon-results, kupon.html, release.
 - T-508 · done (V335) · codex · V335 Dev Langırt skor canlandırma, oyuncu değişikliği kamerası, taç ve seken top kararları. files: foosball, match, scene, substitutions, loose-play, possession, release.
 - T-506 · done (V334) · claude · Araba futbolu AI (topun yanından geçme ~yarıya, kurtarış), devre/maç sonu hakem çakışması, uzak kamerada kafa okunurluğu.

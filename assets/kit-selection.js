@@ -7,10 +7,30 @@ function colors(k){if(k.palette?.length)return k.palette;return k.style&&k.style
 function contrast(a,b){const x=colors(a),y=colors(b),norm=p=>p.reduce((s,c)=>s+c.weight,0),direct=(p,q)=>p.reduce((s,c)=>s+c.weight*Math.min(...q.map(d=>distance(c.color,d.color))),0)/norm(p);return .75*(direct(x,y)+direct(y,x))/2+.25*distance(a.shirt,b.shirt);}
 function variants(t,fallback){const record=Manifest?.teams?.[t.kitCatalogId||t.id],real=Object.values(record?.variants||{}).filter(k=>!k.variant.startsWith('gk_'));return fallback.map(k=>{const match=real.find(v=>v.variant===k.variant);return match?{...k,...match,season:record.season,source:record.source}:k;});}
 function keepers(t){const record=Manifest?.teams?.[t.kitCatalogId||t.id],real=Object.values(record?.variants||{}).filter(k=>k.variant.startsWith('gk_'));return real.length?real.map(k=>({...k,season:record.season,source:record.source})): [t.kit.keeper,0x15949b,0xeac23f,0xb04a87,0x1f293b,0xe9e8e2].filter((x,i,a)=>a.indexOf(x)===i).map((shirt,i)=>({variant:'gk_'+i,shirt,stripe:shirt,shorts:shirt,socks:shirt,number:distance(shirt,0xffffff)>50?0xffffff:0x101924,style:'solid'}));}
-function select(ts,options){const preferred=[options[0].find(k=>k.variant==='home')||options[0][0],options[1].find(k=>k.variant==='away')||options[1][0]],safe=contrast(...preferred)>=35;let chosen=preferred;
- if(!safe){const fallbackCost=(kit,i)=>options[i].some(k=>k.texture)&&!kit.texture?80:0,candidates=options[0].flatMap(h=>options[1].map(a=>({kits:[h,a],contrast:contrast(h,a),cost:(h.variant==='home'?0:h.variant==='away'?20:24)+(a.variant==='away'?0:a.variant==='third'?4:7)+fallbackCost(h,0)+fallbackCost(a,1)}))),valid=candidates.filter(c=>c.contrast>=35);chosen=(valid.length?valid.sort((a,b)=>a.cost-b.cost||b.contrast-a.contrast):candidates.sort((a,b)=>(b.contrast*3-b.cost)-(a.contrast*3-a.cost)))[0].kits;}
+// A striped shirt can have a large light area even if its primary swatch is dark.
+function fieldContrast(a,b){
+ const shirt=contrast(a,b);
+ const shorts=distance(a.shorts??a.shirt,b.shorts??b.shirt);
+ const socks=distance(a.socks??a.shirt,b.socks??b.shirt);
+ return {shirt,overall:.82*shirt+.13*shorts+.05*socks};
+}
+function distinguishable(c){return c.shirt>=35&&c.overall>=36;}
+function select(ts,options){
+ const preferred=[options[0].find(k=>k.variant==='home')||options[0][0],options[1].find(k=>k.variant==='away')||options[1][0]];
+ const safe=distinguishable(fieldContrast(...preferred));
+ let chosen=preferred;
+ if(!safe){
+  const fallbackCost=(kit,i)=>options[i].some(k=>k.texture)&&!kit.texture?80:0;
+  const candidates=options[0].flatMap(h=>options[1].map(a=>({
+   kits:[h,a],difference:fieldContrast(h,a),
+   cost:(h.variant==='home'?0:h.variant==='away'?20:24)+(a.variant==='away'?0:a.variant==='third'?4:7)+fallbackCost(h,0)+fallbackCost(a,1)
+  })));
+  const valid=candidates.filter(c=>distinguishable(c.difference));
+  chosen=(valid.length?valid.sort((a,b)=>a.cost-b.cost||b.difference.overall-a.difference.overall)
+   :candidates.sort((a,b)=>(b.difference.overall*3-b.cost)-(a.difference.overall*3-a.cost)))[0].kits;
+ }
  for(let i=0;i<2;i++)ts[i].kit={...chosen[i]};
  const gk=ts.map(keepers),pairs=gk[0].flatMap(h=>gk[1].map(a=>({kits:[h,a],score:Math.min(contrast(h,chosen[0]),contrast(h,chosen[1]),contrast(a,chosen[0]),contrast(a,chosen[1]),contrast(h,a),distance(h.shirt,0xd9ed53),distance(a.shirt,0xd9ed53))})));
  const best=pairs.sort((a,b)=>b.score-a.score)[0];for(let i=0;i<2;i++){ts[i].kit.keeperSet={...best.kits[i]};ts[i].kit.keeper=best.kits[i].shirt;ts[i].kit.selection={contrast:Math.round(contrast(...chosen)*10)/10,preferred:safe,season:chosen[i].season||null};}return ts;
 }
-return{distance,contrast,variants,select,keepers};});
+return{distance,contrast,fieldContrast,distinguishable,variants,select,keepers};});

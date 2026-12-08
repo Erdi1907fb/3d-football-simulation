@@ -1,3 +1,7 @@
+## V337 · Paylaşım başlığı ve açıklaması, iPhone kaydı, forma kontrastı
+
+Günün Kuponu ve Skor Tahmini · 90 Dakika’da Türkçe/İngilizce, skorsuz, beş etiketli paylaşım alanları eklendi. iPhone’da videoyu kaydettikten sonra maç seçimine dönülebilir. Benzer forma setleri otomatik olarak ayrılır.
+
 ## V336 · Kupon JSON ve iki dilli video
 
 Günün Kuponu’na kayıtlı kuponu yeniden videoya dönüştürme eklendi. İngilizce maç kartlarında ilk yarı ve yaygın lig adları İngilizce gösterilir.

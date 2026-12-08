@@ -1,3 +1,7 @@
+## V337 · Paylaşım metni, iPhone kaydı ve forma ayrımı
+
+İki video stüdyosu seçilen dilde skorsuz başlık ve açıklama üretir. iOS dosya paylaşımı uygulama içinde başlar ve gerektiğinde Safari bağlantısı kopyalanabilir. Ortak forma seçimi şort ve çorap kontrastını da hesaba katar. [Sürüm notu](research/social-save-v337/README.md)
+
 ## V336 · Kupon JSON’unu videoda yeniden açma
 
 Günün Kuponu, Kupon Sonucu dosyasını açarak kayıtlı maç sırası, seçim, oran ve ihtimallerle aynı kuponu çizer. V2 dosya video ayarlarını ve iki dilli analiz notunu da içerir. V1 okumaya devam eder. Video ve sonuç metni ortak etiket çevirisini kullanır.

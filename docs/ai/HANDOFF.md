@@ -1,3 +1,10 @@
+## [2026-12-08] Codex · V337 — Paylaşım metni, iOS kaydı ve forma kontrastı
+
+- Social-copy alanları seçilen çıktı dilini, maç listesini ve turnuvayı kullanır. Tahminler, kupon seçimleri ve oranlar paylaşım başlığına veya açıklamasına girmez. Tekrarlanan maçlar ilk video sırasındaki konumda gösterilir.
+- iOS video kaydı Web Share üzerinden çalışır. Kullanılamadığında sayfa içi Safari bağlantısı gösterilir. Fiziksel iPhone testi açık.
+- Ortak otomatik forma seçimi palet, şort, çorap kontrastını dikkate alır. LASK–Fenerbahçe siyah/açık forma kullanır. Analiz ve fikstür verileri aynı kalır.
+- V336 tabanına tek PHP. [Kurulum ve test notları](research/social-save-v337/README.md)
+
 ## [2026-12-08] Codex · V336 — Kupon JSON’u yeniden üretim ve dil
 
 - Kaynak V335. Canlı V334 doğrulandığı için birikimli tek PHP V334 tabanlıdır. V335 kopyasında da mevcut dosyalar korunarak kurulur.
