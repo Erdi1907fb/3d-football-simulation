@@ -36,6 +36,14 @@ try {
     check($closed['closedRounds']===1,'Round closes once all results known');
     $record=pp_read($dir.'/forecast-review-ucl.json')['rounds']['week-6'];
     check($record['summary']['exactScores']===2 && $record['studio']['coupon']['correct']===1 && $record['studio']['90-minute']['exact']===1,'Reports count only available pre-match snapshots');
+    check($record['lessons']['scoreMisses']===0 && $record['studio']['90-minute']['correctOutcomes']===1,'Weekly lessons and studio outcomes are recorded on close');
+    $surprise=$record['matches'][0];$surprise['result']['score']=['home'=>3,'away'=>5];
+    $missing=$record['matches'][1];$missing['prediction']=null;
+    $lesson=fr_round_lessons([$surprise,$missing]);
+    check($lesson['missingPreMatchForecasts']===1 && $lesson['outcomeMisses']===1 && (float)$lesson['actualMinusPredictedGoalsPerMatch']===5.0
+        && $lesson['largestMisses'][0]['actualOutcomeProbability']===.18,'Separate poor forecast, surprise results and absent predictions');
+    $trend=fr_team_reports([$surprise]);
+    check($trend['arsenal']['averageGoalError']['for']===1.0 && $trend['arsenal']['averageGoalError']['against']===4.0,'Team records direction of goal errors');
     $archive=$dir.'/forecast-studio-'.$older->format('Y-m-d').'.json';$originalStudio=pp_read($archive);
     check(fr_compact_studio($cfg,$now)===0,'Do not archive during the active evaluation window');
     check(fr_compact_studio($cfg,$now->modify('+37 days'))===1&&!is_file($archive)&&fr_studio_read($archive)===$originalStudio,'Compact only reviewed records and read them back exactly');

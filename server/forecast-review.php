@@ -195,6 +195,30 @@ function fr_metrics(array $rows):array {
     return ['evaluated'=>$n,'exactScores'=>$exact,'correctOutcomes'=>$outcomes,'brier'=>$n?round($brier/$n,5):null,'logLoss'=>$n?round($loss/$n,5):null];
 }
 
+function fr_round_lessons(array $rows): array {
+    $misses = []; $missing = 0; $outcomeMisses = 0; $goalBias = 0;
+    foreach ($rows as $row) {
+        $prediction = $row['prediction'] ?? null;
+        if (!$prediction) { $missing++; continue; }
+        $actual = $row['result']['score'];
+        $score = $prediction['score'];
+        $direction = $actual['home'] <=> $actual['away'];
+        $wrongOutcome = $direction !== ($score['home'] <=> $score['away']);
+        $outcomeMisses += (int)$wrongOutcome;
+        $goalBias += array_sum($actual) - array_sum($score);
+        if ($score === $actual) continue;
+        $side = $direction > 0 ? 'home' : ($direction < 0 ? 'away' : 'draw');
+        $misses[] = ['home'=>$row['home'], 'away'=>$row['away'], 'prediction'=>$score, 'actual'=>$actual,
+            'wrongOutcome'=>$wrongOutcome, 'actualOutcomeProbability'=>$prediction['probabilities'][$side],
+            'absoluteGoalError'=>abs($actual['home']-$score['home'])+abs($actual['away']-$score['away'])];
+    }
+    usort($misses, fn($a,$b)=>[$b['wrongOutcome'],$b['absoluteGoalError'],-$b['actualOutcomeProbability']]
+        <=> [$a['wrongOutcome'],$a['absoluteGoalError'],-$a['actualOutcomeProbability']]);
+    $sample = count($rows) - $missing;
+    return ['missingPreMatchForecasts'=>$missing, 'scoreMisses'=>count($misses), 'outcomeMisses'=>$outcomeMisses,
+        'actualMinusPredictedGoalsPerMatch'=>$sample ? round($goalBias/$sample, 2) : null, 'largestMisses'=>array_slice($misses, 0, 5)];
+}
+
 /** Club-level results and forecast errors for an already closed competition sample. */
 function fr_team_reports(array $rows): array {
     require_once __DIR__ . "/season-data.php";
@@ -218,6 +242,8 @@ function fr_team_reports(array $rows): array {
                 $t['checked']++;
                 $t['exactScores'] += (int)($score === $prediction['score']);
                 $t['correctOutcomes'] += (int)($outcome === ($prediction['score'][$side] <=> $prediction['score'][$opponent]));
+                $t['goalErrors']['for'] = ($t['goalErrors']['for'] ?? 0) + $gf - $prediction['score'][$side];
+                $t['goalErrors']['against'] = ($t['goalErrors']['against'] ?? 0) + $ga - $prediction['score'][$opponent];
             }
             $t['recent'][] = ['kickoff' => $row['kickoff'], 'opponent' => $row[$opponent], 'home' => $side === 'home',
                 'scored' => $gf, 'conceded' => $ga, 'predictedFor' => $prediction['score'][$side] ?? null,
@@ -228,6 +254,8 @@ function fr_team_reports(array $rows): array {
     foreach ($teams as &$t) {
         usort($t['recent'], fn($a, $b) => $b['kickoff'] <=> $a['kickoff']);
         $t['recent'] = array_slice($t['recent'], 0, 12);
+        $t['averageGoalError'] = $t['checked'] ? array_map(fn($sum)=>round($sum/$t['checked'], 2), $t['goalErrors']) : null;
+        unset($t['goalErrors']);
     }
     unset($t);
     ksort($teams);
@@ -313,7 +341,8 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
                 unset($r);
             }
             $review['rounds'][$key]=['round'=>$key,'completedAfter'=>$latest[$key]+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
-                'void'=>$void,'summary'=>fr_metrics($rows),'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'matches'=>$rows];
+                'void'=>$void,'summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows),
+                'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'matches'=>$rows];
         }
         if ($keys) {
             uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);
@@ -454,7 +483,7 @@ function fr_compact_studio(array $cfg,DateTimeImmutable $now):int {
 }
 
 function fr_studio_metrics(array $rows,string $dir):array {
-    $dates=[];$score=['evaluated'=>0,'exact'=>0];$coupon=['evaluated'=>0,'correct'=>0,'ungraded'=>0];
+    $dates=[];$score=['evaluated'=>0,'exact'=>0,'correctOutcomes'=>0];$coupon=['evaluated'=>0,'correct'=>0,'ungraded'=>0];
     foreach ($rows as $r) {
         $event=(int)($r['result']['eventId']??0);
         if (!$event) continue;
@@ -465,7 +494,13 @@ function fr_studio_metrics(array $rows,string $dir):array {
         }
         foreach ($dates[$date][$event]??[] as $p) {
             if (abs($p['kickoff']-$r['kickoff'])>7200 || (strtotime($p['savedAt'])?:PHP_INT_MAX)>=$r['kickoff']) continue;
-            if ($p['kind']==='90-minute') {$score['evaluated']++;$score['exact']+=(int)($p['score']===$r['result']['score']);continue;}
+            if ($p['kind']==='90-minute') {
+                $score['evaluated']++;
+                $actual=$r['result']['score'];
+                $score['exact']+=(int)($p['score']===$actual);
+                $score['correctOutcomes']+=(int)(($p['score']['home']<=>$p['score']['away'])===($actual['home']<=>$actual['away']));
+                continue;
+            }
             $outcome=fr_coupon_grade($p,$r['result']);
             if ($outcome===null) $coupon['ungraded']++;
             else {$coupon['evaluated']++;$coupon['correct']+=(int)$outcome;}

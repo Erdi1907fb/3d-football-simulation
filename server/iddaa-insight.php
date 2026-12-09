@@ -771,7 +771,34 @@ function iq_espn_card_rows(array $doc, string $teamId, int $season, int $cutoff)
     return $rows;
 }
 
-function iq_studio_passing(array $fixtures, array $fixture, string $side, array $cfg, DateTimeImmutable $now, float $deadline, ?callable $fetcher): ?array {
+function iq_studio_observation(array $doc, string $teamId, string $event, int $cutoff): array {
+    $header = $doc['header'] ?? [];
+    $match = $header['competitions'][0] ?? [];
+    $timestamp = strtotime((string)($match['date'] ?? ''));
+    if ((string)($header['id'] ?? '') !== $event || !$timestamp || $timestamp + 9000 >= $cutoff
+        || $cutoff - $timestamp > 180 * 86400 || ($match['status']['type']['name'] ?? '') !== 'STATUS_FULL_TIME'
+        || empty($match['status']['type']['completed']) || ($match['status']['period'] ?? 2) > 2
+        || isset($doc['format']['overtime']) || isset($doc['format']['shootout'])) return [];
+    $ids = array_unique(array_map(fn($row)=>(string)($row['team']['id'] ?? $row['id'] ?? ''), $match['competitors'] ?? []));
+    if (count($ids) !== 2 || !in_array($teamId, $ids, true) || in_array('', $ids, true)) return [];
+    $fields = ['possessionPct'=>['possession',10,90], 'totalPasses'=>['passes',100,1200], 'totalShots'=>['shots',0,55],
+        'shotsOnTarget'=>['onTarget',0,35], 'wonCorners'=>['corners',0,30], 'offsides'=>['offsides',0,20],
+        'yellowCards'=>['yellow',0,15], 'redCards'=>['red',0,5], 'foulsCommitted'=>['fouls',0,55]];
+    $result = [];
+    foreach ($doc['boxscore']['teams'] ?? [] as $row) {
+        $id = (string)($row['team']['id'] ?? '');
+        if (!in_array($id, $ids, true)) continue;
+        $direction = $id === $teamId ? 'own' : 'opponent';
+        foreach ($row['statistics'] ?? [] as $stat) {
+            $field = $fields[$stat['name'] ?? ''] ?? null;
+            $value = $stat['value'] ?? $stat['displayValue'] ?? null;
+            if ($field && is_numeric($value) && $value >= $field[1] && $value <= $field[2]) $result[$direction][$field[0]] = (float)$value;
+        }
+    }
+    return $result;
+}
+
+function iq_studio_team_stats(array $fixtures, array $fixture, string $side, array $cfg, DateTimeImmutable $now, float $deadline, ?callable $fetcher): array {
     $teamId = (string)($fixture[$side]['espnId'] ?? '');
     $cutoff = $now->getTimestamp();
     $competition = pp_players_code($fixture);
@@ -786,9 +813,35 @@ function iq_studio_passing(array $fixtures, array $fixture, string $side, array 
             : ((string)($previous['away']['espnId'] ?? '') === $teamId ? 'away' : null);
         if ($venue) $candidates[$event] = compact('code', 'kick', 'venue', 'event');
     }
+    if (in_array($competition, ['uefa.champions','uefa.europa','uefa.europa.conf'], true)
+        && !array_filter($candidates, fn($row)=>$row['code'] !== $competition) && microtime(true) + 2 < $deadline) {
+        try {
+            $net = $cfg; $net['request_timeout_seconds'] = 2;
+            $season = (int)$now->format('Y') - ((int)$now->format('n') <= 6 ? 1 : 0);
+            $url = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/$teamId/schedule?season=$season";
+            $schedule = pp_players_json($url, $net, $now, $fetcher);
+            if ((string)($schedule['team']['id'] ?? '') === $teamId) foreach ($schedule['events'] ?? [] as $match) {
+                $code = (string)($match['league']['slug'] ?? '');
+                $event = (string)($match['id'] ?? '');
+                $kick = strtotime((string)($match['date'] ?? ''));
+                $detail = $match['competitions'][0] ?? [];
+                if ($code === $competition || !preg_match('/^[a-z][a-z0-9_.-]{1,40}$/D', $code)
+                    || !preg_match('/^\d{1,15}$/D', $event) || !$kick || $kick + 9000 >= $cutoff || $cutoff - $kick > 180*86400
+                    || ($detail['status']['type']['name'] ?? '') !== 'STATUS_FULL_TIME') continue;
+                foreach ($detail['competitors'] ?? [] as $team) {
+                    $venue = $team['homeAway'] ?? '';
+                    if ((string)($team['team']['id'] ?? '') === $teamId && in_array($venue,['home','away'],true))
+                        $candidates[$event] ??= compact('code','kick','venue','event');
+                }
+            }
+        } catch (Throwable $e) { /* An unlisted competition has no observed box-score evidence. */ }
+    }
     usort($candidates, fn($a, $b) => [$b['code'] === $competition, $b['kick']] <=> [$a['code'] === $competition, $a['kick']]);
-    $rows = []; $requests = 0;
-    foreach (array_slice($candidates, 0, 10) as $candidate) {
+    $primary = array_values(array_filter($candidates, fn($r)=>$r['code'] === $competition));
+    $secondary = array_values(array_filter($candidates, fn($r)=>$r['code'] !== $competition));
+    $ordered = [...array_slice($primary,0,2), ...array_slice($secondary,0,1), ...array_slice($primary,2,4), ...array_slice($secondary,1,4)];
+    $totals = []; $used = 0; $requests = 0;
+    foreach ($ordered as $candidate) {
         ['code'=>$code, 'event'=>$event, 'venue'=>$venue] = $candidate;
         $path = rtrim($cfg['storage_dir'], '/') . '/passing-summary-' . hash('sha256', $code . '|' . $event) . '.json';
         $cache = pp_read($path);
@@ -801,20 +854,24 @@ function iq_studio_passing(array $fixtures, array $fixture, string $side, array 
                 $url = "https://site.api.espn.com/apis/site/v2/sports/soccer/$code/summary?event=$event";
                 $doc = $fetcher ? $fetcher($url, $net) : pp_fetch($url, $net);
                 $doc = array_intersect_key($doc, array_flip(['header', 'boxscore', 'format']));
-                if ((string)($doc['header']['id'] ?? '') === $event && pp_passing_observation($doc, $teamId, $cutoff)) {
+                if (iq_studio_observation($doc, $teamId, $event, $cutoff)) {
                     pp_write($path, ['document'=>$doc, 'fetchedAt'=>$now->format(DATE_ATOM)]);
                 }
             } catch (Throwable $e) { continue; }
         }
-        if ((string)($doc['header']['id'] ?? '') !== $event || !($row = pp_passing_observation($doc, $teamId, $cutoff))) continue;
-        $row['weight'] = ($code === $competition ? 1 : .55) * ($side === $venue ? 1.35 : 1);
-        $rows[] = $row;
-        if (count($rows) >= 5) break;
+        $row = iq_studio_observation($doc, $teamId, $event, $cutoff);
+        if (!$row) continue;
+        $weight = ($code === $competition ? 1 : .42) * ($side === $venue ? 1.35 : 1);
+        foreach ($row as $direction=>$metrics) foreach ($metrics as $key=>$value) {
+            $sample = $totals[$direction][$key] ?? ['sum'=>0.0,'weight'=>0.0,'sampleMatches'=>0];
+            $sample['sum'] += $weight*$value;
+            $sample['weight'] += $weight;
+            $sample['sampleMatches']++;
+            $totals[$direction][$key] = $sample;
+        }
+        if (++$used >= 5) break;
     }
-    if (!$rows) return null;
-    $weight = array_sum(array_column($rows, 'weight'));
-    $attempts = array_sum(array_map(fn($row) => $row['attempts'] * $row['weight'], $rows));
-    return ['attemptsPer90'=>round($attempts / $weight, 2), 'sampleMatches'=>count($rows)];
+    return array_map(fn($metrics)=>array_map(fn($s)=>['average'=>round($s['sum']/$s['weight'],2),'sampleMatches'=>$s['sampleMatches']],$metrics),$totals);
 }
 
 function iq_studio_match_evidence(array $cfg, int $id, array $insight, DateTimeImmutable $now, ?callable $fetcher = null): array {
@@ -853,8 +910,8 @@ function iq_studio_match_evidence(array $cfg, int $id, array $insight, DateTimeI
     }
     foreach (['home', 'away'] as $side) {
         if (!preg_match('/^\d{1,12}$/D', (string)($fixture[$side]['espnId'] ?? ''))) continue;
-        $passing = iq_studio_passing($fixtures, $fixture, $side, $cfg, $now, microtime(true) + 4, $fetcher);
-        if ($passing) $insight[$side]['passing'] = $passing;
+        $stats = iq_studio_team_stats($fixtures, $fixture, $side, $cfg, $now, microtime(true) + 4, $fetcher);
+        if ($stats) $insight[$side]['studioStats'] = $stats;
     }
     return $insight;
 }

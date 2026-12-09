@@ -1,3 +1,8 @@
+## [2026-12-09] Codex · V340 tur dersleri ve tek maç istatistikleri
+
+- Kapanan turda en büyük skor sapmaları, sonuç isabeti, tahmini olmayan maçlar ve gol farkı ölçülür. Takım için son altı tur özetlenir. Yeni ağırlıkların geçmişten ayrılmış maçlarda üstün gelmesi gerekir.
+- Önceki ESPN maç istatistikleri kendi ve rakip değerleriyle okunur. Aynı turnuva ve saha durumu daha yüksek ağırlık alır. Tek maçta pas, şut, isabetli şut, topa sahip olma, ofsayt, korner ve kart üretimi bu geçmişten yararlanır.
+
 ## [2026-12-09] Codex · V340 çoklu maç video yerleşimi
 
 - 90 Dakika çoklu maçta Orijinal veya Reels güvenli alanı seçilir. Ön izleme ve MP4 aynı seçimi kullanır, her ikisi de 9:16. Tek maç kendi yerleşimini kullanır.

@@ -116,6 +116,18 @@
    *   - momentum: expected-goals share, pressure before each goal, the conceding side pushing after, a set-piece
    *     build-up, and a side down to ten men losing ground.
    * Deterministic per match. */
+  function studioAverage(insight, side, key, fallback, opponentWeight = .35) {
+    const opponent = side === 'home' ? 'away' : 'home';
+    const own = insight?.[side]?.studioStats?.own?.[key];
+    const opposed = insight?.[opponent]?.studioStats?.opponent?.[key];
+    let estimate = fallback;
+    for (const [sample, share] of [[own, 1 - opponentWeight], [opposed, opponentWeight]]) {
+      if (!sample || !Number.isFinite(sample.average)) continue;
+      estimate += (sample.average - fallback) * share * clamp(sample.sampleMatches / 4, 0, 1);
+    }
+    return estimate;
+  }
+
   function timeline(match, gh, ga, lh, la, iq) {
     const r = rng(hash(String(match.id) + '|' + match.home + '|' + match.away));
     const style = iq && iq.style || {}, sides = ['home', 'away'];
@@ -222,7 +234,8 @@
     const poissonDraw = l => { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L && k < 8); return k - 1; };
     for (const side of [0, 1]) {
       const c = iq && iq[sides[side]] && iq[sides[side]].cards;
-      const yAvg = c && c.yellow != null ? c.yellow : 1.9, rAvg = c && c.red != null ? c.red : 0.08;
+      const yAvg = studioAverage(iq, sides[side], 'yellow', c?.yellow ?? 1.9, .22);
+      const rAvg = studioAverage(iq, sides[side], 'red', c?.red ?? .08, .15);
       const ny = Math.min(5, poissonDraw(clamp(yAvg * 0.9, 0.6, 3.6)));
       const ym = []; for (let i = 0; i < ny; i++) ym.push(cardMinute(side, ym));
       ym.sort((a, b) => a - b);
@@ -278,7 +291,7 @@
     const random = rng(hash(match.id + '|single-match-stats'));
     const passRandom = rng(hash(match.id + '|single-match-passes'));
     const stats = Array.from({ length: 91 }, () => sides.map(() => ({
-      possession: 0, passes: 0, shots: 0, onTarget: 0, corners: 0, offsides: 0, yellow: 0, red: 0
+      possession: 0, passes: 0, shots: 0, onTarget: 0, corners: 0, offsides: 0, yellow: 0, red: 0, expected: 0
     })));
     function distribute(count, side, metric, curve) {
       const total = curve.reduce((sum, value) => sum + value, 0);
@@ -289,33 +302,38 @@
         if (metric === 'onTarget') stats[minute][side].shots++;
       }
     }
+    const possessionBias = (studioAverage(insight, 'home', 'possession', 50) - studioAverage(insight, 'away', 'possession', 50)) * .5;
     for (let minute = 1; minute <= 90; minute++) {
       const pressure = story.momentum[minute] || 0;
-      stats[minute][0].possession = clamp(50 + pressure * 25, 30, 70);
+      stats[minute][0].possession = clamp(50 + possessionBias + pressure * 22, 22, 78);
       stats[minute][1].possession = 100 - stats[minute][0].possession;
     }
     for (const [side, key] of sides.entries()) {
       const rate = Number(side ? info.la : info.lh) || 1.2;
       const curve = stats.slice(1).map(frame => frame[side].possession / 100);
       const share = curve.reduce((sum, value) => sum + value, 0) / curve.length;
-      const passing = insight?.[key]?.passing;
       const prior = (side ? 413 : 427) * share * 2;
-      const observed = Number(passing?.attemptsPer90);
-      const weight = observed >= 100 && observed <= 1200 ? clamp((passing.sampleMatches || 0) * .18, 0, .75) : 0;
-      const expectedPasses = weight ? prior * (1 - weight) + observed * weight : prior;
+      const expectedPasses = studioAverage(insight, key, 'passes', prior);
       for (const [i, possession] of curve.entries()) {
         const count = expectedPasses / 90 * (possession / share) * (.75 + .5 * passRandom());
         stats[i + 1][side].passes = Math.floor(count + passRandom());
       }
       const goals = story.goals.filter(goal => goal.side === side && goal.kind !== 'own-goal');
       for (const goal of goals) { stats[goal.min][side].shots++; stats[goal.min][side].onTarget++; }
-      const onTarget = Math.min(15, Math.max(goals.length, Math.round(2 + rate * 2 + random() * 2)));
-      const shots = Math.min(28, Math.max(onTarget, Math.round(6 + rate * 4 + random() * 4)));
-      const corners = Number(insight?.[key]?.cards?.cornersFor);
+      const onTarget = clamp(Math.round(studioAverage(insight, key, 'onTarget', 3 + rate * 2) + random() * 2 - 1), goals.length, Math.max(24, goals.length));
+      const shots = clamp(Math.round(studioAverage(insight, key, 'shots', 8 + rate * 4) + random() * 4 - 2), onTarget, Math.max(45,onTarget));
+      const corners = studioAverage(insight, key, 'corners', insight?.[key]?.cards?.cornersFor ?? (3 + rate));
       distribute(onTarget - goals.length, side, 'onTarget', curve);
       distribute(shots - onTarget, side, 'shots', curve);
-      distribute(clamp(Math.round((insight?.[key]?.cards?.cornersFor != null && Number.isFinite(corners) ? corners : 3 + rate) + random() * 2 - 1), 0, 15), side, 'corners', curve);
-      distribute(Math.floor(random() * 4), side, 'offsides', curve);
+      distribute(clamp(Math.round(corners + random() * 2 - 1), 0, 18), side, 'corners', curve);
+      distribute(clamp(Math.round(studioAverage(insight, key, 'offsides', 1.5) + random() * 3 - 1.5), 0, 12), side, 'offsides', curve);
+      // Spread the match's predicted xG across its simulated shots. Neither the published xG nor the final score changes.
+      const shotWeights = curve.map((possession, i) => {
+        const frame = stats[i + 1][side];
+        return (frame.shots + .5 * frame.onTarget) * (.7 + possession);
+      });
+      const totalWeight = shotWeights.reduce((sum, weight) => sum + weight, 0);
+      for (const [i, weight] of shotWeights.entries()) stats[i + 1][side].expected = totalWeight ? rate * weight / totalWeight : rate / 90;
     }
     for (const event of story.events) {
       const frame = stats[event.min][event.side];
@@ -325,9 +343,9 @@
     for (let m = 1; m <= 90; m++) for (const side of [0, 1]) {
       for (const key of Object.keys(stats[m][side])) stats[m][side][key] += stats[m - 1][side][key];
     }
-    return stats.map((frame, m) => frame.map((s, i) => ({
+    return stats.map((frame, m) => frame.map(s => ({
       ...s, possession: m ? Math.round(s.possession / m) : 50,
-      expected: Math.round(((i ? info.la : info.lh) || 0) * m / 90 * 100) / 100
+      expected: Math.round(s.expected * 100) / 100
     })));
   }
 

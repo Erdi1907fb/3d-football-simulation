@@ -1,3 +1,4 @@
+- T-518 · done (V340) · codex · Tur sonu sapma raporu, takım eğilimleri ve tek maç için turnuva ile saha bazlı ESPN istatistikleri.
 - T-517 · done (V340) · codex · 90 Dakika çoklu maçta orijinal veya Reels güvenli alanı seçimi.
 - T-516 · done (V340) · codex · 90 Dakika tekli/çoklu 1. dakika kapak çıktısı ve tek maç panel etiketleri ve geçmişe dayalı pas istatistiği.
 - T-515 · done (V340) · codex · Tek maç yayın grafiği, takım altında isimli olaylar, ilgili turnuvadan oyuncu disiplin verisi ve düdüklü MP4.

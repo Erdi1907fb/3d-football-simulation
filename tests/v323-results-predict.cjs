@@ -142,10 +142,16 @@ A.ok(labels.includes('MOMENTUM') && labels.includes('STATISTICS') && !labels.inc
 A.ok(labels.indexOf('Passes') === labels.indexOf('Possession') + 3);
 A.ok(images.includes(mark) && images.includes(leagueMark));
 A.ok(textCalls.filter(([,x,y])=>Math.abs(x)>20||Math.abs(y)>20).every(([,x,y])=>x<=896 && y>=250 && y<=1503), 'text inside the vertical safe area');
-const higherPassing = { ...note, match: { ...note.match, stats: { insight: { home: {passing:{attemptsPer90:640,sampleMatches:5}} } } } };
+const sample = average => ({average,sampleMatches:5});
+const higherPassing = { ...note, match: { ...note.match, stats: { insight: {
+  home: {studioStats:{own:{passes:sample(640), shots:sample(24), onTarget:sample(11), offsides:sample(5)}}},
+  away: {studioStats:{opponent:{shots:sample(22), onTarget:sample(10), offsides:sample(6)}}}
+} } } };
 const ordinary = P.singleStats(note), observedPasses = P.singleStats(higherPassing);
 A.equal(observedPasses[0][0].passes, 0);
 A.ok(observedPasses[90][0].passes > ordinary[90][0].passes && observedPasses[90][1].passes === ordinary[90][1].passes);
+A.ok(observedPasses[90][0].shots > ordinary[90][0].shots && observedPasses[90][0].onTarget > ordinary[90][0].onTarget && observedPasses[90][0].offsides > ordinary[90][0].offsides);
+A.equal(observedPasses[90][0].expected, note.info.lh);
 A.ok(observedPasses.slice(1).every((row, i) => row[0].passes >= observedPasses[i][0].passes));
 textCalls.length = 0;
 paint.drawCover(context);

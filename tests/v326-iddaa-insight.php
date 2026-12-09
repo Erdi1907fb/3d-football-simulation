@@ -109,8 +109,8 @@ foreach ([['1', 'tr.1', 'tur.1', false, 600], ['2', 'tr.1', 'tur.1', true, 450],
         'boxscore'=>['teams'=>[['team'=>['id'=>'1'], 'statistics'=>[['name'=>'totalPasses','value'=>$passes],['name'=>'accuratePasses','value'=>$passes*.8]]]]]];
     pp_write($dir . '/passing-summary-' . hash('sha256', $code . '|' . $event) . '.json', ['fetchedAt'=>$now->format(DATE_ATOM), 'document'=>$doc]);
 }
-$homePassing = iq_studio_passing($history, $fixture, 'home', $cfg, $now, 0, null);
-ok($homePassing['sampleMatches'] === 3 && abs($homePassing['attemptsPer90'] - (600+450*1.35+300*.55*1.35)/(1+1.35+.55*1.35)) < .01, 'observed passes favour the competition and matching venue');
+$homePassing = iq_studio_team_stats($history, $fixture, 'home', $cfg, $now, 0, null);
+ok($homePassing["own"]["passes"]["sampleMatches"] === 3 && abs($homePassing["own"]["passes"]["average"] - (600+450*1.35+300*.42*1.35)/(1+1.35+.42*1.35)) < .01, 'observed passes favour the competition and matching venue');
 $calls = [];
 [$e, $used] = pp_iq_pipeline($m, [], $cfg, $now, $fetch);
 ok($used && isset($e['iddaaInsight']) && $e['analysis']['iddaaStatus'] === 'used', 'pipeline used iddaa');
