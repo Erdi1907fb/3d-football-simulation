@@ -276,8 +276,9 @@
     const insight = match.stats?.insight;
     const sides = ['home', 'away'];
     const random = rng(hash(match.id + '|single-match-stats'));
+    const passRandom = rng(hash(match.id + '|single-match-passes'));
     const stats = Array.from({ length: 91 }, () => sides.map(() => ({
-      possession: 0, shots: 0, onTarget: 0, corners: 0, offsides: 0, yellow: 0, red: 0, subs: 0
+      possession: 0, passes: 0, shots: 0, onTarget: 0, corners: 0, offsides: 0, yellow: 0, red: 0
     })));
     function distribute(count, side, metric, curve) {
       const total = curve.reduce((sum, value) => sum + value, 0);
@@ -296,6 +297,16 @@
     for (const [side, key] of sides.entries()) {
       const rate = Number(side ? info.la : info.lh) || 1.2;
       const curve = stats.slice(1).map(frame => frame[side].possession / 100);
+      const share = curve.reduce((sum, value) => sum + value, 0) / curve.length;
+      const passing = insight?.[key]?.passing;
+      const prior = (side ? 413 : 427) * share * 2;
+      const observed = Number(passing?.attemptsPer90);
+      const weight = observed >= 100 && observed <= 1200 ? clamp((passing.sampleMatches || 0) * .18, 0, .75) : 0;
+      const expectedPasses = weight ? prior * (1 - weight) + observed * weight : prior;
+      for (const [i, possession] of curve.entries()) {
+        const count = expectedPasses / 90 * (possession / share) * (.75 + .5 * passRandom());
+        stats[i + 1][side].passes = Math.floor(count + passRandom());
+      }
       const goals = story.goals.filter(goal => goal.side === side && goal.kind !== 'own-goal');
       for (const goal of goals) { stats[goal.min][side].shots++; stats[goal.min][side].onTarget++; }
       const onTarget = Math.min(15, Math.max(goals.length, Math.round(2 + rate * 2 + random() * 2)));
@@ -310,7 +321,6 @@
       const frame = stats[event.min][event.side];
       if (event.type === 'yellow' || event.type === 'second-yellow') frame.yellow++;
       if (event.type === 'red' || event.type === 'second-yellow') frame.red++;
-      if (event.type === 'sub') frame.subs += event.count;
     }
     for (let m = 1; m <= 90; m++) for (const side of [0, 1]) {
       for (const key of Object.keys(stats[m][side])) stats[m][side][key] += stats[m - 1][side][key];

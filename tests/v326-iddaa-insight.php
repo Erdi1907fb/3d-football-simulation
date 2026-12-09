@@ -91,14 +91,26 @@ $cardSource = function (string $url) use ($fetch, $now, $P, &$espnCalls) {
     return ['timestamp'=>$now->format(DATE_ATOM), 'season'=>['year'=>2026], 'team'=>['id'=>$hit[1]],
         'athletes'=>[['displayName'=>$p['n'], 'jersey'=>$p['j'], 'statistics'=>['splits'=>['categories'=>[['stats'=>$stats]]]]]]];
 };
-$enriched = iq_studio_card_history($cfg, $id, $x, $now, $cardSource);
+$enriched = iq_studio_match_evidence($cfg, $id, $x, $now, $cardSource);
 ok(count($espnCalls) === 2 && str_contains($espnCalls[0], '/tur.1/teams/1/roster?season=2026'), 'two relevant competition rosters only');
 foreach (['home', 'away'] as $s) {
     $row = $enriched['eventPlayers'][$s][0];
     ok($row['apps'] === 7 && $row['yellow'] === 2 && $row['red'] === 0 && $row['fouls'] === 5, 'player cards and fouls matched to squad');
 }
 ok(!isset($enriched['eventPlayers']['home'][1]['yellow']) && $enriched['model'] === $x['model'], 'unmatched data stays absent and model unchanged');
-ok(iq_studio_card_history($cfg, $id, $x, $now->modify('+3 days'), $cardSource) === $x, 'after kick-off no later roster data enters the scenario');
+ok(iq_studio_match_evidence($cfg, $id, $x, $now->modify('+3 days'), $cardSource) === $x, 'after kick-off no later roster data enters the scenario');
+$history = [];
+foreach ([['1', 'tr.1', 'tur.1', false, 600], ['2', 'tr.1', 'tur.1', true, 450], ['3', 'ucl', 'uefa.champions', true, 300]] as [$event,$league,$code,$atHome,$passes]) {
+    $date = $now->modify('-' . (3 + (int)$event) . ' days')->format(DATE_ATOM);
+    $teams = $atHome ? ['1', '99'] : ['99', '1'];
+    $history[] = ['kickoff'=>$date, 'espnEventId'=>$event, 'competitionId'=>$league, 'home'=>['espnId'=>$teams[0]], 'away'=>['espnId'=>$teams[1]]];
+    $doc = ['header'=>['id'=>$event, 'competitions'=>[['date'=>$date, 'status'=>['type'=>['name'=>'STATUS_FULL_TIME', 'completed'=>true]],
+        'competitors'=>array_map(fn($teamId)=>['team'=>['id'=>$teamId]], $teams)]]],
+        'boxscore'=>['teams'=>[['team'=>['id'=>'1'], 'statistics'=>[['name'=>'totalPasses','value'=>$passes],['name'=>'accuratePasses','value'=>$passes*.8]]]]]];
+    pp_write($dir . '/passing-summary-' . hash('sha256', $code . '|' . $event) . '.json', ['fetchedAt'=>$now->format(DATE_ATOM), 'document'=>$doc]);
+}
+$homePassing = iq_studio_passing($history, $fixture, 'home', $cfg, $now, 0, null);
+ok($homePassing['sampleMatches'] === 3 && abs($homePassing['attemptsPer90'] - (600+450*1.35+300*.55*1.35)/(1+1.35+.55*1.35)) < .01, 'observed passes favour the competition and matching venue');
 $calls = [];
 [$e, $used] = pp_iq_pipeline($m, [], $cfg, $now, $fetch);
 ok($used && isset($e['iddaaInsight']) && $e['analysis']['iddaaStatus'] === 'used', 'pipeline used iddaa');

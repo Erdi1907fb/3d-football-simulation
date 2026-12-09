@@ -771,7 +771,53 @@ function iq_espn_card_rows(array $doc, string $teamId, int $season, int $cutoff)
     return $rows;
 }
 
-function iq_studio_card_history(array $cfg, int $id, array $insight, DateTimeImmutable $now, ?callable $fetcher = null): array {
+function iq_studio_passing(array $fixtures, array $fixture, string $side, array $cfg, DateTimeImmutable $now, float $deadline, ?callable $fetcher): ?array {
+    $teamId = (string)($fixture[$side]['espnId'] ?? '');
+    $cutoff = $now->getTimestamp();
+    $competition = pp_players_code($fixture);
+    $candidates = [];
+    foreach ($fixtures as $previous) {
+        $kick = strtotime((string)($previous['kickoff'] ?? ''));
+        $code = pp_players_code($previous);
+        $event = (string)($previous['espnEventId'] ?? (($previous['source']['name'] ?? '') === 'ESPN' ? ($previous['source']['providerMatchId'] ?? '') : ''));
+        if (!$code || !$kick || $kick + 9000 >= $cutoff || $cutoff - $kick > 180 * 86400
+            || !preg_match('/^\d{1,15}$/D', $event)) continue;
+        $venue = (string)($previous['home']['espnId'] ?? '') === $teamId ? 'home'
+            : ((string)($previous['away']['espnId'] ?? '') === $teamId ? 'away' : null);
+        if ($venue) $candidates[$event] = compact('code', 'kick', 'venue', 'event');
+    }
+    usort($candidates, fn($a, $b) => [$b['code'] === $competition, $b['kick']] <=> [$a['code'] === $competition, $a['kick']]);
+    $rows = []; $requests = 0;
+    foreach (array_slice($candidates, 0, 10) as $candidate) {
+        ['code'=>$code, 'event'=>$event, 'venue'=>$venue] = $candidate;
+        $path = rtrim($cfg['storage_dir'], '/') . '/passing-summary-' . hash('sha256', $code . '|' . $event) . '.json';
+        $cache = pp_read($path);
+        $doc = strtotime((string)($cache['fetchedAt'] ?? '')) <= $cutoff ? ($cache['document'] ?? []) : [];
+        if (!$doc && $requests < 3 && microtime(true) + 1 < $deadline) {
+            $requests++;
+            try {
+                $net = $cfg;
+                $net['request_timeout_seconds'] = max(1, min(2, (int)($deadline - microtime(true))));
+                $url = "https://site.api.espn.com/apis/site/v2/sports/soccer/$code/summary?event=$event";
+                $doc = $fetcher ? $fetcher($url, $net) : pp_fetch($url, $net);
+                $doc = array_intersect_key($doc, array_flip(['header', 'boxscore', 'format']));
+                if ((string)($doc['header']['id'] ?? '') === $event && pp_passing_observation($doc, $teamId, $cutoff)) {
+                    pp_write($path, ['document'=>$doc, 'fetchedAt'=>$now->format(DATE_ATOM)]);
+                }
+            } catch (Throwable $e) { continue; }
+        }
+        if ((string)($doc['header']['id'] ?? '') !== $event || !($row = pp_passing_observation($doc, $teamId, $cutoff))) continue;
+        $row['weight'] = ($code === $competition ? 1 : .55) * ($side === $venue ? 1.35 : 1);
+        $rows[] = $row;
+        if (count($rows) >= 5) break;
+    }
+    if (!$rows) return null;
+    $weight = array_sum(array_column($rows, 'weight'));
+    $attempts = array_sum(array_map(fn($row) => $row['attempts'] * $row['weight'], $rows));
+    return ['attemptsPer90'=>round($attempts / $weight, 2), 'sampleMatches'=>count($rows)];
+}
+
+function iq_studio_match_evidence(array $cfg, int $id, array $insight, DateTimeImmutable $now, ?callable $fetcher = null): array {
     require_once __DIR__ . '/player-lineups.php';
     $query = 'events?st=1&type=0&version=0';
     $list = idd_get_many([$query], $cfg, $now, 600, 'idd_compact', $fetcher)[$query]['data'] ?? [];
@@ -804,6 +850,11 @@ function iq_studio_card_history(array $cfg, int $id, array $insight, DateTimeImm
             }
             unset($player);
         } catch (Throwable $e) { /* Use team averages and position when player data is temporarily unavailable. */ }
+    }
+    foreach (['home', 'away'] as $side) {
+        if (!preg_match('/^\d{1,12}$/D', (string)($fixture[$side]['espnId'] ?? ''))) continue;
+        $passing = iq_studio_passing($fixtures, $fixture, $side, $cfg, $now, microtime(true) + 4, $fetcher);
+        if ($passing) $insight[$side]['passing'] = $passing;
     }
     return $insight;
 }

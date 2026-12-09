@@ -47,7 +47,7 @@ try {
                 }
             } catch (Throwable $e) {}
             if (($_GET['studio'] ?? '') === 'single' && ctype_digit($ids) && !empty($out['stats'][$ids]['insight'])) {
-                try { $out['stats'][$ids]['insight'] = iq_studio_card_history($cfg, (int)$ids, $out['stats'][$ids]['insight'], $now); }
+                try { $out['stats'][$ids]['insight'] = iq_studio_match_evidence($cfg, (int)$ids, $out['stats'][$ids]['insight'], $now); }
                 catch (Throwable $e) {}
             }
         }

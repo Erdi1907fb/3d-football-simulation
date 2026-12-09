@@ -1,3 +1,4 @@
+- T-516 · done (V340) · codex · 90 Dakika tekli/çoklu 1. dakika kapak çıktısı ve tek maç panel etiketleri ve geçmişe dayalı pas istatistiği.
 - T-515 · done (V340) · codex · Tek maç yayın grafiği, takım altında isimli olaylar, ilgili turnuvadan oyuncu disiplin verisi ve düdüklü MP4.
 - T-514 · done (V340 paketi) · codex · UEFA takım geçmişi 66/66, 90 Dakika tek maç yayını ve iki dışa aktarma çözünürlüğü.
 - T-513 · done (V340) · codex · V340 turnuvaya göre takım defterleri ve bağımsız paylaşım dili.

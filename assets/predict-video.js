@@ -115,7 +115,7 @@
       drawContain(ctx, leagueLogo, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
     }
 
-    function header(ctx, t) {
+    function header(ctx, t, cover) {
       const k = 1;
       ctx.save(); ctx.globalAlpha = k;
       // Brand + date
@@ -126,7 +126,7 @@
       ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 116);
       // Competition badge + title, italic and heavy
       const tx = leagueLogo ? 214 : 60;
-      if (leagueLogo) { const kb = back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
+      if (leagueLogo) { const kb = cover ? 1 : back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
       ctx.save(); ctx.translate(tx, 262); ctx.transform(1, 0, -0.14, 1, 0, 0);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       const tt = fit(ctx, up(title, lang), 1020 - tx, 104, 50);
@@ -140,9 +140,9 @@
     }
 
     /* The 90-minute timeline with the moving clock. */
-    function clockBar(ctx, t) {
+    function clockBar(ctx, t, cover) {
       const m = minuteAt(t), x0 = 62, x1 = 1018, y = 404;
-      ctx.save(); ctx.globalAlpha = ease((t - 0.3) / 0.6);
+      ctx.save(); ctx.globalAlpha = cover ? 1 : ease((t - 0.3) / 0.6);
       rr(ctx, x0, y - 6, x1 - x0, 12, 6); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
       const fx = x0 + (x1 - x0) * m / 90;
       const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, th.accent); g.addColorStop(1, th.accent2 || '#fff');
@@ -151,7 +151,7 @@
       ctx.font = font(22, '600'); ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.6)';
       ctx.fillText("0'", x0, y + 14); ctx.textAlign = 'center'; ctx.fillText("45'", (x0 + x1) / 2, y + 14); ctx.textAlign = 'right'; ctx.fillText("90'", x1, y + 14);
       // Clock pill
-      const label = t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? (tr ? 'BAŞLIYOR' : 'KICK-OFF') : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : Math.max(1, Math.ceil(m)) + "'";
+      const label = cover ? "1'" : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? (tr ? 'BAŞLIYOR' : 'KICK-OFF') : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : Math.max(1, Math.ceil(m)) + "'";
       ctx.font = font(30); const pw = ctx.measureText(label).width + 30;
       const px = clamp(fx, x0 + pw / 2, x1 - pw / 2);
       rr(ctx, px - pw / 2, y - 52, pw, 40, 20); ctx.fillStyle = '#fff'; ctx.fill();
@@ -421,7 +421,7 @@
       }
 
       panel(883, 224);
-      text(tr ? 'OYUN BASKISI' : 'MATCH PRESSURE', x + 25, 911, 26, th.accent);
+      text('MOMENTUM', x + 25, 911, 26, th.accent);
       const left = x + 25, grid = w - 50, base = 1002;
       ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
       for (let mm = 1; mm <= whole; mm++) {
@@ -446,17 +446,17 @@
       }
 
       panel(1125, 377);
-      text(tr ? 'SİMÜLASYON İSTATİSTİKLERİ' : 'SIMULATION STATS', x + 25, 1150, 25, th.accent);
+      text(tr ? 'İSTATİSTİKLER' : 'STATISTICS', x + 25, 1150, 25, th.accent);
       const rows = [
         ['expected', 'Gol beklentisi (xG)', 'Expected goals (xG)'],
         ['possession', 'Topa sahip olma', 'Possession'],
+        ['passes', 'Pas', 'Passes'],
         ['shots', 'Şut', 'Shots'],
         ['onTarget', 'İsabetli şut', 'Shots on target'],
         ['corners', 'Korner', 'Corners'],
         ['offsides', 'Ofsayt', 'Offsides'],
         ['yellow', 'Sarı kart', 'Yellow cards'],
-        ['red', 'Kırmızı kart', 'Red cards'],
-        ['subs', 'Oyuncu değişikliği', 'Substitutions']
+        ['red', 'Kırmızı kart', 'Red cards']
       ];
       for (const [i, [key, turkish, english]] of rows.entries()) {
         const yy = 1182 + i * 35, a = totals[whole][0][key], b = totals[whole][1][key];
@@ -473,15 +473,20 @@
 
     }
 
-    function draw(ctx, t) {
+    function drawFrame(ctx, t, cover) {
       t = clamp(t, 0, duration);
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       background(ctx, t);
       if (single) singleDraw(ctx, t);
       else {
-        header(ctx, t);
-        clockBar(ctx, t);
+        if (cover) {
+          // Keep all ten rows, the logos and the footer clear of portrait platform overlays.
+          ctx.translate(68, 178);
+          ctx.scale(.78, .78);
+        }
+        header(ctx, t, cover);
+        clockBar(ctx, t, cover);
         for (let i = 0; i < n; i++) row(ctx, t, i);
         htBanner(ctx, t);
         ftBanner(ctx, t);
@@ -489,6 +494,8 @@
       }
       ctx.restore();
     }
+    const draw = (ctx, t) => drawFrame(ctx, t, false);
+    const drawCover = ctx => drawFrame(ctx, timeOf(1) + minuteDuration * 1e-7, true);
 
     /* Audio: whistles, goals, crowd intensity per second (mean pressure of the visible matches). */
     const cues = [{ t: tGame, kind: 'whistleStart' }, { t: tHT, kind: 'whistleHalf' }, { t: tH2, kind: 'whistleStart' }, { t: tFT, kind: 'whistleFull' }];
@@ -503,7 +510,7 @@
       for (const p of preds) v += Math.abs(p.story.momentum[Math.min(90, Math.round(mm))]);
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
-    return { duration, draw, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th };
+    return { duration, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th };
   }
 
   return { createShow, W, H };

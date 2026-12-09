@@ -22,6 +22,7 @@
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
     export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
     download: ['Videoyu kaydet', 'Save video'], postTitle: ['Paylaşım başlığı', 'Post title'], copyTitle: ['Başlığı kopyala', 'Copy title'],
+    cover: ['Kapak fotoğrafını indir · 9:16', 'Download cover image · 9:16'],
     captionLabel: ['Video açıklaması', 'Video description'], copy: ['Açıklamayı kopyala', 'Copy description'],
     closePreview: ['Önizlemeyi kapat ve maç seç', 'Close preview and pick matches'],
     close: ['Kapat', 'Close'], copyLink: ['Bağlantıyı kopyala', 'Copy link'], downloadLink: ['Video indirme bağlantısı', 'Video download link'],
@@ -251,7 +252,7 @@
     video = s ? PV.createShow(s) : null;
     clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
-    $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = !ok;
+    $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = $('prCover').disabled = !ok;
     $('prLayout').disabled = busy || building;
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
@@ -324,49 +325,89 @@
   const fontsReady = (CV && CV.loadFonts ? CV.loadFonts() : Promise.resolve()).then(() => draw());
   logo.onload = () => draw();
 
+  function videoName(s, v) {
+    const day = istDay(s.preds[0].match.kickoff);
+    return 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + s.lang + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
+  }
+  function portraitSize(quality) {
+    return SekmeVideo.size ? SekmeVideo.size(quality, 'portrait') : { width: 1080, height: 1920 };
+  }
+  async function downloadCover(show, size, name) {
+    try {
+      await Promise.all([fontsReady, logo.decode ? logo.decode().catch(() => {}) : null]);
+      const cover = document.createElement('canvas');
+      cover.width = size.width;
+      cover.height = size.height;
+      show.drawCover(cover.getContext('2d'));
+      const png = await new Promise(resolve => cover.toBlob(resolve, 'image/png'));
+      if (!png) throw new Error('PNG');
+      const url = URL.createObjectURL(png);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name.replace(/\.mp4$/, '-cover.png');
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      status(tr('Kapak fotoğrafı hazırlanamadı.', 'Could not create the cover image.'));
+    }
+  }
+  $('prCover').onclick = () => {
+    if (!video || busy) return;
+    const s = spec($('prLang').value);
+    return downloadCover(video, portraitSize(SekmeVideo.quality()), videoName(s, video));
+  };
+
   // ---- export (1080p or 1440p from the shared resolution picker, 60 FPS)
   async function render(lang, onProgress) {
     const s = spec(lang); if (!s) return null;
     await fontsReady;
     const v = PV.createShow(s);
-    const q = SekmeVideo.quality(), sz = SekmeVideo.size ? SekmeVideo.size(q, 'portrait') : { width: 1080, height: 1920 };
+    const q = SekmeVideo.quality(), sz = portraitSize(q);
     const out = document.createElement('canvas'); out.width = sz.width; out.height = sz.height; const octx = out.getContext('2d');
     let withAudio = false, audioBuffers = {}, events = [];
     if ($('prAudio').checked && PA) {
       audioCtx(); const buf = await trackOf(v);
       if (buf) { withAudio = true; audioBuffers = { predictTrack: buf }; events = [{ type: 'kickoff', elapsed: 0, at: 0, audioKey: 'predictTrack', audioGain: 1, audioDuration: v.duration }]; }
     }
-    const day = (preds[0] && istDay(preds[0].match.kickoff)) || 'x';
-    const name = 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + lang + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
+    const name = videoName(s, v);
     const job = { downloadName: name, canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: q, fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t)), isCut: () => false, onProgress };
     if ($('prSoftware').checked) job.encodingConfig = { software: true, width: sz.width, height: sz.height };
-    try { return { r: await SekmeVideo.create(job), name }; }
+    try { return { r: await SekmeVideo.create(job), name, cover: () => downloadCover(v, sz, name) }; }
     catch (error) {
       if (error.name === 'AbortError' || job.encodingConfig || !SekmeVideo.useSoftware?.(window, q)) throw error;
       status(tr('Hızlı kodlayıcı yok; yazılım kodlayıcıyla tamamlanıyor…', 'Fast encoder unavailable; completing with the software encoder…'));
-      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } }), name };
+      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } }), name, cover: () => downloadCover(v, sz, name) };
     }
   }
   async function exportLangs(langs) {
     if (busy || !video) return;
     busy = true; playing = false; controller = new AbortController(); $('prCancel').hidden = false; prepareVideo();
-    sharing.hidePreview(); produced = null; $('prDownload').hidden = true;
+    sharing.hidePreview(); produced = null; $('prDownload').hidden = $('prDownloadCover').hidden = true;
     for (const u of outs.splice(0)) URL.revokeObjectURL(u);
     $('prList').replaceChildren();
     try {
       for (let i = 0; i < langs.length; i++) {
         const lang = langs[i], postSpec = spec(lang);
         const makeCopy = shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: dateLabel(shareLang, postSpec.preds) });
-        const { r, name } = await render(lang, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
+        const { r, name, cover } = await render(lang, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
         const u = SekmeVideo.resultUrl(r); outs.push(u);
         const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         if (langs.length === 1) {
           produced = r; sharing.showPreview(u); $('prDownload').href = u; $('prDownload').download = file; $('prDownload').hidden = false;
+          $('prDownloadCover').onclick = cover; $('prDownloadCover').hidden = false;
         } else {
           const a = document.createElement('a'), language = lang === 'tr' ? 'Türkçe' : 'English';
           a.className = 'primary'; a.href = u; a.download = file; a.textContent = tr('Kaydet · ', 'Save · ') + language;
           a.onclick = event => sharing.save(event, r, file, u);
           sharing.appendBatch(a, language, makeCopy, lang);
+          const coverButton = document.createElement('button');
+          coverButton.type = 'button';
+          coverButton.textContent = tr(...TEXT.cover);
+          coverButton.setAttribute('aria-label', coverButton.textContent + ' · ' + language);
+          coverButton.onclick = cover;
+          a.after(coverButton);
         }
       }
       status(tr('Video hazır.', 'Video ready.'));

@@ -1,3 +1,8 @@
+## [2026-12-09] Codex · V340 90 Dakika kapakları ve pas sayısı
+
+- Tek ve çoklu maç için ilk dakikayı kullanan 9:16 PNG. Çoklu kapağın bütün satırları güvenli alanda, video düzeni aynı. TR ve EN toplu çıktılar ayrı PNG verir.
+- Tek maçta pas sayısı topa sahip olmanın altında. ESPN bitmiş maç pas toplamları turnuva ve saha eşleşmesine göre ağırlıklandırılır. Yetersiz örnekte simüle edilen topa sahip olma oranı esas alınır. Oyuncu değişikliği toplamı istatistik panelinden kaldırıldı.
+
 ## [2026-12-09] Codex · V340 tek maç yayın düzeni
 
 - Skor, saat ve isimli gol/kart olayları tek panelde. Oyuncu değişiklikleri olay olarak momentum grafiğinde, değişiklik sayıları istatistik panelinde. Eski top animasyonu, penaltı ve kendi kalesine gol işaretleri, ek süre ve dört düdük.
