@@ -81,6 +81,65 @@ A.equal(pv.cues.filter(c => c.kind === 'goal').length, preds.concat(preds).slice
   A.ok(!/noiseBuffer|createOscillator\(\); o\.type = 'sine'/.test(pa) && /spec\.ambient/.test(pa) && /spec\.goal/.test(pa), 'predict audio uses the site recordings only');
   A.ok(/assets\/audio-data\.js/.test(pu) && /ambient: w\.ambient, goal: w\.goal/.test(pu) && !/'miss'/.test(pu), 'predict UI passes crowd + goal cheer, no miss sound'); }
 A.ok(pv.cues.some(c => c.kind === 'whistleHalf') && pv.intensity.length >= Math.ceil(pv.duration));
+const home = 'Home Club', away = 'Away Club';
+const roster = { home: Array.from({length: 11}, (_, i) => ({n: 'Home ' + i, pos: i ? 'DEF' : 'GK'})),
+  away: Array.from({length: 11}, (_, i) => ({n: 'Away ' + i, pos: i ? 'MID' : 'GK'})) };
+const seen = new Set();
+for (let id = 0; id < 80; id++) {
+  const team = {cards: {yellow: 3, red: .3}};
+  const {events} = P.predict({id, home, away, stats: {insight: {eventPlayers: roster, home: team, away: team}}}).story;
+  for (const event of events.filter(e => e.type !== 'sub')) {
+    seen.add(event.type);
+    A.ok(roster[event.side ? 'away' : 'home'].some(p => p.n === event.player));
+    if (event.type === 'second-yellow') A.ok(events.some(e => e.type === 'yellow' && e.player === event.player && e.min < event.min));
+    if (event.type === 'red') A.ok(!events.some(e => e.type === 'yellow' && e.player === event.player && e.min >= event.min));
+  }
+}
+A.deepEqual([...seen].sort(), ['red', 'second-yellow', 'yellow']);
+let higherHistory = 0, lowerHistory = 0, underPressure = 0, imposingPressure = 0;
+const discipline = {home: [{n: 'High', pos: 'DEF', apps: 25, yellow: 14, fouls: 50},
+  {n: 'Low', pos: 'DEF', apps: 25, yellow: 0, fouls: 8}]};
+for (let id = 0; id < 420; id++) {
+  const {events, momentum} = P.predict({id, home, away, stats: {insight: {eventPlayers: discipline, home: {}, away: {}}}}).story;
+  const first = events.find(e => e.side === 0 && e.type === 'yellow');
+  if (first?.player === 'High') higherHistory++;
+  if (first?.player === 'Low') lowerHistory++;
+  const firstCard = events.find(e => e.type !== 'sub');
+  if (!firstCard) continue;
+  const t = firstCard.min;
+  const pressure = (momentum[t - 2] + momentum[t - 1] + momentum[t]) * (firstCard.side ? 1 : -1);
+  if (pressure > 0) underPressure++; else imposingPressure++;
+}
+A.ok(higherHistory > lowerHistory * 2, 'real individual discipline changes otherwise equal players’ relative weights');
+A.ok(underPressure > imposingPressure, 'the first card is more often shown to the team under pressure');
+const note = { match: { id: 'single-schedule', home, away, league: { name: 'UEFA Champions League' } },
+  info: { lh: 1.4, la: 1.1 }, story: { momentum: Array(91).fill(.4),
+    goals: [{ min: 24, side: 0, kind: 'penalty', scorer: 'Penalty Taker' },
+      { min: 45, side: 0, kind: 'own-goal', scorer: 'Away Defender' }],
+    events: [{ min: 10, side: 0, type: 'yellow', player: 'Home Defender' },
+      { min: 77, side: 1, type: 'red', player: 'Away Player' },
+      { min: 80, side: 1, type: 'sub', count: 3 }] } };
+const mark = { width: 640, height: 640 }, leagueMark = { width: 640, height: 640 };
+const paint = PV.createShow({ layout:'single', preds:[note], lang:'en', logo:mark, leagueLogo:leagueMark });
+A.ok(Math.abs(paint.duration - 50.4) < 1e-7);
+A.deepEqual(paint.cues.filter(c => c.kind.startsWith('whistle')).map(c => c.kind), ['whistleStart','whistleHalf','whistleStart','whistleFull']);
+const [first, second] = paint.addedTime;
+A.ok(first && second);
+A.match(paint.matchClock(paint.sections.halfTime[0] - .03), /^45\+/);
+A.match(paint.matchClock(paint.sections.ft[0] - .03), /^90\+/);
+const textCalls = [], images = [];
+const context = new Proxy({
+  canvas:{width:1080,height:1920}, measureText:s=>({width:String(s).length*10}),
+  fillText:(s,x,y)=>textCalls.push([s,x,y]), drawImage:(img)=>images.push(img)
+}, { get:(obj,key)=>obj[key] ?? (()=>({addColorStop(){}})) });
+paint.draw(context, paint.duration);
+const labels = textCalls.map(([s])=>s);
+A.ok(labels.indexOf('Home Defender') < labels.indexOf('Penalty Taker'));
+A.ok(labels.includes('Away Defender (OG)') && labels.includes('P') && labels.includes('Away Player'));
+A.ok(textCalls.find(([s])=>s==='Away Defender (OG)')[1] < 486, 'own goal recorded under the benefiting team');
+A.ok(!labels.includes('MATCH FLOW') && !labels.includes('PRE-MATCH SIMULATION'));
+A.ok(images.includes(mark) && images.includes(leagueMark));
+A.ok(textCalls.filter(([,x,y])=>Math.abs(x)>20||Math.abs(y)>20).every(([,x,y])=>x<=896 && y>=250 && y<=1503), 'text inside the vertical safe area');
 A.equal(PV.createShow({ preds: [] }), null);
 // Page wiring
 const html = fs.readFileSync(root + '/tahmin.html', 'utf8'), ks = fs.readFileSync(root + '/kupon-sonuc.html', 'utf8'), kp = fs.readFileSync(root + '/kupon.html', 'utf8');

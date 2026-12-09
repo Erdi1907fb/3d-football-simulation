@@ -23,6 +23,14 @@ ok($x['home']['form']['n'] >= 8 && $x['home']['form']['halfSample'] >= 5 && $x['
 ok($x['home']['table']['rank'] >= 1 && $x['away']['tableVenue'] !== null, 'overall and venue tables');
 ok($x['home']['cards']['cornersFor'] > 0 && $x['away']['cards']['yellow'] !== null, 'corners and cards');
 ok(($x['home']['squad']['topScorers'][0]['goals'] ?? 0) >= 5 && $x['away']['squad']['xi']['matched'] >= 10, 'squad scorers + probable XI by shirt number');
+foreach (['home', 'away'] as $s) ok($x['eventPlayers'][$s] === $P['lineup'][$s]['p'], 'named event players come from the probable XI');
+$withoutXi = $P;
+unset($withoutXi['lineup']);
+$roster = iq_build($id, $withoutXi, $ev)['eventPlayers'];
+foreach (['home', 'away'] as $s) {
+    $usedNames = array_column(array_filter($P['players'][$s]['p'], fn($p) => $p['mp'] > 0), 'n');
+    ok(count($roster[$s]) === 11 && !array_diff(array_column($roster[$s], 'n'), $usedNames), 'named event fallback uses active squad players');
+}
 ok($x['h2h']['matches'] >= 4 && $x['h2h']['bogey'] === 'away', 'head-to-head bogey side');
 ok(count($x['iddaaFacts']) >= 8 && count($x['facts']) >= 8, 'facts');
 foreach ($x['facts'] as $f) ok($f['tr'] !== '' && $f['en'] !== '' && $f['tr'] !== $f['en'], 'two-language fact');
@@ -68,6 +76,30 @@ $fetch = function (string $url) use ($fx, $id, $kick, &$calls) {
 $now = new DateTimeImmutable('@' . ($kick - 2 * 86400));
 $m = ['id' => str_repeat('b', 24), 'date' => gmdate('Y-m-d', $kick), 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $kick), 'competitionId' => 'tr.1', 'neutral' => false,
     'home' => ['name' => 'Kasımpaşa'], 'away' => ['name' => 'Göztepe'], 'result' => null, 'source' => ['name' => 'test']];
+$fixture = $m;
+$fixture['home']['espnId'] = '1';
+$fixture['away']['espnId'] = '2';
+pp_write($dir . '/state.json', ['matches'=>[$fixture]]);
+$espnCalls = [];
+$cardSource = function (string $url) use ($fetch, $now, $P, &$espnCalls) {
+    if (!str_contains($url, 'site.api.espn.com')) return $fetch($url);
+    $espnCalls[] = $url;
+    preg_match('~/teams/(\d+)/roster~', $url, $hit);
+    $p = $P['lineup'][$hit[1] === '1' ? 'home' : 'away']['p'][0];
+    $stats = [];
+    foreach (['appearances'=>7, 'yellowCards'=>2, 'redCards'=>0, 'foulsCommitted'=>5] as $name=>$value) $stats[] = compact('name', 'value');
+    return ['timestamp'=>$now->format(DATE_ATOM), 'season'=>['year'=>2026], 'team'=>['id'=>$hit[1]],
+        'athletes'=>[['displayName'=>$p['n'], 'jersey'=>$p['j'], 'statistics'=>['splits'=>['categories'=>[['stats'=>$stats]]]]]]];
+};
+$enriched = iq_studio_card_history($cfg, $id, $x, $now, $cardSource);
+ok(count($espnCalls) === 2 && str_contains($espnCalls[0], '/tur.1/teams/1/roster?season=2026'), 'two relevant competition rosters only');
+foreach (['home', 'away'] as $s) {
+    $row = $enriched['eventPlayers'][$s][0];
+    ok($row['apps'] === 7 && $row['yellow'] === 2 && $row['red'] === 0 && $row['fouls'] === 5, 'player cards and fouls matched to squad');
+}
+ok(!isset($enriched['eventPlayers']['home'][1]['yellow']) && $enriched['model'] === $x['model'], 'unmatched data stays absent and model unchanged');
+ok(iq_studio_card_history($cfg, $id, $x, $now->modify('+3 days'), $cardSource) === $x, 'after kick-off no later roster data enters the scenario');
+$calls = [];
 [$e, $used] = pp_iq_pipeline($m, [], $cfg, $now, $fetch);
 ok($used && isset($e['iddaaInsight']) && $e['analysis']['iddaaStatus'] === 'used', 'pipeline used iddaa');
 ok(abs($e['authorizedInputs']['marketOdds']['home'] - 2.27) < 0.001 && !isset($e['authorizedInputs']['contextFactors']), 'iddaa price is the market input');

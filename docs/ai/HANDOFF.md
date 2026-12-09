@@ -1,3 +1,9 @@
+## [2026-12-09] Codex · V340 tek maç yayın düzeni
+
+- Skor, saat ve isimli gol/kart olayları tek panelde. Oyuncu değişiklikleri olay olarak momentum grafiğinde, değişiklik sayıları istatistik panelinde. Eski top animasyonu, penaltı ve kendi kalesine gol işaretleri, ek süre ve dört düdük.
+- Kart olayları takım ortalamalarını, dakika baskısını ve oyuncu mevkisini kullanır. Tek maç stüdyosu, ilgili turnuvadaki ESPN sezon kadrosundan doğrulanabilen oyuncuların maç, kart ve faul sayılarını da alır. Bu yalnızca canlandırmayı etkiler.
+- Mevcut V339 için tek PHP ile kurulum.
+
 ## [2026-12-09] Codex · V340 paket güncellemesi
 
 - Yedi eksik Şampiyonlar Ligi takımı için doğrulanmış alternatif kaynaklar assets/seasons/v340-team-form.json içinde. Yerel lig ve Avrupa maç örneklerinin doğrulaması 66/66.

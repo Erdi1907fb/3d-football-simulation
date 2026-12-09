@@ -46,6 +46,10 @@ try {
                     $out['stats'][$id]['insight'] = $x;
                 }
             } catch (Throwable $e) {}
+            if (($_GET['studio'] ?? '') === 'single' && ctype_digit($ids) && !empty($out['stats'][$ids]['insight'])) {
+                try { $out['stats'][$ids]['insight'] = iq_studio_card_history($cfg, (int)$ids, $out['stats'][$ids]['insight'], $now); }
+                catch (Throwable $e) {}
+            }
         }
         /* V327: the 11v11 forecast already published for the same fixture decides the score everywhere. */
         if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_published_for_events($cfg, explode(',', $ids), $now) as $id => $f) if (isset($out['stats'][$id])) $out['stats'][$id]['forecast'] = $f; } catch (Throwable $e) {} }

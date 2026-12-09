@@ -131,7 +131,7 @@
     const selection = picked.slice(0, isSingle() ? 1 : MAX);
     $('prBuild').disabled = true; status(tr('Oranlar ve istatistikler çekiliyor…', 'Fetching prices and statistics…'));
     try {
-      const r = await fetch('kupon-api.php?action=odds&ids=' + selection.join(','), { cache: 'no-store' });
+      const r = await fetch('kupon-api.php?action=odds' + (isSingle() ? '&studio=single' : '') + '&ids=' + selection.join(','), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const odds = await r.json(), stats = odds.stats || {};
       const ms = selection.map(id => all.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));

@@ -33,14 +33,32 @@
     if (!preds.length) return null;
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
     const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
+    const n = preds.length, single = spec.layout === 'single' && n === 1;
     const SP = clamp(Number(spec.speed) || 1, 1, 3), D = T_GAME / SP;
-    // the breaks never get shorter than the whistles (two blows 0.9 s, three blows 1.4 s)
-    const tGame = T_INTRO / SP, tHT = tGame + D / 2, tH2 = tHT + Math.max(1.1, T_HT / SP), tFT = tH2 + D / 2, duration = tFT + Math.max(1.7, T_FT / SP);
-    /* Match minute for a video time: the clock runs through the first half, stands at 45' during the break. */
-    const minuteAt = t => t < tHT ? clamp((t - tGame) / D * 90, 0, 45) : t < tH2 ? 45 : clamp(45 + (t - tH2) / D * 90, 45, 90);
-    const timeOf = mm => mm <= 45 ? tGame + mm / 90 * D : tH2 + (mm - 45) / 90 * D;
+    const incidents = single ? [...preds[0].story.goals, ...(preds[0].story.events || [])] : [];
+    const delay = incident => incident.type === 'sub' ? (incident.count || 1) * 0.3
+      : ['red', 'second-yellow'].includes(incident.type) ? 1 : incident.type === 'yellow' ? 0.24 : 0.55;
+    const added = (half, max) => single ? Math.min(max, Math.round(incidents
+      .filter(e => (e.min <= 45 ? 1 : 2) === half).reduce((sum, e) => sum + delay(e), 0))) : 0;
+    const addedFirst = added(1, 3), addedSecond = added(2, 6);
+    const minuteDuration = D / (90 + addedFirst + addedSecond);
+    const tGame = T_INTRO / SP, tReg1 = tGame + 45 * minuteDuration;
+    const tHT = tReg1 + addedFirst * minuteDuration;
+    const tH2 = tHT + Math.max(1.1, T_HT / SP), tReg2 = tH2 + 45 * minuteDuration;
+    const tFT = tReg2 + addedSecond * minuteDuration, duration = tFT + Math.max(1.7, T_FT / SP);
+    const minuteAt = t => t < tHT ? clamp((t - tGame) / minuteDuration, 0, 45)
+      : t < tH2 ? 45 : clamp(45 + (t - tH2) / minuteDuration, 45, 90);
+    const timeOf = mm => mm <= 45 ? tGame + mm * minuteDuration : tH2 + (mm - 45) * minuteDuration;
     const isBreak = t => t >= tHT && t < tH2;
-    const n = preds.length;
+    function matchClock(t) {
+      const m = minuteAt(t);
+      const firstAdded = addedFirst && t >= tReg1 && t < tHT;
+      const secondAdded = addedSecond && t >= tReg2 && t < tFT;
+      const elapsed = firstAdded ? (t - tReg1) / minuteDuration : secondAdded ? (t - tReg2) / minuteDuration : m;
+      const seconds = Math.floor(elapsed * 60 + 1e-7);
+      return (firstAdded ? '45+' : secondAdded ? '90+' : '') +
+        String(Math.floor(seconds / 60)).padStart(firstAdded || secondAdded ? 1 : 2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    }
     const top = 452, bottom = 1622, gap = n > 8 ? 10 : 14;
     const rowH = Math.min(214, (bottom - top - gap * (n - 1)) / n);
     const y0 = top + Math.max(0, (bottom - top - (rowH * n + gap * (n - 1))) / 2);
@@ -159,6 +177,20 @@
       ctx.fillStyle = '#111';
       ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; ctx.lineTo(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42); } ctx.closePath(); ctx.fill();
       ctx.restore();
+    }
+
+    function goalIcon(ctx, goal, x, y, r, color, spin) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-.23);
+      ball(ctx, 0, 0, r, color, spin);
+      ctx.restore();
+      if (goal.kind !== 'penalty') return;
+      const px = x + r * .89, py = y - r * .83;
+      ctx.beginPath(); ctx.arc(px, py, r * .64, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.fillStyle = '#08152c'; ctx.font = font(r * 1.01); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('P', px, py + .3);
     }
 
     function row(ctx, t, i) {
@@ -311,16 +343,16 @@
       ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1672);
       ctx.restore();
     }
-    const single = spec.layout === 'single' && n === 1;
     const totals = single ? P.singleStats(preds[0]) : null;
     const teamColors = spec.teamColors || [th.home, th.away];
-    const singleFeed = single ? [...preds[0].story.goals.map(g => ({ ...g, type: 'goal' })), ...preds[0].story.events]
-      .sort((a, b) => b.min - a.min || a.side - b.side) : [];
+    const feed = single ? [0, 1].map(side => [
+      ...preds[0].story.goals.map(goal => ({ ...goal, type: 'goal' })),
+      ...(preds[0].story.events || []).filter(event => event.type !== 'sub')
+    ].filter(event => event.side === side).sort((a, b) => a.min - b.min)) : [];
     function singleDraw(ctx, t) {
       const p = preds[0], m = p.match, minute = minuteAt(t);
-      const whole = Math.floor(minute), score = P.scoreAt(p.story, minute);
-      const { home, away } = m.stats?.insight?.lineup || {};
-      const x = 70, w = 876, right = x + w, mid = x + w / 2;
+      const whole = Math.min(90, Math.floor(minute + 1e-7)), score = P.scoreAt(p.story, minute + 1e-7);
+      const x = 76, w = 820, right = x + w, mid = x + w / 2;
       const text = (s, xx, y, size, col = '#fff', align = 'left', max = w) => {
         ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle';
         ctx.fillText(fit(ctx, String(s), max, size, Math.min(size, 20)), xx, y);
@@ -340,74 +372,81 @@
         ctx.quadraticCurveTo(mid, 145 + tier * 62, W + 50, 455 + tier * 46);
         ctx.lineWidth = 10; ctx.strokeStyle = hexA(th.accent, .09 + tier * .018); ctx.stroke();
       }
-      text('Next90Sim', x, 183, 30, '#fff');
-      if (leagueLogo) leagueBadge(ctx, right - 88, 155, 88);
-      text(up(title, lang), x, 239, 44, th.accent, 'left', w - 10);
-      text(up(spec.subtitle || (tr ? 'MAÇ ÖNÜ SİMÜLASYONU' : 'PRE-MATCH SIMULATION'), lang), x, 286, 25, '#dce9f6');
+      const european = ['ucl', 'uel', 'uecl'].includes(th.key);
+      if (leagueLogo) leagueBadge(ctx, x, 258, 71);
+      const tournamentX = leagueLogo ? x + 91 : x;
+      if (european) text('UEFA', tournamentX, 272, 24, '#d9e9fd');
+      text(up(title.replace(/^UEFA\s+/i, ''), lang), tournamentX, european ? 309 : 294, 43, th.accent, 'left', 520);
+      const logo = spec.logo?.width ? spec.logo : null;
+      if (logo) drawContain(ctx, logo, right - 58, 258, 58, 58);
+      text('next90sim', right - (logo ? 69 : 0), 287, 30, '#ffffff', 'right', 150);
+      if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', 520);
 
-      panel(329, 302);
-      const mins = Math.min(90, whole), seconds = mins === 90 ? 0 : Math.floor((minute - whole) * 60);
-      const state = t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME')
-        : String(mins).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-      text(state, mid, 373, 30, th.accent, 'center');
+      panel(358, 507);
+      const state = t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);
+      text(state, mid, 399, 29, th.accent, 'center');
+      const teamCentres = [x + w * .22, right - w * .22];
       for (const [side, name] of [m.home, m.away].entries()) {
-        const xx = side ? right - 158 : x + 158, color = teamColors[side];
-        crest(ctx, name, xx, 451, 59, color);
-        text(name, xx, 547, 32, '#ffffff', 'center', 264);
-        if (side ? away : home) text(side ? away : home, xx, 575, 21, '#b6cade', 'center');
-        const lastGoal = singleFeed.find(event => event.type === 'goal' && event.side === side && event.min <= minute);
-        if (lastGoal) text(lastGoal.min + '′ ' + (lastGoal.scorer || (tr ? 'Gol' : 'Goal')), xx, 600, 23, '#f1f5fa', 'center', 265);
-        ctx.fillStyle = color; ctx.fillRect(side ? right - 195 : x + 121, 619, 74, 4);
+        const xx = teamCentres[side], color = teamColors[side];
+        crest(ctx, name, xx, 465, 55, color);
+        text(name, xx, 539, 32, '#ffffff', 'center', w / 2 - 42);
+        ctx.fillStyle = color; ctx.fillRect(xx - 27, 560, 54, 4);
         text(score[side], mid + (side ? 62 : -62), 469, 101, '#fff', 'center', 100);
       }
       text('–', mid, 469, 36, '#b6cade', 'center');
-
-      panel(662, 178);
-      text(tr ? 'MAÇ AKIŞI' : 'MATCH FLOW', x + 25, 690, 25, th.accent);
-      const feed = singleFeed.filter(event => event.min <= minute).slice(0, 3);
-      if (!feed.length) text(tr ? 'Başlama düdüğü' : 'Kick-off', x + 25, 756, 31, '#cbd7e3');
-      for (const [i, event] of feed.entries()) {
-        const yy = 735 + i * 37;
-        text(event.min + '′', x + 26, yy, 24, teamColors[event.side]);
-        ctx.save(); ctx.translate(x + 99, yy);
-        if (event.type === 'goal') ball(ctx, 0, 0, 11, teamColors[event.side], t * .6);
-        else eventIcon(ctx, event, 20);
-        ctx.restore();
-        const label = event.type === 'goal' ? (event.scorer || (tr ? 'Gol' : 'Goal')) + (event.kind === 'penalty' ? ' (PEN)' : '')
-          : event.type === 'sub' ? (tr ? 'Oyuncu değişikliği' : 'Substitution') + ' ×' + event.count
-          : event.type === 'yellow' ? (tr ? 'Sarı kart' : 'Yellow card')
-          : event.type === 'second-yellow' ? (tr ? 'İkinci sarı kart' : 'Second yellow') : (tr ? 'Kırmızı kart' : 'Red card');
-        text(label, x + 128, yy, 28, '#fff', 'left', 465);
-        text(event.side ? m.away : m.home, right - 26, yy, 23, '#bacbdd', 'right', 235);
+      ctx.fillStyle = 'rgba(210,230,255,.17)';
+      ctx.fillRect(x + 24, 581, w - 48, 1);
+      ctx.fillRect(mid, 598, 1, 238);
+      for (const [side, series] of feed.entries()) {
+        const shown = series.filter(event => event.min <= minute + 1e-7);
+        const left = x + 26 + side * w / 2;
+        const rowH = Math.min(34, 245 / Math.max(1, shown.length));
+        for (const [i, event] of shown.entries()) {
+          const yy = 607 + i * rowH, size = Math.min(24, rowH * .83);
+          text(event.min + '′', left, yy, size, '#bacbdd', 'left', 47);
+          ctx.save(); ctx.translate(left + 57, yy);
+          if (event.type === 'goal') goalIcon(ctx, event, 0, 0, Math.min(11, rowH * .34), teamColors[side], .28);
+          else eventIcon(ctx, event, Math.min(19, rowH * .78));
+          ctx.restore();
+          const names = {
+            yellow: tr ? 'Sarı kart' : 'Yellow card',
+            'second-yellow': tr ? 'İkinci sarı' : 'Second yellow',
+            red: tr ? 'Kırmızı kart' : 'Red card'
+          };
+          const label = event.type === 'goal'
+            ? (event.scorer || (tr ? 'Gol' : 'Goal')) + (event.kind === 'own-goal' ? (tr ? ' (KK)' : ' (OG)') : '')
+            : event.player || names[event.type];
+          text(label, left + 81, yy, size, '#fff', 'left', w / 2 - 123);
+        }
       }
 
-      panel(868, 296);
-      text(tr ? 'OYUN BASKISI' : 'MATCH PRESSURE', x + 25, 900, 26, th.accent);
-      const left = x + 25, grid = w - 50, base = 1018;
+      panel(883, 224);
+      text(tr ? 'OYUN BASKISI' : 'MATCH PRESSURE', x + 25, 911, 26, th.accent);
+      const left = x + 25, grid = w - 50, base = 1002;
       ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
       for (let mm = 1; mm <= whole; mm++) {
-        const value = p.story.momentum[mm], yy = Math.abs(value) * 79;
+        const value = p.story.momentum[mm], yy = Math.abs(value) * 47;
         ctx.fillStyle = teamColors[value < 0 ? 1 : 0];
         ctx.fillRect(left + (mm - 1) * grid / 90, value < 0 ? base : base - yy, grid / 90 - 2, yy);
       }
       for (const m of [0, 15, 30, 45, 60, 75, 90]) {
         const xx = left + m * grid / 90;
-        ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(xx, base - 83, 1, 166);
-        text(m + '′', xx, 1124, 21, '#c0d0de', 'center');
+        ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(xx, base - 53, 1, 106);
+        text(m + '′', xx, 1081, 20, '#c0d0de', 'center');
       }
       for (const goal of p.story.goals) if (goal.min <= minute) {
         const xx = left + (goal.min - .5) * grid / 90;
-        ball(ctx, xx, base + (goal.side ? 84 : -84), 9, teamColors[goal.side], t * .6);
+        goalIcon(ctx, goal, xx, base + (goal.side ? 57 : -57), 10, teamColors[goal.side], .28);
       }
 
       for (const event of p.story.events) if (event.min <= minute) {
         const xx = left + (event.min - .5) * grid / 90;
-        ctx.save(); ctx.translate(xx, base + (event.side ? 67 : -67));
+        ctx.save(); ctx.translate(xx, base + (event.side ? 49 : -49));
         eventIcon(ctx, event, 13); ctx.restore();
       }
 
-      panel(1190, 487);
-      text(tr ? 'SİMÜLASYON İSTATİSTİKLERİ' : 'SIMULATION STATS', x + 25, 1220, 26, th.accent);
+      panel(1125, 377);
+      text(tr ? 'SİMÜLASYON İSTATİSTİKLERİ' : 'SIMULATION STATS', x + 25, 1150, 25, th.accent);
       const rows = [
         ['expected', 'Gol beklentisi (xG)', 'Expected goals (xG)'],
         ['possession', 'Topa sahip olma', 'Possession'],
@@ -420,7 +459,7 @@
         ['subs', 'Oyuncu değişikliği', 'Substitutions']
       ];
       for (const [i, [key, turkish, english]] of rows.entries()) {
-        const yy = 1260 + i * 46, a = totals[whole][0][key], b = totals[whole][1][key];
+        const yy = 1182 + i * 35, a = totals[whole][0][key], b = totals[whole][1][key];
         const format = v => key === 'expected' ? v.toFixed(2) : String(v) + (key === 'possession' ? '%' : '');
         text(format(a), left, yy, 25); text(format(b), right - 25, yy, 25, '#fff', 'right');
         text(tr ? turkish : english, mid, yy, 25, '#d2ddec', 'center');
@@ -431,7 +470,7 @@
           ctx.fillStyle = teamColors[1]; ctx.fillRect(left + grid * frac, yy + 16, grid * (1 - frac), 7);
         }
       }
-      text(tr ? 'İstatistikler maç önü senaryosuna aittir.' : 'Statistics describe the simulated scenario.', mid, 1728, 24, '#c6d3e1', 'center');
+
     }
 
     function draw(ctx, t) {
@@ -464,7 +503,7 @@
       for (const p of preds) v += Math.abs(p.story.momentum[Math.min(90, Math.round(mm))]);
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
-    return { duration, draw, cues, intensity, sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th };
+    return { duration, draw, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th };
   }
 
   return { createShow, W, H };

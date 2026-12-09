@@ -119,6 +119,33 @@
   function timeline(match, gh, ga, lh, la, iq) {
     const r = rng(hash(String(match.id) + '|' + match.home + '|' + match.away));
     const style = iq && iq.style || {}, sides = ['home', 'away'];
+    const people = rng(hash(match.id + '|lineup-events'));
+    const eleven = sides.map(key => [...new Map((iq?.eventPlayers?.[key] || []).filter(player => player.n).map(player => [player.n, player])).values()]);
+    const isKeeper = p => /^(gk|g|kaleci|goalkeeper)$/i.test(p.pos || '');
+    const fieldPlayers = eleven.map(list => list.filter(p => !isKeeper(p)));
+    function cardWeight(player, pressure, type) {
+      const position = player.pos || '';
+      const positionalWeight = isKeeper(player) ? .09
+        : /^(?:d|savunma|stoper|bek)/i.test(position) ? 1.15 + pressure * .85
+        : /^(?:m|orta ?saha)/i.test(position) ? 1.24 + pressure * .42 : .73;
+      const count = type === 'red' ? player.red : player.yellow;
+      const apps = Number(player.apps);
+      // Use the position prior for small samples and leave unavailable card counts neutral.
+      const history = count != null && apps > 0
+        ? clamp((count + (type === 'red' ? .14 : 1.12)) / ((apps + 7) * (type === 'red' ? .02 : .16)), .55, 2.8)
+        : 1;
+      const foulWeight = player.fouls != null && apps > 0
+        ? clamp((player.fouls + 7) / (apps + 7), .6, 2) : 1;
+      return positionalWeight * history * (1 + .25 * (foulWeight - 1));
+    }
+    function cardPlayer(pool, pressure, type) {
+      const weights = pool.map(player => cardWeight(player, pressure, type));
+      let pick = people() * weights.reduce((sum, weight) => sum + weight, 0);
+      return pool.findIndex((_, i) => (pick -= weights[i]) < 0);
+    }
+    function playerFrom(list) {
+      return list.length ? list[Math.floor(people() * list.length)].n : null;
+    }
     const minutes = [];
     const free = (m, gapMin) => minutes.every(x => Math.abs(x - m) >= gapMin);
     const pickMinute = side => {
@@ -146,25 +173,78 @@
       return null;
     };
     const goals = [];
-    for (let i = 0; i < gh; i++) goals.push({ min: pickMinute(0), side: 0, kind: kindOf(0), scorer: scorerOf(0) });
-    for (let i = 0; i < ga; i++) goals.push({ min: pickMinute(1), side: 1, kind: kindOf(1), scorer: scorerOf(1) });
+    for (const [side, count] of [gh, ga].entries()) {
+      for (let i = 0; i < count; i++) {
+        const min = pickMinute(side);
+        let kind = kindOf(side);
+        let scorer = scorerOf(side);
+        const defenders = fieldPlayers[1 - side].filter(p => /^(?:d|df|def|defence|defense|defender|savunma|stoper|bek)/i.test(p.pos || ''));
+        if (kind === 'open' && defenders.length && people() < .018) {
+          kind = 'own-goal';
+          scorer = playerFrom(defenders);
+        } else if (!scorer && fieldPlayers[side].length) {
+          const attackers = fieldPlayers[side].filter(p => /^(?:f|a|st|cf|forward|attack|forvet|h.ucum)/i.test(p.pos || ''));
+          scorer = playerFrom(attackers.length ? attackers : fieldPlayers[side]);
+        }
+        goals.push({ min, side, kind, scorer });
+      }
+    }
     goals.sort((x, y) => x.min - y.min);
+    /* Open-play pressure, before any sending-off is applied. */
+    const flow = rng(hash(match.id + '|pressure'));
+    const base = clamp((lh - la) / (lh + la) * 0.75, -0.55, 0.55);
+    const ph = [flow() * 6.28, flow() * 6.28, flow() * 6.28], fq = [0.11 + flow() * 0.05, 0.27 + flow() * 0.08, 0.6 + flow() * 0.2];
+    const raw = [];
+    for (let m = 0; m <= 90; m++) {
+      let v = base + 0.32 * Math.sin(m * fq[0] + ph[0]) + 0.22 * Math.sin(m * fq[1] + ph[1]) + 0.16 * Math.sin(m * fq[2] + ph[2]) + (flow() - 0.5) * 0.5;
+      for (const g of goals) {
+        const s = g.side === 0 ? 1 : -1, d = g.min - m;
+        const build = g.kind === 'setpiece' ? 1.1 : g.kind === 'penalty' ? 0.75 : 0.95;
+        if (d >= 0 && d <= 6) v += s * build * Math.exp(-((d - 1) ** 2) / (g.kind === 'penalty' ? 2.5 : 5));
+        if (d < 0 && d >= -9) v -= s * 0.4 * Math.exp(-((d + 4) ** 2) / 10);
+      }
+      raw.push(v);
+    }
+    const against = (side, min) => {
+      const recent = (raw[min - 2] + raw[min - 1] + raw[min]) / 3;
+      return clamp((side ? recent : -recent), 0, 1);
+    };
     /* Cards and substitutions. */
     const events = [];
     const busy = m => goals.some(g => Math.abs(g.min - m) < 2) || events.some(e => e.type !== 'sub' && Math.abs(e.min - m) < 3);
-    const cardMinute = () => { for (let k = 0; k < 30; k++) { const m = r() < 0.36 ? 8 + Math.floor(r() * 36) : 48 + Math.floor(r() * 42); if (!busy(m)) return m; } return 30 + Math.floor(r() * 55); };
+    function cardMinute(side, occupied = []) {
+      for (let k = 0; k < 30; k++) {
+        const min = r() < .36 ? 8 + Math.floor(r() * 36) : 48 + Math.floor(r() * 42);
+        if (!busy(min) && !occupied.some(m => Math.abs(m - min) < 3) && r() < .48 + .52 * against(side, min)) return min;
+      }
+      return 30 + Math.floor(r() * 55);
+    }
     const poissonDraw = l => { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L && k < 8); return k - 1; };
     for (const side of [0, 1]) {
       const c = iq && iq[sides[side]] && iq[sides[side]].cards;
       const yAvg = c && c.yellow != null ? c.yellow : 1.9, rAvg = c && c.red != null ? c.red : 0.08;
       const ny = Math.min(5, poissonDraw(clamp(yAvg * 0.9, 0.6, 3.6)));
-      const ym = []; for (let i = 0; i < ny; i++) ym.push(cardMinute());
+      const ym = []; for (let i = 0; i < ny; i++) ym.push(cardMinute(side, ym));
       ym.sort((a, b) => a - b);
-      ym.forEach(m => events.push({ min: m, side, type: 'yellow' }));
+      const unbooked = [...eleven[side]];
+      const booked = ym.map(min => {
+        const i = cardPlayer(unbooked, against(side, min), 'yellow');
+        const player = i >= 0 ? unbooked.splice(i, 1)[0].n : null;
+        return { min, side, type: 'yellow', player };
+      });
+      events.push(...booked);
       const red = r() < clamp(rAvg, 0.02, 0.3);
       if (red) {
-        if (ym.length >= 2 && r() < 0.55) { const m = Math.min(89, ym[ym.length - 1] + 6 + Math.floor(r() * 18)); events.push({ min: m, side, type: 'second-yellow' }); }
-        else events.push({ min: cardMinute(), side, type: 'red' });
+        const eligibleAfter = min => eleven[side].filter(player => !goals.some(goal => goal.scorer === player.n && goal.min >= min));
+        if (ym.length >= 2 && ym.at(-1) < 89 && r() < 0.55) {
+          const min = Math.min(89, Math.max(ym.at(-1) + 1, cardMinute(side)));
+          const eligible = eligibleAfter(min).filter(player => booked.some(event => event.player === player.n));
+          events.push({ min, side, type: 'second-yellow', player: eligible[cardPlayer(eligible, against(side, min), 'yellow')]?.n || null });
+        } else {
+          const min = cardMinute(side);
+          const eligible = eligibleAfter(min).filter(player => !booked.some(event => event.player === player.n && event.min >= min));
+          events.push({ min, side, type: 'red', player: eligible[cardPlayer(eligible, against(side, min), 'red')]?.n || null });
+        }
       }
       /* Substitutions: up to five changes in three or four windows. */
       const wins = [[46, 46], [55, 64], [66, 76], [78, 87]];
@@ -181,23 +261,9 @@
     events.sort((x, y) => x.min - y.min || x.side - y.side);
     const sentOff = [null, null];
     for (const e of events) if ((e.type === 'red' || e.type === 'second-yellow') && sentOff[e.side] == null) sentOff[e.side] = e.min;
-    /* Momentum. */
-    const base = clamp((lh - la) / (lh + la) * 0.75, -0.55, 0.55);
-    const ph = [r() * 6.28, r() * 6.28, r() * 6.28], fq = [0.11 + r() * 0.05, 0.27 + r() * 0.08, 0.6 + r() * 0.2];
-    const raw = [];
-    for (let m = 0; m <= 90; m++) {
-      let v = base + 0.32 * Math.sin(m * fq[0] + ph[0]) + 0.22 * Math.sin(m * fq[1] + ph[1]) + 0.16 * Math.sin(m * fq[2] + ph[2]) + (r() - 0.5) * 0.5;
-      for (const g of goals) {
-        const s = g.side === 0 ? 1 : -1, d = g.min - m;
-        const build = g.kind === 'setpiece' ? 1.1 : g.kind === 'penalty' ? 0.75 : 0.95;
-        if (d >= 0 && d <= 6) v += s * build * Math.exp(-((d - 1) ** 2) / (g.kind === 'penalty' ? 2.5 : 5));
-        if (d < 0 && d >= -9) v -= s * 0.4 * Math.exp(-((d + 4) ** 2) / 10);
-      }
-      for (const side of [0, 1]) if (sentOff[side] != null && m > sentOff[side]) v += (side === 0 ? -1 : 1) * 0.28 * Math.min(1, (m - sentOff[side]) / 6);
-      raw.push(v);
-    }
     /* Spiky like a pressure chart: soft-clip, then sharpen the peaks. */
     const momentum = raw.map((v, m) => {
+      for (const side of [0, 1]) if (sentOff[side] != null && m > sentOff[side]) v += (side === 0 ? -1 : 1) * 0.28 * Math.min(1, (m - sentOff[side]) / 6);
       const c = Math.tanh(v * 1.1);
       const k = Math.sign(c) * Math.pow(Math.abs(c), 1.35);
       return m === 0 || m === 45 ? k * 0.3 : k;
@@ -230,7 +296,7 @@
     for (const [side, key] of sides.entries()) {
       const rate = Number(side ? info.la : info.lh) || 1.2;
       const curve = stats.slice(1).map(frame => frame[side].possession / 100);
-      const goals = story.goals.filter(goal => goal.side === side);
+      const goals = story.goals.filter(goal => goal.side === side && goal.kind !== 'own-goal');
       for (const goal of goals) { stats[goal.min][side].shots++; stats[goal.min][side].onTarget++; }
       const onTarget = Math.min(15, Math.max(goals.length, Math.round(2 + rate * 2 + random() * 2)));
       const shots = Math.min(28, Math.max(onTarget, Math.round(6 + rate * 4 + random() * 4)));
