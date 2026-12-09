@@ -42,6 +42,13 @@ try {
     $lesson=fr_round_lessons([$surprise,$missing]);
     check($lesson['missingPreMatchForecasts']===1 && $lesson['outcomeMisses']===1 && (float)$lesson['actualMinusPredictedGoalsPerMatch']===5.0
         && $lesson['largestMisses'][0]['actualOutcomeProbability']===.18,'Separate poor forecast, surprise results and absent predictions');
+    check($lesson['outcomes']['actual']===['home'=>1,'draw'=>0,'away'=>1]
+        && $lesson['outcomes']['forecast']===['home'=>1,'draw'=>0,'away'=>0]
+        && array_sum($lesson['outcomes']['correct'])===0,'Chart distinguishes forecasts, outcomes and correct prediction types');
+    check(fr_recent_review_rows(['week-6'=>$record],strtotime($record['evaluatedAt'])-1)===[],'A round cannot inform an earlier forecast');
+    $clubSignal=fr_club_features($original,[$surprise],[$surprise]);
+    check($clubSignal['clubAway']>0 && fr_rates(['home'=>1.5,'away'=>1.5],$clubSignal,[])['away']===1.5
+        && fr_rates(['home'=>1.5,'away'=>1.5],$clubSignal,['club'=>.12])['away']>1.5,'Club signals affect forecasts only when a calibrated weight is active');
     $trend=fr_team_reports([$surprise]);
     check($trend['arsenal']['averageGoalError']['for']===1.0 && $trend['arsenal']['averageGoalError']['against']===4.0,'Team records direction of goal errors');
     $archive=$dir.'/forecast-studio-'.$older->format('Y-m-d').'.json';$originalStudio=pp_read($archive);

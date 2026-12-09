@@ -238,6 +238,9 @@ function pp_forecast(array $match, array $history, DateTimeImmutable $now, array
     $family=is_array($iq)?(!empty($iq['competitionForm'])?IQ_SCOPED_FAMILY:'pp-iddaa-insight-1'):($match['date']>='2026-10-24'?'pp-poisson-3.1-reliability':'pp-poisson-3.0-goal-audit');
     if (!empty($cfg['storage_dir']) && ($context=fr_context($match,$history,$now))) {
         $model=fr_model($cfg['storage_dir'],$match['competitionId'],$family);
+        $cutoff=min($now->getTimestamp(),strtotime($match['kickoff'])-1);
+        $closed=pp_read($cfg['storage_dir'].'/forecast-review-'.$match['competitionId'].'.json')['rounds']??[];
+        $context['features']+=fr_club_features($match,fr_global_review_rows($cfg['storage_dir'],$cutoff),fr_recent_review_rows($closed,$cutoff));
         $base=['home'=>$h,'away'=>$a];
         $review=['forecastReview'=>['base'=>$base,'context'=>$context,'version'=>$model['version']??null]];
         if ($model) { $rates=fr_rates($base,$context['features'],$model['weights']);$h=$rates['home'];$a=$rates['away']; }

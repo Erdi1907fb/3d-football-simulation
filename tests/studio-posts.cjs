@@ -26,11 +26,11 @@ assert.match(fixtureLabel({ kickoff: '2026-12-13T00:30:00+03:00' }, 'en', 'Ameri
 assert.match(fixtureLabel({ date: '2026-12-13' }, 'en', 'Pacific/Auckland'), /Sunday 13 December.*Time TBC/);
 assert.match(simulationCopy({ mode: 'eleven', groups, kickoff: '2099-12-13T23:00:00Z' }, 'tr').description, /Maç henüz oynanmadı.*📊/);
 assert.equal(socialCopy([{ home: 'AEK Athens', away: 'Galatasaray', league: 'UEFA Champions League' }], 'en', 'predict').title,
-  'Champions League Preview | How Could the 90 Minutes Play Out? ⚽');
+  'UEFA Champions League | Match Day ⚽');
 
 const individual = socialCopy([{ home: 'Arsenal', away: 'Real Madrid', league: 'UEFA Champions League' }], 'en', 'predict-single');
 assert.equal(individual.title, 'Arsenal - Real Madrid 🏟️');
-assert.doesNotMatch(individual.description, /Arsenal|Real Madrid/);
+assert.match(individual.description, /Arsenal – Real Madrid/);
 
 const modes = ['eleven','five','penalties','freekick','crossbar','shootout','footvolley','bowling','footbasket','foosball','carball','japon','aylik'];
 for (const mode of modes) {

@@ -1,3 +1,8 @@
+## [2026-12-09] Codex · V341 maç listesi, momentum ve tur raporları
+
+- Tekli maç listesindeki radyo kutusu taşması düzeltildi. Tekli ve çoklu videolar aynı momentum çizimini ve forma renklerini kullanır.
+- 90 Dakika sayfası dokuz turnuvanın kapanmış hafta/tur ve toplam grafiğini gösterir. Takım geneli, turnuva geneli ve takım-turnuva raporları sunulur. Gelecek tahminler yalnız önceden kapanmış raporları okur. Yeni takım sinyalinin ağırlığı kronolojik doğrulamadan geçerse uygulanır.
+
 ## [2026-12-09] Codex · V340 tur dersleri ve tek maç istatistikleri
 
 - Kapanan turda en büyük skor sapmaları, sonuç isabeti, tahmini olmayan maçlar ve gol farkı ölçülür. Takım için son altı tur özetlenir. Yeni ağırlıkların geçmişten ayrılmış maçlarda üstün gelmesi gerekir.

@@ -25,15 +25,20 @@ try{
             $id=$_GET['competition']??'ucl';
             if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
             $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
+            $rows=array_merge(...array_column($data['rounds']??[],'matches'));
+            $clubReports=fr_team_reports(fr_global_review_rows($cfg['storage_dir'],$now->getTimestamp()+1));
+            $teamCompetitionReports=fr_team_reports(fr_recent_review_rows($data['rounds']??[],$now->getTimestamp()+1));
             $out=['competition'=>$id,'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
+                'competitionReport'=>['summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows)],
+                'clubReports'=>array_intersect_key($clubReports,$teamCompetitionReports),
                 'rounds'=>array_map(function($r){
                     $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void']));
-                    $summary['lessons']=$r['lessons']??fr_round_lessons($r['matches']);
+                    $summary['lessons']=isset($r['lessons']['outcomes'])?$r['lessons']:fr_round_lessons($r['matches']);
                     $summary['teams']=$r['teams']??fr_team_reports($r['matches']);
                     $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>$m['prediction']['score']??null,'result'=>$m['result']],$r['matches']);
                     return $summary;
                 },array_slice($data['rounds']??[],-20,null,true)),
-                'recentTeamTrends'=>fr_team_reports(array_merge(...array_column(array_slice($data['rounds']??[],-6), 'matches')))];
+                'recentTeamTrends'=>$teamCompetitionReports];
         }
 
         elseif($action==='daily'){$date=$_GET['date']??pp_bulletin_day($now);if(!pp_valid_date($date))throw new InvalidArgumentException('Invalid date');$out=pp_daily($state,$cfg,$date,$now);}

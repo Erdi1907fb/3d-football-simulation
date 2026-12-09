@@ -11,7 +11,7 @@ const second = { home: 'Real Betis', away: 'Como 1907', kickoff, league: { name:
 for (const mode of ['predict', 'coupon']) {
   for (const lang of ['tr', 'en']) {
     const { title, description } = socialCopy([first, second, { ...first, kickoff: '2026-12-09T20:00:00Z' }], lang, mode);
-    if (mode === 'predict') assert.match(title, lang === 'en' ? /^Champions League/ : /^Şampiyonlar Ligi/);
+    if (mode === 'predict') assert.match(title, lang === 'en' ? /^UEFA Champions League/ : /^UEFA Şampiyonlar Ligi/);
     else assert.match(title, lang === 'en' ? /Football Matches \| Matchday Breakdown/ : /Futbol Maçları \| Maç Günü Analizi/);
     assert.match(description, /Arsenal – Real Madrid[\s\S]+Real Betis – Como 1907/);
     assert.equal(description.match(/Arsenal/g).length, 1);

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl'];
-const FR_NEUTRAL = ['home'=>0.0,'away'=>0.0,'pressure'=>0.0,'rest'=>0.0,'schedule'=>0.0];
+const FR_NEUTRAL = ['home'=>0.0,'away'=>0.0,'pressure'=>0.0,'rest'=>0.0,'schedule'=>0.0,'club'=>0.0];
 
 function fr_score($value): ?array {
     if (!is_array($value)) return null;
@@ -82,8 +82,49 @@ function fr_context(array $m,array $history,DateTimeImmutable $now): array {
 function fr_rates(array $base,array $features,array $weights):array {
     $weights += FR_NEUTRAL;
     $contrast=$weights['pressure']*($features['pressure']??0)+$weights['rest']*($features['rest']??0)+$weights['schedule']*($features['schedule']??0);
-    return ['home'=>max(.2,min(4.5,$base['home']*exp($weights['home']+$contrast))),
-        'away'=>max(.2,min(4.5,$base['away']*exp($weights['away']-$contrast)))];
+    return ['home'=>max(.2,min(4.5,$base['home']*exp($weights['home']+$contrast+$weights['club']*($features['clubHome']??0)))),
+        'away'=>max(.2,min(4.5,$base['away']*exp($weights['away']-$contrast+$weights['club']*($features['clubAway']??0))))];
+}
+
+function fr_recent_review_rows(array $rounds, int $cutoff): array {
+    $closed = array_filter($rounds, fn($r)=>(strtotime($r['evaluatedAt'] ?? '') ?: PHP_INT_MAX) <= $cutoff);
+    uasort($closed, fn($a,$b)=>$a['completedAfter'] <=> $b['completedAfter']);
+    return array_merge(...array_column(array_slice($closed,-6), 'matches'));
+}
+
+function fr_global_review_rows(string $dir, int $cutoff): array {
+    static $records = [];
+    if (!isset($records[$dir])) foreach (FR_COMPETITIONS as $competition) {
+        $records[$dir][$competition] = pp_read("$dir/forecast-review-$competition.json")['rounds'] ?? [];
+    }
+    return array_merge(...array_map(fn($rounds)=>fr_recent_review_rows($rounds,$cutoff),$records[$dir]));
+}
+
+function fr_club_features(array $match, array $overall, array $scoped): array {
+    $sides = ['home','away']; $notes = [];
+    foreach ($sides as $side) {
+        $club = (string)$match[$side]['name'];
+        foreach (['overall'=>$overall,'competition'=>$scoped] as $scope=>$rows) {
+            $n = 0; $scored = 0.0; $allowed = 0.0;
+            foreach ($rows as $row) {
+                if (!$row['prediction']) continue;
+                $venue = idl_team_same($club,$row['home']) ? 'home' : (idl_team_same($club,$row['away']) ? 'away' : null);
+                if (!$venue) continue;
+                $other = $venue === 'home' ? 'away' : 'home';
+                $n++;
+                $scored += max(-2,min(2,$row['result']['score'][$venue]-$row['prediction']['base'][$venue]));
+                $allowed += max(-2,min(2,$row['result']['score'][$other]-$row['prediction']['base'][$other]));
+            }
+            $notes[$side][$scope] = ['sample'=>$n,'attack'=>$scored/($n+5),'defence'=>$allowed/($n+5)];
+        }
+    }
+    $feature = function($side,$other) use($notes): float {
+        $score = 0.0;
+        foreach (['competition'=>.8,'overall'=>.2] as $scope=>$share)
+            $score += $share*($notes[$side][$scope]['attack']+$notes[$other][$scope]['defence'])/2;
+        return max(-1,min(1,$score));
+    };
+    return ['clubHome'=>$feature('home','away'),'clubAway'=>$feature('away','home')];
 }
 
 function fr_model(string $dir,string $comp,string $family):array {
@@ -197,11 +238,16 @@ function fr_metrics(array $rows):array {
 
 function fr_round_lessons(array $rows): array {
     $misses = []; $missing = 0; $outcomeMisses = 0; $goalBias = 0;
+    $actualMix = $forecastMix = $matchedMix = ['home'=>0,'draw'=>0,'away'=>0];
+    $kind = fn($score)=>$score['home']>$score['away']?'home':($score['home']===$score['away']?'draw':'away');
     foreach ($rows as $row) {
         $prediction = $row['prediction'] ?? null;
-        if (!$prediction) { $missing++; continue; }
         $actual = $row['result']['score'];
+        $actualMix[$kind($actual)]++;
+        if (!$prediction) { $missing++; continue; }
         $score = $prediction['score'];
+        $forecastMix[$kind($score)]++;
+        if ($kind($score) === $kind($actual)) $matchedMix[$kind($actual)]++;
         $direction = $actual['home'] <=> $actual['away'];
         $wrongOutcome = $direction !== ($score['home'] <=> $score['away']);
         $outcomeMisses += (int)$wrongOutcome;
@@ -216,7 +262,8 @@ function fr_round_lessons(array $rows): array {
         <=> [$a['wrongOutcome'],$a['absoluteGoalError'],-$a['actualOutcomeProbability']]);
     $sample = count($rows) - $missing;
     return ['missingPreMatchForecasts'=>$missing, 'scoreMisses'=>count($misses), 'outcomeMisses'=>$outcomeMisses,
-        'actualMinusPredictedGoalsPerMatch'=>$sample ? round($goalBias/$sample, 2) : null, 'largestMisses'=>array_slice($misses, 0, 5)];
+        'actualMinusPredictedGoalsPerMatch'=>$sample ? round($goalBias/$sample, 2) : null, 'largestMisses'=>array_slice($misses, 0, 5),
+        'outcomes'=>['forecast'=>$forecastMix,'actual'=>$actualMix,'correct'=>$matchedMix]];
 }
 
 /** Club-level results and forecast errors for an already closed competition sample. */

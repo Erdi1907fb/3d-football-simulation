@@ -33,4 +33,4 @@ function select(ts,options){
  const gk=ts.map(keepers),pairs=gk[0].flatMap(h=>gk[1].map(a=>({kits:[h,a],score:Math.min(contrast(h,chosen[0]),contrast(h,chosen[1]),contrast(a,chosen[0]),contrast(a,chosen[1]),contrast(h,a),distance(h.shirt,0xd9ed53),distance(a.shirt,0xd9ed53))})));
  const best=pairs.sort((a,b)=>b.score-a.score)[0];for(let i=0;i<2;i++){ts[i].kit.keeperSet={...best.kits[i]};ts[i].kit.keeper=best.kits[i].shirt;ts[i].kit.selection={contrast:Math.round(contrast(...chosen)*10)/10,preferred:safe,season:chosen[i].season||null};}return ts;
 }
-return{distance,contrast,fieldContrast,distinguishable,variants,select,keepers};});
+return{distance,colors,contrast,fieldContrast,distinguishable,variants,select,keepers};});

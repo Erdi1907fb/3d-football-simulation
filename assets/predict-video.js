@@ -151,7 +151,7 @@
       ctx.font = font(22, '600'); ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.6)';
       ctx.fillText("0'", x0, y + 14); ctx.textAlign = 'center'; ctx.fillText("45'", (x0 + x1) / 2, y + 14); ctx.textAlign = 'right'; ctx.fillText("90'", x1, y + 14);
       // Clock pill
-      const label = cover ? "1'" : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? (tr ? 'BAŞLIYOR' : 'KICK-OFF') : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : Math.max(1, Math.ceil(m)) + "'";
+      const label = cover ? "1'" : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? "0'" : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : Math.max(1, Math.ceil(m)) + "'";
       ctx.font = font(30); const pw = ctx.measureText(label).width + 30;
       const px = clamp(fx, x0 + pw / 2, x1 - pw / 2);
       rr(ctx, px - pw / 2, y - 52, pw, 40, 20); ctx.fillStyle = '#fff'; ctx.fill();
@@ -191,6 +191,22 @@
       ctx.fillStyle = '#fff'; ctx.fill();
       ctx.fillStyle = '#08152c'; ctx.font = font(r * 1.01); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('P', px, py + .3);
+    }
+
+    function pulse(ctx, mom, upto, xAt, cx0, cw, cy, hh, colors) {
+      const valAt = mm => { const a = Math.floor(mm), b = Math.min(90, a + 1), f = mm - a; return mom[a] * (1 - f) + mom[b] * f; };
+      for (const [from, to] of [[0, 45], [45, 90]]) {
+        if (upto <= from) continue;
+        const end = Math.min(to, upto);
+        const pts = [];
+        for (let mm = from; mm <= end + 1e-6; mm += 0.5) pts.push([xAt(Math.min(mm, end)), cy - valAt(Math.min(mm, end)) * hh]);
+        pts.push([xAt(end), cy - valAt(end) * hh]);
+        for (const [clipY, clipH, col] of [[cy - hh - 6, hh + 6, colors[0]], [cy, hh + 6, colors[1]]]) {
+          ctx.save(); ctx.beginPath(); ctx.rect(cx0 - 2, clipY, cw + 4, clipH); ctx.clip();
+          ctx.beginPath(); ctx.moveTo(xAt(from), cy); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.lineTo(xAt(end), cy); ctx.closePath();
+          ctx.fillStyle = hexA(col, 0.88); ctx.fill(); ctx.restore();
+        }
+      }
     }
 
     function row(ctx, t, i) {
@@ -233,20 +249,9 @@
       const xAt = mm => (mm <= 45 ? cx0 + (half - hgap / 2) * (mm / 45) : cx0 + half + hgap / 2 + (half - hgap / 2) * ((mm - 45) / 45));
       ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill(); rr(ctx, cx0 + half + hgap / 2, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(cx0, cy - 1, cw, 2);
-      const mom = p.story.momentum, upto = t < tGame ? 0 : minute;
-      const valAt = mm => { const a = Math.floor(mm), b = Math.min(90, a + 1), f = mm - a; return mom[a] * (1 - f) + mom[b] * f; };
-      for (const [from, to] of [[0, 45], [45, 90]]) {
-        if (upto <= from) continue;
-        const end = Math.min(to, upto);
-        const pts = [];
-        for (let mm = from; mm <= end + 1e-6; mm += 0.5) pts.push([xAt(Math.min(mm, end)), cy - valAt(Math.min(mm, end)) * hh]);
-        pts.push([xAt(end), cy - valAt(end) * hh]);
-        for (const [clipY, clipH, col] of [[cy - hh - 6, hh + 6, th.home], [cy, hh + 6, th.away]]) {
-          ctx.save(); ctx.beginPath(); ctx.rect(cx0 - 2, clipY, cw + 4, clipH); ctx.clip();
-          ctx.beginPath(); ctx.moveTo(xAt(from), cy); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.lineTo(xAt(end), cy); ctx.closePath();
-          ctx.fillStyle = hexA(col, 0.88); ctx.fill(); ctx.restore();
-        }
-      }
+      const upto = t < tGame ? 0 : minute;
+      const colors = spec.matchColors?.[i] || [th.home, th.away];
+      pulse(ctx, p.story.momentum, upto, xAt, cx0, cw, cy, hh, colors);
       // Live edge
       if (t >= tGame && t < tFT) { const ex = xAt(upto); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(ex - 1, cy - hh - 4, 2, hh * 2 + 8); }
       // Goal markers on the chart edge (home on top, away below)
@@ -383,8 +388,8 @@
       if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', 520);
 
       panel(358, 507);
-      const state = t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);
-      text(state, mid, 399, 29, th.accent, 'center');
+      const state = t < tGame ? m.home + ' – ' + m.away : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);
+      text(state, mid, 399, 29, th.accent, 'center', w - 50);
       const teamCentres = [x + w * .22, right - w * .22];
       for (const [side, name] of [m.home, m.away].entries()) {
         const xx = teamCentres[side], color = teamColors[side];
@@ -424,11 +429,8 @@
       text('MOMENTUM', x + 25, 911, 26, th.accent);
       const left = x + 25, grid = w - 50, base = 1002;
       ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
-      for (let mm = 1; mm <= whole; mm++) {
-        const value = p.story.momentum[mm], yy = Math.abs(value) * 47;
-        ctx.fillStyle = teamColors[value < 0 ? 1 : 0];
-        ctx.fillRect(left + (mm - 1) * grid / 90, value < 0 ? base : base - yy, grid / 90 - 2, yy);
-      }
+      const graphX = m => left + m * grid / 90;
+      pulse(ctx, p.story.momentum, minute, graphX, left, grid, base, 47, teamColors);
       for (const m of [0, 15, 30, 45, 60, 75, 90]) {
         const xx = left + m * grid / 90;
         ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(xx, base - 53, 1, 106);

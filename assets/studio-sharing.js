@@ -171,6 +171,22 @@
     return { title, description: [lead + simulation, en ? enHook : trHook, fixturesOutsideTitle, hashtags].filter(Boolean).join('\n\n') };
   }
 
+  function matchdayCompetition(league, en) {
+    const name = String(league?.name || league || '').trim();
+    const names = [
+      [/^(?:ucl|(?:UEFA )?(?:Champions League|Şampiyonlar Ligi))$/i, 'UEFA Şampiyonlar Ligi', 'UEFA Champions League'],
+      [/^(?:uel|(?:UEFA )?(?:Europa League|Avrupa Ligi))$/i, 'UEFA Avrupa Ligi', 'UEFA Europa League'],
+      [/^(?:uecl|(?:UEFA )?(?:Europa Conference League|Conference League|(?:Avrupa )?Konferans Ligi))$/i, 'UEFA Konferans Ligi', 'UEFA Conference League'],
+      [/^(?:tr\.1|(?:(?:Türkiye|Trendyol) )?Süper Li[gğ]i?)$/i, 'Trendyol Süper Lig', 'Trendyol Süper Lig'],
+      [/^(?:en\.1|(?:İngiltere )?Premier Li(?:g[i]?|eague))$/i, 'Premier Lig', 'Premier League'],
+      [/^(?:es\.1|(?:İspanya )?La\s?Liga)$/i, 'La Liga', 'La Liga'],
+      [/^(?:de\.1|(?:Almanya )?Bundesliga)$/i, 'Bundesliga', 'Bundesliga'],
+      [/^(?:it\.1|(?:İtalya )?Serie A)$/i, 'Serie A', 'Serie A'],
+      [/^(?:fr\.1|(?:Fransa )?Ligue 1)$/i, 'Ligue 1', 'Ligue 1']
+    ];
+    return names.find(([pattern]) => pattern.test(name))?.[en ? 2 : 1] ?? name;
+  }
+
   function socialCopy(matches, lang, mode, dateLabel = '') {
     const entries = fixtures(matches);
     if (!entries.length) return { title: '', description: '' };
@@ -189,12 +205,16 @@
     }
     const single = mode === 'predict-single' && entries.length === 1;
     const predict = mode === 'predict' || single;
+    const competition = [...new Set(entries.map(row => matchdayCompetition(row.league, en)).filter(Boolean))].join(' / ');
+    const matchday = en ? 'Match Day' : 'Maç Günü';
+    const multiTitle = [competition, matchday].filter(Boolean).join(' | ') + ' ⚽';
     const preview = champions && predict ? (en ? ' Preview' : ' Ön Bakış') : '';
     const heading = predict
       ? (en ? 'How Could the 90 Minutes Play Out?' : '90 Dakika Nasıl Geçebilir?')
       : (en ? 'Matchday Breakdown' : 'Maç Günü Analizi');
     const upcoming = entries.every(({ kickoff }) => kickoff > Date.now());
-    const lead = upcoming ? (en ? '⚽ Kickoff is still to come. ' : '⚽ Maçlar henüz oynanmadı. ') : '';
+    const lead = single ? '⚽ ' + entries[0].home + ' – ' + entries[0].away + '\n'
+      : upcoming && !predict ? (en ? '⚽ Kickoff is still to come. ' : '⚽ Maçlar henüz oynanmadı. ') : '';
     const intro = predict
       ? (en ? '📊 We looked at form and pre-match stats, then simulated one way the 90 minutes could unfold in Next90Sim.' : '📊 Son form ve maç önü istatistiklerine baktık. Ardından 90 dakikanın nasıl geçebileceğini Next90Sim’de canlandırdık.')
       : (en ? '📊 We looked at recent form and pre-match stats to see what stands out in each matchup on Next90Sim.' : '📊 Son formu ve maç önü istatistiklerini karşılaştırıp her eşleşmede nelerin öne çıktığına Next90Sim’de baktık.');
@@ -204,8 +224,8 @@
       : (en ? '#Matchday' : '#MaçGünü');
     const tags = (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
     return {
-      title: single ? simulationTitle([[entries[0].home, entries[0].away]], 'eleven', '', '', lang) : subject + preview + ' | ' + heading + ' ⚽',
-      description: [lead + intro, dateLabel, !single && entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
+      title: single ? simulationTitle([[entries[0].home, entries[0].away]], 'eleven', '', '', lang) : predict ? multiTitle : subject + preview + ' | ' + heading + ' ⚽',
+      description: [predict && !single && multiTitle, lead + intro, dateLabel, !single && entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
     };
   }
 
