@@ -57,10 +57,17 @@ try {
             if (!empty($stats['forecast'])) continue;
             $comp=fr_competition($stats['league']['name']??'');
             $family=!empty($stats['insight']['model']['competitionForm'])?IQ_SCOPED_FAMILY:'pp-iddaa-insight-1';
-            if (!$comp||!($model=fr_model($cfg['storage_dir'],$comp,$family))) continue;
+            if (!$comp) continue;
+            $model=fr_model($cfg['storage_dir'],$comp,$family);
             $base=$stats['insight']['model']['lambda']??null;
             if (!$base||empty($base['home'])||empty($base['away'])) continue;
-            $rates=fr_rates($base,[],$model['weights']);
+            $rates=$model?fr_rates($base,[],$model['weights']):$base;
+            $insight=$stats['insight'];
+            if (($insight['kickoff']??0)>$now->getTimestamp()&&!empty($insight['home']['name'])&&!empty($insight['away']['name'])) {
+                $match=['competitionId'=>$comp,'home'=>$insight['home'],'away'=>$insight['away']];
+                $stage=fr_studio_stage($cfg['storage_dir'],$match,$insight['kickoff']);
+                $rates=fr_early_adjustment($cfg['storage_dir'],$match,$stage,$now->getTimestamp(),$rates)['rates'];
+            }
             $stats['reviewCalibration']=['home'=>$rates['home']/$base['home'],'away'=>$rates['away']/$base['away']];
         }
         unset($stats);

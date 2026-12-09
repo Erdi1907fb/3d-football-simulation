@@ -571,7 +571,7 @@ function iq_build(int $id, array $P, ?array $event = null, ?int $now = null): ?a
         usort($squad, fn($a, $b) => $b['mp'] <=> $a['mp']);
         $eventPlayers[$side] = $starters ?: array_map(fn($p) => ['n' => $p['n'], 'pos' => $p['pos'], 'j' => $p['j']], array_slice($squad, 0, 11));
     }
-    return ['version' => IQ_VERSION, 'eventId' => $id, 'source' => 'iddaa', 'league' => $T['league'],
+    return ['version' => IQ_VERSION, 'eventId' => $id, 'kickoff' => $kickoff ?: null, 'source' => 'iddaa', 'league' => $T['league'],
         'home' => $T['home'], 'away' => $T['away'], 'h2h' => $T['h2h'],
         'lineup' => $lineup ? ['probable' => $lineup['probable'] ?? null, 'home' => $lineup['home']['formation'] ?? '', 'away' => $lineup['away']['formation'] ?? ''] : null,
         'eventPlayers' => $eventPlayers,

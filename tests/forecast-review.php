@@ -51,6 +51,20 @@ try {
     $clubSignal=fr_club_features($original,[$surprise],[$surprise]);
     check($clubSignal['clubAway']>0 && fr_rates(['home'=>1.5,'away'=>1.5],$clubSignal,[])['away']===1.5
         && fr_rates(['home'=>1.5,'away'=>1.5],$clubSignal,['club'=>.12])['away']>1.5,'Club signals affect forecasts only when a calibrated weight is active');
+    $cut=strtotime($record['evaluatedAt']);
+    $base=['home'=>1.6,'away'=>1.1];
+    $learning=fr_early_adjustment($dir,$original,'league-phase',$cut,$base);
+    $knockout=fr_early_adjustment($dir,$original,'quarter-final',$cut,$base);
+    check($learning['sample']===2&&$learning['through']==='week-6'&&$learning['rates']!==$base,'One closed round already affects the next projection');
+    check(abs($knockout['competitionLog']['home'])<abs($learning['competitionLog']['home']),'League phase has less weight in knockouts');
+    check(fr_early_adjustment($dir,$original,'league-phase',$cut-1,$base)['rates']===$base,'Future results never affect earlier forecasts');
+    $domestic=array_replace($original,['competitionId'=>'en.1']);
+    $spillover=fr_early_adjustment($dir,$domestic,'league',$cut,$base);
+    check($spillover['sample']===0&&$spillover['competitionLog']['home']===0.0
+        &&abs($spillover['rates']['home']-$base['home'])<abs($learning['rates']['home']-$base['home']),'European results have smaller club-only spillover');
+    $adjusted=$record['matches'][0];
+    $adjusted['prediction']['early']=$learning;
+    check(fr_early_assessment([$adjusted])['evaluated']===1,'Later rounds can compare recorded baseline and adjusted forecasts');
     $trend=fr_team_reports([$surprise]);
     check($trend['arsenal']['averageGoalError']['for']===1.0 && $trend['arsenal']['averageGoalError']['against']===4.0,'Team records direction of goal errors');
     $archive=$dir.'/forecast-studio-'.$older->format('Y-m-d').'.json';$originalStudio=pp_read($archive);

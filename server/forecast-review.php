@@ -131,6 +131,123 @@ function fr_model(string $dir,string $comp,string $family):array {
     return pp_read("$dir/forecast-review-$comp.json")['models'][$family]??[];
 }
 
+function fr_learning_phase(string $competition, string $stage): string {
+    if (!in_array($competition,['ucl','uel','uecl'],true)) return 'league';
+    return in_array($stage,['playoff','round-of-16','quarter-final','semi-final','final','knockout'],true) ? $stage : 'league-phase';
+}
+
+function fr_studio_stage(string $dir, array $match, int $kickoff): string {
+    static $cache = [];
+    $cache[$dir] ??= pp_read("$dir/state.json")['matches']??[];
+    foreach ($cache[$dir] as $fixture) {
+        if (($fixture['competitionId']??'')!==$match['competitionId'] || abs((strtotime($fixture['kickoff']??'')?:0)-$kickoff)>1800) continue;
+        if (!idl_team_same($fixture['home']['name'],$match['home']['name']) || !idl_team_same($fixture['away']['name'],$match['away']['name'])) continue;
+        return $fixture['reviewStage']['stage']??fr_stage($fixture['round']??'')['stage']??'';
+    }
+    return '';
+}
+
+function fr_early_evidence(string $dir, string $comp, string $phase, int $cutoff): array {
+    $rounds = pp_read("$dir/forecast-review-$comp.json")['rounds'] ?? [];
+    static $archive = [];
+    if (!isset($archive[$dir][$comp])) {
+        $archive[$dir][$comp] = [];
+        $paths = glob("$dir/forecast-review-$comp-*.json") ?: [];
+        rsort($paths);
+        foreach (array_slice($paths,0,2) as $path) array_push($archive[$dir][$comp], ...array_values(pp_read($path)['rounds'] ?? []));
+    }
+    $rounds = [...array_values($rounds), ...$archive[$dir][$comp]];
+    usort($rounds, fn($a,$b)=>$b['completedAfter'] <=> $a['completedAfter']);
+    $sum = ['home'=>0.0,'away'=>0.0];
+    $sample = 0; $weight = 0.0; $last = null; $clubs = []; $factors = []; $direction = 0.0; $draws = 0.0;
+    foreach (array_slice($rounds,0,24) as $round) {
+        $at = strtotime($round['evaluatedAt'] ?? '');
+        if (!$at || $at > $cutoff || $round['completedAfter'] > $cutoff || $cutoff-$round['completedAfter'] > 730*86400) continue;
+        $roundPhase = fr_learning_phase($comp,explode('-leg-',$round['round'],2)[0]);
+        $phaseWeight = $phase === $roundPhase ? 1.0 : (($phase === 'league-phase' || $roundPhase === 'league-phase') ? .18 : .55);
+        foreach ($round['matches'] as $row) {
+            if (!($p = $row['prediction'] ?? null)) continue;
+            $score = $row['result']['score'];
+            $base = $p['early']['baseline'] ?? $p['base'];
+            $side = $score['home'] > $score['away'] ? 'home' : ($score['home'] < $score['away'] ? 'away' : 'draw');
+            $residual = ['home'=>$score['home']-$base['home'],'away'=>$score['away']-$base['away']];
+            $surprise = ($p['probabilities'][$side] ?? 1.0) < .12 && max(abs($residual['home']),abs($residual['away'])) > 2;
+            $recency = exp(-floor(($cutoff-$round['completedAfter'])/86400)/180);
+            $w = $recency * $phaseWeight * ($surprise ? .4 : 1.0);
+            foreach ($sum as $key=>&$value) $value += $w*max(-1.6,min(1.6,$residual[$key]));
+            unset($value);
+            $direction += $w*(($score['home']<=>$score['away'])-($p['probabilities']['home']-$p['probabilities']['away']));
+            $draws += $w*((int)($side==='draw')-$p['probabilities']['draw']);
+            $clubs[] = $row;
+            $weight += $w;
+            $sample++;
+            $last ??= $round['round'];
+        }
+        if (($round['earlyAssessment']['evaluated'] ?? 0) >= 5 && count($factors)<3)
+            $factors[] = $round['earlyAssessment']['adjustedLogLoss']-$round['earlyAssessment']['baselineLogLoss'];
+    }
+    $confidence = $factors && array_sum($factors)/count($factors) > .015 ? .5 : 1.0;
+    $edge=max(-.012,min(.012,.07*$direction/($weight+16)));
+    $total=max(-.008,min(.008,-.06*$draws/($weight+16)));
+    return ['sample'=>$sample,'through'=>$last,'confidence'=>$confidence,'clubs'=>$clubs,'competitionLog'=>[
+        'home'=>max(-.045,min(.045,.16*$sum['home']/($weight+16)+$edge+$total)),
+        'away'=>max(-.045,min(.045,.16*$sum['away']/($weight+16)-$edge+$total))]];
+}
+
+function fr_early_adjustment(string $dir, array $match, string $stage, int $cutoff, array $baseline): array {
+    $comp = $match['competitionId'];
+    $phase = fr_learning_phase($comp,$stage);
+    $evidence = fr_early_evidence($dir,$comp,$phase,$cutoff);
+    $cross = fr_global_review_rows($dir,$cutoff);
+    $local = fr_club_features($match,$cross,$evidence['clubs']);
+    $club = ['home'=>.09*$local['clubHome'],'away'=>.09*$local['clubAway']];
+    $rates = [];
+    foreach ($club as $side=>$value) {
+        $log = $evidence['confidence']*max(-.06,min(.06,$evidence['competitionLog'][$side]+$value));
+        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log)));
+    }
+    return ['rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
+        'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'confidence'=>$evidence['confidence']];
+}
+
+function fr_early_assessment(array $rows): array {
+    $n=0; $baseline=0.0; $adjusted=0.0;
+    foreach ($rows as $row) {
+        $p=$row['prediction']??null;
+        if (empty($p['early']['baseline'])) continue;
+        $g=$row['result']['score'];
+        $side=$g['home']>$g['away']?'home':($g['home']===$g['away']?'draw':'away');
+        $base=$p['early']['baseline']; $control=pp_distribution($base['home'],$base['away'])['probabilities'];
+        $baseline-=log(max(1e-10,$control[$side]));
+        $adjusted-=log(max(1e-10,$p['probabilities'][$side]));
+        $n++;
+    }
+    return ['evaluated'=>$n,'baselineLogLoss'=>$n?round($baseline/$n,5):null,'adjustedLogLoss'=>$n?round($adjusted/$n,5):null];
+}
+
+function fr_refresh_unreleased(array $p, array $match, string $dir, DateTimeImmutable $now): array {
+    if (!in_array($match['competitionId']??'',FR_COMPETITIONS,true) || !empty($p['result']) || !empty($match['result'])
+        || !empty($p['weeklyPublished']) || pp_forecast_protected($p) || pp_released($p,$now)
+        || !isset($p['seed'],$p['forecastReview']['context'],$p['expectedGoals'])) return $p;
+    $kick=strtotime($match['kickoff']??'');
+    if (!$kick || $kick <= $now->getTimestamp()) return $p;
+    $baseline=$p['forecastReview']['early']['baseline']??$p['expectedGoals'];
+    $early=fr_early_adjustment($dir,$match,$p['forecastReview']['context']['stage']??'', $now->getTimestamp(),$baseline);
+    $rate=$early['rates'];
+    if (max(abs($rate['home']-$p['expectedGoals']['home']),abs($rate['away']-$p['expectedGoals']['away'])) < .005) return $p;
+    $scenario=pp_scenario_score_v2($rate['home'],$rate['away'],$p['seed']);
+    $p=array_replace($p,pp_distribution($rate['home'],$rate['away']));
+    $p['expectedGoals']=$rate;
+    $p['forecastReview']['early']=$early;
+    $p['previousPublishedScore']=$p['publishedScore']??null;
+    $p['publishedScore']=$scenario['score'];
+    $p['scoreSelection']=$scenario['selection'];
+    $p['revisedAt']=$now->format(DATE_ATOM);
+    $p['revision']=(int)($p['revision']??0)+1;
+    $p['revisionReason']='closed-round-adjustment';
+    return $p;
+}
+
 function fr_snapshot(array $p,int $kick):?array {
     $at=strtotime($p['revisedAt']??$p['createdAt']??'');
     $score=fr_score($p['publishedScore']??$p['mostLikelyScore']??null);
@@ -140,7 +257,8 @@ function fr_snapshot(array $p,int $kick):?array {
         min($base['home'],$base['away'])<=0||!isset($prob['home'],$prob['draw'],$prob['away'])) return null;
     return ['id'=>$p['id'],'at'=>$at,'score'=>$score,'base'=>$base,'probabilities'=>$prob,
         'family'=>$p['quality']['modelVersion']??'unknown','features'=>$p['forecastReview']['context']['features']??[],
-        'context'=>$p['forecastReview']['context']??null,'calibration'=>$p['forecastReview']['version']??null];
+        'context'=>$p['forecastReview']['context']??null,'calibration'=>$p['forecastReview']['version']??null,
+        'early'=>$p['forecastReview']['early']??null];
 }
 
 function fr_result(array $fixture,array $events,?string $preferred,int $kick):?array {
@@ -256,6 +374,7 @@ function fr_round_lessons(array $rows): array {
         $side = $direction > 0 ? 'home' : ($direction < 0 ? 'away' : 'draw');
         $misses[] = ['home'=>$row['home'], 'away'=>$row['away'], 'prediction'=>$score, 'actual'=>$actual,
             'wrongOutcome'=>$wrongOutcome, 'actualOutcomeProbability'=>$prediction['probabilities'][$side],
+            'observedStats'=>$row['result']['stats']??null,
             'absoluteGoalError'=>abs($actual['home']-$score['home'])+abs($actual['away']-$score['away'])];
     }
     usort($misses, fn($a,$b)=>[$b['wrongOutcome'],$b['absoluteGoalError'],-$b['actualOutcomeProbability']]
@@ -389,7 +508,7 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
             }
             $review['rounds'][$key]=['round'=>$key,'completedAfter'=>$latest[$key]+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
                 'void'=>$void,'summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows),
-                'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'matches'=>$rows];
+                'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'earlyAssessment'=>fr_early_assessment($rows),'matches'=>$rows];
         }
         if ($keys) {
             uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);

@@ -22,6 +22,7 @@ function pp_config(): array {
     if (is_file($local)) $cfg = array_replace($cfg, require $local);
     // One calendar window for list, publication and replay, including existing installs.
     $cfg['publish_ahead_days'] = 5;
+    $cfg['keep_archive_days'] = max(1095,(int)$cfg['keep_archive_days']);
     $cfg['big_match_ahead_days'] = 5;
     $cfg['publication_policy'] = '3d-v74-all-fixtures-six-day-window';
     $cfg['live_sources_enabled'] = true;
@@ -244,6 +245,9 @@ function pp_forecast(array $match, array $history, DateTimeImmutable $now, array
         $base=['home'=>$h,'away'=>$a];
         $review=['forecastReview'=>['base'=>$base,'context'=>$context,'version'=>$model['version']??null]];
         if ($model) { $rates=fr_rates($base,$context['features'],$model['weights']);$h=$rates['home'];$a=$rates['away']; }
+        $early=fr_early_adjustment($cfg['storage_dir'],$match,$context['stage'],$cutoff,['home'=>$h,'away'=>$a]);
+        $review['forecastReview']['early']=$early;
+        ['home'=>$h,'away'=>$a]=$early['rates'];
     }
     $profiles=[]; foreach (['home','away'] as $side) { $attack=max(40,min(95,75+24*log($ratings[$side]['attack']))); $defense=max(40,min(95,75-24*log($ratings[$side]['defence']))); $profiles[$side]=['attack'=>$attack,'defense'=>$defense,'strength'=>($attack+$defense)/2]; }
     return array_merge(['teamProfiles'=>$profiles,'expectedGoals' => ['home' => $h, 'away' => $a], 'quality' => ['status' => min($ratings['home']['matches'], $ratings['away']['matches']) >= 10 ? 'history' : 'limited', 'completedMatches' => $games, 'homeMatches' => $ratings['home']['matches'], 'awayMatches' => $ratings['away']['matches'], 'inputs' => $inputs, 'modelVersion' => $family]], pp_distribution($h, $a),$review);
@@ -362,6 +366,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             if(pp_iq_market_retry($predictions[$id],$m,$now)&&$marketRetried<($web?2:6)){$marketRetried++;$keep=$predictions[$id];$predictions[$id]['marketCheckedAt']=$now->format(DATE_ATOM);try{$acfg=$cfg;if($web){$acfg['analysis_timeout_seconds']=2;$acfg['analysis_max_seconds']=3;}[$em,$via]=pp_iq_pipeline($m,$history,$acfg+['analysis_network_enabled'=>false],$now,$fetcher,$web?1:PHP_INT_MAX,true);$knownIddaa=in_array($keep['quality']['modelVersion']??'',['pp-iddaa-insight-1',IQ_SCOPED_FAMILY],true);$wasIddaa=$knownIddaa&&!empty($keep['quality']['inputs']['marketOdds']);$news=$via?pp_iq_news($em):null;if($via&&$wasIddaa&&!pp_iq_news_changed($keep['iddaaNews']??null,$news)){if($news&&empty($predictions[$id]['iddaaNews']))$predictions[$id]['iddaaNews']=$news;}elseif($via&&(isset($em['authorizedInputs']['marketOdds'])||!$knownIddaa)){$fresh=pp_build_prediction($em,$history,$now,$cfg);if($news)$fresh['iddaaNews']=$news;foreach(['weeklyPrepared','weeklyPreparedAt','weeklyRound','nationalProvisional']as$k)if(array_key_exists($k,$keep))$fresh[$k]=$keep[$k];$fresh['revision']=(int)($keep['revision']??0)+1;$fresh['revisedAt']=$now->format(DATE_ATOM);$fresh['revisionReason']=$wasIddaa?'iddaa-news':(($keep['quality']['modelVersion']??'')==='pp-iddaa-insight-1'?'iddaa-market':'iddaa-insight');$fresh['previousPublishedScore']=$keep['publishedScore']??null;$fresh['createdAt']=$keep['createdAt']??$now->format(DATE_ATOM);$predictions[$id]=$fresh;continue;}}catch(Throwable $e){error_log('next90 market retry '.$id.': '.$e->getMessage());}}
             // V267: an unplayed forecast published under the old uniform scenario draw is re-drawn once with the
             // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
+            $predictions[$id]=fr_refresh_unreleased($predictions[$id],$m,$cfg['storage_dir'],$now);
             $predictions[$id]=pp_scenario_migrate($predictions[$id],$m,$now);
             $oldResult=$predictions[$id]['result']??null;
             foreach(['date','kickoff','result','source','timeConfirmed','scheduleProvisional']as$field)if(array_key_exists($field,$m))$predictions[$id][$field]=$m[$field];

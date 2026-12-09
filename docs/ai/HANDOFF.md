@@ -1,3 +1,9 @@
+## [2026-12-10] Codex · V345 kapanan turdan erken düzeltme
+
+- Tek kapanmış turdan başlayarak xG üzerinde sınırlı turnuva ve kulüp düzeltmesi yapılır. UEFA lig aşaması ve eleme ayrı ağırlık taşır. Turnuvalar arasında yalnız takım sinyali düşük ağırlıkla aktarılır.
+- Maç öncesinde düzeltmesiz ve kullanılan tahmin birlikte saklanır. Sonraki rapor ikisini aynı gerçek sonuç üzerinde karşılaştırır. Son ölçümlerde hata belirgin artarsa erken düzeltme azalır.
+- Tam tahmin geçmişi en az 1095 gün tutulur. Kapanan raporlar ve mevcut sezon arşivleri korunur. Korunan ya da yayımlanan karşılaşmaların skorları bu işlemle değiştirilmez.
+
 ## [2026-12-09] Codex · V341 maç listesi, momentum ve tur raporları
 
 - Tekli maç listesindeki radyo kutusu taşması düzeltildi. Tekli ve çoklu videolar aynı momentum çizimini ve forma renklerini kullanır.

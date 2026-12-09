@@ -28,12 +28,18 @@ try{
             $rows=array_merge(...array_column($data['rounds']??[],'matches'));
             $clubReports=fr_team_reports(fr_global_review_rows($cfg['storage_dir'],$now->getTimestamp()+1));
             $teamCompetitionReports=fr_team_reports(fr_recent_review_rows($data['rounds']??[],$now->getTimestamp()+1));
+            $early=[];
+            foreach (in_array($id,['ucl','uel','uecl'],true)?['league-phase','knockout']:['league'] as $phase) {
+                $early[$phase]=fr_early_evidence($cfg['storage_dir'],$id,$phase,$now->getTimestamp());
+                unset($early[$phase]['clubs']);
+            }
             $out=['competition'=>$id,'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
+                'earlyAdjustments'=>$early,
                 'competitionReport'=>['summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows)],
                 'clubReports'=>array_intersect_key($clubReports,$teamCompetitionReports),
                 'rounds'=>array_map(function($r){
-                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void']));
-                    $summary['lessons']=isset($r['lessons']['outcomes'])?$r['lessons']:fr_round_lessons($r['matches']);
+                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void','earlyAssessment']));
+                    $summary['lessons']=fr_round_lessons($r['matches']);
                     $summary['teams']=$r['teams']??fr_team_reports($r['matches']);
                     $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>$m['prediction']['score']??null,'result'=>$m['result']],$r['matches']);
                     return $summary;

@@ -449,6 +449,23 @@
     reviewStatus.textContent = tr(
       `${summary.evaluated}/${total} maç değerlendirildi · ${summary.correctOutcomes} doğru sonuç · ${summary.exactScores} tam skor. Renkler sırasıyla tahmin, gerçekleşen ve doğru sayısını gösterir.`,
       `${summary.evaluated}/${total} matches evaluated · ${summary.correctOutcomes} correct outcomes · ${summary.exactScores} exact scores. Bars show forecast, actual and correct counts in order.`);
+    const nextPhase = reviewRound.value !== 'total' && !reviewRound.value.startsWith('week-') ? 'knockout' : 'league-phase';
+    const learning = report.earlyAdjustments?.[nextPhase] || report.earlyAdjustments?.league;
+    if (learning?.sample > 0) {
+      const info = document.createElement('p');
+      info.className = 'note';
+      info.textContent = tr(`${learning.sample} maç, sonraki tahminlerdeki küçük düzeltmelere veri sağlıyor.`,
+        `${learning.sample} matches inform small adjustments to upcoming forecasts.`);
+      reviewChart.append(info);
+    }
+    if (selected.earlyAssessment?.evaluated > 0) {
+      const a = selected.earlyAssessment, comparison = document.createElement('p');
+      comparison.className = 'note';
+      comparison.textContent = tr(
+        `${a.evaluated} maçta olasılık hatası · önce ${a.baselineLogLoss} · düzeltmeyle ${a.adjustedLogLoss} · düşük değer daha iyi.`,
+        `Probability error across ${a.evaluated} matches · before ${a.baselineLogLoss} · adjusted ${a.adjustedLogLoss} · lower is better.`);
+      reviewChart.append(comparison);
+    }
     for (const [key, label] of [['home',tr('Ev sahibi','Home win')], ['draw',tr('Beraberlik','Draw')], ['away',tr('Deplasman','Away win')]]) {
       const row = document.createElement('div'), title = document.createElement('strong'), bars = document.createElement('div');
       row.className = 'review-row'; title.textContent = label; bars.className = 'review-bars';
