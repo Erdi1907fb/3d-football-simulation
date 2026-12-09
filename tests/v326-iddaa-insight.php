@@ -45,6 +45,16 @@ $local = iq_team_notebook($mixed, $domestic, 'Avusturya Bundesliga', $kick);
 ok($local['primarySample'] === 4 && $local['modelForm']['gf'] > 2, 'local league form first');
 ok($local['target'] !== 'de.1' && iq_competition_key('UEFA Avrupa Konferans Ligi') === 'uecl', 'provider competition scope');
 
+$nowVerified = strtotime('2026-12-09T18:00:00Z');
+foreach (['AEK Athens','Club Brugge','Feyenoord','Sabah','Slavia Prag','Sporting Lizbon','Viking FK'] as $team) {
+    $verified = iq_verified_history($team, $nowVerified);
+    $coverage = iq_team_notebook([], [], 'UEFA Şampiyonlar Ligi', $nowVerified, $verified);
+    ok($coverage['primarySample'] >= 5 && $coverage['secondarySample'] >= 6, 'verified UEFA and local history: ' . $team);
+    ok(array_reduce($verified, fn($ok, $row) => $ok && $row['t'] < $nowVerified && str_starts_with($row['source'], 'https://'), true), 'prior verifiable results');
+}
+$recovered = iq_build(1, ['competitionName'=>'UEFA Şampiyonlar Ligi'], ['hn'=>'Sporting Lizbon','an'=>'AEK Athens','d'=>$nowVerified+3600], $nowVerified);
+ok($recovered['home']['notebook']['primarySample'] >= 5 && $recovered['away']['squad']['available'] === false, 'fallback supplies results without inventing player data');
+
 // 2. 11v11 pipeline: fixture → iddaa event → insight → forecast (iddaa first, legacy providers off).
 $dir = sys_get_temp_dir() . '/next90-iq-' . getmypid(); @mkdir($dir, 0777, true);
 $cfg = ['storage_dir' => $dir, 'timezone' => 'Europe/Istanbul'];

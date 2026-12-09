@@ -311,17 +311,143 @@
       ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1672);
       ctx.restore();
     }
+    const single = spec.layout === 'single' && n === 1;
+    const totals = single ? P.singleStats(preds[0]) : null;
+    const teamColors = spec.teamColors || [th.home, th.away];
+    const singleFeed = single ? [...preds[0].story.goals.map(g => ({ ...g, type: 'goal' })), ...preds[0].story.events]
+      .sort((a, b) => b.min - a.min || a.side - b.side) : [];
+    function singleDraw(ctx, t) {
+      const p = preds[0], m = p.match, minute = minuteAt(t);
+      const whole = Math.floor(minute), score = P.scoreAt(p.story, minute);
+      const { home, away } = m.stats?.insight?.lineup || {};
+      const x = 70, w = 876, right = x + w, mid = x + w / 2;
+      const text = (s, xx, y, size, col = '#fff', align = 'left', max = w) => {
+        ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle';
+        ctx.fillText(fit(ctx, String(s), max, size, Math.min(size, 20)), xx, y);
+      };
+      const panel = (y, h) => {
+        rr(ctx, x, y, w, h, 28);
+        ctx.fillStyle = 'rgba(5,12,26,.81)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = hexA(th.accent, .29); ctx.stroke();
+      };
+      // Original venue silhouette and lighting using the current competition's palette.
+      const bloom = ctx.createRadialGradient(mid, 295, 10, mid, 295, 570);
+      bloom.addColorStop(0, hexA(th.accent, .25));
+      bloom.addColorStop(1, hexA(th.accent, 0));
+      ctx.fillStyle = bloom; ctx.fillRect(0, 0, W, 910);
+      for (let tier = 0; tier < 5; tier++) {
+        ctx.beginPath(); ctx.moveTo(-50, 460 + tier * 44);
+        ctx.quadraticCurveTo(mid, 145 + tier * 62, W + 50, 455 + tier * 46);
+        ctx.lineWidth = 10; ctx.strokeStyle = hexA(th.accent, .09 + tier * .018); ctx.stroke();
+      }
+      text('Next90Sim', x, 183, 30, '#fff');
+      if (leagueLogo) leagueBadge(ctx, right - 88, 155, 88);
+      text(up(title, lang), x, 239, 44, th.accent, 'left', w - 10);
+      text(up(spec.subtitle || (tr ? 'MAÇ ÖNÜ SİMÜLASYONU' : 'PRE-MATCH SIMULATION'), lang), x, 286, 25, '#dce9f6');
+
+      panel(329, 302);
+      const mins = Math.min(90, whole), seconds = mins === 90 ? 0 : Math.floor((minute - whole) * 60);
+      const state = t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME')
+        : String(mins).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      text(state, mid, 373, 30, th.accent, 'center');
+      for (const [side, name] of [m.home, m.away].entries()) {
+        const xx = side ? right - 158 : x + 158, color = teamColors[side];
+        crest(ctx, name, xx, 451, 59, color);
+        text(name, xx, 547, 32, '#ffffff', 'center', 264);
+        if (side ? away : home) text(side ? away : home, xx, 575, 21, '#b6cade', 'center');
+        const lastGoal = singleFeed.find(event => event.type === 'goal' && event.side === side && event.min <= minute);
+        if (lastGoal) text(lastGoal.min + '′ ' + (lastGoal.scorer || (tr ? 'Gol' : 'Goal')), xx, 600, 23, '#f1f5fa', 'center', 265);
+        ctx.fillStyle = color; ctx.fillRect(side ? right - 195 : x + 121, 619, 74, 4);
+        text(score[side], mid + (side ? 62 : -62), 469, 101, '#fff', 'center', 100);
+      }
+      text('–', mid, 469, 36, '#b6cade', 'center');
+
+      panel(662, 178);
+      text(tr ? 'MAÇ AKIŞI' : 'MATCH FLOW', x + 25, 690, 25, th.accent);
+      const feed = singleFeed.filter(event => event.min <= minute).slice(0, 3);
+      if (!feed.length) text(tr ? 'Başlama düdüğü' : 'Kick-off', x + 25, 756, 31, '#cbd7e3');
+      for (const [i, event] of feed.entries()) {
+        const yy = 735 + i * 37;
+        text(event.min + '′', x + 26, yy, 24, teamColors[event.side]);
+        ctx.save(); ctx.translate(x + 99, yy);
+        if (event.type === 'goal') ball(ctx, 0, 0, 11, teamColors[event.side], t * .6);
+        else eventIcon(ctx, event, 20);
+        ctx.restore();
+        const label = event.type === 'goal' ? (event.scorer || (tr ? 'Gol' : 'Goal')) + (event.kind === 'penalty' ? ' (PEN)' : '')
+          : event.type === 'sub' ? (tr ? 'Oyuncu değişikliği' : 'Substitution') + ' ×' + event.count
+          : event.type === 'yellow' ? (tr ? 'Sarı kart' : 'Yellow card')
+          : event.type === 'second-yellow' ? (tr ? 'İkinci sarı kart' : 'Second yellow') : (tr ? 'Kırmızı kart' : 'Red card');
+        text(label, x + 128, yy, 28, '#fff', 'left', 465);
+        text(event.side ? m.away : m.home, right - 26, yy, 23, '#bacbdd', 'right', 235);
+      }
+
+      panel(868, 296);
+      text(tr ? 'OYUN BASKISI' : 'MATCH PRESSURE', x + 25, 900, 26, th.accent);
+      const left = x + 25, grid = w - 50, base = 1018;
+      ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
+      for (let mm = 1; mm <= whole; mm++) {
+        const value = p.story.momentum[mm], yy = Math.abs(value) * 79;
+        ctx.fillStyle = teamColors[value < 0 ? 1 : 0];
+        ctx.fillRect(left + (mm - 1) * grid / 90, value < 0 ? base : base - yy, grid / 90 - 2, yy);
+      }
+      for (const m of [0, 15, 30, 45, 60, 75, 90]) {
+        const xx = left + m * grid / 90;
+        ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(xx, base - 83, 1, 166);
+        text(m + '′', xx, 1124, 21, '#c0d0de', 'center');
+      }
+      for (const goal of p.story.goals) if (goal.min <= minute) {
+        const xx = left + (goal.min - .5) * grid / 90;
+        ball(ctx, xx, base + (goal.side ? 84 : -84), 9, teamColors[goal.side], t * .6);
+      }
+
+      for (const event of p.story.events) if (event.min <= minute) {
+        const xx = left + (event.min - .5) * grid / 90;
+        ctx.save(); ctx.translate(xx, base + (event.side ? 67 : -67));
+        eventIcon(ctx, event, 13); ctx.restore();
+      }
+
+      panel(1190, 487);
+      text(tr ? 'SİMÜLASYON İSTATİSTİKLERİ' : 'SIMULATION STATS', x + 25, 1220, 26, th.accent);
+      const rows = [
+        ['expected', 'Gol beklentisi (xG)', 'Expected goals (xG)'],
+        ['possession', 'Topa sahip olma', 'Possession'],
+        ['shots', 'Şut', 'Shots'],
+        ['onTarget', 'İsabetli şut', 'Shots on target'],
+        ['corners', 'Korner', 'Corners'],
+        ['offsides', 'Ofsayt', 'Offsides'],
+        ['yellow', 'Sarı kart', 'Yellow cards'],
+        ['red', 'Kırmızı kart', 'Red cards'],
+        ['subs', 'Oyuncu değişikliği', 'Substitutions']
+      ];
+      for (const [i, [key, turkish, english]] of rows.entries()) {
+        const yy = 1260 + i * 46, a = totals[whole][0][key], b = totals[whole][1][key];
+        const format = v => key === 'expected' ? v.toFixed(2) : String(v) + (key === 'possession' ? '%' : '');
+        text(format(a), left, yy, 25); text(format(b), right - 25, yy, 25, '#fff', 'right');
+        text(tr ? turkish : english, mid, yy, 25, '#d2ddec', 'center');
+        const frac = a + b ? a / (a + b) : 0;
+        rr(ctx, left, yy + 16, grid, 7, 3); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
+        if (a + b) {
+          ctx.fillStyle = teamColors[0]; ctx.fillRect(left, yy + 16, grid * frac, 7);
+          ctx.fillStyle = teamColors[1]; ctx.fillRect(left + grid * frac, yy + 16, grid * (1 - frac), 7);
+        }
+      }
+      text(tr ? 'İstatistikler maç önü senaryosuna aittir.' : 'Statistics describe the simulated scenario.', mid, 1728, 24, '#c6d3e1', 'center');
+    }
+
     function draw(ctx, t) {
       t = clamp(t, 0, duration);
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       background(ctx, t);
-      header(ctx, t);
-      clockBar(ctx, t);
-      for (let i = 0; i < n; i++) row(ctx, t, i);
-      htBanner(ctx, t);
-      ftBanner(ctx, t);
-      footer(ctx, t);
+      if (single) singleDraw(ctx, t);
+      else {
+        header(ctx, t);
+        clockBar(ctx, t);
+        for (let i = 0; i < n; i++) row(ctx, t, i);
+        htBanner(ctx, t);
+        ftBanner(ctx, t);
+        footer(ctx, t);
+      }
       ctx.restore();
     }
 

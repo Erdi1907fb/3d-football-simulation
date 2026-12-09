@@ -79,6 +79,14 @@
           const date = new Intl.DateTimeFormat(en ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' }).format(row.t * 1000);
           item.textContent = date + ' · ' + row.opp + ' · ' + row.gf + '–' + row.ga + ' · ' +
             (row.home ? (en ? 'Home' : 'İç saha') : (en ? 'Away' : 'Deplasman'));
+          if (row.source) {
+            const source = doc.createElement('a');
+            source.href = row.source;
+            source.target = '_blank';
+            source.rel = 'noopener noreferrer';
+            source.textContent = en ? 'Source' : 'Kaynak';
+            item.append(' · ', source);
+          }
           list.append(item);
         }
         section.append(summary, averages, list);
@@ -179,13 +187,15 @@
       const sameDay = entries.every(({ kickoff }) => Number.isFinite(kickoff) && day.format(kickoff) === today);
       subject = sameDay ? (en ? 'Today’s Football Matches' : 'Bugünün Futbol Maçları') : (en ? 'Football Matches' : 'Futbol Maçları');
     }
-    const preview = champions && mode === 'predict' ? (en ? ' Preview' : ' Ön Bakış') : '';
-    const heading = mode === 'predict'
+    const single = mode === 'predict-single' && entries.length === 1;
+    const predict = mode === 'predict' || single;
+    const preview = champions && predict ? (en ? ' Preview' : ' Ön Bakış') : '';
+    const heading = predict
       ? (en ? 'How Could the 90 Minutes Play Out?' : '90 Dakika Nasıl Geçebilir?')
       : (en ? 'Matchday Breakdown' : 'Maç Günü Analizi');
     const upcoming = entries.every(({ kickoff }) => kickoff > Date.now());
     const lead = upcoming ? (en ? '⚽ Kickoff is still to come. ' : '⚽ Maçlar henüz oynanmadı. ') : '';
-    const intro = mode === 'predict'
+    const intro = predict
       ? (en ? '📊 We looked at form and pre-match stats, then simulated one way the 90 minutes could unfold in Next90Sim.' : '📊 Son form ve maç önü istatistiklerine baktık. Ardından 90 dakikanın nasıl geçebileceğini Next90Sim’de canlandırdık.')
       : (en ? '📊 We looked at recent form and pre-match stats to see what stands out in each matchup on Next90Sim.' : '📊 Son formu ve maç önü istatistiklerini karşılaştırıp her eşleşmede nelerin öne çıktığına Next90Sim’de baktık.');
     const question = en ? 'Which fixture are you most looking forward to?' : 'En çok hangi maçı bekliyorsun?';
@@ -194,8 +204,8 @@
       : (en ? '#Matchday' : '#MaçGünü');
     const tags = (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
     return {
-      title: subject + preview + ' | ' + heading + ' ⚽',
-      description: [lead + intro, dateLabel, entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
+      title: single ? simulationTitle([[entries[0].home, entries[0].away]], 'eleven', '', '', lang) : subject + preview + ' | ' + heading + ' ⚽',
+      description: [lead + intro, dateLabel, !single && entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
     };
   }
 

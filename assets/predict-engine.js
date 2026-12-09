@@ -136,7 +136,9 @@
       const u = r(); return u < pen ? 'penalty' : u < pen + sp ? 'setpiece' : 'open';
     };
     const scorerOf = side => {
-      const t = iq && iq[sides[side]], sq = t && t.squad, list = (sq && sq.topScorers) || [];
+      const t = iq && iq[sides[side]], sq = t && t.squad, pool = (sq && sq.topScorers) || [];
+      const unavailable = new Set((sq?.xi?.missingKey || []).map(player => player.name));
+      const list = pool.filter(player => !unavailable.has(player.name));
       if (!list.length) return null;
       const known = list.reduce((v, p) => v + p.goals, 0), other = Math.max(1, (sq.goals || known) - known);
       let u = r() * (known + other);
@@ -203,6 +205,56 @@
     return { goals, events, momentum };
   }
 
+  function singleStats(prediction) {
+    const { match, info, story } = prediction;
+    const insight = match.stats?.insight;
+    const sides = ['home', 'away'];
+    const random = rng(hash(match.id + '|single-match-stats'));
+    const stats = Array.from({ length: 91 }, () => sides.map(() => ({
+      possession: 0, shots: 0, onTarget: 0, corners: 0, offsides: 0, yellow: 0, red: 0, subs: 0
+    })));
+    function distribute(count, side, metric, curve) {
+      const total = curve.reduce((sum, value) => sum + value, 0);
+      for (let n = 0; n < count; n++) {
+        let draw = random() * total, minute = 1;
+        while (minute < 90 && (draw -= curve[minute - 1]) > 0) minute++;
+        stats[minute][side][metric]++;
+        if (metric === 'onTarget') stats[minute][side].shots++;
+      }
+    }
+    for (let minute = 1; minute <= 90; minute++) {
+      const pressure = story.momentum[minute] || 0;
+      stats[minute][0].possession = clamp(50 + pressure * 25, 30, 70);
+      stats[minute][1].possession = 100 - stats[minute][0].possession;
+    }
+    for (const [side, key] of sides.entries()) {
+      const rate = Number(side ? info.la : info.lh) || 1.2;
+      const curve = stats.slice(1).map(frame => frame[side].possession / 100);
+      const goals = story.goals.filter(goal => goal.side === side);
+      for (const goal of goals) { stats[goal.min][side].shots++; stats[goal.min][side].onTarget++; }
+      const onTarget = Math.min(15, Math.max(goals.length, Math.round(2 + rate * 2 + random() * 2)));
+      const shots = Math.min(28, Math.max(onTarget, Math.round(6 + rate * 4 + random() * 4)));
+      const corners = Number(insight?.[key]?.cards?.cornersFor);
+      distribute(onTarget - goals.length, side, 'onTarget', curve);
+      distribute(shots - onTarget, side, 'shots', curve);
+      distribute(clamp(Math.round((insight?.[key]?.cards?.cornersFor != null && Number.isFinite(corners) ? corners : 3 + rate) + random() * 2 - 1), 0, 15), side, 'corners', curve);
+      distribute(Math.floor(random() * 4), side, 'offsides', curve);
+    }
+    for (const event of story.events) {
+      const frame = stats[event.min][event.side];
+      if (event.type === 'yellow' || event.type === 'second-yellow') frame.yellow++;
+      if (event.type === 'red' || event.type === 'second-yellow') frame.red++;
+      if (event.type === 'sub') frame.subs += event.count;
+    }
+    for (let m = 1; m <= 90; m++) for (const side of [0, 1]) {
+      for (const key of Object.keys(stats[m][side])) stats[m][side][key] += stats[m - 1][side][key];
+    }
+    return stats.map((frame, m) => frame.map((s, i) => ({
+      ...s, possession: m ? Math.round(s.possession / m) : 50,
+      expected: Math.round(((i ? info.la : info.lh) || 0) * m / 90 * 100) / 100
+    })));
+  }
+
   /* Score at a match minute (goals up to and including that minute). */
   function scoreAt(story, minute) { const s = [0, 0]; for (const g of story.goals) if (g.min <= minute) s[g.side]++; return s; }
 
@@ -210,7 +262,7 @@
   const THEMES = [
     { re: /^UEFA Şampiyonlar Ligi|^UEFA Champions League/i, key: 'ucl', logo: 'assets/competitions/ucl.png', tr: 'ŞAMPİYONLAR LİGİ', en: 'CHAMPIONS LEAGUE', bg: ['#0b1d6e', '#040a33'], accent: '#3fd0ff', accent2: '#ffffff', home: '#43d3ff', away: '#8f7bff', streak: ['#3fd0ff', '#d34dff', '#ffffff'] },
     { re: /^UEFA Avrupa Ligi|^UEFA Europa League/i, key: 'uel', logo: 'assets/competitions/uel.png', tr: 'AVRUPA LİGİ', en: 'EUROPA LEAGUE', bg: ['#2b1300', '#0b0602'], accent: '#ff7a00', accent2: '#ffffff', home: '#ff8a1f', away: '#ffd29a', streak: ['#ff7a00', '#ffb056', '#ffffff'] },
-    { re: /^UEFA Konferans Ligi|^UEFA Conference League/i, key: 'uecl', logo: 'assets/competitions/uecl.png', tr: 'KONFERANS LİGİ', en: 'CONFERENCE LEAGUE', bg: ['#032816', '#010d07'], accent: '#19e27a', accent2: '#ffffff', home: '#19e27a', away: '#9dffcb', streak: ['#19e27a', '#0fb4a2', '#ffffff'] },
+    { re: /^UEFA (?:Avrupa )?Konferans Ligi|^UEFA (?:Europa )?Conference League/i, key: 'uecl', logo: 'assets/competitions/uecl.png', tr: 'KONFERANS LİGİ', en: 'CONFERENCE LEAGUE', bg: ['#032816', '#010d07'], accent: '#19e27a', accent2: '#ffffff', home: '#19e27a', away: '#9dffcb', streak: ['#19e27a', '#0fb4a2', '#ffffff'] },
     { re: /^Türkiye Süper Lig$/i, key: 'tsl', logo: 'assets/competitions/tr.1.png', tr: 'SÜPER LİG', en: 'SÜPER LIG', bg: ['#3a050c', '#0d0a14'], accent: '#ff2b3a', accent2: '#ffffff', home: '#ff4652', away: '#f3f3f3', streak: ['#ff2b3a', '#ffffff', '#ff8a92'] },
     { re: /^Türkiye 1\. Lig$/i, key: 'tr1', tr: '1. LİG', en: 'TFF 1. LIG', bg: ['#0c2b4e', '#06121f'], accent: '#ffb400', accent2: '#ffffff', home: '#ffb400', away: '#8fd0ff', streak: ['#ffb400', '#ffffff', '#8fd0ff'] },
     { re: /^İngiltere Premier Lig$/i, key: 'epl', logo: 'assets/competitions/en.1.png', tr: 'PREMIER LİG', en: 'PREMIER LEAGUE', bg: ['#3d0042', '#14001a'], accent: '#00ff85', accent2: '#04f5ff', home: '#00ff85', away: '#04f5ff', streak: ['#00ff85', '#04f5ff', '#e90052'] },
@@ -244,5 +296,5 @@
     return parts.join(' · ');
   }
 
-  return { predict, timeline, scoreAt, marketLambdas, theme, THEMES, reason, hash };
+  return { predict, timeline, singleStats, scoreAt, marketLambdas, theme, THEMES, reason, hash };
 });

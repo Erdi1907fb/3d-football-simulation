@@ -10,6 +10,8 @@
   const TEXT = {
     home: ['← Ana sayfa', '← Home'], title: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'], eyebrow: ['YENİ · HAFTANIN MAÇLARI PRO', 'NEW · MATCHES OF THE WEEK PRO'],
     subtitle: ['Turnuvayı ve günü seç (ör. Şampiyonlar Ligi salı / çarşamba), en fazla 10 maç: iddaa oranları ve istatistiklerle skor tahmini, 90 dakikalık momentum grafikli video (TR/EN, 1080p/1440p, 60 FPS).', 'Pick the competition and day (e.g. Champions League Tuesday / Wednesday), up to 10 matches: score predictions from iddaa prices and statistics, a 90-minute momentum video (TR/EN, 1080p/1440p, 60 FPS).'],
+    layout: ['Video düzeni', 'Video layout'], multi: ['Çoklu maç', 'Multiple matches'], single: ['Tek maç', 'Single match'],
+    large: ['Büyük önizleme', 'Large preview'], closeLarge: ['Önizlemeyi küçült', 'Close large preview'],
     step1: ['1 · Bülten', '1 · Bulletin'], load: ['Önümüzdeki 8 günün maçlarını getir', 'Load the next 8 days'],
     step2: ['2 · Turnuva, gün ve maçlar', '2 · Competition, days and matches'], comp: ['Turnuva / lig', 'Competition / league'],
     selectAll: ['İlk 10’u seç', 'Select first 10'], selectNone: ['Temizle', 'Clear'], build: ['Analiz et ve tahminleri hazırla', 'Analyse and predict'],
@@ -39,6 +41,8 @@
   let all = [], picked = [], preds = [], video = null, clock = 0, playing = false, last = 0, busy = false, controller = null;
   const outs = [], crests = {};
   let produced = null;
+  let building = false;
+  const isSingle = () => $('prLayout').value === 'single';
   const istDay = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(0, 10);
   const hhmm = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(11, 16);
   const dayName = (d, lang) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -68,6 +72,15 @@
     sel.disabled = !all.length;
     picked = []; renderDays();
   }
+  $('prLayout').onchange = () => {
+    if (isSingle()) {
+      picked = picked.slice(0, 1);
+      if (preds.length > 1) preds = preds.filter(p => picked.includes(p.match.id)).slice(0, 1);
+    }
+    renderMatches();
+    renderPreds();
+    prepareVideo();
+  };
   $('prComp').onchange = () => { picked = []; renderDays(); };
   function compMatches() { return all.filter(m => String(m.league.id) === $('prComp').value).sort((a, b) => a.kickoff.localeCompare(b.kickoff)); }
   function renderDays() {
@@ -90,28 +103,38 @@
       const d = istDay(m.kickoff);
       if (d !== lastDay) { const h = document.createElement('h3'); h.textContent = dayName(d, en ? 'en' : 'tr'); box.append(h); lastDay = d; }
       const l = document.createElement('label'); l.className = 'match-row';
-      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = picked.includes(m.id);
-      cb.onchange = () => { if (cb.checked) { if (picked.length >= MAX) { cb.checked = false; status(tr('En fazla 10 maç.', 'Up to 10 matches.')); return; } picked.push(m.id); } else picked = picked.filter(x => x !== m.id); count(); };
+      const cb = document.createElement('input'); cb.type = isSingle() ? 'radio' : 'checkbox'; cb.name = 'predictionFixture'; cb.checked = picked.includes(m.id);
+      cb.onchange = () => {
+        if (isSingle()) { picked = [m.id]; count(); return; }
+        if (cb.checked) { if (picked.length >= MAX) { cb.checked = false; status(tr('En fazla 10 maç.', 'Up to 10 matches.')); return; } picked.push(m.id); } else picked = picked.filter(x => x !== m.id); count(); };
       const t = document.createElement('time'); t.textContent = hhmm(m.kickoff);
       const s = document.createElement('span'); s.textContent = m.home + ' – ' + m.away;
       l.append(cb, t, s); box.append(l);
     }
     box.hidden = !ms.length;
-    $('prAll').disabled = $('prNone').disabled = !ms.length;
+    $('prAll').hidden = isSingle(); $('prAll').disabled = $('prNone').disabled = !ms.length;
     count();
   }
-  function count() { $('prCount').textContent = tr(picked.length + ' maç seçili (en fazla 10)', picked.length + ' selected (max 10)'); $('prBuild').disabled = busy || !picked.length; }
+  function count() {
+    $('prCount').textContent = isSingle()
+      ? tr(picked.length + '/1 maç seçili', picked.length + '/1 match selected')
+      : tr(picked.length + ' maç seçili (en fazla 10)', picked.length + ' selected (max 10)');
+    $('prBuild').disabled = busy || building || !picked.length;
+  }
   $('prAll').onclick = () => { picked = shownMatches().slice(0, MAX).map(m => m.id); renderMatches(); };
   $('prNone').onclick = () => { picked = []; renderMatches(); };
 
   $('prBuild').onclick = async () => {
-    if (busy || !picked.length) return;
+    if (busy || building || !picked.length) return;
+    building = true;
+    $('prLayout').disabled = true;
+    const selection = picked.slice(0, isSingle() ? 1 : MAX);
     $('prBuild').disabled = true; status(tr('Oranlar ve istatistikler çekiliyor…', 'Fetching prices and statistics…'));
     try {
-      const r = await fetch('kupon-api.php?action=odds&ids=' + picked.join(','), { cache: 'no-store' });
+      const r = await fetch('kupon-api.php?action=odds&ids=' + selection.join(','), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const odds = await r.json(), stats = odds.stats || {};
-      const ms = picked.map(id => all.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
+      const ms = selection.map(id => all.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
       preds = ms.map(m => P.predict(Object.assign({}, m, { stats: stats[String(m.id)] || null }), (odds.events || {})[String(m.id)]));
       const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
         id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
@@ -122,7 +145,7 @@
       await loadCrests();
       renderPreds(); prepareVideo();
     } catch (e) { status(tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
-    finally { count(); }
+    finally { building = false; $('prLayout').disabled = false; count(); }
   };
 
   function renderPreds() {
@@ -133,7 +156,7 @@
       const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
       const sc = document.createElement('div'); sc.className = 'sc';
       const mk = side => { const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 9; inp.value = p.score[side]; inp.setAttribute('aria-label', side ? p.match.away : p.match.home);
-        inp.onchange = () => { const v = Math.max(0, Math.min(9, Math.round(Number(inp.value) || 0))); inp.value = v; const s = p.score.slice(); s[side] = v; preds[i] = Object.assign({}, p, { score: s, story: P.timeline(p.match, s[0], s[1], p.info.lh, p.info.la), edited: true }); renderPreds(); prepareVideo(); };
+        inp.onchange = () => { const v = Math.max(0, Math.min(9, Math.round(Number(inp.value) || 0))); inp.value = v; const s = p.score.slice(); s[side] = v; preds[i] = Object.assign({}, p, { score: s, story: P.timeline(p.match, s[0], s[1], p.info.lh, p.info.la, p.match.stats?.insight), edited: true }); renderPreds(); prepareVideo(); };
         return inp; };
       const dash = document.createElement('span'); dash.textContent = '–'; dash.style.margin = '0';
       sc.append(mk(0), dash, mk(1)); top.append(b, sc);
@@ -146,17 +169,34 @@
     });
   }
 
+  function loadImage(src) {
+    return new Promise(resolve => {
+      if (!src) { resolve(null); return; }
+      const im = new Image();
+      const timeout = setTimeout(() => resolve(null), 6000);
+      const done = loaded => { clearTimeout(timeout); resolve(loaded ? im : null); };
+      if (src.startsWith('https://')) im.crossOrigin = 'anonymous';
+      im.onload = () => done(true);
+      im.onerror = () => done(false);
+      im.src = src;
+    });
+  }
   async function loadCrests() {
-    const Cat = window.SekmeCatalog, Match = window.Next90ClubMatch; if (!Cat) return;
+    const Cat = window.SekmeCatalog, Match = window.Next90ClubMatch;
     const jobs = [];
-    for (const p of preds) for (const name of [p.match.home, p.match.away]) {
-      if (name in crests) continue; crests[name] = null;
-      const team = Match ? Match.resolve(Cat, name, p.match.league && p.match.league.name) : Cat.find(name);
+    for (const p of preds) for (const side of ['home', 'away']) {
+      const name = p.match[side];
+      if (crests[name]) continue;
+      const team = Cat && (Match ? Match.resolve(Cat, name, p.match.league?.name) : Cat.find(name));
       const src = team && Cat.logo(team);
-      if (src) jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { crests[name] = im; res(); }; im.onerror = () => res(); im.src = src; setTimeout(res, 8000); }));
+      const browse = p.match.stats?.insight?.[side]?.logo;
+      const remote = /^https:\/\/smart-images\.iddaa\.com\//.test(browse || '') ? browse : '';
+      jobs.push(Promise.all([loadImage(src), loadImage(remote)]).then(images => {
+        const best = images.filter(Boolean).sort((a, b) => Math.min(b.naturalWidth, b.naturalHeight) - Math.min(a.naturalWidth, a.naturalHeight))[0];
+        if (best) crests[name] = best;
+      }));
     }
-    await Promise.all(jobs);
-    await loadLeagueLogo();
+    await Promise.all([...jobs, loadLeagueLogo()]);
   }
   /* Competition logo: the site's own HD file for the big competitions, otherwise the logo iddaa shows for the league. */
   function leagueLogoFor() {
@@ -170,8 +210,7 @@
     leagueLogos[key] = null;
     const th = P.theme(p0.match.league && p0.match.league.name);
     const remote = (preds.map(p => p.match.stats && p.match.stats.league && p.match.stats.league.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || ''))) || '';
-    const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
-    leagueLogos[key] = (th.logo && await load(th.logo + '?v=334')) || await load(remote);
+    leagueLogos[key] = (th.logo && await loadImage(th.logo + '?v=340')) || await loadImage(remote);
   }
   function dateLabel(lang, matches = preds) {
     const ds = [...new Set(matches.map(p => istDay(p.match.kickoff)))].sort();
@@ -183,21 +222,63 @@
   function spec(lang) {
     if (!preds.length) return null;
     const th = P.theme(preds[0].match.league && preds[0].match.league.name);
-    return { preds, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    const layout = isSingle() ? 'single' : 'multi';
+    const match = preds[0].match;
+    const catalog = window.SekmeCatalog;
+    let teamColors;
+    if (layout === 'single' && catalog) {
+      const resolve = name => window.Next90ClubMatch?.resolve(catalog, name, match.league?.name) || name;
+      const pair = catalog.pair(resolve(match.home), resolve(match.away));
+      teamColors = pair.map(team => {
+        const color = team.kit.shirt;
+        const hex = n => '#' + n.toString(16).padStart(6, '0');
+        if (window.SekmeKitSelection.distance(color, 0x091322) >= 30) return hex(color);
+        const rgb = [16, 8, 0].map(shift => Math.round(((color >> shift) & 255) * .56 + 112.2));
+        return hex((rgb[0] << 16) | (rgb[1] << 8) | rgb[2]);
+      });
+    }
+    return { preds, layout, teamColors, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
-    return Share.socialCopy(s ? s.preds.map(p => p.match) : [], s?.lang, 'predict', s?.dateLabel);
+    const matches = s ? s.preds.map(({ match }) => {
+      const name = value => window.SekmeCatalog?.localName?.(value, s.lang) || value;
+      return { ...match, home: name(match.home), away: name(match.away) };
+    }) : [];
+    return Share.socialCopy(matches, s?.lang, s?.layout === 'single' ? 'predict-single' : 'predict', s?.dateLabel);
   }
   function prepareVideo() {
     const s = spec($('prLang').value);
     video = s ? PV.createShow(s) : null;
     clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
-    $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = !ok;
+    $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = !ok;
+    $('prLayout').disabled = busy || building;
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();
   }
+  const previewPanel = $('prPreviewPanel');
+  function closeLargePreview() {
+    if (document.fullscreenElement === previewPanel) document.exitFullscreen().catch(() => {});
+    previewPanel.classList.remove('large-preview');
+    $('prCloseLarge').hidden = true;
+    $('prLarge').focus();
+  }
+  $('prLarge').onclick = async () => {
+    $('prCloseLarge').hidden = false;
+    if (previewPanel.requestFullscreen) {
+      try { await previewPanel.requestFullscreen(); $('prCloseLarge').focus(); return; } catch {}
+    }
+    previewPanel.classList.add('large-preview');
+    $('prCloseLarge').focus();
+  };
+  $('prCloseLarge').onclick = closeLargePreview;
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && !previewPanel.classList.contains('large-preview')) $('prCloseLarge').hidden = true;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && previewPanel.classList.contains('large-preview')) closeLargePreview();
+  });
   function draw() {
     if (!video) { ctx.fillStyle = '#0b1e28'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
     video.draw(ctx, clock);
@@ -256,7 +337,7 @@
       if (buf) { withAudio = true; audioBuffers = { predictTrack: buf }; events = [{ type: 'kickoff', elapsed: 0, at: 0, audioKey: 'predictTrack', audioGain: 1, audioDuration: v.duration }]; }
     }
     const day = (preds[0] && istDay(preds[0].match.kickoff)) || 'x';
-    const name = 'next90sim-tahmin-' + (s.theme.key || 'lig') + '-' + day + '-' + lang + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
+    const name = 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + lang + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
     const job = { downloadName: name, canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: q, fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t)), isCut: () => false, onProgress };
     if ($('prSoftware').checked) job.encodingConfig = { software: true, width: sz.width, height: sz.height };
     try { return { r: await SekmeVideo.create(job), name }; }

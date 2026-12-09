@@ -28,6 +28,10 @@ assert.match(simulationCopy({ mode: 'eleven', groups, kickoff: '2099-12-13T23:00
 assert.equal(socialCopy([{ home: 'AEK Athens', away: 'Galatasaray', league: 'UEFA Champions League' }], 'en', 'predict').title,
   'Champions League Preview | How Could the 90 Minutes Play Out? ⚽');
 
+const individual = socialCopy([{ home: 'Arsenal', away: 'Real Madrid', league: 'UEFA Champions League' }], 'en', 'predict-single');
+assert.equal(individual.title, 'Arsenal - Real Madrid 🏟️');
+assert.doesNotMatch(individual.description, /Arsenal|Real Madrid/);
+
 const modes = ['eleven','five','penalties','freekick','crossbar','shootout','footvolley','bowling','footbasket','foosball','carball','japon','aylik'];
 for (const mode of modes) {
   for (const lang of ['tr', 'en']) {

@@ -135,7 +135,7 @@ function idd_compact(string $p, array $d): ?array {
             }
             if ($os) $ms[] = ['i' => (int)($m['i'] ?? 0), 't' => (int)($m['t'] ?? 0), 'st' => (int)($m['st'] ?? 0), 'sov' => isset($m['sov']) ? (string)$m['sov'] : null, 'mbc' => (int)($m['mbc'] ?? 1), 'o' => $os];
         }
-        return ['i' => (int)$d['i'], 'hn' => (string)($d['hn'] ?? ''), 'an' => (string)($d['an'] ?? ''), 'd' => (int)($d['d'] ?? 0), 'mbc' => (int)($d['mbc'] ?? 1), 'm' => $ms];
+        return ['i' => (int)$d['i'], 'hn' => (string)($d['hn'] ?? ''), 'an' => (string)($d['an'] ?? ''), 'd' => (int)($d['d'] ?? 0), 'ci' => (int)($d['ci'] ?? 0), 'mbc' => (int)($d['mbc'] ?? 1), 'm' => $ms];
     }
     return null;
 }

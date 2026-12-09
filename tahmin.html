@@ -12,10 +12,16 @@
 .pred .sc{display:flex;gap:4px;align-items:center}.pred .sc input{width:52px!important;padding:6px!important;text-align:center;font-weight:bold;font-size:18px}
 .caption{width:100%;min-height:180px;padding:10px;border-radius:8px;background:#091a24;color:#eef5f9;border:1px solid #3d5968;font:13px/1.45 Arial,sans-serif}
 .batch{display:grid;gap:8px;margin-top:12px}
+#prPreviewPanel.large-preview{position:fixed;inset:0;z-index:1000;background:#050b14;display:grid;place-items:center;padding:16px}
+#prPreviewPanel.large-preview canvas{width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+#prCloseLarge{position:absolute;top:max(10px,env(safe-area-inset-top));right:16px}
+#prPreviewPanel:fullscreen{display:grid;place-items:center;background:#050b14}
+#prPreviewPanel:fullscreen canvas{object-fit:contain;height:100%;width:auto;max-width:100%;max-height:100%}
 </style><link rel="stylesheet" href="assets/studio-sharing.css?v=340"></head>
 <body><main><header><a class="home" href="index.html" data-text="home"></a><div class="brand"><img src="assets/next90sim.png" alt="next90sim"><span>next90sim</span></div><nav class="studio-nav"><a href="tahmin.html" aria-current="page" data-text="title"></a><a class="language" href="tahmin.html?lang=en">EN / TR</a></nav></header>
 <div class="heading"><p data-text="eyebrow"></p><h1 data-text="title"></h1><p data-text="subtitle"></p></div>
 <div class="layout"><section class="controls">
+<div class="step"><label><span data-text="layout"></span><select id="prLayout"><option value="multi" data-text="multi"></option><option value="single" data-text="single"></option></select></label></div>
 <div class="step"><h2 data-text="step1"></h2><button id="prLoad" class="primary" data-text="load"></button><p class="note" id="prLoaded"></p></div>
 <div class="step"><h2 data-text="step2"></h2><label><span data-text="comp"></span><select id="prComp" disabled></select></label><div id="prDays" class="days"></div>
 <div class="match-tools"><button id="prAll" data-text="selectAll" disabled></button><button id="prNone" data-text="selectNone" disabled></button></div>
@@ -24,7 +30,7 @@
 <div class="step"><h2 data-text="step3"></h2><p class="note" data-text="editNote"></p><div id="prPreds" class="preds"><p class="note" data-text="empty"></p></div></div>
 <p class="note" data-text="disclaimer"></p>
 </section>
-<section class="stage"><canvas id="prCanvas" width="1080" height="1920" aria-label="Prediction video preview"></canvas><div class="player"><button id="prPlay" data-text="play" disabled></button><input id="prSeek" aria-label="Timeline" type="range" min="0" max="1000" value="0" disabled></div>
+<section class="stage"><div id="prPreviewPanel"><canvas id="prCanvas" width="1080" height="1920" aria-label="Prediction video preview"></canvas><button id="prCloseLarge" type="button" data-text="closeLarge" hidden></button></div><div class="player"><button id="prPlay" data-text="play" disabled></button><button id="prLarge" type="button" data-text="large" disabled></button><input id="prSeek" aria-label="Timeline" type="range" min="0" max="1000" value="0" disabled></div>
 <section class="delivery"><p id="prStatus" role="status"></p>
 <label><span data-text="vTitle"></span><input id="prTitle" type="text" maxlength="40"></label>
 <label><span data-text="vSub"></span><input id="prSub" type="text" maxlength="40"></label>
@@ -45,5 +51,5 @@
 <label><span data-text="captionLabel"></span><textarea id="prCaption" class="caption" readonly></textarea></label>
 <button type="button" id="prCopy" data-text="copy" disabled></button>
 </section></section></div></main>
-<script defer src="assets/video-transfer.js?v=340"></script><script defer src="assets/video-delivery.js?v=340"></script><script defer src="assets/video-core.js?v=340"></script><script defer src="assets/device-profile.js?v=340"></script><script defer src="assets/vendor/mediabunny.js?v=340"></script><script defer src="assets/kit-manifest.js?v=340"></script><script defer src="assets/kit-selection.js?v=340"></script><script defer src="assets/crest-fallbacks.js?v=340"></script><script defer src="assets/national-kit-profiles.js?v=340"></script><script defer src="assets/catalog.js?v=340"></script><script defer src="assets/club-name-match.js?v=340"></script><script defer src="assets/coupon-engine.js?v=340"></script><script defer src="assets/fonts/caveat-font.js?v=340"></script><script defer src="assets/vendor/perfect-freehand.js?v=340"></script><script defer src="assets/coupon-video.js?v=340"></script><script defer src="assets/predict-engine.js?v=340"></script><script defer src="assets/predict-video.js?v=340"></script><script defer src="assets/predict-audio.js?v=340"></script><script defer src="assets/predict/ball-spin.js?v=340"></script><script defer src="assets/studio-sharing.js?v=34001"></script><script defer src="assets/predict-ui.js?v=340"></script>
+<script defer src="assets/video-transfer.js?v=340"></script><script defer src="assets/video-delivery.js?v=340"></script><script defer src="assets/video-core.js?v=340"></script><script defer src="assets/device-profile.js?v=340"></script><script defer src="assets/vendor/mediabunny.js?v=340"></script><script defer src="assets/kit-manifest.js?v=340"></script><script defer src="assets/kit-selection.js?v=340"></script><script defer src="assets/crest-fallbacks.js?v=340"></script><script defer src="assets/national-kit-profiles.js?v=340"></script><script defer src="assets/catalog.js?v=340"></script><script defer src="assets/club-name-match.js?v=340"></script><script defer src="assets/coupon-engine.js?v=340"></script><script defer src="assets/fonts/caveat-font.js?v=340"></script><script defer src="assets/vendor/perfect-freehand.js?v=340"></script><script defer src="assets/coupon-video.js?v=340"></script><script defer src="assets/predict-engine.js?v=34002"></script><script defer src="assets/predict-video.js?v=34002"></script><script defer src="assets/predict-audio.js?v=340"></script><script defer src="assets/predict/ball-spin.js?v=340"></script><script defer src="assets/studio-sharing.js?v=34002"></script><script defer src="assets/predict-ui.js?v=34002"></script>
 <script>if(new URLSearchParams(location.search).get('lang')==='en'){document.querySelector('.language').href='tahmin.html';for(const a of document.querySelectorAll('.studio-nav a:not(.language),a.home'))a.href+=(a.href.includes('?')?'&':'?')+'lang=en';}</script></body></html>

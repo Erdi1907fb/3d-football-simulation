@@ -1,3 +1,9 @@
+## [2026-12-09] Codex · V340 paket güncellemesi
+
+- Yedi eksik Şampiyonlar Ligi takımı için doğrulanmış alternatif kaynaklar assets/seasons/v340-team-form.json içinde. Yerel lig ve Avrupa maç örneklerinin doğrulaması 66/66.
+- 90 Dakika stüdyosu aynı bültenden tek veya çoklu maç hazırlar. Tek maç düzeninde model istatistikleri, kadro ve kit renkleri kullanılır. Elle girilen skorlar resmi tahmin arşivine yazılmaz.
+- Canlı V339 üzerine doğrudan kurulum paketi. 1080×1920 ve 1440×2560 MP4 çıkışları Chromium’da doğrulandı.
+
 ## [2026-12-09] Codex · V340 — Takım defterleri, hafta günü ve paylaşım dili
 
 - İddaa’nın aynı turnuva geçmişi ve karışık maç geçmişi birlikte kullanılır. Altı büyük ligin dışındaki Avrupa takımlarına ayrı yerel fixture ligleri eklemeden form görülebilir.

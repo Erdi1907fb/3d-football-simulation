@@ -8,12 +8,12 @@ Paylaşım dili, sayfa ve video ayarlarından bağımsız olarak Türkçe veya �
 
 V340 düzeltmesi Ayak Tenisi başlıklarında ⚽ 🥎 kullanır. Aynı sürümün önceki kurulumunda birikmiş raporlar da takım özetleriyle okunabilir.
 
-## 9 Aralık maç bazlı kapsam kontrolü
+## Avrupa takımlarında kapsam
 
-Altı yerel lig dışında kalan 66 kulübün 8–10 Aralık Avrupa fikstürlerine bakıldı. Sayılar mevcut sezonun Next90Sim takım listesindeki kulüpler içindir. İddaa’nın iki yakın maç uç noktasından gelen takım geçmişi sayıldı. Önceki günün kapanmış Şampiyonlar Ligi maçlarında yedi takım için kaynak geçmiş döndürmedi. Bu, takımın kapsam dışı olduğu veya başka bir fikstürde kaynakta yer almayacağı anlamına gelmez. Hakiki yerel lig geçmişi gelen takımlarda da sayı tüm sezonu kapsamaz.
+66 kulübün yerel lig ve ilgili Avrupa kupası maç örnekleri doğrulandı. 59 takımda iki geçmiş doğrudan İddaa’dan geldi. İddaa kapanmış fikstürlerden geçmiş döndürmediğinde AEK Athens, Club Brugge, Feyenoord, Sabah, Slavia Prague, Sporting CP ve Viking için kaynak bağlantılı maç geçmişi kullanılır. Yerel sonuçlar ESPN, SK Slavia Praha ve TheSportsDB’den, Şampiyonlar Ligi sonuçları ESPN’den alınmıştır. Doğrulanmış girdiler İddaa’daki veri olduğunda devreye girmez. Yalnız maç önü kesiminden önceki yakın sonuçlar alınır. Bu başlangıç verisi oyuncu veya kart verisi oluşturmaz.
 
-- Şampiyonlar Ligi 6/13. Slovan Bratislava, Shakhtar Donetsk, PSV Eindhoven, Porto, Bodø/Glimt, LASK. Bu kontrolde geçmiş dönmeyenler Sabah, Viking, Feyenoord, Slavia Prague, Club Brugge, Sporting CP, AEK Athens.
-- Avrupa Ligi 23/23. RSC Anderlecht, AZ Alkmaar, Sturm Graz, Ararat-Armenia, N.E.C. Nijmegen, Hapoel Be'er Sheva, Jagiellonia Białystok, Omonoia Nicosia, Celtic, GNK Dinamo Zagreb, Viktoria Plzeň, Salzburg, AC Sparta Praha, Lech Poznań, Ferencváros, Celje, Olympiacos, Union Saint-Gilloise, Levski Sofia, Lillestrøm, S.C.U. Torreense, Benfica, OFI.
-- Konferans Ligi 30/30. Kairat, Universitatea Craiova, F.C. Copenhagen, Lugano, Iberia, Crvena Zvezda, Inter Escaldes, KuPS, CSKA-Sofia, Lincoln Red Imps, FC Midtjylland, Riga, Panathinaikos, Brann, SC Braga, Jablonec, AGF, Twente, Thun, KAA Gent, Hearts, Borac Banja Luka, Hajduk Split, FC Nordsjælland, Sint-Truidense VV, Ajax, Egnatia, Kauno Žalgiris, Mjällby, Pafos.
+[66 kulübün CSV listesi](avrupa-takim-kapsami-v340.csv)
 
-[66 kulübün ayrıntılı CSV listesi](avrupa-takim-kapsami-v340.csv)
+## 90 Dakika tek maç yayını
+
+Tek maç ve çoklu maç seçimleri aynı bülteni ve tahmini kullanır. Tek maç yayını mevcut takım kitlerinden alınan renkleri kullanan momentum grafiği, güncel skor, gol ve kart olayları, oyuncu değişiklikleri, diziliş ve kümülatif istatistikleri gösterir. Skor elle düzenlendiğinde aynı veri bağlamı ile senaryo yeniden oluşturulur. Gösterilen olay ve maç istatistikleri simülasyona aittir. Mevcut 1080×1920 ve 1440×2560, 60 FPS video akışı, ses, hız ve TR/EN çıktıları iki modda da kullanılabilir. Başlık ve açıklama dili bağımsızdır.

@@ -24,6 +24,17 @@ for (let i = 0; i < 300; i++) {
 assert(types.has('yellow') && subs > 0 && second + straight > 0, 'yellow, red and subs appear: ' + [...types]);
 assert(scorers.size > 0, 'scorer drawn from iddaa top scorers');
 assert(kinds.has('open') && kinds.has('penalty'), 'goal kinds ' + [...kinds]);
+const sample = { match: { id:'single-v340', stats:{insight:iq} }, info: {lh:1.6,la:1.1},
+  story: P.timeline({ id:'single-v340',home:'Ev',away:'Dep' }, 4, 1, 1.6, 1.1, iq) };
+const numbers = P.singleStats(sample);
+assert.deepEqual(numbers, P.singleStats(sample));
+assert.equal(numbers.length,91);
+assert.equal(numbers[90][0].expected,1.6);
+assert.deepEqual(P.scoreAt(sample.story,90),[4,1]);
+for (const [minute, sides] of numbers.entries()) {
+  assert.equal(sides[0].possession+sides[1].possession,100);
+  assert(sides.every((s,side)=>s.shots>=s.onTarget&&s.onTarget>=P.scoreAt(sample.story,minute)[side]));
+}
 assert(P.timeline({ id: 'x', home: 'a', away: 'b' }, 0, 0, 1, 1, null).goals.length === 0, 'no insight still works');
 // Monte Carlo: options from the 11v11 payload, per-side luck stays deterministic.
 assert.deepEqual(MC.options({ analysis: { iddaa: { volatility: { home: 0.12, away: 0.27 } } } }), { luckHome: 0.12, luckAway: 0.27 });

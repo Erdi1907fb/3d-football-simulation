@@ -36,10 +36,17 @@ try {
         $ids = $_GET['ids'] ?? '';
         if (!is_string($ids) || !preg_match('/^\d{1,10}(,\d{1,10}){0,29}$/D', $ids)) throw new InvalidArgumentException('Invalid ids');
         $out = $src === 'bsd' ? cp_odds($cfg, explode(',', $ids), $now) : idd_odds($cfg, explode(',', $ids), $now);
-        if ($src === 'iddaa') { try { $out['stats'] = ca_stats($cfg, explode(',', $ids), $now); } catch (Throwable $e) { $out['stats'] = (object)[]; } }
-        /* V326: the deep iddaa insight (form with half-time split, venue tables, motivation, squad and probable XI,
-         * cards/corners, head-to-head, iddaa facts) rides along with the statistics of every match. */
-        if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_insights($cfg, explode(',', $ids), $now, null, true) as $id => $x) if (isset($out['stats'][$id])) $out['stats'][$id]['insight'] = $x; } catch (Throwable $e) {} }
+        if ($src === 'iddaa') {
+            try { $out['stats'] = (array)ca_stats($cfg, explode(',', $ids), $now); }
+            catch (Throwable $e) { $out['stats'] = []; }
+            try {
+                $competitions = array_map(fn($m) => $m['league']['name'] ?? '', $out['stats']);
+                foreach (iq_insights($cfg, explode(',', $ids), $now, null, true, $competitions) as $id => $x) {
+                    $out['stats'][$id] ??= ['home'=>[], 'away'=>[], 'h2h'=>[], 'league'=>$x['league']];
+                    $out['stats'][$id]['insight'] = $x;
+                }
+            } catch (Throwable $e) {}
+        }
         /* V327: the 11v11 forecast already published for the same fixture decides the score everywhere. */
         if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_published_for_events($cfg, explode(',', $ids), $now) as $id => $f) if (isset($out['stats'][$id])) $out['stats'][$id]['forecast'] = $f; } catch (Throwable $e) {} }
         if ($src==='iddaa' && is_array($out['stats'])) foreach ($out['stats'] as &$stats) {

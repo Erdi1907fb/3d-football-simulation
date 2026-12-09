@@ -1,0 +1,830 @@
+{
+ "verifiedAt": "2026-12-09",
+ "clubs": {
+  "aek-athens": {
+   "domestic": "Greek Super League",
+   "local": [
+    [
+     1795978800,
+     true,
+     "PAOK",
+     3,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401896721"
+    ],
+    [
+     1795282200,
+     false,
+     "Kalamata",
+     1,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401896810"
+    ],
+    [
+     1794150000,
+     true,
+     "Levadiakos",
+     2,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401896733"
+    ],
+    [
+     1793554200,
+     false,
+     "Panathinaikos",
+     0,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401896736"
+    ],
+    [
+     1792861200,
+     true,
+     "Panetolikos",
+     5,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401896744"
+    ],
+    [
+     1791649800,
+     true,
+     "OFI Crete",
+     3,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401896754"
+    ],
+    [
+     1789916400,
+     false,
+     "Volos NFC",
+     2,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401896758"
+    ],
+    [
+     1789315200,
+     false,
+     "Asteras Tripoli",
+     1,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401896764"
+    ]
+   ],
+   "ucl": [
+    [
+     1796760000,
+     true,
+     "Galatasaray",
+     3,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915289"
+    ],
+    [
+     1795550400,
+     false,
+     "Como",
+     0,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915296"
+    ],
+    [
+     1793814300,
+     true,
+     "Real Madrid",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915383"
+    ],
+    [
+     1792522800,
+     false,
+     "Manchester City",
+     1,
+     5,
+     "https://www.espn.com/soccer/match/_/gameId/401915401"
+    ],
+    [
+     1792004400,
+     false,
+     "Shakhtar Donetsk",
+     1,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915406"
+    ],
+    [
+     1788885900,
+     true,
+     "LASK Linz",
+     1,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401915452"
+    ]
+   ]
+  },
+  "club-brugge": {
+   "domestic": "Belgian Pro League",
+   "local": [
+    [
+     1795973400,
+     false,
+     "Standard Liege",
+     1,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401878927"
+    ],
+    [
+     1795290300,
+     false,
+     "KV Mechelen",
+     5,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401878935"
+    ],
+    [
+     1794141000,
+     true,
+     "Anderlecht",
+     1,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401878946"
+    ],
+    [
+     1793389500,
+     false,
+     "Zulte-Waregem",
+     4,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401878956"
+    ],
+    [
+     1792940400,
+     true,
+     "Sint-Truidense",
+     3,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401878964"
+    ],
+    [
+     1791648900,
+     false,
+     "RAAL La Louvière",
+     4,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401878978"
+    ],
+    [
+     1789921800,
+     true,
+     "Racing Genk",
+     3,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401878980"
+    ],
+    [
+     1789299000,
+     true,
+     "Antwerp",
+     3,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401878991"
+    ]
+   ],
+   "ucl": [
+    [
+     1796760000,
+     false,
+     "Napoli",
+     1,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915287"
+    ],
+    [
+     1795636800,
+     true,
+     "Liverpool",
+     0,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915292"
+    ],
+    [
+     1793822400,
+     false,
+     "PSV Eindhoven",
+     2,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915303"
+    ],
+    [
+     1792609200,
+     true,
+     "Lens",
+     3,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401915388"
+    ],
+    [
+     1791918000,
+     false,
+     "Internazionale",
+     4,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915413"
+    ],
+    [
+     1788885900,
+     true,
+     "Aston Villa",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915426"
+    ]
+   ]
+  },
+  "feyenoord": {
+   "domestic": "Eredivisie",
+   "local": [
+    [
+     1796484600,
+     false,
+     "Willem II",
+     0,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401875521"
+    ],
+    [
+     1795959000,
+     true,
+     "Ajax Amsterdam",
+     1,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401875535"
+    ],
+    [
+     1795283100,
+     true,
+     "Excelsior",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401875543"
+    ],
+    [
+     1794136500,
+     false,
+     "Heerenveen",
+     3,
+     5,
+     "https://www.espn.com/soccer/match/_/gameId/401875551"
+    ],
+    [
+     1793460600,
+     true,
+     "Fortuna Sittard",
+     1,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401875565"
+    ],
+    [
+     1792935000,
+     false,
+     "PSV Eindhoven",
+     1,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401875568"
+    ],
+    [
+     1792260000,
+     false,
+     "Telstar",
+     4,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401875580"
+    ],
+    [
+     1791650700,
+     true,
+     "AZ Alkmaar",
+     2,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401875591"
+    ]
+   ],
+   "ucl": [
+    [
+     1796751900,
+     false,
+     "Viking FK",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915290"
+    ],
+    [
+     1795550400,
+     true,
+     "FC Porto",
+     0,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915294"
+    ],
+    [
+     1793736000,
+     true,
+     "Internazionale",
+     0,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915307"
+    ],
+    [
+     1792609200,
+     false,
+     "Real Betis",
+     0,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915389"
+    ],
+    [
+     1791996300,
+     true,
+     "Como",
+     3,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915416"
+    ],
+    [
+     1788972300,
+     false,
+     "Barcelona",
+     1,
+     5,
+     "https://www.espn.com/soccer/match/_/gameId/401915424"
+    ]
+   ]
+  },
+  "slavia-prague": {
+   "domestic": "Chance Liga",
+   "local": [
+    [
+     1796400000,
+     false,
+     "FK Pardubice",
+     1,
+     0,
+     "https://www.slavia.cz/cze/match/6845"
+    ],
+    [
+     1795953600,
+     true,
+     "FC Baník Ostrava",
+     3,
+     2,
+     "https://www.slavia.cz/cze/match/6844"
+    ],
+    [
+     1795269600,
+     false,
+     "SK Sigma Olomouc",
+     2,
+     0,
+     "https://www.slavia.cz/cze/match/6843"
+    ],
+    [
+     1794146400,
+     true,
+     "SK Artis Brno - fotbal, a.s.",
+     4,
+     1,
+     "https://www.slavia.cz/cze/match/6842"
+    ],
+    [
+     1793455200,
+     false,
+     "FK Jablonec",
+     5,
+     0,
+     "https://www.slavia.cz/cze/match/6841"
+    ],
+    [
+     1792857600,
+     true,
+     "FK Mladá Boleslav",
+     1,
+     1,
+     "https://www.slavia.cz/cze/match/6840"
+    ],
+    [
+     1792242000,
+     true,
+     "FC Hradec Králové",
+     0,
+     0,
+     "https://www.slavia.cz/cze/match/6839"
+    ],
+    [
+     1791561600,
+     false,
+     "FC Zlín",
+     1,
+     0,
+     "https://www.slavia.cz/cze/match/6838"
+    ]
+   ],
+   "ucl": [
+    [
+     1796760000,
+     false,
+     "Bayern Munich",
+     5,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915284"
+    ],
+    [
+     1795628700,
+     true,
+     "Villarreal",
+     0,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915293"
+    ],
+    [
+     1793822400,
+     true,
+     "Arsenal",
+     1,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915381"
+    ],
+    [
+     1792514700,
+     false,
+     "Fenerbahce",
+     2,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915403"
+    ],
+    [
+     1791909900,
+     false,
+     "Sabah FK",
+     0,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915436"
+    ],
+    [
+     1789066800,
+     true,
+     "Lens",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915440"
+    ]
+   ]
+  },
+  "sporting-cp": {
+   "domestic": "Liga Portugal",
+   "local": [
+    [
+     1796415300,
+     true,
+     "Maritimo",
+     3,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401885376"
+    ],
+    [
+     1795984200,
+     false,
+     "FC Porto",
+     0,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401885387"
+    ],
+    [
+     1794083400,
+     true,
+     "Moreirense",
+     1,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401885395"
+    ],
+    [
+     1793391300,
+     false,
+     "Casa Pia",
+     2,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401885408"
+    ],
+    [
+     1792960200,
+     true,
+     "Académico de Viseu",
+     1,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401885413"
+    ],
+    [
+     1791573300,
+     false,
+     "Braga",
+     3,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401885427"
+    ],
+    [
+     1789846200,
+     true,
+     "Arouca",
+     2,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401885431"
+    ],
+    [
+     1789327800,
+     false,
+     "FC Famalicao",
+     1,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401885443"
+    ]
+   ],
+   "ucl": [
+    [
+     1796760000,
+     false,
+     "AS Roma",
+     0,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401915288"
+    ],
+    [
+     1795636800,
+     true,
+     "Manchester United",
+     2,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915373"
+    ],
+    [
+     1793727900,
+     false,
+     "Shakhtar Donetsk",
+     1,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401915310"
+    ],
+    [
+     1792609200,
+     true,
+     "LASK Linz",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915391"
+    ],
+    [
+     1791909900,
+     false,
+     "Lens",
+     2,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401915418"
+    ],
+    [
+     1788980400,
+     true,
+     "Galatasaray",
+     3,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915447"
+    ]
+   ]
+  },
+  "viking": {
+   "domestic": "Eliteserien",
+   "local": [
+    [
+     1796407200,
+     false,
+     "Molde",
+     5,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401843502"
+    ],
+    [
+     1795976100,
+     true,
+     "Vålerenga",
+     7,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401843493"
+    ],
+    [
+     1795266000,
+     false,
+     "Tromso",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401843483"
+    ],
+    [
+     1794153600,
+     true,
+     "KFUM Oslo",
+     5,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401843482"
+    ],
+    [
+     1793383200,
+     false,
+     "Bodo/Glimt",
+     2,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401843468"
+    ],
+    [
+     1792935000,
+     true,
+     "Tromso",
+     3,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401843373"
+    ],
+    [
+     1792252800,
+     true,
+     "Fredrikstad",
+     3,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401843459"
+    ],
+    [
+     1791565200,
+     false,
+     "SK Brann",
+     2,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401843455"
+    ]
+   ],
+   "ucl": [
+    [
+     1796751900,
+     true,
+     "Feyenoord Rotterdam",
+     3,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915290"
+    ],
+    [
+     1795636800,
+     false,
+     "Atlético Madrid",
+     0,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915291"
+    ],
+    [
+     1793822400,
+     true,
+     "Sabah FK",
+     4,
+     1,
+     "https://www.espn.com/soccer/match/_/gameId/401915302"
+    ],
+    [
+     1792609200,
+     false,
+     "Aston Villa",
+     1,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915394"
+    ],
+    [
+     1791918000,
+     true,
+     "Bayern Munich",
+     3,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915411"
+    ],
+    [
+     1788972300,
+     false,
+     "VfB Stuttgart",
+     1,
+     3,
+     "https://www.espn.com/soccer/match/_/gameId/401915448"
+    ]
+   ]
+  },
+  "sabah": {
+   "domestic": "Azerbaijani Premier League",
+   "local": [
+    [
+     1795878000,
+     true,
+     "Araz-Naxçıvan",
+     2,
+     0,
+     "https://www.thesportsdb.com/event/2546697"
+    ],
+    [
+     1795186800,
+     false,
+     "Sumqayıt",
+     5,
+     1,
+     "https://www.thesportsdb.com/event/2546688"
+    ],
+    [
+     1794144600,
+     true,
+     "Şamaxı",
+     2,
+     2,
+     "https://www.thesportsdb.com/event/2546684"
+    ],
+    [
+     1793370600,
+     false,
+     "Turan Tovuz",
+     2,
+     3,
+     "https://www.thesportsdb.com/event/2546677"
+    ],
+    [
+     1792936800,
+     true,
+     "Qarabağ",
+     0,
+     0,
+     "https://www.thesportsdb.com/event/2546672"
+    ],
+    [
+     1792238400,
+     false,
+     "Qəbələ",
+     4,
+     0,
+     "https://www.thesportsdb.com/event/2546663"
+    ],
+    [
+     1789398000,
+     false,
+     "Şəfa",
+     3,
+     0,
+     "https://www.thesportsdb.com/event/2546649"
+    ]
+   ],
+   "ucl": [
+    [
+     1796751900,
+     false,
+     "Villarreal",
+     2,
+     4,
+     "https://www.espn.com/soccer/match/_/gameId/401915372"
+    ],
+    [
+     1795628700,
+     true,
+     "Barcelona",
+     1,
+     4,
+     "https://www.espn.com/soccer/match/_/gameId/401915378"
+    ],
+    [
+     1793822400,
+     false,
+     "Viking FK",
+     1,
+     4,
+     "https://www.espn.com/soccer/match/_/gameId/401915302"
+    ],
+    [
+     1792514700,
+     true,
+     "Borussia Dortmund",
+     1,
+     2,
+     "https://www.espn.com/soccer/match/_/gameId/401915404"
+    ],
+    [
+     1791909900,
+     true,
+     "Slavia Prague",
+     2,
+     0,
+     "https://www.espn.com/soccer/match/_/gameId/401915436"
+    ],
+    [
+     1789066800,
+     false,
+     "Manchester United",
+     0,
+     4,
+     "https://www.espn.com/soccer/match/_/gameId/401915442"
+    ]
+   ]
+  }
+ }
+}
