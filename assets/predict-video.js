@@ -185,12 +185,20 @@
       ctx.rotate(-.23);
       ball(ctx, 0, 0, r, color, spin);
       ctx.restore();
-      if (goal.kind !== 'penalty') return;
+      const own = goal.kind === 'own-goal', missed = goal.kind === 'penalty-miss';
+      if (!own && !missed && goal.kind !== 'penalty') return;
       const px = x + r * .89, py = y - r * .83;
-      ctx.beginPath(); ctx.arc(px, py, r * .64, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(px, py, r * (own ? .82 : .64), 0, Math.PI * 2);
       ctx.fillStyle = '#fff'; ctx.fill();
-      ctx.fillStyle = '#08152c'; ctx.font = font(r * 1.01); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('P', px, py + .3);
+      ctx.fillStyle = '#08152c'; ctx.font = font(r * (own ? .9 : 1.01)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(own ? (tr ? 'KK' : 'OG') : 'P', px, py + .3);
+      if (missed) {
+        const mx = x + r * 1.04, my = y + r * .62;
+        ctx.beginPath(); ctx.arc(mx, my, r * .68, 0, Math.PI * 2);
+        ctx.fillStyle = '#101625'; ctx.fill();
+        ctx.fillStyle = '#ff5264'; ctx.font = font(r * 1.6);
+        ctx.fillText('×', mx, my);
+      }
     }
 
     function pulse(ctx, mom, upto, xAt, cx0, cw, cy, hh, colors) {
@@ -261,8 +269,7 @@
         const k = back((t - tg) / 0.35);
         const gx = xAt(g.min), gy = g.side === 0 ? cy - hh + br * 0.2 : cy + hh - br * 0.2;
         const spin = Math.min(1.5, (t - tg) / 0.6);
-        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); ball(ctx, 0, 0, br, g.side === 0 ? th.home : th.away, spin);
-        if (g.kind === 'penalty') { const q = br * 0.62; ctx.beginPath(); ctx.arc(br * 0.95, -br * 0.8, q, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.fillStyle = '#0a0e1c'; ctx.font = font(q * 1.35); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', br * 0.95, -br * 0.76); }
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); goalIcon(ctx, g, 0, 0, br, colors[g.side], spin);
         ctx.restore();
       }
       // V326 cards and substitutions inside the chart: home along the top edge, away along the bottom edge (the same
@@ -278,7 +285,7 @@
         ex = Math.min(cx1 - ih * 0.5, ex);
         taken[e.side].push(ex);
         const ey = e.side === 0 ? cy - hh + ih * 0.55 : cy + hh - ih * 0.55;
-        ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih); ctx.restore();
+        ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih, colors[e.side]); ctx.restore();
       }
       ctx.restore();
     }
@@ -292,8 +299,9 @@
       ctx.fillStyle = 'rgba(255,255,255,.28)'; rr(ctx, -w / 2 + h * 0.1, -h / 2 + h * 0.1, w * 0.32, h * 0.8, h * 0.06); ctx.fill();
       ctx.restore();
     }
-    function eventIcon(ctx, e, h) {
+    function eventIcon(ctx, e, h, color) {
       const Y = '#ffd21f', R = '#e8202a';
+      if (e.type === 'penalty-miss') { goalIcon(ctx, {kind:e.type}, 0, 0, h * .55, color, .28); return; }
       if (e.type === 'yellow') { card(ctx, h, Y, 0, 0, -0.14); return; }
       if (e.type === 'red') { card(ctx, h, R, 0, 0, -0.14); return; }
       if (e.type === 'second-yellow') { card(ctx, h, Y, -h * 0.16, -h * 0.04, -0.32); card(ctx, h, R, h * 0.14, h * 0.04, 0.06); return; }
@@ -411,14 +419,16 @@
           text(event.min + '′', left, yy, size, '#bacbdd', 'left', 47);
           ctx.save(); ctx.translate(left + 57, yy);
           if (event.type === 'goal') goalIcon(ctx, event, 0, 0, Math.min(11, rowH * .34), teamColors[side], .28);
-          else eventIcon(ctx, event, Math.min(19, rowH * .78));
+          else eventIcon(ctx, event, Math.min(19, rowH * .78), teamColors[side]);
           ctx.restore();
           const names = {
             yellow: tr ? 'Sarı kart' : 'Yellow card',
             'second-yellow': tr ? 'İkinci sarı' : 'Second yellow',
-            red: tr ? 'Kırmızı kart' : 'Red card'
+            red: tr ? 'Kırmızı kart' : 'Red card',
+            'penalty-miss': tr ? 'Penaltı kaçtı' : 'Missed penalty'
           };
-          const label = event.type === 'goal'
+          const label = event.type === 'penalty-miss' && event.player ? event.player + ' · ' + names[event.type]
+            : event.type === 'goal'
             ? (event.scorer || (tr ? 'Gol' : 'Goal')) + (event.kind === 'own-goal' ? (tr ? ' (KK)' : ' (OG)') : '')
             : event.player || names[event.type];
           text(label, left + 81, yy, size, '#fff', 'left', w / 2 - 123);
@@ -444,7 +454,7 @@
       for (const event of p.story.events) if (event.min <= minute) {
         const xx = left + (event.min - .5) * grid / 90;
         ctx.save(); ctx.translate(xx, base + (event.side ? 49 : -49));
-        eventIcon(ctx, event, 13); ctx.restore();
+        eventIcon(ctx, event, 13, teamColors[event.side]); ctx.restore();
       }
 
       panel(1125, 377);

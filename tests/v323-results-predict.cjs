@@ -95,7 +95,7 @@ for (let id = 0; id < 80; id++) {
     if (event.type === 'red') A.ok(!events.some(e => e.type === 'yellow' && e.player === event.player && e.min >= event.min));
   }
 }
-A.deepEqual([...seen].sort(), ['red', 'second-yellow', 'yellow']);
+A.deepEqual([...seen].sort(), ['penalty-miss', 'red', 'second-yellow', 'yellow']);
 let higherHistory = 0, lowerHistory = 0, underPressure = 0, imposingPressure = 0;
 const discipline = {home: [{n: 'High', pos: 'DEF', apps: 25, yellow: 14, fouls: 50},
   {n: 'Low', pos: 'DEF', apps: 25, yellow: 0, fouls: 8}]};
@@ -117,6 +117,7 @@ const note = { match: { id: 'single-schedule', home, away, league: { name: 'UEFA
     goals: [{ min: 24, side: 0, kind: 'penalty', scorer: 'Penalty Taker' },
       { min: 45, side: 0, kind: 'own-goal', scorer: 'Away Defender' }],
     events: [{ min: 10, side: 0, type: 'yellow', player: 'Home Defender' },
+      { min: 66, side: 1, type: 'penalty-miss', player: 'Missed Taker', saved: true },
       { min: 77, side: 1, type: 'red', player: 'Away Player' },
       { min: 80, side: 1, type: 'sub', count: 3 }] } };
 const mark = { width: 640, height: 640 }, leagueMark = { width: 640, height: 640 };
@@ -136,12 +137,19 @@ paint.draw(context, paint.duration);
 const labels = textCalls.map(([s])=>s);
 A.ok(labels.indexOf('Home Defender') < labels.indexOf('Penalty Taker'));
 A.ok(labels.includes('Away Defender (OG)') && labels.includes('P') && labels.includes('Away Player'));
+A.ok(labels.includes('OG') && labels.includes('×') && labels.some(s=>s.startsWith('Missed Taker · Missed')));
+A.equal(paint.cues.filter(c=>c.kind==='goal').length, 2);
+A.deepEqual(P.scoreAt(note.story,90),[2,0]);
 A.ok(textCalls.find(([s])=>s==='Away Defender (OG)')[1] < 486, 'own goal recorded under the benefiting team');
 A.ok(!labels.includes('MATCH FLOW') && !labels.includes('PRE-MATCH SIMULATION'));
 A.ok(labels.includes('MOMENTUM') && labels.includes('STATISTICS') && !labels.includes('Substitutions'));
 A.ok(labels.indexOf('Passes') === labels.indexOf('Possession') + 3);
 A.ok(images.includes(mark) && images.includes(leagueMark));
 A.ok(textCalls.filter(([,x,y])=>Math.abs(x)>20||Math.abs(y)>20).every(([,x,y])=>x<=896 && y>=250 && y<=1503), 'text inside the vertical safe area');
+textCalls.length=0;
+const multiEvents=PV.createShow({preds:[note,note],lang:'tr'});
+multiEvents.draw(context,multiEvents.duration);
+A.ok(textCalls.some(([s])=>s==='KK') && textCalls.some(([s])=>s==='×'));
 const sample = average => ({average,sampleMatches:5});
 const higherPassing = { ...note, match: { ...note.match, stats: { insight: {
   home: {studioStats:{own:{passes:sample(640), shots:sample(24), onTarget:sample(11), offsides:sample(5)}}},

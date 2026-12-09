@@ -1,3 +1,4 @@
+- T-521 · done (V342) · codex · 90 Dakika tekli ve çoklu için KK/OG, kaçan penaltı ve gösterimleri.
 - T-520 · done (V341) · codex · Nabız grafiği, yerelleştirilmiş Match Day, 9 turnuva grafiği ve takım bazlı kalibrasyon sinyali.
 - T-519 · done (V341) · codex · 90 Dakika stüdyosunda tek maç seçim listesi takım adı taşması.
 - T-518 · done (V340) · codex · Tur sonu sapma raporu, takım eğilimleri ve tek maç için turnuva ile saha bazlı ESPN istatistikleri.

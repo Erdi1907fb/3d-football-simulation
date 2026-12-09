@@ -170,8 +170,12 @@
       }
       const m = 3 + Math.floor(r() * 86); minutes.push(m); return m;
     };
+    const penaltyShare = side => {
+      const rate = style[sides[side]]?.penaltyRate;
+      return rate != null ? clamp(rate * 0.18, 0.03, 0.16) : 0.07;
+    };
     const kindOf = side => {
-      const st = style[sides[side]] || {}, pen = st.penaltyRate != null ? clamp(st.penaltyRate * 0.18, 0.03, 0.16) : 0.07, sp = st.setPieceWeight != null ? st.setPieceWeight : 0.14;
+      const st = style[sides[side]] || {}, pen = penaltyShare(side), sp = st.setPieceWeight != null ? st.setPieceWeight : 0.14;
       const u = r(); return u < pen ? 'penalty' : u < pen + sp ? 'setpiece' : 'open';
     };
     const scorerOf = side => {
@@ -191,7 +195,7 @@
         let kind = kindOf(side);
         let scorer = scorerOf(side);
         const defenders = fieldPlayers[1 - side].filter(p => /^(?:d|df|def|defence|defense|defender|savunma|stoper|bek)/i.test(p.pos || ''));
-        if (kind === 'open' && defenders.length && people() < .018) {
+        if (kind === 'open' && people() < .018) {
           kind = 'own-goal';
           scorer = playerFrom(defenders);
         } else if (!scorer && fieldPlayers[side].length) {
@@ -271,6 +275,26 @@
         events.push({ min: m, side, type: 'sub', count: k }); used += k;
       }
     }
+    // Misses are independent of the published score and of the other event draws.
+    const penaltyRng = rng(hash(match.id + '|missed-penalty'));
+    for (const side of [0, 1]) {
+      if (penaltyRng() >= penaltyShare(side) * .8) continue;
+      const candidates = [];
+      for (let min = 8; min <= 89; min++) {
+        if (min !== 45 && min !== 46 && !goals.some(g => Math.abs(g.min - min) < 4)
+            && !events.some(e => Math.abs(e.min - min) < 3)) candidates.push(min);
+      }
+      if (!candidates.length) continue;
+      const min = candidates[Math.floor(penaltyRng() * candidates.length)];
+      const squad = iq?.[sides[side]]?.squad;
+      const missing = new Set((squad?.xi?.missingKey || []).map(p => p.name));
+      const sentOff = events.filter(e => e.side === side && e.min <= min && (e.type === 'red' || e.type === 'second-yellow'));
+      for (const e of sentOff) if (e.player) missing.add(e.player);
+      const scorer = squad?.topScorers?.find(p => !missing.has(p.name))?.name;
+      const pool = fieldPlayers[side].filter(p => !missing.has(p.n));
+      const player = scorer || pool[Math.floor(penaltyRng() * pool.length)]?.n || null;
+      events.push({ min, side, type: 'penalty-miss', player, saved: penaltyRng() < .68 });
+    }
     events.sort((x, y) => x.min - y.min || x.side - y.side);
     const sentOff = [null, null];
     for (const e of events) if ((e.type === 'red' || e.type === 'second-yellow') && sentOff[e.side] == null) sentOff[e.side] = e.min;
@@ -320,11 +344,18 @@
       }
       const goals = story.goals.filter(goal => goal.side === side && goal.kind !== 'own-goal');
       for (const goal of goals) { stats[goal.min][side].shots++; stats[goal.min][side].onTarget++; }
-      const onTarget = clamp(Math.round(studioAverage(insight, key, 'onTarget', 3 + rate * 2) + random() * 2 - 1), goals.length, Math.max(24, goals.length));
-      const shots = clamp(Math.round(studioAverage(insight, key, 'shots', 8 + rate * 4) + random() * 4 - 2), onTarget, Math.max(45,onTarget));
+      const missed = story.events.filter(e => e.side === side && e.type === 'penalty-miss');
+      for (const event of missed) {
+        stats[event.min][side].shots++;
+        if (event.saved) stats[event.min][side].onTarget++;
+      }
+      const knownOnTarget = goals.length + missed.filter(e => e.saved).length;
+      const wide = missed.filter(e => !e.saved).length;
+      const onTarget = clamp(Math.round(studioAverage(insight, key, 'onTarget', 3 + rate * 2) + random() * 2 - 1), knownOnTarget, Math.max(24, knownOnTarget));
+      const shots = clamp(Math.round(studioAverage(insight, key, 'shots', 8 + rate * 4) + random() * 4 - 2), onTarget + wide, Math.max(45,onTarget + wide));
       const corners = studioAverage(insight, key, 'corners', insight?.[key]?.cards?.cornersFor ?? (3 + rate));
-      distribute(onTarget - goals.length, side, 'onTarget', curve);
-      distribute(shots - onTarget, side, 'shots', curve);
+      distribute(onTarget - knownOnTarget, side, 'onTarget', curve);
+      distribute(shots - onTarget - wide, side, 'shots', curve);
       distribute(clamp(Math.round(corners + random() * 2 - 1), 0, 18), side, 'corners', curve);
       distribute(clamp(Math.round(studioAverage(insight, key, 'offsides', 1.5) + random() * 3 - 1.5), 0, 12), side, 'offsides', curve);
       // Spread the match's predicted xG across its simulated shots. Neither the published xG nor the final score changes.
