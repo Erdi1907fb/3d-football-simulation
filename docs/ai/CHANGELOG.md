@@ -1,3 +1,7 @@
+## V346 · Avrupa sonuçlarının yerel lig tahminine etkisi
+
+- Erken yayımlanan yaklaşan maçlara maç önü xG ve 1X2 karşılaştırması eklendi. Kaynak turnuva ve takım gösterilir.
+
 ## V340 · Takım defterleri
 
 - İddaa turnuva geçmişi yeni tahminlere ayrı bağlanır, hafta raporları takım özetleri verir.

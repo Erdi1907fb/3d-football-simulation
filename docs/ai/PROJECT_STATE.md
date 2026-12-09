@@ -1,3 +1,7 @@
+## V346 · Yayımlanmış yerel lig tahminlerinin güncel analizi
+
+Cron, yayımdan sonra tamamlanan UEFA maçlarını başlayan maçlara dokunmadan takım bazında yerel fikstürlere bağlar. Arşivde `domesticOutlook`, Maç Merkezi’nde Analizin dayanakları altında ilk ve güncel değerleri gösterir. Yeni tahminlerde `forecastReview.early.clubSources` turnuva ve takım düzeyindeki ortak katkıyı gösterir.
+
 ## V340 · Takım defterleri ve paylaşım dili
 
 İddaa geçmişi maçın turnuvasına göre ayrılır. Kupon, 90 Dakika ve yeni 11v11 tahminleri aynı bağlamı kullanır. Maç merkezi başlıkları yerelleştirilmiş haftanın gününü gösterir. Paylaşım dili bağımsızdır.

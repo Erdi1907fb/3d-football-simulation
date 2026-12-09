@@ -299,7 +299,16 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         $rawState=pp_read($path.'/state.json',['sources'=>[],'matches'=>[],'predictions'=>[],'health'=>[]]);$state=pp_schedule_seed_apply($rawState,$now);if(($state['publicationRestorationVersion']??0)===96&&($rawState['predictions']??[])!==($state['predictions']??[])){if(!is_file($path.'/state-before-published-replay-v96.json'))pp_write($path.'/state-before-published-replay-v96.json',$rawState);pp_write($path.'/state.json',$state);}$forecastLock=pp_forecast_lock_capture($path,$state);$state=pp_forecast_lock_merge($state,$forecastLock);/* V139: restore, never abort */$state=pp_iq_purge_legacy($state,$cfg,$now);$rollover=pp_publication_needed($state,$cfg,$now);
         if($web && !$prepared && $epoch-(int)($state['webLastAttemptEpoch']??0)<(int)$cfg['web_cooldown_seconds'])return ['status'=>'throttled'];
         $jobs=pp_source_jobs($cfg,$now);$due=$force?$jobs:pp_due_jobs($jobs,$state,$cfg,$now);
-        if(!$due&&!$rollover&&!pp_pending_forecasts($state,$now)){pp_compact_cache($state,$cfg,$now);return ['status'=>'cached','pending'=>0,'health'=>pp_public_health($state,$cfg,$now)];}
+        if(!$due&&!$rollover&&!pp_pending_forecasts($state,$now)){
+            $changed=false;
+            foreach($state['predictions']??[] as $id=>$p){
+                $fresh=fr_refresh_domestic_outlook($p,$state['matches'][$id]??$p,$path,$now);
+                if($fresh!==$p){$state['predictions'][$id]=$fresh;$changed=true;}
+            }
+            if($changed)pp_write($path.'/state.json',$state);
+            pp_compact_cache($state,$cfg,$now);
+            return ['status'=>'cached','pending'=>0,'health'=>pp_public_health($state,$cfg,$now)];
+        }
         // Publish the new day from the validated cache before slow network work.
         if(($cfg['_publish_only']??false)&&!$rollover&&!pp_pending_forecasts($state,$now))return ['status'=>'cached','pending'=>count($due)];
         $chosen=(($cfg['_publish_only']??false)||($web&&$rollover))?[]:($web?array_slice(array_keys($due),0,count($due)>=6?10:3):array_keys($due));/* V141: a visit fetches up to 3 sources (~7 s); when many are missing (first fill, no cron) up to 10 (~25 s) */$webBudget=$web&&count($due)>=6?25:7;
@@ -368,6 +377,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
             $predictions[$id]=fr_refresh_unreleased($predictions[$id],$m,$cfg['storage_dir'],$now);
             $predictions[$id]=pp_scenario_migrate($predictions[$id],$m,$now);
+            $predictions[$id]=fr_refresh_domestic_outlook($predictions[$id],$m,$cfg['storage_dir'],$now);
             $oldResult=$predictions[$id]['result']??null;
             foreach(['date','kickoff','result','source','timeConfirmed','scheduleProvisional']as$field)if(array_key_exists($field,$m))$predictions[$id][$field]=$m[$field];
             if($m['result']&&$m['result']!==$oldResult){$predictions[$id]['resultReceivedAt']=$predictions[$id]['resultReceivedAt']??$now->format(DATE_ATOM);$predictions[$id]['resultUpdatedAt']=$now->format(DATE_ATOM);}

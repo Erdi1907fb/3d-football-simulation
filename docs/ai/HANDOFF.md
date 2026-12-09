@@ -1,3 +1,9 @@
+## [2026-12-10] Codex · V346 Avrupa sonuçlarından yerel lig görünümü
+
+- Yeni tahminler UEFA takım katkılarını turnuva ve takım bazında gösterir. Yayımlanan yerel lig maçlarında, ilk tahminden sonra oynanan ve kapanmış UEFA turuna giren maçlardan güncel 1X2 ve xG hesaplanır. Orijinal skor, olasılıklar ve tekrar korunur.
+- Arşiv, Maç Merkezi ve normal cron döngüsü üzerinden çalışır. V345 arşivi ve altıncı UEFA turunun kamuya açık kayıtlarıyla yerelde 23 yaklaşan maç eşleşti.
+- PHP model, kilit, tur değerlendirme, kurucu ve Chromium kurulum testleri geçti. Hostinger canlı kurulum kullanıcının adımıdır.
+
 ## [2026-12-10] Codex · V345 kapanan turdan erken düzeltme
 
 - Tek kapanmış turdan başlayarak xG üzerinde sınırlı turnuva ve kulüp düzeltmesi yapılır. UEFA lig aşaması ve eleme ayrı ağırlık taşır. Turnuvalar arasında yalnız takım sinyali düşük ağırlıkla aktarılır.

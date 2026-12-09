@@ -1,3 +1,7 @@
+## V346 · Yayımlanan tahmin ve maç önü güncellemesi
+
+İlk yayımlanan 1X2, skor ve tekrar arşiv kaydı olarak saklanır. Sonradan kapanan UEFA verisinden üretilen yerel lig analizi maç öncesinde ayrı kaydedilir. Avrupa sonuçları yalnızca ilgili kulübün puanlanmış maçlarından küçük bir katkı verir.
+
 ## D-082 · V312 · Kendi kuponlarında analiz yok; zaman aşımı sayfa meşguliyetini saymaz
 
 Kullanıcının kendi kurduğu kuponlar yalnız seçim, oran ve toplam oranı gösterir: ihtimal, risk seviyesi, gerekçe ve "kişisel seçim" ibaresi yazılmaz. Video dışa aktarma beklemelerinde geç tetiklenen zamanlayıcı (ana iş parçacığı uzun bir kare çizdi) iş askıda sayılmaz; süre bir kez daha verilir.

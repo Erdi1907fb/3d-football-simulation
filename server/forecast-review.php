@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl'];
+const FR_EUROPE = ['ucl','uel','uecl'];
 const FR_NEUTRAL = ['home'=>0.0,'away'=>0.0,'pressure'=>0.0,'rest'=>0.0,'schedule'=>0.0,'club'=>0.0];
 
 function fr_score($value): ?array {
@@ -86,9 +87,15 @@ function fr_rates(array $base,array $features,array $weights):array {
         'away'=>max(.2,min(4.5,$base['away']*exp($weights['away']-$contrast+$weights['club']*($features['clubAway']??0))))];
 }
 
-function fr_recent_review_rows(array $rounds, int $cutoff): array {
+function fr_recent_review_rows(array $rounds, int $cutoff, ?string $competition = null): array {
     $closed = array_filter($rounds, fn($r)=>(strtotime($r['evaluatedAt'] ?? '') ?: PHP_INT_MAX) <= $cutoff);
     uasort($closed, fn($a,$b)=>$a['completedAfter'] <=> $b['completedAfter']);
+    if ($competition !== null) {
+        $rows = [];
+        foreach (array_slice($closed,-6) as $round) foreach ($round['matches'] as $row)
+            $rows[] = $row + ['competitionId'=>$competition,'reviewedAt'=>$round['evaluatedAt'],'round'=>$round['round']];
+        return $rows;
+    }
     return array_merge(...array_column(array_slice($closed,-6), 'matches'));
 }
 
@@ -97,11 +104,13 @@ function fr_global_review_rows(string $dir, int $cutoff): array {
     if (!isset($records[$dir])) foreach (FR_COMPETITIONS as $competition) {
         $records[$dir][$competition] = pp_read("$dir/forecast-review-$competition.json")['rounds'] ?? [];
     }
-    return array_merge(...array_map(fn($rounds)=>fr_recent_review_rows($rounds,$cutoff),array_values($records[$dir])));
+    $all = [];
+    foreach ($records[$dir] as $competition=>$rounds) $all[] = fr_recent_review_rows($rounds,$cutoff,$competition);
+    return array_merge(...$all);
 }
 
-function fr_club_features(array $match, array $overall, array $scoped): array {
-    $sides = ['home','away']; $notes = [];
+function fr_club_features(array $match, array $overall, array $scoped, bool $explain = false): array {
+    $sides = ['home','away']; $notes = []; $sources = [];
     foreach ($sides as $side) {
         $club = (string)$match[$side]['name'];
         foreach (['overall'=>$overall,'competition'=>$scoped] as $scope=>$rows) {
@@ -112,8 +121,20 @@ function fr_club_features(array $match, array $overall, array $scoped): array {
                 if (!$venue) continue;
                 $other = $venue === 'home' ? 'away' : 'home';
                 $n++;
-                $scored += max(-2,min(2,$row['result']['score'][$venue]-$row['prediction']['base'][$venue]));
-                $allowed += max(-2,min(2,$row['result']['score'][$other]-$row['prediction']['base'][$other]));
+                $attack = max(-2,min(2,$row['result']['score'][$venue]-$row['prediction']['base'][$venue]));
+                $defence = max(-2,min(2,$row['result']['score'][$other]-$row['prediction']['base'][$other]));
+                $scored += $attack;
+                $allowed += $defence;
+                if ($explain && $scope === 'overall' && isset($row['competitionId'])) {
+                    $source = &$sources[$row['competitionId']][$side];
+                    $source ??= ['sample'=>0,'attack'=>0.0,'defence'=>0.0,'latest'=>null];
+                    $source['sample']++;
+                    $source['attack'] += $attack;
+                    $source['defence'] += $defence;
+                    if (!$source['latest'] || $row['kickoff'] > $source['latest']['kickoff'])
+                        $source['latest'] = array_intersect_key($row,array_flip(['home','away','kickoff','reviewedAt','round']));
+                    unset($source);
+                }
             }
             $notes[$side][$scope] = ['sample'=>$n,'attack'=>$scored/($n+5),'defence'=>$allowed/($n+5)];
         }
@@ -124,7 +145,16 @@ function fr_club_features(array $match, array $overall, array $scoped): array {
             $score += $share*($notes[$side][$scope]['attack']+$notes[$other][$scope]['defence'])/2;
         return max(-1,min(1,$score));
     };
-    return ['clubHome'=>$feature('home','away'),'clubAway'=>$feature('away','home')];
+    $features = ['clubHome'=>$feature('home','away'),'clubAway'=>$feature('away','home')];
+    if (!$explain) return $features;
+    foreach ($sources as &$clubs) foreach ($clubs as $side=>&$note) {
+        $denominator = $notes[$side]['overall']['sample']+5;
+        $note['attackLog'] = .09*.2*$note['attack']/(2*$denominator);
+        $note['defenceLog'] = .09*.2*$note['defence']/(2*$denominator);
+        unset($note['attack'],$note['defence']);
+    }
+    unset($note,$clubs);
+    return $features + ['sources'=>$sources];
 }
 
 function fr_model(string $dir,string $comp,string $family):array {
@@ -199,7 +229,7 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
     $phase = fr_learning_phase($comp,$stage);
     $evidence = fr_early_evidence($dir,$comp,$phase,$cutoff);
     $cross = fr_global_review_rows($dir,$cutoff);
-    $local = fr_club_features($match,$cross,$evidence['clubs']);
+    $local = fr_club_features($match,$cross,$evidence['clubs'],true);
     $club = ['home'=>.09*$local['clubHome'],'away'=>.09*$local['clubAway']];
     $rates = [];
     foreach ($club as $side=>$value) {
@@ -207,7 +237,40 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
         $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log)));
     }
     return ['rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
-        'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'confidence'=>$evidence['confidence']];
+        'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
+}
+
+/** Compare the already published fixture with a pre-kickoff projection using newly played European matches. */
+function fr_refresh_domestic_outlook(array $prediction, array $match, string $dir, DateTimeImmutable $now): array {
+    $competition = $match['competitionId']??'';
+    if (!in_array($competition,FR_COMPETITIONS,true) || in_array($competition,FR_EUROPE,true) ||
+        !empty($match['result']) || !empty($prediction['result']) || pp_forecast_protected($prediction) ||
+        !pp_released($prediction,$now)) return $prediction;
+    $cut = $now->getTimestamp();
+    $kick = strtotime($match['kickoff']??'');
+    $baselineAt = strtotime($prediction['revisedAt']??$prediction['createdAt']??'');
+    $baseline = $prediction['expectedGoals']??null;
+    if (!$kick || $kick <= $cut || !$baselineAt || $baselineAt >= $cut ||
+        !isset($baseline['home'],$baseline['away'])) return $prediction;
+
+    $rows = array_filter(fr_global_review_rows($dir,$cut),fn($row)=>
+        in_array($row['competitionId'],FR_EUROPE,true) && $row['kickoff'] >= $baselineAt &&
+        $row['kickoff']+5700 <= $cut);
+    if (!$rows) return $prediction;
+    $clubs = fr_club_features($match,$rows,[],true);
+    if (!$clubs['sources']) return $prediction;
+    $rates = [];
+    $logs = ['home'=>.09*$clubs['clubHome'],'away'=>.09*$clubs['clubAway']];
+    foreach ($logs as $side=>$log)
+        $rates[$side] = abs($log) < 1e-12 ? $baseline[$side] : max(.2,min(4.5,$baseline[$side]*exp($log)));
+    $before = $prediction['probabilities']??pp_distribution($baseline['home'],$baseline['away'])['probabilities'];
+    $after = $rates === $baseline ? $before : pp_distribution($rates['home'],$rates['away'])['probabilities'];
+    $keys = array_flip(['home','draw','away']);
+    $outlook = ['baseline'=>$baseline,'rates'=>$rates,'before'=>array_intersect_key($before,$keys),
+        'after'=>array_intersect_key($after,$keys),'sources'=>$clubs['sources']];
+    if (array_diff_key($prediction['domesticOutlook']??[],['asOf'=>true]) !== $outlook)
+        $prediction['domesticOutlook'] = $outlook + ['asOf'=>$now->format(DATE_ATOM)];
+    return $prediction;
 }
 
 function fr_early_assessment(array $rows): array {

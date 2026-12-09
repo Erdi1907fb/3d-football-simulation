@@ -1,3 +1,4 @@
+- T-525 · done (V346) · codex · UEFA sonuçlarının yerel lige takım bazında etkisi ve yayımlanmış maçlarda güncel analiz. files: forecast-review, lib, bulletin, app, release.
 - T-524 · done (V345) · codex · İlk kapanan turdan küçük tahmin düzeltmeleri, aşama ayrımı, arşiv ve ileriye dönük ölçüm.
 - T-523 · done (V344) · codex · PHP 8 turnuva raporu birleştirme ve tahmin akışı düzeltmesi.
 - T-522 · done (V343) · codex · 90 Dakika çoklu maçta ortak turnuva paleti geri getirildi.

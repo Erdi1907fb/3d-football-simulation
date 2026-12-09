@@ -62,6 +62,18 @@ try {
     $spillover=fr_early_adjustment($dir,$domestic,'league',$cut,$base);
     check($spillover['sample']===0&&$spillover['competitionLog']['home']===0.0
         &&abs($spillover['rates']['home']-$base['home'])<abs($learning['rates']['home']-$base['home']),'European results have smaller club-only spillover');
+    check($spillover['clubSources']['ucl']['home']['sample']===1,'New domestic forecasts expose the contributing UEFA competition per club');
+    $domestic = array_replace($domestic,['kickoff'=>$time->modify('+3 days')->format(DATE_ATOM),'date'=>$time->modify('+3 days')->format('Y-m-d'),'seed'=>123]);
+    $checkAt = $now->modify('+11 minutes');
+    check(fr_refresh_domestic_outlook($domestic,$domestic,$dir,$checkAt->modify('-1 second'))===$domestic,'Closed European evidence was not yet available');
+    $updated = fr_refresh_domestic_outlook($domestic,$domestic,$dir,$checkAt);
+    check(isset($updated['domesticOutlook']['sources']['ucl']['home']) && $updated['domesticOutlook']['rates']!==$domestic['expectedGoals'],
+        'Earlier domestic forecast has a genuine post-Europe probability comparison');
+    check(array_diff_key($updated,['domesticOutlook'=>true])===$domestic,'The score, replay seed and originally published rates stay intact');
+    check(fr_refresh_domestic_outlook($updated,$domestic,$dir,$checkAt->modify('+1 minute'))===$updated,'Repeated cron runs keep an identical projection');
+    check(fr_refresh_domestic_outlook($domestic,$domestic,$dir,new DateTimeImmutable($domestic['kickoff']))===$domestic,'Never create a revision after kickoff');
+    $unrelated = array_replace($domestic,['home'=>['name'=>'Trabzonspor'],'away'=>['name'=>'Hoffenheim']]);
+    check(fr_refresh_domestic_outlook($unrelated,$unrelated,$dir,$checkAt)===$unrelated,'European results only affect domestic forecasts involving the same clubs');
     $adjusted=$record['matches'][0];
     $adjusted['prediction']['early']=$learning;
     check(fr_early_assessment([$adjusted])['evaluated']===1,'Later rounds can compare recorded baseline and adjusted forecasts');
