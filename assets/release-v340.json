@@ -446,8 +446,8 @@
   "assets/possession-engine.js": "c7b4fb169f101091fcb1888b59e41e1e3b982fe0c1047c76a64570ed2a1a61f7",
   "assets/predict-audio.js": "250f5d8e7a939e9bae45cbb27463741d4725840ab7be87180e5be5a79d3d225b",
   "assets/predict-engine.js": "7a081526afc58141b36d0ea19588949c497f545c3c31cc07d1fac385fdbbdef4",
-  "assets/predict-ui.js": "5904f407a7e812930be2d40df3c66afe9d614050c1c2be98e7ea83de9ae10456",
-  "assets/predict-video.js": "534a73c872ca920f27b37b97182eff663086dcb553cda23135ebfb11e2c6d789",
+  "assets/predict-ui.js": "58a9f38aba1063a47ce1ed6f40705eda132508eda2e73df4fd825f433cde37e3",
+  "assets/predict-video.js": "caedb903327c454bc644097ee5517f972f2f9585f839343c84693e80328e25ed",
   "assets/predict/ball-spin.js": "323c75d82b6ff6c591fb1c2b22fb5662b124a1dc8d06a6b0c2b5e76fd3e585a6",
   "assets/predict/SOURCES.json": "dbb1176470dcef3bcc72c7325df95adc5ec1d78cc124d6063bb45c310337e704",
   "assets/preferred-foot.js": "8b3685756acf19e5ea2a65c5824e55316c687d1ceb7ec33999a3833954ed53ec",
@@ -599,7 +599,7 @@
   "server/window-seed-v74.json": "89dbc8854e8e54ad45ed90bc8e55b0d120ed8f22c1c0d1145262faa91bac54e7",
   "setup.php": "6d78564a04f787ed17e84f6f268e10f7a08c459bb529f947e59f22519cff6b54",
   "shootout.html": "808fb89869626c2959830346f7ddc635d0c00232d9dedc44193589eed3622316",
-  "tahmin.html": "a281383258cfdb1ead55fe76eff30f5430ecfdafa79399ed07c62a9be500102a",
+  "tahmin.html": "1bf7f43e82fecda8c9ddc78856be2d29cf8b53e79d9c4ef04b75c69ff7bcb0eb",
   "week-prepare.php": "b5a286663682ab38afb751426b2091a4b4b31cfcb75d0eb4c002369493ec0604"
  }
 }

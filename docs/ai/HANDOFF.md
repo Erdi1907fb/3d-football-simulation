@@ -1,3 +1,7 @@
+## [2026-12-09] Codex · V340 çoklu maç video yerleşimi
+
+- 90 Dakika çoklu maçta Orijinal veya Reels güvenli alanı seçilir. Ön izleme ve MP4 aynı seçimi kullanır, her ikisi de 9:16. Tek maç kendi yerleşimini kullanır.
+
 ## [2026-12-09] Codex · V340 90 Dakika kapakları ve pas sayısı
 
 - Tek ve çoklu maç için ilk dakikayı kullanan 9:16 PNG. Çoklu kapağın bütün satırları güvenli alanda, video düzeni aynı. TR ve EN toplu çıktılar ayrı PNG verir.

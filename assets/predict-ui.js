@@ -20,6 +20,7 @@
     disclaimer: ['Tahmin, iddaa bülteninin oranları (marj çıkarılmış 1/X/2 ve gol çizgileri) ile iddaa istatistiklerinin (puan durumu, son maçlar, aralarındaki maçlar) birleşimidir. Momentum grafiği bu tahmine göre çizilen bir senaryodur; gerçek maç verisi değildir. +18', 'Predictions combine the iddaa prices (margin-free 1/X/2 and goal lines) with iddaa statistics (table, recent results, head-to-head). The momentum chart is a scenario drawn from that prediction, not live data. 18+'],
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
+    framing: ['Video yerleşimi', 'Video framing'], framingOriginal: ['Orijinal yerleşim · 9:16', 'Original framing · 9:16'], framingSafe: ['Reels güvenli alanı · 9:16', 'Reels safe area · 9:16'],
     export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
     download: ['Videoyu kaydet', 'Save video'], postTitle: ['Paylaşım başlığı', 'Post title'], copyTitle: ['Başlığı kopyala', 'Copy title'],
     cover: ['Kapak fotoğrafını indir · 9:16', 'Download cover image · 9:16'],
@@ -238,7 +239,8 @@
         return hex((rgb[0] << 16) | (rgb[1] << 8) | rgb[2]);
       });
     }
-    return { preds, layout, teamColors, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    const safeFraming = layout === 'multi' && $('prFraming').value === 'safe';
+    return { preds, layout, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
@@ -254,6 +256,8 @@
     const ok = !!video && !busy;
     $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = $('prCover').disabled = !ok;
     $('prLayout').disabled = busy || building;
+    $('prFramingControl').hidden = isSingle();
+    $('prFraming').disabled = busy;
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();
@@ -285,7 +289,7 @@
     video.draw(ctx, clock);
     $('prSeek').value = String(Math.round(clock / video.duration * 1000));
   }
-  $('prLang').onchange = $('prSpeed').onchange = prepareVideo;
+  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = prepareVideo;
   $('prTitle').oninput = $('prSub').oninput = () => { if (video) prepareVideo(); };
 
   // ---- sound
@@ -327,7 +331,7 @@
 
   function videoName(s, v) {
     const day = istDay(s.preds[0].match.kickoff);
-    return 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + s.lang + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
+    return 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + s.lang + (s.safeFraming ? '-reels' : '') + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
   }
   function portraitSize(quality) {
     return SekmeVideo.size ? SekmeVideo.size(quality, 'portrait') : { width: 1080, height: 1920 };

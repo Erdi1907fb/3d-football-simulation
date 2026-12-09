@@ -480,7 +480,7 @@
       background(ctx, t);
       if (single) singleDraw(ctx, t);
       else {
-        if (cover) {
+        if (cover || spec.safeFraming) {
           // Keep all ten rows, the logos and the footer clear of portrait platform overlays.
           ctx.translate(68, 178);
           ctx.scale(.78, .78);

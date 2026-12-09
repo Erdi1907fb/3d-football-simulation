@@ -155,6 +155,19 @@ const ten = Array.from({length:10}, (_, i) => ({ ...note, match: { ...note.match
 PV.createShow({preds:ten, speed:3}).drawCover(context);
 A.ok(textCalls.some(([s]) => s === "1'"));
 A.equal(textCalls.filter(([s]) => /TEST (HOME|AWAY) \d/.test(s)).length, 20);
+const scales = [];
+context.scale = (x,y) => scales.push([x,y]);
+for (const count of [9,10]) {
+  const original = PV.createShow({preds:ten.slice(0,count)});
+  const safe = PV.createShow({preds:ten.slice(0,count), safeFraming:true});
+  original.draw(context, 35);
+  A.ok(!scales.some(([x,y]) => x === .78 && y === .78), 'original multi framing');
+  safe.draw(context, 35);
+  A.ok(scales.some(([x,y]) => x === .78 && y === .78), 'safe multi framing during video playback');
+  A.equal(safe.duration, original.duration);
+  A.deepEqual(safe.cues, original.cues);
+  scales.length = 0;
+}
 A.equal(PV.createShow({ preds: [] }), null);
 // Page wiring
 const html = fs.readFileSync(root + '/tahmin.html', 'utf8'), ks = fs.readFileSync(root + '/kupon-sonuc.html', 'utf8'), kp = fs.readFileSync(root + '/kupon.html', 'utf8');
