@@ -33,6 +33,7 @@
     if (!preds.length) return null;
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
     const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
+    const themeColors = [th.home, th.away];
     const n = preds.length, single = spec.layout === 'single' && n === 1;
     const SP = clamp(Number(spec.speed) || 1, 1, 3), D = T_GAME / SP;
     const incidents = single ? [...preds[0].story.goals, ...(preds[0].story.events || [])] : [];
@@ -258,8 +259,7 @@
       ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill(); rr(ctx, cx0 + half + hgap / 2, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(cx0, cy - 1, cw, 2);
       const upto = t < tGame ? 0 : minute;
-      const colors = spec.matchColors?.[i] || [th.home, th.away];
-      pulse(ctx, p.story.momentum, upto, xAt, cx0, cw, cy, hh, colors);
+      pulse(ctx, p.story.momentum, upto, xAt, cx0, cw, cy, hh, themeColors);
       // Live edge
       if (t >= tGame && t < tFT) { const ex = xAt(upto); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(ex - 1, cy - hh - 4, 2, hh * 2 + 8); }
       // Goal markers on the chart edge (home on top, away below)
@@ -269,7 +269,7 @@
         const k = back((t - tg) / 0.35);
         const gx = xAt(g.min), gy = g.side === 0 ? cy - hh + br * 0.2 : cy + hh - br * 0.2;
         const spin = Math.min(1.5, (t - tg) / 0.6);
-        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); goalIcon(ctx, g, 0, 0, br, colors[g.side], spin);
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); goalIcon(ctx, g, 0, 0, br, themeColors[g.side], spin);
         ctx.restore();
       }
       // V326 cards and substitutions inside the chart: home along the top edge, away along the bottom edge (the same
@@ -285,7 +285,7 @@
         ex = Math.min(cx1 - ih * 0.5, ex);
         taken[e.side].push(ex);
         const ey = e.side === 0 ? cy - hh + ih * 0.55 : cy + hh - ih * 0.55;
-        ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih, colors[e.side]); ctx.restore();
+        ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih, themeColors[e.side]); ctx.restore();
       }
       ctx.restore();
     }
@@ -357,7 +357,7 @@
       ctx.restore();
     }
     const totals = single ? P.singleStats(preds[0]) : null;
-    const teamColors = spec.teamColors || [th.home, th.away];
+    const teamColors = spec.teamColors || themeColors;
     const feed = single ? [0, 1].map(side => [
       ...preds[0].story.goals.map(goal => ({ ...goal, type: 'goal' })),
       ...(preds[0].story.events || []).filter(event => event.type !== 'sub')

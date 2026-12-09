@@ -222,30 +222,31 @@
     const f = d => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     return f(ds[0]) + ' – ' + f(ds[ds.length - 1]);
   }
+  function matchupColors(match) {
+    const catalog = window.SekmeCatalog;
+    if (!catalog) return null;
+    const distance = window.SekmeKitSelection.distance;
+    const resolve = name => window.Next90ClubMatch?.resolve(catalog, name, match.league?.name) || name;
+    const [home, away] = catalog.pair(resolve(match.home), resolve(match.away)).map(({kit}) => kit);
+    const brighten = color => {
+      if (distance(color, 0x091322) >= 33) return color;
+      const rgb = [16, 8, 0].map(shift => Math.round(((color >> shift) & 255) * .57 + 95));
+      return (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+    };
+    const h = brighten(home.shirt);
+    const candidates = [away.shirt, ...window.SekmeKitSelection.colors(away).map(row => row.color), away.stripe, away.shorts]
+      .filter(Number.isInteger).map(brighten);
+    const a = candidates.find(color => distance(color, h) >= 35)
+      ?? (distance(h, 0x61dfff) > distance(h, 0xffcb69) ? 0x61dfff : 0xffcb69);
+    return [h, a].map(color => '#' + color.toString(16).padStart(6, '0'));
+  }
   function spec(lang) {
     if (!preds.length) return null;
     const th = P.theme(preds[0].match.league && preds[0].match.league.name);
     const layout = isSingle() ? 'single' : 'multi';
-    const catalog = window.SekmeCatalog;
-    const distance = window.SekmeKitSelection.distance;
-    const matchColors = catalog ? preds.map(({match}) => {
-      const resolve = name => window.Next90ClubMatch?.resolve(catalog, name, match.league?.name) || name;
-      const [home, away] = catalog.pair(resolve(match.home), resolve(match.away)).map(({kit}) => kit);
-      const brighten = color => {
-        if (distance(color, 0x091322) >= 33) return color;
-        const rgb = [16, 8, 0].map(shift => Math.round(((color >> shift) & 255) * .57 + 95));
-        return (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-      };
-      const h = brighten(home.shirt);
-      const candidates = [away.shirt, ...window.SekmeKitSelection.colors(away).map(row => row.color), away.stripe, away.shorts]
-        .filter(Number.isInteger).map(brighten);
-      const a = candidates.find(color => distance(color, h) >= 35)
-        ?? (distance(h, 0x61dfff) > distance(h, 0xffcb69) ? 0x61dfff : 0xffcb69);
-      return [h, a].map(color => '#' + color.toString(16).padStart(6, '0'));
-    }) : null;
-    const teamColors = matchColors?.[0];
+    const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
     const safeFraming = layout === 'multi' && $('prFraming').value === 'safe';
-    return { preds, layout, safeFraming, teamColors, matchColors, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, layout, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {

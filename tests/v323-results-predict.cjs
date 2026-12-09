@@ -150,6 +150,18 @@ textCalls.length=0;
 const multiEvents=PV.createShow({preds:[note,note],lang:'tr'});
 multiEvents.draw(context,multiEvents.duration);
 A.ok(textCalls.some(([s])=>s==='KK') && textCalls.some(([s])=>s==='×'));
+const fills = [];
+context.fill = () => fills.push(context.fillStyle);
+const alternate = { ...note, story: { ...note.story, momentum: Array(91).fill(-.4) } };
+const competingColors = ['#ff1100','#20ff40'];
+const multiColors = PV.createShow({ preds:[note,alternate], teamColors:competingColors });
+multiColors.draw(context,multiColors.duration);
+A.ok(fills.includes('rgba(67,211,255,0.88)') && fills.includes('rgba(143,123,255,0.88)'));
+A.ok(!fills.includes('rgba(255,17,0,0.88)') && !fills.includes('rgba(32,255,64,0.88)'));
+fills.length = 0;
+const singleColors = PV.createShow({ preds:[note], layout:'single', teamColors:competingColors });
+singleColors.draw(context,singleColors.duration);
+A.ok(fills.includes('rgba(255,17,0,0.88)') && fills.includes('rgba(32,255,64,0.88)'));
 const sample = average => ({average,sampleMatches:5});
 const higherPassing = { ...note, match: { ...note.match, stats: { insight: {
   home: {studioStats:{own:{passes:sample(640), shots:sample(24), onTarget:sample(11), offsides:sample(5)}}},
