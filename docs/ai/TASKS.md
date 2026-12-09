@@ -1,3 +1,4 @@
+- T-513 · done (V340) · codex · V340 turnuvaya göre takım defterleri ve bağımsız paylaşım dili.
 - T-512 · done (V339) · codex · Tahmin değerlendirmesi, sunucuda otomatik stüdyo arşivi ve konuya göre kısa açıklamalar. V338 tabanlı PHP. Canlı kurulum bekliyor.
 - T-511 · done (V338) · codex · 13 oyun modu, Kupon ve 90 Dakika için iki dilli başlık ve açıklamalar. İngilizce Pinball. V336 tabanlı birikimli PHP. files: studio-sharing, foosball-ui, foosball-scene, sayfa girişleri, studio-posts.
 - T-510 · done (V337) · codex · İki analiz stüdyosunda skorsuz paylaşım metni, iOS video kaydı ve ortak forma kontrastı. Fiziksel iPhone testi açık.

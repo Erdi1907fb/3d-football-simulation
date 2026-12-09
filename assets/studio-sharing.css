@@ -39,3 +39,32 @@
 .simulation-post p:empty {
   display: none;
 }
+
+.publication-language {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.7rem 0;
+}
+
+.publication-language select {
+  width: fit-content;
+  min-width: 8rem;
+  padding: 0.45rem;
+  color: inherit;
+  background: #091a24;
+  border: 1px solid #3d5968;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.team-notebook {
+  margin: 0.75rem 0;
+}
+
+.team-notebook summary {
+  cursor: pointer;
+}
+
+.team-notebook h4 {
+  margin-bottom: 0.35rem;
+}

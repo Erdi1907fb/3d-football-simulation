@@ -1,3 +1,11 @@
+## [2026-12-09] Codex · V340 — Takım defterleri, hafta günü ve paylaşım dili
+
+- İddaa’nın aynı turnuva geçmişi ve karışık maç geçmişi birlikte kullanılır. Altı büyük ligin dışındaki Avrupa takımlarına ayrı yerel fixture ligleri eklemeden form görülebilir.
+- Gol modeli, yeterli örnek varsa maçın organizasyonunu formda öne alır. Başka organizasyonlar sınırlı destek sağlar. Bağlam bazlı model ayrı kalibrasyon ailesidir.
+- Kapalı hafta ve tur raporları takım istatistiklerini de gösterir. V339’daki arşivler aynı dosyalarla okunur.
+- TR/EN paylaşım metni sayfa ve MP4 dilinden bağımsız seçilir. Ana sayfa ve maç başlığında gün adı eklenir, MP4 değişmez.
+- V339 tabanlı tek PHP. [Doğrulama ve kapsam](research/team-notebooks-v340/README.md)
+
 ## [2026-12-09] Codex · V339 — Tekrarlanan hafta değerlendirmesi ve kısa paylaşım açıklamaları
 
 - Dokuz organizasyonun mevcut cron rotasyonu ayrı hafta/tur raporları üretir. Tam fikstür bitmeden kapanış yapılmaz. İddaa bitmiş maç sonuçları ve yayımlanan istatistikler kullanılır. Uyuşmayan skorlar tekrar kontrol edilir.

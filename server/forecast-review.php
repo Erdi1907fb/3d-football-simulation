@@ -195,6 +195,44 @@ function fr_metrics(array $rows):array {
     return ['evaluated'=>$n,'exactScores'=>$exact,'correctOutcomes'=>$outcomes,'brier'=>$n?round($brier/$n,5):null,'logLoss'=>$n?round($loss/$n,5):null];
 }
 
+/** Club-level results and forecast errors for an already closed competition sample. */
+function fr_team_reports(array $rows): array {
+    $teams = [];
+    foreach ($rows as $row) {
+        foreach (['home' => 'away', 'away' => 'home'] as $side => $opponent) {
+            $name = $row[$side];
+            $key = ss_id($name) ?: idl_fold($name);
+            $score = $row['result']['score'];
+            $prediction = $row['prediction'] ?? null;
+            $t = &$teams[$key];
+            $t ??= ['team' => $name, 'matches' => 0, 'wins' => 0, 'draws' => 0, 'losses' => 0,
+                'goalsFor' => 0, 'goalsAgainst' => 0, 'checked' => 0, 'correctOutcomes' => 0,
+                'exactScores' => 0, 'recent' => []];
+            $gf = $score[$side]; $ga = $score[$opponent];
+            $outcome = $gf <=> $ga;
+            $t['matches']++;
+            $t[$outcome > 0 ? 'wins' : ($outcome < 0 ? 'losses' : 'draws')]++;
+            $t['goalsFor'] += $gf; $t['goalsAgainst'] += $ga;
+            if ($prediction) {
+                $t['checked']++;
+                $t['exactScores'] += (int)($score === $prediction['score']);
+                $t['correctOutcomes'] += (int)($outcome === ($prediction['score'][$side] <=> $prediction['score'][$opponent]));
+            }
+            $t['recent'][] = ['kickoff' => $row['kickoff'], 'opponent' => $row[$opponent], 'home' => $side === 'home',
+                'scored' => $gf, 'conceded' => $ga, 'predictedFor' => $prediction['score'][$side] ?? null,
+                'predictedAgainst' => $prediction['score'][$opponent] ?? null];
+            unset($t);
+        }
+    }
+    foreach ($teams as &$t) {
+        usort($t['recent'], fn($a, $b) => $b['kickoff'] <=> $a['kickoff']);
+        $t['recent'] = array_slice($t['recent'], 0, 12);
+    }
+    unset($t);
+    ksort($teams);
+    return $teams;
+}
+
 function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?callable $results=null):array {
     if (!in_array($comp,FR_COMPETITIONS,true)||$comp!==($data['competitionId']??null)) throw new InvalidArgumentException('Unknown review competition');
     $dir=$cfg['storage_dir'];$file="$dir/forecast-review-$comp.json";$lock=fopen($file.'.lock','c');
@@ -274,7 +312,7 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
                 unset($r);
             }
             $review['rounds'][$key]=['round'=>$key,'completedAfter'=>$latest[$key]+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
-                'void'=>$void,'summary'=>fr_metrics($rows),'studio'=>fr_studio_metrics($rows,$dir),'matches'=>$rows];
+                'void'=>$void,'summary'=>fr_metrics($rows),'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'matches'=>$rows];
         }
         if ($keys) {
             uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);
@@ -296,7 +334,7 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
 function fr_competition(string $name):?string {
     $v=trim(idl_fold($name));
     $labels=['ucl'=>'uefa sampiyonlar ligi|uefa champions league','uel'=>'uefa avrupa ligi|uefa europa league',
-        'uecl'=>'uefa konferans ligi|uefa (?:europa )?conference league','tr.1'=>'(?:turkiye |trendyol )?super lig',
+        'uecl'=>'uefa (?:avrupa )?konferans ligi|uefa (?:europa )?conference league','tr.1'=>'(?:turkiye |trendyol )?super lig',
         'en.1'=>'(?:ingiltere )?premier lig(?:ue|e)?','es.1'=>'(?:ispanya )?la ?liga',
         'de.1'=>'(?:almanya )?bundesliga','it.1'=>'(?:italya )?serie a','fr.1'=>'(?:fransa )?ligue 1'];
     foreach ($labels as $id=>$pattern) if (preg_match('/^(?:'.$pattern.')$/',$v)) return $id;

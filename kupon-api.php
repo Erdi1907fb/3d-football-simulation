@@ -45,7 +45,8 @@ try {
         if ($src==='iddaa' && is_array($out['stats'])) foreach ($out['stats'] as &$stats) {
             if (!empty($stats['forecast'])) continue;
             $comp=fr_competition($stats['league']['name']??'');
-            if (!$comp||!($model=fr_model($cfg['storage_dir'],$comp,'pp-iddaa-insight-1'))) continue;
+            $family=!empty($stats['insight']['model']['competitionForm'])?IQ_SCOPED_FAMILY:'pp-iddaa-insight-1';
+            if (!$comp||!($model=fr_model($cfg['storage_dir'],$comp,$family))) continue;
             $base=$stats['insight']['model']['lambda']??null;
             if (!$base||empty($base['home'])||empty($base['away'])) continue;
             $rates=fr_rates($base,[],$model['weights']);

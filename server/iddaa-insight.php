@@ -19,11 +19,14 @@ require_once __DIR__ . '/iddaa-lineups.php';
 
 const IQ_TTL = 21600;
 const IQ_VERSION = 'iddaa-insight-1';
+const IQ_SCOPED_FAMILY = 'pp-iddaa-competition-form-1';
 
 function iq_paths(int $id): array {
     return [
         'recentHome' => 'statistics/soccer/recent-matches/' . $id . '?matchHistoryType=0&isOnlyCurrentTournament=false',
         'recentAway' => 'statistics/soccer/recent-matches/' . $id . '?matchHistoryType=1&isOnlyCurrentTournament=false',
+        'currentHome' => 'statistics/soccer/recent-matches/' . $id . '?matchHistoryType=0&isOnlyCurrentTournament=true',
+        'currentAway' => 'statistics/soccer/recent-matches/' . $id . '?matchHistoryType=1&isOnlyCurrentTournament=true',
         'h2h' => 'statistics/soccer/recent-matches/' . $id . '?matchHistoryType=2&isOnlyCurrentTournament=false',
         'table' => 'statistics/soccer/standings/' . $id . '?standingType=0&isLive=false',
         'tableHome' => 'statistics/soccer/standings/' . $id . '?standingType=1&isLive=false',
@@ -47,7 +50,7 @@ function iq_compact(string $p, array $d): ?array {
         $ms = [];
         foreach (array_slice($d['m'] ?? [], 0, 12) as $m) {
             if (!is_array($m) || !is_numeric($m['h']['rs'] ?? null) || !is_numeric($m['a']['rs'] ?? null)) continue;
-            $ms[] = ['t' => (int)($m['t'] ?? 0), 'lg' => iq_s($m['l']['n'] ?? '', 40), 'h' => iq_s($m['h']['n'] ?? '', 48), 'a' => iq_s($m['a']['n'] ?? '', 48),
+            $ms[] = ['t' => (int)($m['t'] ?? 0), 'mid' => iq_i($m['mid'] ?? null), 'lg' => iq_s($m['l']['n'] ?? '', 60), 'lc' => iq_s($m['l']['a'] ?? '', 12), 'h' => iq_s($m['h']['n'] ?? '', 48), 'a' => iq_s($m['a']['n'] ?? '', 48),
                 'hs' => (int)$m['h']['rs'], 'as' => (int)$m['a']['rs'], 'hf' => iq_i($m['h']['fhs'] ?? null), 'af' => iq_i($m['a']['fhs'] ?? null)];
         }
         return ['home' => iq_s($d['h']['n'] ?? '', 48), 'away' => iq_s($d['a']['n'] ?? '', 48), 'm' => $ms];
@@ -119,8 +122,10 @@ function iq_self_name(array $list, string $fallback): string {
     $cnt = [];
     foreach ($list as $m) foreach ([$m['h'], $m['a']] as $n) { $k = iq_fold($n); $cnt[$k] = ($cnt[$k] ?? 0) + 1; }
     arsort($cnt);
+    $expected = iq_fold($fallback);
+    if (isset($cnt[$expected])) return $expected;
     $top = (string)array_key_first($cnt);
-    return $top !== '' && $cnt[$top] >= max(2, count($list) * 0.6) ? $top : iq_fold($fallback);
+    return $top !== '' && $cnt[$top] >= max(2, count($list) * 0.6) && idl_team_same($top, $expected) ? $top : $expected;
 }
 
 /* One team's results from its own side, newest first: goals, first-half goals, venue. */
@@ -131,7 +136,7 @@ function iq_results(array $block, string $team): array {
         if (!$home && !$away) continue;
         $gf = $home ? $m['hs'] : $m['as']; $ga = $home ? $m['as'] : $m['hs'];
         $fgf = $home ? $m['hf'] : $m['af']; $fga = $home ? $m['af'] : $m['hf'];
-        $out[] = ['t' => $m['t'], 'home' => $home, 'opp' => $home ? $m['a'] : $m['h'], 'lg' => $m['lg'], 'gf' => $gf, 'ga' => $ga, 'fgf' => $fgf, 'fga' => $fga,
+        $out[] = ['t' => $m['t'], 'mid' => $m['mid'] ?? null, 'home' => $home, 'opp' => $home ? $m['a'] : $m['h'], 'lg' => $m['lg'], 'lc' => $m['lc'] ?? '', 'gf' => $gf, 'ga' => $ga, 'fgf' => $fgf, 'fga' => $fga,
             'res' => $gf > $ga ? 'W' : ($gf === $ga ? 'D' : 'L')];
     }
     return $out;
@@ -158,6 +163,87 @@ function iq_form(array $rs): array {
         'firstHalfShareFor' => $fh[2] > 0 ? iq_r($fh[0] / $fh[2]) : null, 'firstHalfShareAgainst' => $fh[3] > 0 ? iq_r($fh[1] / $fh[3]) : null, 'halfSample' => $fhN,
         'cleanSheets' => $cs, 'failedToScore' => $fts, 'btts' => $btts, 'over25' => $o25, 'streak' => $streak, 'unbeaten' => $unbeaten, 'winless' => $winless,
         'last5' => implode('', array_map(fn($r) => $r['res'], $last5)), 'last5Points' => array_sum(array_map(fn($r) => $r['res'] === 'W' ? 3 : ($r['res'] === 'D' ? 1 : 0), $last5))];
+}
+
+/** Abbreviations confirmed in iddaa. Other competitions keep their provider label. */
+function iq_competition_key(string $name, string $code = ''): string {
+    $name = trim(iq_fold($name));
+    $code = trim(iq_fold($code));
+    foreach ([
+        'ucl' => ['usl', 'sampiyonlar ligi', 'uefa sampiyonlar ligi', 'uefa champions league', 'champions league'],
+        'uel' => ['ual', 'uefa avrupa ligi', 'uefa europa league', 'europa league'],
+        'uecl' => ['uak', 'ukl', 'uefa avrupa konferans ligi', 'uefa konferans ligi', 'uefa conference league', 'uefa europa conference league'],
+        'tr.1' => ['sl', 'super lig', 'turkiye super lig', 'trendyol super lig'],
+        'en.1' => ['pl', 'premier lig', 'premier league', 'ingiltere premier lig', 'ingiltere premier ligi'],
+        'es.1' => ['la liga', 'laliga', 'ispanya la liga'],
+        'fr.1' => ['l1', 'ligue 1', 'fransa ligue 1'],
+        'it.1' => ['serie a', 'italya serie a'],
+        // "Bundesliga" also appears for Salzburg. Require the country on ambiguous names.
+        'de.1' => ['almanya bundesliga', 'german bundesliga'],
+    ] as $key => $aliases) {
+        if (in_array($name, $aliases, true) || ($name === '' && in_array($code, $aliases, true))) return $key;
+    }
+    if (preg_match('/hazirlik|friendly|friendlies/', $name) || $code === 'khm') return 'friendly';
+    return $name !== '' ? $name : $code;
+}
+
+function iq_team_notebook(array $all, array $same, string $competition, int $cutoff): array {
+    $target = iq_competition_key($competition);
+    $groups = [];
+    $seen = [];
+    // iddaa's competition endpoint supplies earlier rounds beyond the mixed recent window.
+    foreach ([[$same, true], [$all, false]] as [$matches, $fromTournament]) {
+        foreach ($matches as $match) {
+            $at = $match['t'];
+            if ($at <= 0 || $at >= $cutoff || $at < $cutoff - 365 * 86400) continue;
+            $key = iq_competition_key($match['lg'], $match['lc'] ?? '');
+            $identity = $at . '|' . iq_fold($match['opp']) . '|' . (int)$match['home'];
+            $providerKey = !empty($match['mid']) ? 'id:' . $match['mid'] : null;
+            if (isset($seen[$identity]) || ($providerKey && isset($seen[$providerKey]))) continue;
+            $seen[$identity] = true;
+            if ($providerKey) $seen[$providerKey] = true;
+            if ($fromTournament && $target !== '' && $key !== 'friendly') $key = $target;
+            if ($key === '') $key = '_unclassified';
+            $kind = match (true) {
+                in_array($key, ['ucl', 'uel', 'uecl'], true) => 'europe',
+                $key === 'friendly' => 'friendly',
+                (bool)preg_match('/kupasi|kupas|kupa|cup|pokal|coppa|copa|coupe/', $key) || in_array($key, ['tk', 'ilk', 'kup'], true) => 'cup',
+                $key === '_unclassified' => 'unknown',
+                default => 'other',
+            };
+            $groups[$key] ??= ['key' => $key, 'name' => $key === $target ? $competition : ($match['lg'] ?: strtoupper($match['lc'] ?? '')), 'kind' => $kind, 'matches' => []];
+            $groups[$key]['matches'][] = $match;
+        }
+    }
+    foreach ($groups as &$group) {
+        usort($group['matches'], fn($a, $b) => $b['t'] <=> $a['t']);
+        $group['form'] = iq_form($group['matches']);
+    }
+    unset($group);
+    $primary = $groups[$target]['form'] ?? ['n' => 0];
+    $secondary = [];
+    foreach ($groups as $key => $group) {
+        if ($key === $target || in_array($group['kind'], ['friendly', 'unknown'], true)) continue;
+        array_push($secondary, ...$group['matches']);
+    }
+    usort($secondary, fn($a, $b) => $b['t'] <=> $a['t']);
+    $secondaryForm = iq_form(array_slice($secondary, 0, 12));
+    $model = $primary;
+    $share = 0.0;
+    if ($primary['n'] >= 3 && $secondaryForm['n'] >= 3) {
+        $share = min(0.25, 0.30 * $secondaryForm['n'] / ($primary['n'] + $secondaryForm['n']));
+        foreach (['gf', 'ga', 'ppg'] as $key) $model[$key] = iq_r($primary[$key] * (1 - $share) + $secondaryForm[$key] * $share);
+    } elseif ($primary['n'] < 3 && $secondaryForm['n'] >= 3) {
+        $model = $secondaryForm;
+        $model['streak'] = ['len' => 0];
+        $share = 1.0;
+    }
+    return [
+        'target' => $target, 'competitions' => array_values($groups),
+        'primarySample' => $primary['n'], 'secondarySample' => $secondaryForm['n'],
+        'secondaryShare' => iq_r($share), 'formWeight' => $primary['n'] >= 3 ? 1.0 : 0.40,
+        'modelForm' => $model,
+    ];
 }
 
 /* Table situation: rank, points per game, distance to the zones that matter (title, Europe, relegation). */
@@ -315,18 +401,20 @@ function iq_market_lambdas(array $mk): ?array {
  */
 function iq_model(array $T): array {
     $avg = $T['league']['goalsPerTeamGame'] ?? null; $avg = $avg && $avg > 0.4 ? (float)$avg : 1.35;
-    $rate = function (?array $venue, ?array $all, array $form, string $k) use ($avg) {
+    $rate = function (?array $venue, ?array $all, array $form, string $k, float $scale) use ($avg) {
         $parts = []; $w = 0;
         if ($venue && $venue['played'] >= 2) { $x = $venue['played'] / ($venue['played'] + 4); $parts[] = [$x * 1.0, ($k === 'for' ? $venue['gfPerGame'] : $venue['gaPerGame']) / $avg]; }
         if ($all && $all['played'] >= 2) { $x = $all['played'] / ($all['played'] + 4); $parts[] = [$x * 0.8, ($k === 'for' ? $all['gfPerGame'] : $all['gaPerGame']) / $avg]; }
-        if (($form['n'] ?? 0) >= 3) { $parts[] = [0.6 * $form['n'] / ($form['n'] + 5), ($k === 'for' ? $form['gf'] : $form['ga']) / $avg]; }
+        if (($form['n'] ?? 0) >= 3) { $parts[] = [0.6 * $scale * $form['n'] / ($form['n'] + 5), ($k === 'for' ? $form['gf'] : $form['ga']) / $avg]; }
         $parts[] = [0.25, 1.0]; // league-average prior
         $s = 0; foreach ($parts as [$x, $v]) { $s += $x * $v; $w += $x; }
         return iq_clip($s / $w, 0.35, 2.6);
     };
     $H = $T['home']; $A = $T['away'];
-    $attH = $rate($H['tableVenue'], $H['table'], $H['form'], 'for'); $defH = $rate($H['tableVenue'], $H['table'], $H['form'], 'against');
-    $attA = $rate($A['tableVenue'], $A['table'], $A['form'], 'for'); $defA = $rate($A['tableVenue'], $A['table'], $A['form'], 'against');
+    $formH = $H['notebook']['modelForm'] ?? $H['form']; $formA = $A['notebook']['modelForm'] ?? $A['form'];
+    $scaleH = $H['notebook']['formWeight'] ?? 1.0; $scaleA = $A['notebook']['formWeight'] ?? 1.0;
+    $attH = $rate($H['tableVenue'], $H['table'], $formH, 'for', $scaleH); $defH = $rate($H['tableVenue'], $H['table'], $formH, 'against', $scaleH);
+    $attA = $rate($A['tableVenue'], $A['table'], $formA, 'for', $scaleA); $defA = $rate($A['tableVenue'], $A['table'], $formA, 'against', $scaleA);
     $venueEdge = ($H['tableVenue'] || $A['tableVenue']) ? 1.0 : 1.08; // venue tables already carry home advantage
     $lh = $avg * $attH * $defA * $venueEdge; $la = $avg * $attA * $defH / $venueEdge;
     $factors = [];
@@ -337,7 +425,7 @@ function iq_model(array $T): array {
     };
     // Form & morale: points per game (recency weighted) and the current run.
     $morale = function ($f) { if (($f['n'] ?? 0) < 3) return 0.0; $m = ($f['ppg'] - 1.4) / 1.6; $s = $f['streak']; if ($s['len'] >= 3) $m += ($s['type'] === 'W' ? 0.15 : ($s['type'] === 'L' ? -0.15 : 0)); return iq_clip($m, -1, 1); };
-    $mH = $morale($H['form']); $mA = $morale($A['form']);
+    $mH = $scaleH * $morale($formH); $mA = $scaleA * $morale($formA);
     $mul('form', exp(0.06 * $mH - 0.03 * $mA), exp(0.06 * $mA - 0.03 * $mH), ['moraleHome' => iq_r($mH), 'moraleAway' => iq_r($mA)]);
     // Motivation: who needs the points more.
     $vH = $H['table']['motivation'] ?? null; $vA = $A['table']['motivation'] ?? null;
@@ -381,6 +469,15 @@ function iq_facts(array $T): array {
                 'tr' => $n . ' üst üste ' . $f['streak']['len'] . ' maçtır ' . ['W' => 'kazanıyor', 'D' => 'berabere kalıyor', 'L' => 'kaybediyor'][$f['streak']['type']],
                 'en' => $n . ' has ' . ['W' => 'won', 'D' => 'drawn', 'L' => 'lost'][$f['streak']['type']] . ' ' . $f['streak']['len'] . ' in a row'];
         }
+        foreach ($t['notebook']['competitions'] ?? [] as $book) {
+            if (!$book['name'] || $book['kind'] === 'friendly') continue;
+            $f = $book['form'];
+            $formTR = strtr($f['last5'], ['W' => 'G', 'D' => 'B', 'L' => 'M']);
+            $sample = $book['key'] === $t['notebook']['target'] ? ['bu turnuva', 'this competition'] : ['diğer organizasyon', 'other competition'];
+            $out[] = ['kind' => 'competitionForm', 'side' => $s,
+                'tr' => "$n · {$book['name']} ({$sample[0]}) · {$f['n']} maç · $formTR · maç başı {$f['gf']} gol, {$f['ga']} yenilen",
+                'en' => "$n · {$book['name']} ({$sample[1]}) · {$f['n']} matches · {$f['last5']} · {$f['gf']} scored, {$f['ga']} conceded per game"];
+        }
         if ($t['table']) { $tb = $t['table'];
             $out[] = ['kind' => 'table', 'side' => $s, 'tr' => $n . ' ligde ' . $tb['rank'] . '. sırada, ' . $tb['points'] . ' puan (' . $tb['played'] . ' maç)' . ($tb['zone'] !== '' ? ' · ' . $tb['zone'] : ''),
                 'en' => $n . ' sit ' . $tb['rank'] . iq_ord($tb['rank']) . ' with ' . $tb['points'] . ' points (' . $tb['played'] . ' played)'];
@@ -402,18 +499,24 @@ function iq_facts(array $T): array {
 function iq_ord(int $n): string { return in_array($n % 100, [11, 12, 13], true) ? 'th' : (['th', 'st', 'nd', 'rd'][$n % 10] ?? 'th'); }
 
 /* Assemble the full insight for one iddaa event from compacted payloads (pure: used by the API and by tests). */
-function iq_build(int $id, array $P, ?array $event = null): ?array {
+function iq_build(int $id, array $P, ?array $event = null, ?int $now = null): ?array {
     $rh = $P['recentHome'] ?? null; $ra = $P['recentAway'] ?? null; $t = $P['table'] ?? null; $c = $P['card'] ?? null;
     if (!$rh && !$ra && !$t) return null;
     $hn = trim((string)($rh['home'] ?? $ra['home'] ?? $event['hn'] ?? '')); $an = trim((string)($rh['away'] ?? $ra['away'] ?? $event['an'] ?? ''));
     $missing = [];
     $T = ['league' => ['name' => (string)($t['league'] ?? $c['league'] ?? ''), 'season' => (string)($t['season'] ?? ''), 'goalsPerTeamGame' => $t['goalsPerTeamGame'] ?? null, 'logo' => (string)($c['logo'] ?? ''), 'teams' => $t ? count($t['rows']) : 0]];
+    $kickoff = (int)($event['d'] ?? 0);
+    $cutoff = $kickoff > 0 ? min($now ?? time(), $kickoff) : ($now ?? time());
     foreach (['home' => [$hn, $rh, 'shi', 'tableHome'], 'away' => [$an, $ra, 'sai', 'tableAway']] as $s => [$name, $rec, $key, $venueKey]) {
         $results = $rec ? iq_results($rec, $name) : [];
+        $results = array_values(array_filter($results, fn($r) => $r['t'] > 0 && $r['t'] < $cutoff));
+        $current = $P[$s === 'home' ? 'currentHome' : 'currentAway'] ?? null;
+        $same = $current ? iq_results($current, $name) : [];
+        $notebook = iq_team_notebook($results, $same, $T['league']['name'], $cutoff);
         $tid = (string)($c[$key] ?? '');
         $table = iq_table($t, iq_row($t, $tid, $name));
         $venue = iq_table($P[$venueKey] ?? null, iq_row($P[$venueKey] ?? null, $tid, $name));
-        $T[$s] = ['name' => $name, 'form' => iq_form($results), 'recent' => array_slice($results, 0, 10), 'table' => $table, 'tableVenue' => $venue,
+        $T[$s] = ['name' => $name, 'teamId' => $tid ?: null, 'notebook' => $notebook['target'] !== '' && $notebook['competitions'] ? $notebook : null, 'form' => iq_form($results), 'recent' => array_slice($results, 0, 10), 'table' => $table, 'tableVenue' => $venue,
             'cards' => iq_cards($P['corners'][$s] ?? null), 'squad' => iq_squad($P['players'][$s] ?? null, $P['lineup'][$s] ?? null)];
         if (!$results) $missing[] = $s . '.recent'; if (!$table) $missing[] = $s . '.table'; if (!$T[$s]['squad']['available']) $missing[] = $s . '.players';
     }
@@ -430,7 +533,7 @@ function iq_build(int $id, array $P, ?array $event = null): ?array {
     return ['version' => IQ_VERSION, 'eventId' => $id, 'source' => 'iddaa', 'league' => $T['league'],
         'home' => $T['home'], 'away' => $T['away'], 'h2h' => $T['h2h'],
         'lineup' => $lineup ? ['probable' => $lineup['probable'] ?? null, 'home' => $lineup['home']['formation'] ?? '', 'away' => $lineup['away']['formation'] ?? ''] : null,
-        'model' => $model, 'market' => $market ? ['probabilities' => $market, 'lambda' => $marketLambda] : null,
+        'model' => $model + ['competitionForm' => (bool)($T['home']['notebook'] || $T['away']['notebook'])], 'market' => $market ? ['probabilities' => $market, 'lambda' => $marketLambda] : null,
         'style' => iq_style($T, $facts), 'facts' => iq_facts($T), 'iddaaFacts' => array_slice($facts, 0, 14), 'missing' => $missing];
 }
 
@@ -444,7 +547,7 @@ function iq_insights(array $cfg, array $ids, DateTimeImmutable $now, ?callable $
     $out = [];
     foreach ($ids as $id) {
         $P = []; foreach (iq_paths($id) as $k => $p) $P[$k] = $got[$p]['data'] ?? null;
-        $x = iq_build($id, $P, $ev['event/' . $id]['data'] ?? null);
+        $x = iq_build($id, $P, $ev['event/' . $id]['data'] ?? null, $now->getTimestamp());
         if ($x) $out[(string)$id] = $x;
     }
     return $out;
@@ -483,6 +586,7 @@ function pp_iq_enrich(array $m, array $cfg, DateTimeImmutable $now, ?callable $f
     } else unset($m['authorizedInputs']['marketOdds']);
     unset($m['authorizedInputs']['contextFactors']); // form, motivation and lineup are inside the iddaa model already
     $m['analysis']['iddaa'] = ['eventId' => $id, 'facts' => $x['facts'], 'iddaaFacts' => array_slice($x['iddaaFacts'], 0, 8), 'factors' => $x['model']['factors'],
+        'notebooks' => ['home' => $x['home']['notebook'], 'away' => $x['away']['notebook']],
         'lambda' => $x['model']['lambda'], 'marketLambda' => $x['market']['lambda'] ?? null, 'missing' => $x['missing'], 'lineup' => $x['lineup'],
         'tables' => ['home' => $x['home']['table'], 'away' => $x['away']['table']], 'h2h' => array_diff_key($x['h2h'], ['list' => 1]),
         'scorers' => ['home' => array_slice($x['home']['squad']['topScorers'] ?? [], 0, 3), 'away' => array_slice($x['away']['squad']['topScorers'] ?? [], 0, 3)],
@@ -598,7 +702,7 @@ function pp_iq_purge_legacy(array $state, array $cfg, DateTimeImmutable $now): a
         if (!empty($p['result']) || pp_forecast_protected($p)) continue;
         $kick = strtotime((string)($p['kickoff'] ?? '')) ?: strtotime((string)($p['date'] ?? '') . 'T23:59:59Z');
         if (!$kick || $kick <= $now->getTimestamp()) continue;
-        if (($p['quality']['modelVersion'] ?? '') === 'pp-iddaa-insight-1') continue;
+        if (in_array($p['quality']['modelVersion'] ?? '', ['pp-iddaa-insight-1', IQ_SCOPED_FAMILY], true)) continue;
         $gone[$id] = $p; unset($state['predictions'][$id]);
     }
     if ($gone) pp_write(rtrim((string)$cfg['storage_dir'], '/') . '/predictions-before-iddaa-v328.json', ['removedAt' => $now->format(DATE_ATOM), 'predictions' => $gone]);

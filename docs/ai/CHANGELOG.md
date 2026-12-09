@@ -1,3 +1,8 @@
+## V340 · Takım defterleri
+
+- İddaa turnuva geçmişi yeni tahminlere ayrı bağlanır, hafta raporları takım özetleri verir.
+- Paylaşım metninin dil seçimi ayrıldı, başlıklara yerel maç günü eklendi.
+
 ## V339 · Haftalık tahmin değerlendirmesi ve kısa video açıklamaları
 
 - Dokuz organizasyon için tekrarlanan sonuç karşılaştırması ve doğrulanmış kalibrasyon.

@@ -307,6 +307,21 @@
     const box = $('kpCoupons'); box.textContent = '';
     if (!result) { const p = document.createElement('p'); p.className = 'note'; p.textContent = tr(TEXT.couponsEmpty[0], TEXT.couponsEmpty[1]); box.append(p); return; }
     const lang = en ? 'en' : 'tr';
+    const matches = new Map();
+    for (const coupon of Object.values(result.coupons)) for (const leg of coupon?.legs || []) {
+      if (leg.match.stats?.insight) matches.set(leg.match.id, leg.match);
+    }
+    if (matches.size) {
+      const section = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = tr('Maçların takım defterleri', 'Team notebooks by match');
+      section.append(heading);
+      for (const match of matches.values()) {
+        const notebook = Share.teamNotebook(document, match.home + ' – ' + match.away, ['home', 'away'].map(side => ({ name: match[side], book: match.stats.insight[side]?.notebook })), lang);
+        if (notebook) section.append(notebook);
+      }
+      if (section.children.length > 1) box.append(section);
+    }
     for (const key of C.ORDER) {
       const c = result.coupons[key];
       const card = document.createElement('div'); card.className = 'coupon'; card.style.setProperty('--c', COLORS[key]);
@@ -631,12 +646,17 @@
     return out;
   }
   function videoCoupons(tiers) { return savedMode() ? savedCoupons : ownMode() ? ownCoupons() : mixMode() ? mixCoupons() : (tiers || []).map(k => result && result.coupons[k]).filter(Boolean); }
+  function couponDates(coupons) {
+    return [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
+  }
+  function couponDateLabel(dates, lang) {
+    return dates.length > 1 ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang);
+  }
   function spec(tiers, lang) {
     const coupons = videoCoupons(tiers);
     if (!coupons.length) return null;
-    const dates = [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
-    const multi = dates.length > 1;
-    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, legChance: $('kpLegChance').checked, couponChance: $('kpCouponChance').checked, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), timeOf: m => timeOf(m, lang, multi) };
+    const dates = couponDates(coupons);
+    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, legChance: $('kpLegChance').checked, couponChance: $('kpCouponChance').checked, dateLabel: couponDateLabel(dates, lang), timeOf: m => timeOf(m, lang, dates.length > 1) };
   }
   function postCopy(s) {
     return Share.socialCopy(s ? s.coupons.flatMap(c => c.legs.map(l => l.match)) : [], s?.lang, 'coupon', s?.dateLabel);
@@ -665,7 +685,7 @@
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
     $('kpBatch').disabled = busy || !result || ownMode() || mixMode() || savedMode() || !C.ORDER.some(k => result.coupons[k]);
     $('kpSave').disabled = busy || !s;
-    sharing.showCopy(postCopy(s));
+    sharing.showCopy(lang => postCopy(spec(tiers, lang)), '', s?.lang);
     showDuration();
     draw();
   }
@@ -801,14 +821,14 @@
     for (const tier of C.ORDER) if (result.coupons[tier]) for (const lang of ['tr', 'en']) jobs.push([tier, lang]);
     try {
       for (let i = 0; i < jobs.length; i++) {
-        const [tier, lang] = jobs[i], post = postCopy(spec([tier], lang));
+        const [tier, lang] = jobs[i], postSpec = spec([tier], lang);
         const name = C.tierName(tier, en ? 'en' : 'tr') + ' · ' + (lang === 'tr' ? 'Türkçe' : 'English');
         const r = await render([tier], lang, p => status((i + 1) + '/' + jobs.length + ' · ' + name + ' · ' + Math.round(p * 100) + '%'));
         const u = SekmeVideo.resultUrl(r); batchUrls.push(u);
         const a = document.createElement('a'); a.className = 'primary'; a.href = u; a.download = fileName([tier], lang).replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         a.textContent = tr('İndir · ', 'Download · ') + name;
         a.onclick = event => sharing.save(event, r, a.download, u);
-        sharing.appendBatch(a, name, post);
+        sharing.appendBatch(a, name, shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: couponDateLabel(couponDates(postSpec.coupons), shareLang) }), lang);
       }
       status(tr('Tüm videolar hazır.', 'All videos ready.'));
     } catch (e) {

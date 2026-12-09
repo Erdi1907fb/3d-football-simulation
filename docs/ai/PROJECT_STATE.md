@@ -1,3 +1,7 @@
+## V340 · Takım defterleri ve paylaşım dili
+
+İddaa geçmişi maçın turnuvasına göre ayrılır. Kupon, 90 Dakika ve yeni 11v11 tahminleri aynı bağlamı kullanır. Maç merkezi başlıkları yerelleştirilmiş haftanın gününü gösterir. Paylaşım dili bağımsızdır.
+
 ## V339 · Haftalık tahmin değerlendirmesi
 
 Hostinger cron işi tamamlanmış hafta ve turları inceleyerek sunucudaki maç önü tahminlerini kesin sonuçlarla karşılaştırır. Kalibrasyon yeni tahminlere uygulanır. Stüdyoların otomatik tahminleri sunucuda ayrı saklanır. Paylaşım açıklamaları kısaltıldı.

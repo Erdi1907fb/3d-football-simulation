@@ -138,7 +138,11 @@
       const dash = document.createElement('span'); dash.textContent = '–'; dash.style.margin = '0';
       sc.append(mk(0), dash, mk(1)); top.append(b, sc);
       const sm = document.createElement('small'); sm.textContent = P.reason(p, en ? 'en' : 'tr') + (p.edited ? tr(' · skor elle değiştirildi', ' · score edited') : '');
-      d.append(top, sm); box.append(d);
+      d.append(top, sm);
+      const insight = p.match.stats?.insight;
+      const notebook = Share.teamNotebook(document, tr('Takım analiz defterleri', 'Team notebooks'), ['home', 'away'].map(side => ({ name: p.match[side], book: insight?.[side]?.notebook })), en ? 'en' : 'tr');
+      if (notebook) d.append(notebook);
+      box.append(d);
     });
   }
 
@@ -169,8 +173,8 @@
     const load = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 8000); });
     leagueLogos[key] = (th.logo && await load(th.logo + '?v=334')) || await load(remote);
   }
-  function dateLabel(lang) {
-    const ds = [...new Set(preds.map(p => istDay(p.match.kickoff)))].sort();
+  function dateLabel(lang, matches = preds) {
+    const ds = [...new Set(matches.map(p => istDay(p.match.kickoff)))].sort();
     if (!ds.length) return '';
     if (ds.length === 1) return dayName(ds[0], lang);
     const f = d => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -190,7 +194,7 @@
     clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = !ok;
-    sharing.showCopy(postCopy(s));
+    sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();
   }
@@ -270,7 +274,8 @@
     $('prList').replaceChildren();
     try {
       for (let i = 0; i < langs.length; i++) {
-        const lang = langs[i], post = postCopy(spec(lang));
+        const lang = langs[i], postSpec = spec(lang);
+        const makeCopy = shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: dateLabel(shareLang, postSpec.preds) });
         const { r, name } = await render(lang, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
         const u = SekmeVideo.resultUrl(r); outs.push(u);
         const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
@@ -280,7 +285,7 @@
           const a = document.createElement('a'), language = lang === 'tr' ? 'Türkçe' : 'English';
           a.className = 'primary'; a.href = u; a.download = file; a.textContent = tr('Kaydet · ', 'Save · ') + language;
           a.onclick = event => sharing.save(event, r, file, u);
-          sharing.appendBatch(a, language, post);
+          sharing.appendBatch(a, language, makeCopy, lang);
         }
       }
       status(tr('Video hazır.', 'Video ready.'));

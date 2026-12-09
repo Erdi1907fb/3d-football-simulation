@@ -28,6 +28,7 @@ try{
             $out=['competition'=>$id,'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
                 'rounds'=>array_map(function($r){
                     $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void']));
+                    $summary['teams']=$r['teams']??fr_team_reports($r['matches']);
                     $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>$m['prediction']['score']??null,'result'=>$m['result']],$r['matches']);
                     return $summary;
                 },array_slice($data['rounds']??[],-20,null,true))];

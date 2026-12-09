@@ -16,7 +16,7 @@ const IDD_LIST_MARKETS = [3, 12, 788, 789, 791, 792, 793, 797, 798, 799, 852, 85
 
 function idd_path_ok(string $p): bool {
     return (bool)preg_match('~^(?:events\?st=1&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
-        . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false'
+        . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[01]&isOnlyCurrentTournament=true'
         . '|statistics/soccer/standings/\d{1,10}\?standingType=[012]&isLive=false|statistics/soccer/(?:card-corners|player-details|bet-insights)/\d{1,10}|statistics/soccer/match-card/\d{1,10}\?isLive=false|statistics/soccer/lineup/\d{1,10}'
         . '|live-results\?sportId=1&date=\d{4}-\d{2}-\d{2})$~D', $p);
 }

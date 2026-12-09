@@ -10,7 +10,7 @@ $fx = json_decode(file_get_contents(__DIR__ . '/fixtures/iddaa-insight-3359622.j
 $id = 3359622; $kick = 1796662800;
 
 // 1. Pure build from the compacted payloads.
-$P = []; foreach (iq_paths($id) as $k => $p) { ok(idd_path_ok($p), 'whitelisted path ' . $p); $P[$k] = iq_compact($p, $fx[$p]); ok(is_array($P[$k]), 'compact ' . $k); }
+$P = []; foreach (iq_paths($id) as $k => $p) { ok(idd_path_ok($p), 'whitelisted path ' . $p); if (isset($fx[$p])) { $P[$k] = iq_compact($p, $fx[$p]); ok(is_array($P[$k]), 'compact ' . $k); } }
 ok(idd_path_ok('event/' . $id), 'event path');
 $ev = idd_compact('event/' . $id, $fx['event/' . $id]);
 $x = iq_build($id, $P, $ev);
@@ -29,6 +29,21 @@ foreach ($x['facts'] as $f) ok($f['tr'] !== '' && $f['en'] !== '' && $f['tr'] !=
 ok($x['style']['away']['penaltyRate'] === 0.71 && $x['style']['home']['firstHalfShare'] > 0.3, 'goal style signals');
 $keys = array_column($x['model']['factors'], 'key'); ok(in_array('form', $keys, true) && in_array('h2h', $keys, true), 'factors recorded');
 foreach ($x['model']['factors'] as $f) ok($f['home'] >= 0.85 && $f['home'] <= 1.15 && $f['away'] >= 0.85 && $f['away'] <= 1.15, 'bounded factor');
+
+// A domestic league and European cup stay separate, even when both appear in the team feed.
+$v340 = fn($t, $league, $code, $gf) => ['t' => $t, 'lg' => $league, 'lc' => $code, 'gf' => $gf, 'ga' => 0,
+    'fgf' => null, 'fga' => null, 'home' => true, 'opp' => 'Opponent', 'res' => $gf ? 'W' : 'D'];
+$euro = []; $domestic = [];
+for ($i = 1; $i <= 4; $i++) {
+    $euro[] = $v340($kick - $i * 604800, 'UEFA Avrupa Ligi', 'UAL', 0);
+    $domestic[] = $v340($kick - $i * 604800 - 86400, 'Bundesliga', 'BUN', 3);
+}
+$mixed = [...$domestic, ...$euro, $v340($kick + 1, 'UEFA Avrupa Ligi', 'UAL', 9), $v340($kick - 2, 'Kulüp Hazırlık Maçları', 'KHM', 9)];
+$book = iq_team_notebook($mixed, $euro, 'UEFA Avrupa Ligi', $kick);
+ok($book['primarySample'] === 4 && $book['secondarySample'] === 4 && $book['secondaryShare'] <= 0.25 && $book['modelForm']['gf'] < 1, 'European form first, domestic form secondary, no future/friendly/duplicate matches');
+$local = iq_team_notebook($mixed, $domestic, 'Avusturya Bundesliga', $kick);
+ok($local['primarySample'] === 4 && $local['modelForm']['gf'] > 2, 'local league form first');
+ok($local['target'] !== 'de.1' && iq_competition_key('UEFA Avrupa Konferans Ligi') === 'uecl', 'provider competition scope');
 
 // 2. 11v11 pipeline: fixture → iddaa event → insight → forecast (iddaa first, legacy providers off).
 $dir = sys_get_temp_dir() . '/next90-iq-' . getmypid(); @mkdir($dir, 0777, true);
@@ -49,7 +64,7 @@ ok(abs($e['authorizedInputs']['marketOdds']['home'] - 2.27) < 0.001 && !isset($e
 ok(($e['analysis']['market']['provider'] ?? '') === 'iddaa' && count($e['analysis']['iddaa']['facts']) >= 8, 'evidence');
 foreach ($calls as $u) ok(str_contains($u, 'iddaa.com'), 'only iddaa was contacted: ' . $u);
 $f = pp_forecast($e, [], $now);
-ok($f['quality']['modelVersion'] === 'pp-iddaa-insight-1' && $f['quality']['inputs']['iddaaInsight'] === IQ_VERSION && $f['quality']['inputs']['marketOdds'] === true && abs($f['quality']['inputs']['marketWeight'] - 0.65) < 1e-9, 'forecast model: iddaa insight + iddaa price at 65 %');
+ok($f['quality']['modelVersion'] === IQ_SCOPED_FAMILY && $f['quality']['inputs']['iddaaInsight'] === IQ_VERSION && $f['quality']['inputs']['marketOdds'] === true && abs($f['quality']['inputs']['marketWeight'] - 0.65) < 1e-9, 'forecast model: iddaa insight + iddaa price at 65 %');
 $xg = $f['expectedGoals'];
 ok($xg['home'] > 1.0 && $xg['home'] < 2.0 && $xg['away'] > 1.0 && $xg['away'] < 2.0, 'expected goals from iddaa ' . json_encode($xg));
 foreach (['home', 'away'] as $s) ok($f['teamProfiles'][$s]['attack'] >= 40 && $f['teamProfiles'][$s]['attack'] <= 95, 'team profile in the engine range');

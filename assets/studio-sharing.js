@@ -20,6 +20,74 @@
     return entries;
   }
 
+  function fixtureLabel(fixture, lang, localZone) {
+    if (!fixture) return '';
+    const en = lang === 'en';
+    const locale = en ? 'en-GB' : 'tr-TR';
+    const dateOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+    const kickoff = new Date(fixture.kickoff || '');
+    if (Number.isFinite(+kickoff)) {
+      const timeZone = en ? localZone : 'Europe/Istanbul';
+      const date = new Intl.DateTimeFormat(locale, { ...dateOptions, timeZone }).format(kickoff);
+      const time = new Intl.DateTimeFormat(locale, {
+        timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        ...(en ? { timeZoneName: 'short' } : {})
+      }).format(kickoff);
+      return date + ' · ' + time + (en ? '' : ' TSİ');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fixture.date || '')) return '';
+    const date = new Date(fixture.date + 'T12:00:00Z');
+    return Number.isFinite(+date)
+      ? new Intl.DateTimeFormat(locale, { ...dateOptions, timeZone: 'UTC' }).format(date) + (en ? ' · Time TBC' : ' · Saat bekleniyor')
+      : '';
+  }
+
+  function teamNotebook(doc, label, sides, lang) {
+    if (!sides.some(({ book }) => book?.competitions?.some(group => group.kind !== 'friendly'))) return null;
+    const en = lang === 'en';
+    const panel = doc.createElement('details');
+    panel.className = 'team-notebook';
+    const title = doc.createElement('summary');
+    title.textContent = label;
+    panel.append(title);
+    for (const { name, book } of sides) {
+      const heading = doc.createElement('h4');
+      heading.textContent = name;
+      panel.append(heading);
+      if (!book?.competitions?.length) {
+        const missing = doc.createElement('p');
+        missing.textContent = en ? 'No verified recent match history.' : 'Doğrulanmış yakın maç geçmişi bulunamadı.';
+        panel.append(missing);
+        continue;
+      }
+      const groups = book.competitions.slice().sort((a, b) => (b.key === book.target) - (a.key === book.target));
+      for (const group of groups) {
+        if (group.kind === 'friendly') continue;
+        const section = doc.createElement('details');
+        const summary = doc.createElement('summary');
+        const form = group.form.last5.replace(/[WDL]/g, result => en ? result : { W: 'G', D: 'B', L: 'M' }[result]);
+        const current = group.key === book.target ? (en ? ' · This competition' : ' · Bu turnuva') : '';
+        summary.textContent = (group.name || (en ? 'Unclassified' : 'Turnuva bilgisi eksik')) + current + ' · ' +
+          group.form.n + (en ? ' matches' : ' maç') + ' · ' + form;
+        const averages = doc.createElement('p');
+        averages.textContent = en
+          ? 'Per match · ' + group.form.gf + ' scored · ' + group.form.ga + ' conceded'
+          : 'Maç başına · ' + group.form.gf + ' atılan gol · ' + group.form.ga + ' yenilen gol';
+        const list = doc.createElement('ul');
+        for (const row of group.matches.slice(0, 12)) {
+          const item = doc.createElement('li');
+          const date = new Intl.DateTimeFormat(en ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' }).format(row.t * 1000);
+          item.textContent = date + ' · ' + row.opp + ' · ' + row.gf + '–' + row.ga + ' · ' +
+            (row.home ? (en ? 'Home' : 'İç saha') : (en ? 'Away' : 'Deplasman'));
+          list.append(item);
+        }
+        section.append(summary, averages, list);
+        panel.append(section);
+      }
+    }
+    return panel;
+  }
+
   const brand = 'Next90Sim';
   const modeLabels = {
     eleven: ['11’e 11 maç', '11v11 Match'],
@@ -39,7 +107,7 @@
 
   const modeEmoji = {
     penalties: '⚽', freekick: '⚽', crossbar: '⚽', shootout: '⚽',
-    footvolley: '⚽ 🎾', bowling: '⚽ 🎳', footbasket: '⚽ 🏀', foosball: '⚽',
+    footvolley: '⚽ 🏓', bowling: '⚽ 🎳', footbasket: '⚽ 🏀', foosball: '⚽',
     carball: '🏎️ ⚽', japon: '⚽', aylik: '⚽'
   };
 
@@ -60,7 +128,7 @@
   };
 
   function simulationTitle(groups, mode, format, competition, lang) {
-    const emoji = mode === 'footvolley' && lang === 'en' ? '⚽ 🏓' : modeEmoji[mode];
+    const emoji = modeEmoji[mode];
     const suffix = mode === 'eleven' ? ' 🏟️' : mode === 'five' ? ' 5v5 🏟️' : ' / ' + format + ' ' + emoji;
     if (groups.length !== 1) return (competition || brand) + suffix;
     const participants = groups[0];
@@ -75,7 +143,7 @@
     return (shorter ? shorter + ' …' : brand) + suffix;
   }
 
-  function simulationCopy({ groups, mode, analysis, competition }, lang) {
+  function simulationCopy({ groups, mode, analysis, competition, kickoff }, lang) {
     const en = lang === 'en';
     const format = modeLabels[mode]?.[en ? 1 : 0];
     const participants = groups.map(group => group.map(name => String(name || '').replace(/\s+/g, ' ').trim()).filter(Boolean))
@@ -86,11 +154,13 @@
     const title = simulationTitle(matches.length === 1 ? participants.slice(0, 1) : participants, mode, format, competition, lang);
     const listed = participants.filter(group => !group.every(name => title.includes(name)));
     const fixturesOutsideTitle = [...new Set(listed.map(group => '• ' + group.join(group.length === 2 ? ' – ' : ' · ')))].join('\n');
-    const simulation = analysis
-      ? (en ? 'We took the pre-match numbers and played out one possible scenario on Next90Sim.' : 'Maç öncesi verilerden yola çıkıp olası bir senaryoyu Next90Sim’de oynattık.')
-      : (en ? 'Played out in Next90Sim, our football simulation.' : 'Bu karşılaşmayı Next90Sim’de canlandırdık.');
+    const upcoming = Date.parse(kickoff) > Date.now();
+    const lead = upcoming ? (en ? '⚽ Kickoff is still to come. ' : '⚽ Maç henüz oynanmadı. ') : '';
+    const simulation = analysis || upcoming
+      ? (en ? '📊 We looked at the pre-match numbers and ran one possible scenario in Next90Sim.' : '📊 Maç önü verilerine bakıp olası bir senaryoyu Next90Sim’de canlandırdık.')
+      : (en ? '🎮 We played this one out in Next90Sim. The action is simulated.' : '🎮 Bu karşılaşmayı Next90Sim’de canlandırdık. Pozisyonlar simülasyona ait.');
     const hashtags = (en ? '#Football #Soccer #FootballSimulation #FootballShorts ' : '#Futbol #Football #FutbolSimülasyonu #FutbolShorts ') + modeTag;
-    return { title, description: [en ? enHook : trHook, simulation, fixturesOutsideTitle, hashtags].filter(Boolean).join('\n\n') };
+    return { title, description: [lead + simulation, en ? enHook : trHook, fixturesOutsideTitle, hashtags].filter(Boolean).join('\n\n') };
   }
 
   function socialCopy(matches, lang, mode, dateLabel = '') {
@@ -113,9 +183,11 @@
     const heading = mode === 'predict'
       ? (en ? 'How Could the 90 Minutes Play Out?' : '90 Dakika Nasıl Geçebilir?')
       : (en ? 'Matchday Breakdown' : 'Maç Günü Analizi');
+    const upcoming = entries.every(({ kickoff }) => kickoff > Date.now());
+    const lead = upcoming ? (en ? '⚽ Kickoff is still to come. ' : '⚽ Maçlar henüz oynanmadı. ') : '';
     const intro = mode === 'predict'
-      ? (en ? 'What could the first goal change? We used the pre-match numbers to play out a possible 90 minutes on Next90Sim.' : 'İlk gol oyunu nasıl değiştirir? Maç önü verilerinden yola çıkıp olası bir 90 dakikayı Next90Sim’de oynattık.')
-      : (en ? 'Which matchup looks closest? We looked at form and the pre-match numbers to see what stood out on Next90Sim.' : 'Hangi maç ortada görünüyor? Next90Sim’de son forma ve maç önü verilerine bakıp öne çıkan ihtimalleri derledik.');
+      ? (en ? '📊 We looked at form and pre-match stats, then simulated one way the 90 minutes could unfold in Next90Sim.' : '📊 Son form ve maç önü istatistiklerine baktık. Ardından 90 dakikanın nasıl geçebileceğini Next90Sim’de canlandırdık.')
+      : (en ? '📊 We looked at recent form and pre-match stats to see what stands out in each matchup on Next90Sim.' : '📊 Son formu ve maç önü istatistiklerini karşılaştırıp her eşleşmede nelerin öne çıktığına Next90Sim’de baktık.');
     const question = en ? 'Which fixture are you most looking forward to?' : 'En çok hangi maçı bekliyorsun?';
     const eventTag = champions
       ? (en ? '#ChampionsLeague' : '#ŞampiyonlarLigi')
@@ -123,7 +195,7 @@
     const tags = (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
     return {
       title: subject + preview + ' | ' + heading + ' ⚽',
-      description: [intro, dateLabel, entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
+      description: [lead + intro, dateLabel, entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
     };
   }
 
@@ -155,6 +227,24 @@
     }
   }
 
+  function publicationLanguage(doc) {
+    const label = doc.createElement('label');
+    label.className = 'publication-language';
+    const text = doc.createElement('span');
+    const select = doc.createElement('select');
+    for (const [value, name] of [['tr', 'Türkçe'], ['en', 'English']]) {
+      const option = doc.createElement('option');
+      option.value = value;
+      option.textContent = name;
+      select.append(option);
+    }
+    label.append(text, select);
+    return {
+      label, select,
+      updateLabel: en => { text.textContent = en ? 'Post language' : 'Paylaşım dili'; }
+    };
+  }
+
   function mountSimulation(anchor, getContext, env = globalThis) {
     const doc = env.document;
     const panel = doc.createElement('details');
@@ -176,7 +266,10 @@
     const titleText = doc.createElement('span'), descriptionText = doc.createElement('span');
     titleLabel.append(titleText, title);
     descriptionLabel.append(descriptionText, description);
-    panel.append(label, titleLabel, copyTitle, descriptionLabel, copyDescription, hints);
+    const language = publicationLanguage(doc);
+    let chosenLanguage;
+    let lastVisible = true;
+    panel.append(label, language.label, titleLabel, copyTitle, descriptionLabel, copyDescription, hints);
     const delivery = anchor.closest('.delivery, .stage-column');
     if (delivery) delivery.append(panel);
     else anchor.after(panel);
@@ -194,10 +287,16 @@
 
     function update(visible = true) {
       const en = isEnglish();
-      const ctx = visible === false ? null : getContext();
-      const lang = en ? 'en' : 'tr';
+      if (typeof visible === 'boolean') lastVisible = visible;
+      const ctx = lastVisible ? getContext() : null;
+      const lang = chosenLanguage || (en ? 'en' : 'tr');
+      language.updateLabel(en);
+      language.select.value = lang;
       const groups = ctx?.groups.map(group => group.map(name => name && (env.SekmeCatalog?.localName?.(name, lang) || name)));
-      const post = ctx ? simulationCopy({ ...ctx, groups }, lang) : null;
+      const competition = Array.isArray(ctx?.competition) ? ctx.competition[lang === 'en' ? 1 : 0] : ctx?.competition;
+      const params = new URLSearchParams(env.location?.search || '');
+      const kickoff = ctx?.kickoff || (params.get('extras') === '1' ? params.get('kickoff') : null);
+      const post = ctx ? simulationCopy({ ...ctx, groups, competition, kickoff }, lang) : null;
       panel.hidden = !post?.title;
       title.value = post?.title || '';
       description.value = post?.description || '';
@@ -208,7 +307,11 @@
       copyDescription.textContent = en ? 'Copy description' : 'Açıklamayı kopyala';
       hints.textContent = '';
     }
-    panel.addEventListener('toggle', update);
+    language.select.addEventListener('change', () => {
+      chosenLanguage = language.select.value;
+      update(lastVisible);
+    });
+    panel.addEventListener('toggle', () => update(lastVisible));
     update();
     return update;
   }
@@ -223,7 +326,16 @@
     const preview = bySuffix('Video'), closePreview = bySuffix('ClosePreview');
     const label = bySuffix('PostOutput');
     const ios = !!env.Next90VideoDelivery?.ios(env);
-    const showCopy = (post, output = '') => {
+    const language = publicationLanguage(doc);
+    (title.closest('label') || title).before(language.label);
+    let selectedLanguage;
+    let currentCopy;
+    const showCopy = (makeCopy, output = '', defaultLanguage) => {
+      currentCopy = { makeCopy, output, defaultLanguage };
+      const lang = selectedLanguage || defaultLanguage || (doc.documentElement.lang === 'en' ? 'en' : 'tr');
+      language.updateLabel(doc.documentElement.lang === 'en');
+      language.select.value = lang;
+      const post = makeCopy(lang);
       title.value = post.title;
       description.value = post.description;
       copyTitle.disabled = !post.title;
@@ -231,6 +343,10 @@
       label.textContent = output;
       label.hidden = !output;
     };
+    language.select.addEventListener('change', () => {
+      selectedLanguage = language.select.value;
+      if (currentCopy) showCopy(currentCopy.makeCopy, currentCopy.output, currentCopy.defaultLanguage);
+    });
     const copy = async (field, success) => {
       const copied = await copyField(env, field);
       status(copied ? success : tr('Metin seçildi. Kopyala’yı kullanabilirsin.', 'Text selected. Use Copy to copy it.'));
@@ -301,14 +417,14 @@
       fallback(link.href);
     });
 
-    function appendBatch(anchor, name, post) {
+    function appendBatch(anchor, name, makeCopy, defaultLanguage) {
       const row = doc.createElement('div');
       row.className = 'actions';
       const show = doc.createElement('button');
       show.textContent = tr('Başlık ve açıklama', 'Title and description');
       show.setAttribute('aria-label', show.textContent + ' · ' + name);
       show.onclick = () => {
-        showCopy(post, name);
+        showCopy(makeCopy, name, defaultLanguage);
         title.focus();
       };
       row.append(anchor, show);
@@ -330,5 +446,5 @@
     return { showCopy, save, appendBatch, showPreview, hidePreview };
   }
 
-  return { socialCopy, simulationCopy, mountSimulation, archivePredictions, bind };
+  return { socialCopy, simulationCopy, fixtureLabel, teamNotebook, mountSimulation, archivePredictions, bind };
 });
