@@ -35,6 +35,8 @@ try {
     $closed=fr_review($cfg,'ucl',$data,$now->modify('+11 minutes'),$fetch);
     check($closed['closedRounds']===1,'Round closes once all results known');
     $record=pp_read($dir.'/forecast-review-ucl.json')['rounds']['week-6'];
+    check(count(fr_global_review_rows($dir,strtotime($record['evaluatedAt']))) === count($record['matches']),
+        'Global club review reads competition-keyed reports and flattens their match rows');
     check($record['summary']['exactScores']===2 && $record['studio']['coupon']['correct']===1 && $record['studio']['90-minute']['exact']===1,'Reports count only available pre-match snapshots');
     check($record['lessons']['scoreMisses']===0 && $record['studio']['90-minute']['correctOutcomes']===1,'Weekly lessons and studio outcomes are recorded on close');
     $surprise=$record['matches'][0];$surprise['result']['score']=['home'=>3,'away'=>5];

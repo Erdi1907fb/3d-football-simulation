@@ -97,7 +97,7 @@ function fr_global_review_rows(string $dir, int $cutoff): array {
     if (!isset($records[$dir])) foreach (FR_COMPETITIONS as $competition) {
         $records[$dir][$competition] = pp_read("$dir/forecast-review-$competition.json")['rounds'] ?? [];
     }
-    return array_merge(...array_map(fn($rounds)=>fr_recent_review_rows($rounds,$cutoff),$records[$dir]));
+    return array_merge(...array_map(fn($rounds)=>fr_recent_review_rows($rounds,$cutoff),array_values($records[$dir])));
 }
 
 function fr_club_features(array $match, array $overall, array $scoped): array {

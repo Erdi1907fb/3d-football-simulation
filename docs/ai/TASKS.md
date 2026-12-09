@@ -1,3 +1,4 @@
+- T-523 · done (V344) · codex · PHP 8 turnuva raporu birleştirme ve tahmin akışı düzeltmesi.
 - T-522 · done (V343) · codex · 90 Dakika çoklu maçta ortak turnuva paleti geri getirildi.
 - T-521 · done (V342) · codex · 90 Dakika tekli ve çoklu için KK/OG, kaçan penaltı ve gösterimleri.
 - T-520 · done (V341) · codex · Nabız grafiği, yerelleştirilmiş Match Day, 9 turnuva grafiği ve takım bazlı kalibrasyon sinyali.
