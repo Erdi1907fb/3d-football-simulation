@@ -51,9 +51,17 @@ try {
                 catch (Throwable $e) {}
             }
         }
-        /* V327: the 11v11 forecast already published for the same fixture decides the score everywhere. */
-        if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_published_for_events($cfg, explode(',', $ids), $now) as $id => $f) if (isset($out['stats'][$id])) $out['stats'][$id]['forecast'] = $f; } catch (Throwable $e) {} }
-        if ($src==='iddaa' && is_array($out['stats'])) foreach ($out['stats'] as &$stats) {
+        // The current 11v11 forecast supplies the same score and distribution to both studios.
+        if ($src==='iddaa') {
+            $out['stats']=(array)($out['stats']??[]);
+            try {
+                foreach (iq_published_for_events($cfg,explode(',',$ids),$now) as $id=>$forecast) {
+                    $out['stats'][$id]??=['home'=>[],'away'=>[],'h2h'=>[]];
+                    $out['stats'][$id]['forecast']=$forecast;
+                }
+            } catch (Throwable $e) {}
+        }
+        if ($src==='iddaa' && is_array($out['stats'])) foreach ($out['stats'] as $id=>&$stats) {
             if (!empty($stats['forecast'])) continue;
             $comp=fr_competition($stats['league']['name']??'');
             $family=!empty($stats['insight']['model']['competitionForm'])?IQ_SCOPED_FAMILY:'pp-iddaa-insight-1';
@@ -67,8 +75,11 @@ try {
                 $match=['competitionId'=>$comp,'home'=>$insight['home'],'away'=>$insight['away']];
                 $stage=fr_studio_stage($cfg['storage_dir'],$match,$insight['kickoff']);
                 $rates=fr_early_adjustment($cfg['storage_dir'],$match,$stage,$now->getTimestamp(),$rates)['rates'];
+                // The bulletin may offer this fixture before the 11v11 publication window opens.
+                $seed=(int)hexdec(substr(hash('sha256','pp-bulletin-v1|'.$id),0,8));
+                $stats['forecast']=['expectedGoals'=>$rates,'score'=>pp_scenario_score_v2($rates['home'],$rates['away'],$seed)['score'],
+                    'probabilities'=>pp_distribution($rates['home'],$rates['away'])['probabilities']];
             }
-            $stats['reviewCalibration']=['home'=>$rates['home']/$base['home'],'away'=>$rates['away']/$base['away']];
         }
         unset($stats);
 

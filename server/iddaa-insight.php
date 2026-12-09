@@ -723,11 +723,12 @@ function pp_iq_news_changed(?array $old, ?array $new): bool {
 /* V327: one score per fixture. The prediction studio and the coupon read the 11v11 forecast already published for
  * the same fixture (same two teams, kick-off within ±36 h): its published score, expected goals and 1X2. */
 function iq_published_forecast(array $cfg, string $home, string $away, int $kick): ?array {
-    static $preds = null;
-    $preds ??= pp_read(rtrim((string)$cfg['storage_dir'], '/') . '/state.json')['predictions'] ?? [];
+    static $preds = [];
+    $dir = rtrim((string)$cfg['storage_dir'], '/');
+    $preds[$dir] ??= pp_read($dir . '/state.json')['predictions'] ?? [];
     if (!$kick || $home === '' || $away === '') return null;
     $hit = null;
-    foreach ($preds as $id => $p) {
+    foreach ($preds[$dir] as $id => $p) {
         $t = strtotime((string)($p['kickoff'] ?? ($p['date'] ?? '') . 'T12:00:00Z')) ?: 0;
         if (!$t || abs($t - $kick) > 129600) continue;
         if (!idl_team_same((string)($p['home']['name'] ?? ''), $home) || !idl_team_same((string)($p['away']['name'] ?? ''), $away)) continue;

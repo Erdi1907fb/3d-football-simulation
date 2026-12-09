@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../server/lib.php';
 require __DIR__.'/../server/week-forecast.php';
+require_once __DIR__.'/../server/bulletin.php';
 function check(bool $v,string $message):void {if(!$v)throw new RuntimeException($message);}
 $dir=sys_get_temp_dir().'/next90-review-test-'.bin2hex(random_bytes(6));mkdir($dir);
 try {
@@ -65,15 +66,27 @@ try {
     check($spillover['clubSources']['ucl']['home']['sample']===1,'New domestic forecasts expose the contributing UEFA competition per club');
     $domestic = array_replace($domestic,['kickoff'=>$time->modify('+3 days')->format(DATE_ATOM),'date'=>$time->modify('+3 days')->format('Y-m-d'),'seed'=>123]);
     $checkAt = $now->modify('+11 minutes');
-    check(fr_refresh_domestic_outlook($domestic,$domestic,$dir,$checkAt->modify('-1 second'))===$domestic,'Closed European evidence was not yet available');
-    $updated = fr_refresh_domestic_outlook($domestic,$domestic,$dir,$checkAt);
-    check(isset($updated['domesticOutlook']['sources']['ucl']['home']) && $updated['domesticOutlook']['rates']!==$domestic['expectedGoals'],
-        'Earlier domestic forecast has a genuine post-Europe probability comparison');
-    check(array_diff_key($updated,['domesticOutlook'=>true])===$domestic,'The score, replay seed and originally published rates stay intact');
-    check(fr_refresh_domestic_outlook($updated,$domestic,$dir,$checkAt->modify('+1 minute'))===$updated,'Repeated cron runs keep an identical projection');
-    check(fr_refresh_domestic_outlook($domestic,$domestic,$dir,new DateTimeImmutable($domestic['kickoff']))===$domestic,'Never create a revision after kickoff');
+    check(pp_released($domestic,$checkAt),'Fixture is already published');
+    check(fr_refresh_current($domestic,$domestic,$dir,$checkAt->modify('-1 second'))===$domestic,'Closed European evidence was not yet available');
+    $updated = fr_refresh_current($domestic+['domesticOutlook'=>['obsolete'=>true]],$domestic,$dir,$checkAt);
+    check(!isset($updated['domesticOutlook']) && isset($updated['forecastReview']['early']['clubSources']['ucl']['home']) &&
+        $updated['expectedGoals']!==$domestic['expectedGoals'],'Update the original published forecast itself');
+    $rates=$updated['expectedGoals'];
+    check($updated['probabilities']===pp_distribution($rates['home'],$rates['away'])['probabilities'] &&
+        $updated['publishedScore']===pp_scenario_score_v2($rates['home'],$rates['away'],$updated['seed'])['score'],'Score and distribution come from the same current goal rates');
+    $state=['predictions'=>[$updated['id']=>$updated]];
+    pp_write($dir.'/state.json',$state);
+    $replay=s3_replay($state,$updated['id'],$checkAt);
+    $studios=iq_published_forecast($cfg,$updated['home']['name'],$updated['away']['name'],strtotime($updated['kickoff']));
+    check($replay['expectedGoals']===$studios['expectedGoals'] && $replay['targetScore']===array_values($studios['score']),
+        '11v11 replay and both studios receive the current score and rates');
+    check(fr_refresh_current($updated,$domestic,$dir,$checkAt->modify('+1 minute'))===$updated,'Repeated refreshes are idempotent');
+    check(fr_refresh_current($domestic,$domestic,$dir,new DateTimeImmutable($domestic['kickoff']))===$domestic,'Never revise after kickoff');
     $unrelated = array_replace($domestic,['home'=>['name'=>'Trabzonspor'],'away'=>['name'=>'Hoffenheim']]);
-    check(fr_refresh_domestic_outlook($unrelated,$unrelated,$dir,$checkAt)===$unrelated,'European results only affect domestic forecasts involving the same clubs');
+    check(fr_refresh_current($unrelated,$unrelated,$dir,$checkAt)===$unrelated,'No cross-competition effect for unrelated teams');
+    $futureEurope=array_replace($domestic,['competitionId'=>'ucl']);
+    check(fr_refresh_current($futureEurope,$futureEurope,$dir,$checkAt)['expectedGoals']!==$futureEurope['expectedGoals'],
+        'The existing forecast for the next round of the same tournament is refreshed');
     $adjusted=$record['matches'][0];
     $adjusted['prediction']['early']=$learning;
     check(fr_early_assessment([$adjusted])['evaluated']===1,'Later rounds can compare recorded baseline and adjusted forecasts');

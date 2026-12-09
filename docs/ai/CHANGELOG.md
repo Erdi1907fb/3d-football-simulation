@@ -1,3 +1,7 @@
+## V347 · Tek güncel maç önü tahmini
+
+- Kapanan turnuva sonuçlarıyla 11v11, Kupon ve 90 Dakika aynı tahmin üzerinden yenilenir.
+
 ## V346 · Avrupa sonuçlarının yerel lig tahminine etkisi
 
 - Erken yayımlanan yaklaşan maçlara maç önü xG ve 1X2 karşılaştırması eklendi. Kaynak turnuva ve takım gösterilir.

@@ -252,12 +252,12 @@
    * prices every goal-based iddaa outcome. Final chance = 65 % iddaa price (margin removed) + 35 % this analysis;
    * without statistics the iddaa price alone is used. */
   const IDD_MODEL_WEIGHT = 0.35, HOME_EDGE = 1.08, RHO = -0.08;
-  function poissonGrid(lh, la) {
-    const N = 10, f = [1];
+  function poissonGrid(lh, la, shared = false) {
+    const N = shared ? 18 : 10, rho = shared ? 0 : RHO, f = [1];
     for (let k = 1; k <= N; k++) f[k] = f[k - 1] * k;
     const ph = [], pa = [];
     for (let k = 0; k <= N; k++) { ph[k] = Math.exp(-lh) * Math.pow(lh, k) / f[k]; pa[k] = Math.exp(-la) * Math.pow(la, k) / f[k]; }
-    const tau = (h, a) => (h === 0 && a === 0 ? 1 - lh * la * RHO : h === 0 && a === 1 ? 1 + lh * RHO : h === 1 && a === 0 ? 1 + la * RHO : h === 1 && a === 1 ? 1 - RHO : 1);
+    const tau = (h, a) => (h === 0 && a === 0 ? 1 - lh * la * rho : h === 0 && a === 1 ? 1 + lh * rho : h === 1 && a === 0 ? 1 + la * rho : h === 1 && a === 1 ? 1 - rho : 1);
     const g = [];
     let sum = 0;
     for (let h = 0; h <= N; h++) { g[h] = []; for (let a = 0; a <= N; a++) { g[h][a] = Math.max(0, ph[h] * pa[a] * tau(h, a)); sum += g[h][a]; } }
@@ -296,8 +296,9 @@
         l = l.map((v, i) => v * (st.reviewCalibration[i ? 'away' : 'home'] || 1));
       }
       if (l) {
-        const lh = clamp(l[0], 0.25, 3.5), la = clamp(l[1], 0.2, 3.2);
-        out = { grid: poissonGrid(lh, la), lh, la, th, ta, rh, ra, h2h: st.h2h || [] };
+        const shared = published?.home > 0 && published?.away > 0;
+        const lh = shared ? l[0] : clamp(l[0], 0.25, 3.5), la = shared ? l[1] : clamp(l[1], 0.2, 3.2);
+        out = { grid: poissonGrid(lh, la, shared), lh, la, th, ta, rh, ra, h2h: st.h2h || [] };
       }
     }
     Object.defineProperty(match, '__model', { value: out, enumerable: false, configurable: true, writable: true });

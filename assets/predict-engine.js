@@ -69,8 +69,9 @@
     /* V327: one score per fixture. When the 11v11 analysis has already published this match, its score and expected
      * goals are used here too (the studio, the coupon and the 11v11 match never disagree). */
     const fc = match.stats && match.stats.forecast;
-    if (fc && fc.expectedGoals && fc.score) { lh = clamp(+fc.expectedGoals.home, 0.2, 3.8); la = clamp(+fc.expectedGoals.away, 0.15, 3.5); source = 'published'; }
-    const grid = C.poissonGrid(lh, la);
+    const shared = fc?.expectedGoals?.home > 0 && fc?.expectedGoals?.away > 0 && !!fc.score;
+    if (shared) { lh = +fc.expectedGoals.home; la = +fc.expectedGoals.away; source = 'published'; }
+    const grid = C.poissonGrid(lh, la, shared);
     const published = fc?.probabilities;
     const p1 = published?.home ?? C.gridP(grid, (h, a) => h > a);
     const px = published?.draw ?? C.gridP(grid, (h, a) => h === a);

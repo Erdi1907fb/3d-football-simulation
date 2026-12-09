@@ -302,7 +302,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         if(!$due&&!$rollover&&!pp_pending_forecasts($state,$now)){
             $changed=false;
             foreach($state['predictions']??[] as $id=>$p){
-                $fresh=fr_refresh_domestic_outlook($p,$state['matches'][$id]??$p,$path,$now);
+                $fresh=fr_refresh_current($p,$state['matches'][$id]??$p,$path,$now);
                 if($fresh!==$p){$state['predictions'][$id]=$fresh;$changed=true;}
             }
             if($changed)pp_write($path.'/state.json',$state);
@@ -359,8 +359,6 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         $all=pp_overlay_live($all,$sources,$jobs,$checks);
         $all=pp_shared_fixture_retain($all,$state);
         $seeded=pp_big_seed_apply(['matches'=>$all,'predictions'=>$state['predictions']??[]],$now);$all=$seeded['matches'];$history=array_values($all);$predictions=$seeded['predictions'];$rank=[];
-        // Published replays remain frozen, including tomorrow's advance release.
-        // A policy migration must never regenerate an already shared match.
         foreach($history as $m)if($m['result']&&$m['date']<$bulletinDay)foreach(['home','away']as$side){$id=$m[$side]['id'];$other=$side==='home'?'away':'home';$rank[$m['competitionId']][$id]=($rank[$m['competitionId']][$id]??0)+($m['result'][$side]>$m['result'][$other]?3:($m['result'][$side]===$m['result'][$other]?1:0));}
         foreach($rank as &$r)arsort($r);unset($r);$limit=(new DateTimeImmutable($bulletinDay))->modify('+'.(int)$cfg['publish_ahead_days'].' days')->format('Y-m-d');usort($history,fn($a,$b)=>strcmp($a['date'].($a['kickoff']??''),$b['date'].($b['kickoff']??'')));$dayCount=[];foreach($predictions as$p)$dayCount[$p['date']]=($dayCount[$p['date']]??0)+1;
         $GLOBALS['pp_nr_storage']=$cfg['storage_dir'];
@@ -375,9 +373,8 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             if(pp_iq_market_retry($predictions[$id],$m,$now)&&$marketRetried<($web?2:6)){$marketRetried++;$keep=$predictions[$id];$predictions[$id]['marketCheckedAt']=$now->format(DATE_ATOM);try{$acfg=$cfg;if($web){$acfg['analysis_timeout_seconds']=2;$acfg['analysis_max_seconds']=3;}[$em,$via]=pp_iq_pipeline($m,$history,$acfg+['analysis_network_enabled'=>false],$now,$fetcher,$web?1:PHP_INT_MAX,true);$knownIddaa=in_array($keep['quality']['modelVersion']??'',['pp-iddaa-insight-1',IQ_SCOPED_FAMILY],true);$wasIddaa=$knownIddaa&&!empty($keep['quality']['inputs']['marketOdds']);$news=$via?pp_iq_news($em):null;if($via&&$wasIddaa&&!pp_iq_news_changed($keep['iddaaNews']??null,$news)){if($news&&empty($predictions[$id]['iddaaNews']))$predictions[$id]['iddaaNews']=$news;}elseif($via&&(isset($em['authorizedInputs']['marketOdds'])||!$knownIddaa)){$fresh=pp_build_prediction($em,$history,$now,$cfg);if($news)$fresh['iddaaNews']=$news;foreach(['weeklyPrepared','weeklyPreparedAt','weeklyRound','nationalProvisional']as$k)if(array_key_exists($k,$keep))$fresh[$k]=$keep[$k];$fresh['revision']=(int)($keep['revision']??0)+1;$fresh['revisedAt']=$now->format(DATE_ATOM);$fresh['revisionReason']=$wasIddaa?'iddaa-news':(($keep['quality']['modelVersion']??'')==='pp-iddaa-insight-1'?'iddaa-market':'iddaa-insight');$fresh['previousPublishedScore']=$keep['publishedScore']??null;$fresh['createdAt']=$keep['createdAt']??$now->format(DATE_ATOM);$predictions[$id]=$fresh;continue;}}catch(Throwable $e){error_log('next90 market retry '.$id.': '.$e->getMessage());}}
             // V267: an unplayed forecast published under the old uniform scenario draw is re-drawn once with the
             // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
-            $predictions[$id]=fr_refresh_unreleased($predictions[$id],$m,$cfg['storage_dir'],$now);
             $predictions[$id]=pp_scenario_migrate($predictions[$id],$m,$now);
-            $predictions[$id]=fr_refresh_domestic_outlook($predictions[$id],$m,$cfg['storage_dir'],$now);
+            $predictions[$id]=fr_refresh_current($predictions[$id],$m,$cfg['storage_dir'],$now);
             $oldResult=$predictions[$id]['result']??null;
             foreach(['date','kickoff','result','source','timeConfirmed','scheduleProvisional']as$field)if(array_key_exists($field,$m))$predictions[$id][$field]=$m[$field];
             if($m['result']&&$m['result']!==$oldResult){$predictions[$id]['resultReceivedAt']=$predictions[$id]['resultReceivedAt']??$now->format(DATE_ATOM);$predictions[$id]['resultUpdatedAt']=$now->format(DATE_ATOM);}
@@ -459,6 +456,7 @@ function pp_replay_key(array $m):string {
 }
 function pp_present_fixture(array $match,DateTimeImmutable $now):array {
     $match['status']=pp_fixture_status($match,$now);$match['releaseAt']=pp_release_time($match);
+    unset($match['domesticOutlook'],$match['previousPublishedScore']);
     if(isset($match['seed'])){
         $match['replayKey']=pp_replay_key($match);$match['predictionBasis']='fixed-physical-replay';
         // No alternate model score or verdict can spoil or mis-score the fixed simulation.

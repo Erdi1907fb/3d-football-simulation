@@ -1,3 +1,7 @@
+## V347 · Kapanan değerlendirmeler ortak tahmini günceller
+
+Başlamamış bir fikstürün yayımlanması güncellemeyi kilitlemez. Maç başladıktan sonra tahmin korunur. Kupon güncel dağılımı piyasa oranlarıyla birleştirir.
+
 ## V346 · Yayımlanan tahmin ve maç önü güncellemesi
 
 İlk yayımlanan 1X2, skor ve tekrar arşiv kaydı olarak saklanır. Sonradan kapanan UEFA verisinden üretilen yerel lig analizi maç öncesinde ayrı kaydedilir. Avrupa sonuçları yalnızca ilgili kulübün puanlanmış maçlarından küçük bir katkı verir.

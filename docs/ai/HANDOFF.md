@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V347 üç modda tek güncel tahmin
+
+- Kapanan turnuva ve takım verisi, başlamamış maçın ortak tahminini günceller. Yayımlanmış fikstürlerde de aynı kaydın xG, dağılım ve tohumlu skoru birlikte hesaplanır. V346 ayrı yerel analiz paneli kaldırıldı.
+- 11v11 tekrar, Kupon ve 90 Dakika ortak tahmini kullanır. Stüdyolar ortak xG için PHP ile aynı gol dağılımını kullanır. Kupon piyasa ağırlığı devam eder. Başlamış ve korunan kayıtlar değişmez.
+
 ## [2026-12-10] Codex · V346 Avrupa sonuçlarından yerel lig görünümü
 
 - Yeni tahminler UEFA takım katkılarını turnuva ve takım bazında gösterir. Yayımlanan yerel lig maçlarında, ilk tahminden sonra oynanan ve kapanmış UEFA turuna giren maçlardan güncel 1X2 ve xG hesaplanır. Orijinal skor, olasılıklar ve tekrar korunur.

@@ -1,3 +1,7 @@
+## V347 · Tek güncel maç önü tahmini
+
+V346’nın ayrı yerel analizini ortak tahmin kaydının güncellenmesi devralır. Cron kapanan verileri kickoff öncesi uygular. 11v11, Kupon ve 90 Dakika ortak xG, olasılık ve senaryoya erişir.
+
 ## V346 · Yayımlanmış yerel lig tahminlerinin güncel analizi
 
 Cron, yayımdan sonra tamamlanan UEFA maçlarını başlayan maçlara dokunmadan takım bazında yerel fikstürlere bağlar. Arşivde `domesticOutlook`, Maç Merkezi’nde Analizin dayanakları altında ilk ve güncel değerleri gösterir. Yeni tahminlerde `forecastReview.early.clubSources` turnuva ve takım düzeyindeki ortak katkıyı gösterir.
