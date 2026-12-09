@@ -14,8 +14,8 @@ assert.equal(title('carball', 'tr'), 'AEK Athens - Galatasaray / Araba Futbolu �
 assert.equal(title('carball', 'en'), 'AEK Athens - Galatasaray / Car Football 🏎️ ⚽');
 assert.equal(title('penalties'), 'AEK Athens - Galatasaray / Penaltılar ⚽');
 assert.equal(title('penalties', 'en'), 'AEK Athens - Galatasaray / Penalties ⚽');
-assert.equal(title('footvolley', 'tr'), 'AEK Athens - Galatasaray / Ayak Tenisi ⚽ 🏓');
-assert.equal(title('footvolley', 'en'), 'AEK Athens - Galatasaray / Foot Tennis ⚽ 🏓');
+assert.equal(title('footvolley', 'tr'), 'AEK Athens - Galatasaray / Ayak Tenisi ⚽ 🥎');
+assert.equal(title('footvolley', 'en'), 'AEK Athens - Galatasaray / Foot Tennis ⚽ 🥎');
 assert.equal(title('crossbar', 'tr'), 'AEK Athens - Galatasaray / Üst Direk Kapışması ⚽');
 assert.equal(title('crossbar', 'en'), 'AEK Athens - Galatasaray / Crossbar Challenge ⚽');
 assert.equal(title('foosball', 'tr'), 'AEK Athens - Galatasaray / Langırt ⚽');

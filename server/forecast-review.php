@@ -197,6 +197,7 @@ function fr_metrics(array $rows):array {
 
 /** Club-level results and forecast errors for an already closed competition sample. */
 function fr_team_reports(array $rows): array {
+    require_once __DIR__ . "/season-data.php";
     $teams = [];
     foreach ($rows as $row) {
         foreach (['home' => 'away', 'away' => 'home'] as $side => $opponent) {

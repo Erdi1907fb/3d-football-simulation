@@ -107,7 +107,7 @@
 
   const modeEmoji = {
     penalties: '⚽', freekick: '⚽', crossbar: '⚽', shootout: '⚽',
-    footvolley: '⚽ 🏓', bowling: '⚽ 🎳', footbasket: '⚽ 🏀', foosball: '⚽',
+    footvolley: '⚽ 🥎', bowling: '⚽ 🎳', footbasket: '⚽ 🏀', foosball: '⚽',
     carball: '🏎️ ⚽', japon: '⚽', aylik: '⚽'
   };
 

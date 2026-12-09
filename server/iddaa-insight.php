@@ -207,7 +207,7 @@ function iq_team_notebook(array $all, array $same, string $competition, int $cut
             $kind = match (true) {
                 in_array($key, ['ucl', 'uel', 'uecl'], true) => 'europe',
                 $key === 'friendly' => 'friendly',
-                (bool)preg_match('/kupasi|kupas|kupa|cup|pokal|coppa|copa|coupe/', $key) || in_array($key, ['tk', 'ilk', 'kup'], true) => 'cup',
+                (bool)preg_match('/kupasi|kupas|kupa|cup|pokal|coppa|copa|coupe|taca|beker|puchar/', $key) || in_array($key, ['tk', 'ilk', 'kup'], true) => 'cup',
                 $key === '_unclassified' => 'unknown',
                 default => 'other',
             };
