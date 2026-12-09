@@ -1,0 +1,436 @@
+<?php
+declare(strict_types=1);
+
+const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl'];
+const FR_NEUTRAL = ['home'=>0.0,'away'=>0.0,'pressure'=>0.0,'rest'=>0.0,'schedule'=>0.0];
+
+function fr_score($value): ?array {
+    if (!is_array($value)) return null;
+    $h = $value['home'] ?? $value[0] ?? null;
+    $a = $value['away'] ?? $value[1] ?? null;
+    return is_int($h) && is_int($a) && min($h,$a)>=0 && max($h,$a)<=30 ? ['home'=>$h,'away'=>$a] : null;
+}
+
+function fr_stage(string $round): ?array {
+    $v = strtolower($round);
+    if (str_contains($v,'qualif')) return null;
+    $counts = ['playoff'=>8,'round-of-16'=>8,'quarter-final'=>4,'semi-final'=>2,'final'=>1];
+    $patterns = ['playoff'=>'play[- ]?offs?','round-of-16'=>'round of 16|last 16','quarter-final'=>'quarter[- ]?finals?','semi-final'=>'semi[- ]?finals?','final'=>'final'];
+    foreach ($patterns as $stage=>$pattern) {
+        if (!preg_match('/\b(?:'.$pattern.')\b/', $v)) continue;
+        if ($stage==='final') return ['stage'=>$stage,'leg'=>1,'count'=>1];
+        if (!preg_match('/\b(?:leg\s*([12])|([12])(?:st|nd)\s+leg|(?:first|second)\s+leg)\b/', $v, $m)) return null;
+        $leg = (int)(($m[1] ?? '') ?: ($m[2] ?? 0));
+        if (!$leg) $leg = str_contains($m[0],'second') ? 2 : 1;
+        return ['stage'=>$stage,'leg'=>$leg,'count'=>$counts[$stage]];
+    }
+    return null;
+}
+
+function fr_context(array $m,array $history,DateTimeImmutable $now): array {
+    $comp=$m['competitionId']; $kick=strtotime($m['kickoff']??'');
+    if (!$kick || !in_array($comp,FR_COMPETITIONS,true)) return [];
+    $cup=in_array($comp,['ucl','uel','uecl'],true);
+    $round=(int)($m['seasonRound']??$m['weeklyRound']??0);
+    if (!$round && preg_match('/^(?:matchday|week|round)\s+(\d+)$/i', trim($m['round']??''),$match)) $round=(int)$match[1];
+    $stage=$m['reviewStage']??($cup?fr_stage($m['round']??''):null);
+    $tables=$m['analysis']['iddaa']['tables']??[];
+    $context=['round'=>$round?:null,'stage'=>$stage['stage']??($cup?'unverified':'league'),'leg'=>$stage['leg']??null];
+    $previous=['home'=>null,'away'=>null]; $next=$previous; $aggregate=null;
+    $cut=min($now->getTimestamp(),$kick);
+    $clubs=array_map('pp_club_key',['home'=>$m['home'],'away'=>$m['away']]);
+    foreach ($history as $g) {
+        $other=strtotime($g['kickoff']??''); if (!$other||$other===$kick||abs($other-$kick)>35*86400) continue;
+        $gclubs=[pp_club_key($g['home']),pp_club_key($g['away'])];
+        foreach ($clubs as $s=>$club) if (in_array($club,$gclubs,true)) {
+            if ($other+9000<$cut && fr_score($g['result']??null)) $previous[$s]=max($previous[$s]??0,$other);
+            if ($other>$kick && empty($g['scheduleProvisional'])) $next[$s]=min($next[$s]??PHP_INT_MAX,$other);
+        }
+        if (($stage['leg']??null)===2 && ($g['reviewStage']['leg']??null)===1 && $g['reviewStage']['stage']===$stage['stage'] &&
+            $g['competitionId']===$comp && $g['season']===$m['season'] && $gclubs===[$clubs['away'],$clubs['home']] && $other+9000<$cut && ($score=fr_score($g['result']??null))) {
+            $aggregate=['home'=>$score['away'],'away'=>$score['home']];
+        }
+    }
+    foreach ($clubs as $s=>$club) {
+        $t=$tables[$s]??[]; $played=$t['played']??null;
+        $total=$cup?($comp==='uecl'?6:8):max(0,((int)($t['teams']??0)-1)*2);
+        $remaining=$played!==null&&$total>0&&!$stage?max(0,$total-(int)$played):null;
+        $pressure=null;
+        if ($remaining!==null&&$remaining>0) {
+            if ($cup && isset($t['gapTop8'],$t['gapTop24'])) {
+                $near=min(abs($t['gapTop8']),abs($t['gapTop24']));
+                $pressure=(1-min(1,$remaining/8))*(1-min(1,$near/max(3,$remaining*3)));
+                $context['stage']='league-phase';
+            } elseif (!$cup && isset($t['motivation'])) $pressure=(float)$t['motivation']*(1-min(1,$remaining/18));
+        }
+        if ($aggregate) $pressure=max(-1,min(1,($aggregate[$s==='home'?'away':'home']-$aggregate[$s])/2));
+        $context[$s]=['rank'=>$t['rank']??null,'points'=>$t['points']??null,'remaining'=>$remaining,'gapTop'=>$t['gapTop']??null,
+            'gapEurope'=>$t['gapEurope']??null,'gapDrop'=>$t['gapDrop']??null,'gapTop8'=>$t['gapTop8']??null,'gapTop24'=>$t['gapTop24']??null,
+            'pressure'=>$pressure,'restDays'=>$previous[$s]===null?null:round(($kick-$previous[$s])/86400,2),
+            'nextMatchDays'=>$next[$s]===null?null:round(($next[$s]-$kick)/86400,2)];
+    }
+    $diff=static function(string $key)use($context):float {
+        $h=$context['home'][$key];$a=$context['away'][$key];
+        return $h!==null&&$a!==null?(float)$h-(float)$a:0.0;
+    };
+    $context['features']=['pressure'=>max(-1,min(1,$diff('pressure'))),'rest'=>max(-1,min(1,$diff('restDays')/4)),
+        'schedule'=>max(-1,min(1,$diff('nextMatchDays')/4))];
+    if ($aggregate) $context['firstLegAggregate']=$aggregate;
+    return $context;
+}
+
+function fr_rates(array $base,array $features,array $weights):array {
+    $weights += FR_NEUTRAL;
+    $contrast=$weights['pressure']*($features['pressure']??0)+$weights['rest']*($features['rest']??0)+$weights['schedule']*($features['schedule']??0);
+    return ['home'=>max(.2,min(4.5,$base['home']*exp($weights['home']+$contrast))),
+        'away'=>max(.2,min(4.5,$base['away']*exp($weights['away']-$contrast)))];
+}
+
+function fr_model(string $dir,string $comp,string $family):array {
+    return pp_read("$dir/forecast-review-$comp.json")['models'][$family]??[];
+}
+
+function fr_snapshot(array $p,int $kick):?array {
+    $at=strtotime($p['revisedAt']??$p['createdAt']??'');
+    $score=fr_score($p['publishedScore']??$p['mostLikelyScore']??null);
+    $base=$p['forecastReview']['base']??$p['expectedGoals']??[];
+    $prob=$p['probabilities']??[];
+    if (!$at||$at>=$kick||!$score||!is_numeric($base['home']??null)||!is_numeric($base['away']??null)||
+        min($base['home'],$base['away'])<=0||!isset($prob['home'],$prob['draw'],$prob['away'])) return null;
+    return ['id'=>$p['id'],'at'=>$at,'score'=>$score,'base'=>$base,'probabilities'=>$prob,
+        'family'=>$p['quality']['modelVersion']??'unknown','features'=>$p['forecastReview']['context']['features']??[],
+        'context'=>$p['forecastReview']['context']??null,'calibration'=>$p['forecastReview']['version']??null];
+}
+
+function fr_result(array $fixture,array $events,?string $preferred,int $kick):?array {
+    $hit=[];
+    foreach ($events as $id=>$e) {
+        if (abs((int)($e['d']??0)-$kick)>7200 ||
+            !idl_team_same($fixture['home']['name'],$e['h']??'') || !idl_team_same($fixture['away']['name'],$e['a']??'')) continue;
+        if ((string)$id===$preferred) {$hit=[$id=>$e];break;}
+        $hit[$id]=$e;
+    }
+    if (count($hit)!==1) return null;
+    $id=array_key_first($hit);$e=$hit[$id];
+    if (($e['s']??null)!==6 || !($score=fr_score(['home'=>$e['home']['g']??null,'away'=>$e['away']['g']??null]))) return null;
+    $stats=[];
+    foreach (['home','away'] as $side) foreach (['ht','co','hco','yc','rc'] as $key) $stats[$side][$key]=$e[$side][$key]??null;
+    return ['score'=>$score,'source'=>'iddaa','eventId'=>(string)$id,'stats'=>$stats];
+}
+
+function fr_loss(array $rows,array $weights,bool $outcomes=false):array {
+    $loss=0.0;$result=0.0;
+    foreach ($rows as $r) {
+        $x=fr_rates($r['prediction']['base'],$r['prediction']['features'],$weights);
+        $g=$r['result']['score'];
+        foreach (['home','away'] as $s) $loss+=$x[$s]-$g[$s]*log($x[$s]);
+        if ($outcomes) {
+            $side=$g['home']>$g['away']?'home':($g['home']===$g['away']?'draw':'away');
+            $result-=log(max(1e-10,pp_distribution($x['home'],$x['away'])['probabilities'][$side]));
+        }
+    }
+    return ['goals'=>$loss/count($rows),'outcomes'=>$result/count($rows)];
+}
+
+function fr_fit(array $groups,array $active):array {
+    // Closed rounds only. A whole round stays on one side of the chronological split.
+    $groups=array_values(array_filter($groups));
+    if (count($groups)<5) return ['status'=>'collecting','rounds'=>count($groups)];
+    $split=max(3,(int)floor(count($groups)*.65));
+    $train=array_merge(...array_slice($groups,0,$split)); $hold=array_merge(...array_slice($groups,$split));
+    $lastTrainingKickoff=max(array_column($train,'kickoff'));
+    $hold=array_values(array_filter($hold,fn($r)=>$r['prediction']['at']>$lastTrainingKickoff+9000));
+    if (count($train)<36||count($hold)<18) return ['status'=>'collecting','train'=>count($train),'holdout'=>count($hold)];
+    $weights=FR_NEUTRAL;
+    foreach (array_keys($weights) as $key) {
+        $best=INF;$choice=0.0;
+        foreach ([-.12,-.06,0.0,.06,.12] as $v) {
+            $candidate=array_replace($weights,[$key=>$v]);
+            $score=fr_loss($train,$candidate)['goals']+.1*array_sum(array_map(fn($x)=>$x*$x,$candidate));
+            if ($score<$best) {$best=$score;$choice=$v;}
+        }
+        $weights[$key]=$choice;
+    }
+    $candidate=fr_loss($hold,$weights,true);
+    $baseline=fr_loss($hold,$active['weights']??FR_NEUTRAL,true);
+    $neutral=fr_loss($hold,FR_NEUTRAL,true);
+    $accepted=$candidate['goals']<min($baseline['goals'],$neutral['goals'])-.005&&
+        $candidate['outcomes']<=min($baseline['outcomes'],$neutral['outcomes'])+.002;
+    return ['status'=>$accepted?'promoted':'retained','train'=>count($train),'holdout'=>count($hold),
+        'candidate'=>$candidate,'baseline'=>$baseline,'neutral'=>$neutral]+($accepted?['weights'=>$weights]:[]);
+}
+
+/** The bundled full-season draw determines round membership. Knockout legs require the full expected slate. */
+function fr_rounds(array $data,array $matches):array {
+    $rounds=[];
+    foreach ($data['matches']??[] as $row) {
+        if (empty($row['round']) || !empty($row['stage'])) continue;
+        $rounds['week-'.$row['round']][]=$row;
+    }
+    $counts=[];
+    if (in_array($data['competitionId'],['ucl','uel','uecl'],true)) foreach ($matches as $m) {
+        if (($m['competitionId']??null)!==$data['competitionId'] || ($m['season']??null)!==$data['season'] || !($stage=$m['reviewStage']??null)) continue;
+        $home=ss_id($m['home']['name']);$away=ss_id($m['away']['name']);
+        if (!$home||!$away) continue;
+        $key=$stage['stage'].'-leg-'.$stage['leg'];
+        $counts[$key]=$stage['count'];
+        $rounds[$key][$home.'|'.$away]=['home'=>$home,'away'=>$away,'kickoff'=>$m['kickoff'],'date'=>$m['date'],
+            'espnId'=>$m['espnEventId']??null,'score'=>$m['result']??null,'resultSource'=>$m['source']['name']??'verified','match'=>$m];
+    }
+    foreach ($counts as $key=>$count) {if (count($rounds[$key])!==$count) unset($rounds[$key]);else $rounds[$key]=array_values($rounds[$key]);}
+    return $rounds;
+}
+
+function fr_metrics(array $rows):array {
+    $n=0;$exact=0;$outcomes=0;$brier=0.0;$loss=0.0;
+    foreach ($rows as $row) {
+        $p=$row['prediction']??null;$g=$row['result']['score']??null;
+        if (!$p||!$g) continue;
+        $n++;$exact+=(int)($p['score']===$g);
+        $expected=$p['score']['home']<=>$p['score']['away'];$actual=$g['home']<=>$g['away'];
+        $outcomes+=(int)($expected===$actual);$side=$actual>0?'home':($actual<0?'away':'draw');
+        foreach (['home','draw','away'] as $s) $brier+=((float)$p['probabilities'][$s]-($s===$side?1:0))**2;
+        $loss-=log(max(1e-10,(float)$p['probabilities'][$side]));
+    }
+    return ['evaluated'=>$n,'exactScores'=>$exact,'correctOutcomes'=>$outcomes,'brier'=>$n?round($brier/$n,5):null,'logLoss'=>$n?round($loss/$n,5):null];
+}
+
+function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?callable $results=null):array {
+    if (!in_array($comp,FR_COMPETITIONS,true)||$comp!==($data['competitionId']??null)) throw new InvalidArgumentException('Unknown review competition');
+    $dir=$cfg['storage_dir'];$file="$dir/forecast-review-$comp.json";$lock=fopen($file.'.lock','c');
+    if (!$lock||!flock($lock,LOCK_EX|LOCK_NB)) {if ($lock) fclose($lock);return ['status'=>'locked'];}
+    try {
+        $review=pp_read($file,['rounds'=>[],'models'=>[]]);
+        if (($review['season']??$data['season'])!==$data['season']) {
+            pp_write("$dir/forecast-review-$comp-".$review['season'].'.json',$review);
+            $review['rounds']=[];
+        }
+        $review['season']=$data['season'];
+        $state=pp_read("$dir/state.json");
+        $byPair=[];$knownMatches=[];
+        foreach (['matches','predictions'] as $bucket) foreach ($state[$bucket]??[] as $m) {
+            if (($m['competitionId']??'')!==$comp||($m['season']??$data['season'])!==$data['season']) continue;
+            $h=ss_id($m['home']['name']);$a=ss_id($m['away']['name']);
+            if ($h&&$a) $byPair[$h.'|'.$a][$bucket][]=$m;
+            if ($bucket==='matches') $knownMatches[$m['id']]=$m;
+        }
+        $calendar=fr_rounds($data,$knownMatches);
+        $cut=$now->getTimestamp();$days=[];$latest=[];
+        foreach ($calendar as $key=>$list) {
+            $times=array_map(fn($r)=>strtotime($r['kickoff']??'')?:0,$list);
+            if (!$times||min($times)===0||max($times)>$cut-5700||max($times)<$cut-95*86400) continue;
+            $latest[$key]=max($times);
+        }
+        arsort($latest);$review['checked']??=[];
+        // Give priority to the latest round. Other rounds catch up across cron ticks.
+        $due=array_filter($latest,fn($end,$key)=>($review['checked'][$key]??0) <= $cut-(isset($review['rounds'][$key])?21600:300),ARRAY_FILTER_USE_BOTH);
+        $keys=array_slice(array_keys($due),0,2);
+        foreach ($keys as $key) {
+            $rows=[];$pending=0;$void=0;
+            foreach ($calendar[$key] as $row) {
+                if (in_array(strtolower((string)($row['bsdStatus']??'')),['cancelled','canceled'],true)) {$void++;continue;}
+                $kick=strtotime($row['kickoff']);
+                $fixture=$row['match']??sw_fixture($row,$data,['matches'=>[],'predictions'=>[]]);
+                $prior=[];$eventId=null;$actual=fr_score($row['score']??null);
+                $normalStage=str_starts_with($key,'week-'); // knockout results require verified regulation time
+                $pair=$byPair[$row['home'].'|'.$row['away']]??[];
+                $same=static fn($m)=>(!empty($row['espnId'])&&(string)$row['espnId']===(string)($m['espnEventId']??''))||abs((strtotime($m['kickoff']??'')?:0)-$kick)<=7200;
+                foreach ($pair['predictions']??[] as $m) if ($same($m)&&($snapshot=fr_snapshot($m,$kick))) {
+                    $prior[]=$snapshot;$eventId??=isset($m['analysis']['iddaa']['eventId'])?(string)$m['analysis']['iddaa']['eventId']:null;
+                }
+                usort($prior,fn($a,$b)=>$b['at']<=>$a['at'] ?: strcmp($a['id'],$b['id']));
+                $resultSource=$row['resultSource']??'verified-season';
+                foreach ($pair['matches']??[] as $m) if ($same($m)&&!$actual&&($s=fr_score($m['result']??null))&&($normalStage||($m['providerStatus']??'')==='STATUS_FULL_TIME')) {$actual=$s;$resultSource=$m['source']['name']??'verified-fixture';}
+                $date=pp_bulletin_day(new DateTimeImmutable($row['kickoff']));
+                if (!array_key_exists($date,$days)) {
+                    $days[$date]=[];
+                    if ($cut-$kick<30*86400) try {
+                        $reply=$results ? $results($date) : idd_results($cfg,$date,$now);
+                        $days[$date]=$reply['events']??[];
+                    } catch (Throwable $e) {} // verified regulation results can still close the round
+                }
+                $result=fr_result($fixture,$days[$date],$eventId,$kick);
+                if (!$normalStage) {
+                    if (!$actual || ($fixture['providerStatus']??'')!=='STATUS_FULL_TIME' || ($result && $actual!==$result['score'])) {$pending++;continue;}
+                } elseif ($result&&$actual&&$result['score']!==$actual) {$pending++;continue;}
+                if (!$result&&$actual) $result=['score'=>$actual,'source'=>$resultSource,'eventId'=>null,'stats'=>null];
+                if (!$result) {$pending++;continue;}
+                $rows[]=['home'=>$fixture['home']['name'],'away'=>$fixture['away']['name'],'kickoff'=>$kick,
+                    'prediction'=>$prior[0]??null,'result'=>$result];
+            }
+            $review['checked'][$key]=$cut;
+            if ($pending||!$rows) continue;
+            $old=$review['rounds'][$key]??null;
+            if ($old) {
+                // Preserve the forecast selected on the original close, even if provider snapshots are later pruned.
+                $oldRows=[];foreach ($old['matches'] as $r) $oldRows[$r['home'].'|'.$r['away']]=$r;
+                foreach ($rows as &$r) {
+                    $previous=$oldRows[$r['home'].'|'.$r['away']]??null;
+                    if ($previous) {
+                        $r['prediction']=$previous['prediction'];
+                        if (!$r['result']['stats']&&$r['result']['score']===$previous['result']['score']) $r['result']=$previous['result'];
+                    }
+                }
+                unset($r);
+            }
+            $review['rounds'][$key]=['round'=>$key,'completedAfter'=>$latest[$key]+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
+                'void'=>$void,'summary'=>fr_metrics($rows),'studio'=>fr_studio_metrics($rows,$dir),'matches'=>$rows];
+        }
+        if ($keys) {
+            uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);
+            $families=[];
+            foreach ($review['rounds'] as $key=>$round) foreach ($round['matches'] as $r) if ($r['prediction']) $families[$r['prediction']['family']][$key][]=$r;
+            foreach ($families as $family=>$groups) {
+                $hash=hash('sha256',json_encode(array_map(fn($rows)=>array_map(fn($r)=>[$r['prediction'], $r['result']['score']],$rows),$groups),JSON_THROW_ON_ERROR));
+                if (($review['decision'][$family]['dataset']??'')===$hash) continue;
+                $candidate=fr_fit($groups,$review['models'][$family]??[]);
+                $review['decision'][$family]=$candidate+['dataset'=>$hash,'evaluatedAt'=>$now->format(DATE_ATOM)];
+                if ($candidate['status']==='promoted') $review['models'][$family]=['weights'=>$candidate['weights'],'version'=>substr($hash,0,12),'activatedAt'=>$now->format(DATE_ATOM)];
+            }
+            pp_write($file,$review);
+        }
+        return ['status'=>$keys?'reviewed':'current','competition'=>$comp,'closedRounds'=>count($review['rounds']),'reviewedRounds'=>$keys,'decisions'=>$review['decision']??[]];
+    } finally {flock($lock,LOCK_UN);fclose($lock);}
+}
+
+function fr_competition(string $name):?string {
+    $v=trim(idl_fold($name));
+    $labels=['ucl'=>'uefa sampiyonlar ligi|uefa champions league','uel'=>'uefa avrupa ligi|uefa europa league',
+        'uecl'=>'uefa konferans ligi|uefa (?:europa )?conference league','tr.1'=>'(?:turkiye |trendyol )?super lig',
+        'en.1'=>'(?:ingiltere )?premier lig(?:ue|e)?','es.1'=>'(?:ispanya )?la ?liga',
+        'de.1'=>'(?:almanya )?bundesliga','it.1'=>'(?:italya )?serie a','fr.1'=>'(?:fransa )?ligue 1'];
+    foreach ($labels as $id=>$pattern) if (preg_match('/^(?:'.$pattern.')$/',$v)) return $id;
+    return null;
+}
+
+/** Client-studio observations are stored separately and never become trusted calibration samples. */
+function fr_store_studio(array $cfg,array $body,DateTimeImmutable $now,?callable $schedule=null):array {
+    $kind=$body['kind']??null;$rows=$body['rows']??null;
+    if (!in_array($kind,['90-minute','coupon'],true)||!is_array($rows)||count($rows)<1||count($rows)>30) throw new InvalidArgumentException('Invalid studio record');
+    $dir=$cfg['storage_dir'];$fixtures=[];$batches=[];
+    foreach ($rows as $row) {
+        if (!is_array($row)||!is_int($row['id']??null)||$row['id']<1||!is_string($row['kickoff']??null)) continue;
+        $kick=strtotime($row['kickoff']);
+        if (!$kick||$kick<=$now->getTimestamp()||$kick>$now->getTimestamp()+8*86400) continue;
+        $date=pp_bulletin_day(new DateTimeImmutable('@'.$kick));
+        if (!isset($fixtures[$date])) {
+            $day=$schedule?$schedule($date):idd_day($cfg,$date,$now);
+            $fixtures[$date]=array_column($day['matches']??[], null,'id');
+        }
+        $fixture=$fixtures[$date][$row['id']]??null;
+        if (!$fixture||strtotime($fixture['kickoff'])!==$kick||!($comp=fr_competition($fixture['league']['name']??''))) continue;
+        $value=['kind'=>$kind,'id'=>$row['id'],'competition'=>$comp,'kickoff'=>$kick,'savedAt'=>$now->format(DATE_ATOM)];
+        if ($kind==='90-minute') {
+            if (!($score=fr_score($row['score']??null))) continue;
+            $p=$row['probabilities']??null;
+            if (!is_array($p)||count($p)!==3) continue;
+            foreach (['home','draw','away'] as $s) if (!is_numeric($p[$s]??null)||$p[$s]<0||$p[$s]>1) continue 2;
+            if (abs(array_sum($p)-1)>.02) continue;
+            $value+=['score'=>$score,'probabilities'=>array_map(fn($v)=>round((float)$v,6),$p)];
+        } else {
+            $tier=$row['tier']??null;$market=$row['market']??null;$outcome=$row['outcome']??null;$line=$row['line']??null;
+            $prob=$row['probability']??null;$price=$row['odds']??null;
+            if (!in_array($tier,['low','medium','high'],true)||!is_int($market)||$market<1||$market>9999||
+                !is_string($outcome)||$outcome===''||strlen($outcome)>180||
+                ($line!==null&&(!is_numeric($line)||abs($line)>200))||!is_numeric($prob)||$prob<0||$prob>1||
+                !is_numeric($price)||$price<1||$price>10000) continue;
+            $value+=['tier'=>$tier,'market'=>$market,'outcome'=>$outcome,'line'=>$line===null?null:(float)$line,
+                'probability'=>round((float)$prob,6),'odds'=>round((float)$price,4)];
+        }
+        $batches[$date][]=$value;
+    }
+    $saved=0;$accepted=0;
+    foreach ($batches as $date=>$records) {
+        $path="$dir/forecast-studio-$date.json";$lock=fopen($path.'.lock','c');
+        if (!$lock||!flock($lock,LOCK_EX)) {if($lock)fclose($lock);continue;}
+        try {
+            $archive=pp_read($path);
+            foreach ($records as $r) {
+                $fingerprint=$r;unset($fingerprint['savedAt']);
+                $key=hash('sha256',json_encode($fingerprint,JSON_THROW_ON_ERROR));
+                if (isset($archive[$key])) {$accepted++;continue;}
+                if (count($archive)>=2000) continue;
+                $archive[$key]=$r;$saved++;$accepted++;
+            }
+            pp_write($path,$archive);
+        } finally {flock($lock,LOCK_UN);fclose($lock);}
+    }
+    return ['saved'=>$saved,'accepted'=>$accepted];
+}
+
+function fr_coupon_grade(array $pick,array $result):?bool {
+    $h=$result['score']['home'];$a=$result['score']['away'];$s=$result['stats']??[];
+    $hh=$s['home']['ht']??null;$ha=$s['away']['ht']??null;
+    $o=$pick['outcome'];$l=$pick['line'];$m=$pick['market'];
+    $res=fn($x,$y)=>$x>$y?'1':($x<$y?'2':'0');
+    $over=fn($n)=>$n===null||$l===null||!in_array($o,['Üst','Alt'],true)?null:($o==='Üst'?$n>$l:$n<$l);
+    $yes=fn($test)=>in_array($o,['Var','Evet','Yok','Hayır'],true)?$test===in_array($o,['Var','Evet'],true):null;
+    $field=fn($k,$side)=>$s[$side][$k]??null;
+    $sum=fn($x,$y)=>$x===null||$y===null?null:$x+$y;
+    $first=$sum($hh,$ha);$ft=$h+$a;
+    return match($m) {
+        1=>$res($h,$a)===$o, 101=>$over($ft),603=>$over($h),604=>$over($a),89=>$yes($h>0&&$a>0),
+        86=>preg_match('/^(\d+):(\d+)$/',$o,$match)?$h===(int)$match[1]&&$a===(int)$match[2]:null,
+        88=>$first===null?null:$res($hh,$ha)===$o,36=>$first===null?null:$res($h-$hh,$a-$ha)===$o,
+        60=>$over($first),722=>$over($hh),723=>$over($ha),720=>$first===null?null:$yes($hh>0&&$ha>0),
+        48=>$over($sum($field('co','home'),$field('co','away'))),49=>$over($sum($field('hco','home'),$field('hco','away'))),
+        822=>$over($field('co','home')),823=>$over($field('co','away')),
+        92=>isset(['1 ve 0'=>1,'0 ve 2'=>1,'1 ve 2'=>1][$o])?in_array($res($h,$a),explode(' ve ',$o),true):null,
+        default=>null,
+    };
+}
+
+function fr_studio_read(string $path):array {
+    if (is_file($path)) return pp_read($path);
+    if (!is_file($path.'.gz')) return [];
+    $raw=gzdecode((string)file_get_contents($path.'.gz'));
+    return $raw===false?[]:(json_decode($raw,true)??[]);
+}
+
+/** Optional maintenance. Preserve every record, with its timestamps, in a smaller private archive. */
+function fr_compact_studio(array $cfg,DateTimeImmutable $now):int {
+    $dir=$cfg['storage_dir'];$reviewed=[];
+    foreach (FR_COMPETITIONS as $comp) foreach (pp_read("$dir/forecast-review-$comp.json")['rounds']??[] as $round)
+        foreach ($round['matches'] as $m) if (!empty($m['result']['eventId'])) $reviewed[(int)$m['result']['eventId']]=true;
+    $count=0;
+    foreach (glob("$dir/forecast-studio-*.json")?:[] as $path) {
+        if (!preg_match('/(\d{4}-\d{2}-\d{2})\.json$/',$path,$m)||$m[1]>=$now->modify('-35 days')->format('Y-m-d')) continue;
+        $lock=fopen($path.'.lock','c');
+        if (!$lock||!flock($lock,LOCK_EX|LOCK_NB)) {if($lock)fclose($lock);continue;}
+        try {
+            $rows=pp_read($path);
+            if (!$rows||array_filter($rows,fn($r)=>empty($reviewed[$r['id']]))) continue;
+            $raw=file_get_contents($path);$tmp=tempnam($dir,'forecast-gzip-');
+            if ($raw===false||$tmp===false) continue;
+            try {
+                $compressed=gzencode($raw,6);
+                if ($compressed===false||file_put_contents($tmp,$compressed)!==strlen($compressed)||
+                    gzdecode((string)file_get_contents($tmp))!==$raw) continue;
+                chmod($tmp,0640);
+                if (rename($tmp,$path.'.gz')&&unlink($path)) $count++;
+            } finally {if(is_file($tmp))unlink($tmp);}
+        } finally {flock($lock,LOCK_UN);fclose($lock);}
+    }
+    return $count;
+}
+
+function fr_studio_metrics(array $rows,string $dir):array {
+    $dates=[];$score=['evaluated'=>0,'exact'=>0];$coupon=['evaluated'=>0,'correct'=>0,'ungraded'=>0];
+    foreach ($rows as $r) {
+        $event=(int)($r['result']['eventId']??0);
+        if (!$event) continue;
+        $date=pp_bulletin_day(new DateTimeImmutable('@'.$r['kickoff']));
+        if (!isset($dates[$date])) {
+            $dates[$date]=[];
+            foreach (fr_studio_read("$dir/forecast-studio-$date.json") as $p) $dates[$date][$p['id']][]=$p;
+        }
+        foreach ($dates[$date][$event]??[] as $p) {
+            if (abs($p['kickoff']-$r['kickoff'])>7200 || (strtotime($p['savedAt'])?:PHP_INT_MAX)>=$r['kickoff']) continue;
+            if ($p['kind']==='90-minute') {$score['evaluated']++;$score['exact']+=(int)($p['score']===$r['result']['score']);continue;}
+            $outcome=fr_coupon_grade($p,$r['result']);
+            if ($outcome===null) $coupon['ungraded']++;
+            else {$coupon['evaluated']++;$coupon['correct']+=(int)$outcome;}
+        }
+    }
+    return ['90-minute'=>$score,'coupon'=>$coupon];
+}

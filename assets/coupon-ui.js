@@ -291,6 +291,12 @@
     base = C.build(ms, events, opts);
     result = { pricedMatches: base.pricedMatches, coupons: {} };
     for (const k of C.ORDER) result.coupons[k] = overrides[k] && overrides[k].size ? C.withPicks(base.coupons[k], overrides[k], ms, events, opts) : base.coupons[k];
+    const automatic = C.ORDER.flatMap(tier => overrides[tier]?.size ? [] : (base.coupons[tier]?.legs || [])
+      .filter(leg => leg.selection.market === 'iddaa')
+      .map(({ match, selection }) => ({ id: Number(match.id), kickoff: match.kickoff, tier,
+        market: selection.st, outcome: selection.outcome, line: selection.line ?? null,
+        probability: selection.p, odds: selection.odds })));
+    if (automatic.length) void Next90StudioSharing.archivePredictions('coupon', automatic);
     renderCoupons();
     renderOwn();
     renderMix();

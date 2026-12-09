@@ -44,19 +44,19 @@
   };
 
   const modeDescriptions = {
-    eleven: ['Maçın hücumlarını, kurtarışlarını ve dönüm noktalarını izle.', 'Watch the attacks, saves and turning points of the match.'],
-    five: ['Küçük sahada hızlı paslaşmaları ve kaleye gelişleri izle.', 'Watch quick passing and chances on a small pitch.'],
-    penalties: ['Sırayla penaltı noktasına gelen oyuncuları ve kalecilerin hamlelerini izle.', 'Watch the players step up and the keepers react from the spot.'],
-    freekick: ['Barajın üzerinden veya yanından kaleyi arayan serbest vuruşları izle.', 'Watch free kicks bend over or around the wall.'],
-    crossbar: ['Oyuncular şutlarını üst direğe isabet ettirmeye çalışıyor.', 'The players take aim at the crossbar.'],
-    shootout: ['Hücumcular kaleciyle bire bir kalıyor. Vuruş anına ve kalecinin hamlesine bak.', 'The attackers go one-on-one with the keeper. Watch the finish and the keeper’s response.'],
-    footvolley: ['Oyuncular topu filenin üzerinden geçirerek ralli kuruyor.', 'The players rally by sending the ball over the net.'],
-    bowling: ['Oyuncular futbol topuyla labutları devirmeye çalışıyor.', 'The players try to knock down the pins with a football.'],
-    footbasket: ['Oyuncular topu ayakla potaya göndermeye çalışıyor.', 'The players try to kick the ball into the hoop.'],
-    foosball: ['Dev masada oyuncular çubuklar üzerinde hareket ediyor ve dönerken topa vuruyor.', 'In this Pinball match, players slide along the rods and spin to strike the ball.'],
-    carball: ['Arabalar topa yetişmek, pası kesmek ve kaleye yönelmek için yarışıyor.', 'The cars race to reach the ball, cut out passes and attack the goal.'],
-    japon: ['Birden fazla kalenin olduğu sahada takımlar aynı top için mücadele ediyor.', 'The teams chase one ball on a pitch with multiple goals.'],
-    aylik: ['Oyuncular kafa ve vole vuruşlarıyla kaleyi hedefliyor.', 'The players aim for goal with headers and volleys.']
+    eleven: ['İlk golü kim bulur, oyun nerede döner?', 'Who scores first, and where does the game turn?', '#MatchPreview'],
+    five: ['Küçük sahada boşluk bir anlığına açılıyor. Kim daha çabuk davranacak?', 'Space opens up for a split second on a small pitch. Who gets there first?', '#5v5Football'],
+    penalties: ['Top bir yanda, kaleci öbür yanda. Baskı arttıkça kim sakin kalacak?', 'The ball goes one way and the keeper has to pick a side. Who holds their nerve?', '#PenaltyShootout'],
+    freekick: ['Barajın üstünden mi, yanından mı? Her vuruşta başka bir yol var.', 'Over the wall or around it? There’s a different route with every kick.', '#FreeKick'],
+    crossbar: ['Bu kez ağlar değil, üst direk hedef. İlk sesi kim çıkaracak?', 'This time the bar is the target. Who’ll make it ring first?', '#CrossbarChallenge'],
+    shootout: ['Kaleci açıyı kapatıyor, hücumcunun karar vermek için bir anı var. Sen olsan nasıl bitirirdin?', 'The keeper closes the angle and the striker has a split second. How would you finish it?', '#Goalkeeper'],
+    footvolley: ['Top filenin üstünde kaldıkça tempo artıyor. Sence ralliyi hangi dokunuş bitirir?', 'The longer the ball stays up, the quicker it gets. What touch will end the rally?', '#FootTennis'],
+    bowling: ['Bir vuruş, on labut. Hepsi devrilecek mi?', 'One kick, ten pins. Can they clear the lane?', '#FootballBowling'],
+    footbasket: ['Bu kez şutun hedefi pota. Sence en zor vuruş hangisi?', 'The hoop is the target this time. Which shot looks toughest?', '#FootBasketball'],
+    foosball: ['Bu dev masada tek bir seken top bütün pozisyonu değiştirebilir.', 'One rebound can change everything on this giant Pinball table.', '#Pinball'],
+    carball: ['Top ortaya düşünce herkes gaza basıyor. İlk boşluğu kim bulacak?', 'When the ball drops, everyone hits the throttle. Who finds the first opening?', '#CarFootball'],
+    japon: ['Bir top, birden fazla kale. Hücuma kalkarken arkayı kim kollayacak?', 'One ball, several goals. Who covers the back when everyone pushes forward?', '#SmallSidedFootball'],
+    aylik: ['Top havadayken karar vermek gerek. Sence kafa mı, vole mi?', 'The ball’s still in the air. Would you head it or go for the volley?', '#HeadersAndVolleys']
   };
 
   function simulationTitle(groups, mode, format, competition, lang) {
@@ -82,19 +82,15 @@
       .filter(group => group.length >= 2);
     const matches = [...new Set(participants.map(group => group.join(group.length === 2 ? ' – ' : ' · ')))];
     if (!format || !matches.length) return { title: '', description: '' };
-    const context = analysis
-      ? (en ? 'Pre-match information informs this simulated scenario.' : 'Maç öncesi veriler simülasyon senaryosuna yön verir.')
-      : '';
-    const simulation = en
-      ? 'Produced with ' + brand + '. The action and match events were digitally simulated.'
-      : brand + ' ile hazırlandı. Sahadaki oyun ve pozisyonlar dijital ortamda canlandırıldı.';
-    const hashtags = en
-      ? '#Football #Soccer #FootballSimulation #Matchday #Next90Sim'
-      : '#Football #Futbol #FutbolSimülasyonu #MaçGünü #Next90Sim';
-    return {
-      title: simulationTitle(matches.length === 1 ? participants.slice(0, 1) : participants, mode, format, competition, lang),
-      description: [format + (competition ? ' · ' + competition : ''), matches.map(name => '• ' + name).join('\n'), modeDescriptions[mode][en ? 1 : 0], simulation, context, hashtags].filter(Boolean).join('\n\n')
-    };
+    const [trHook, enHook, modeTag] = modeDescriptions[mode];
+    const title = simulationTitle(matches.length === 1 ? participants.slice(0, 1) : participants, mode, format, competition, lang);
+    const listed = participants.filter(group => !group.every(name => title.includes(name)));
+    const fixturesOutsideTitle = [...new Set(listed.map(group => '• ' + group.join(group.length === 2 ? ' – ' : ' · ')))].join('\n');
+    const simulation = analysis
+      ? (en ? 'We took the pre-match numbers and played out one possible scenario on Next90Sim.' : 'Maç öncesi verilerden yola çıkıp olası bir senaryoyu Next90Sim’de oynattık.')
+      : (en ? 'Played out in Next90Sim, our football simulation.' : 'Bu karşılaşmayı Next90Sim’de canlandırdık.');
+    const hashtags = (en ? '#Football #Soccer #FootballSimulation #FootballShorts ' : '#Futbol #Football #FutbolSimülasyonu #FutbolShorts ') + modeTag;
+    return { title, description: [en ? enHook : trHook, simulation, fixturesOutsideTitle, hashtags].filter(Boolean).join('\n\n') };
   }
 
   function socialCopy(matches, lang, mode, dateLabel = '') {
@@ -118,18 +114,33 @@
       ? (en ? 'How Could the 90 Minutes Play Out?' : '90 Dakika Nasıl Geçebilir?')
       : (en ? 'Matchday Breakdown' : 'Maç Günü Analizi');
     const intro = mode === 'predict'
-      ? (en ? 'Watch how the balance of play could shift over 90 minutes in a Next90Sim football simulation.' : 'Next90Sim simülasyonunda maçın dengesinin 90 dakika boyunca nasıl değişebileceğini izle.')
-      : (en ? 'Next90Sim looks at the numbers behind the featured fixtures and explores how each match could unfold.' : 'Next90Sim, seçilen karşılaşmaların verilerini inceliyor ve her maçın nasıl gelişebileceğine bakıyor.');
+      ? (en ? 'What could the first goal change? We used the pre-match numbers to play out a possible 90 minutes on Next90Sim.' : 'İlk gol oyunu nasıl değiştirir? Maç önü verilerinden yola çıkıp olası bir 90 dakikayı Next90Sim’de oynattık.')
+      : (en ? 'Which matchup looks closest? We looked at form and the pre-match numbers to see what stood out on Next90Sim.' : 'Hangi maç ortada görünüyor? Next90Sim’de son forma ve maç önü verilerine bakıp öne çıkan ihtimalleri derledik.');
     const question = en ? 'Which fixture are you most looking forward to?' : 'En çok hangi maçı bekliyorsun?';
     const eventTag = champions
       ? (en ? '#ChampionsLeague' : '#ŞampiyonlarLigi')
       : (en ? '#Matchday' : '#MaçGünü');
     const tags = (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
-    const simulation = en ? 'The match scenarios are digitally simulated.' : 'Maç senaryoları dijital ortamda canlandırıldı.';
     return {
       title: subject + preview + ' | ' + heading + ' ⚽',
-      description: [intro, dateLabel, entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), simulation, question, tags].filter(Boolean).join('\n\n')
+      description: [intro, dateLabel, entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
     };
+  }
+
+  async function archivePredictions(kind, rows) {
+    if (!rows.length) return true;
+    const body = JSON.stringify({ kind, rows });
+    for (const wait of [0, 1500]) {
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      try {
+        const response = await fetch('kupon-api.php?action=archive-predictions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true
+        });
+        if (response.ok) return Number((await response.json()).accepted) > 0;
+        if (response.status < 500 && response.status !== 429) return false;
+      } catch {}
+    }
+    return false;
   }
 
   async function copyField(env, field) {
@@ -319,5 +330,5 @@
     return { showCopy, save, appendBatch, showPreview, hidePreview };
   }
 
-  return { socialCopy, simulationCopy, mountSimulation, bind };
+  return { socialCopy, simulationCopy, mountSimulation, archivePredictions, bind };
 });

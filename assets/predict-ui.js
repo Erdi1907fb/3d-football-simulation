@@ -113,6 +113,11 @@
       const odds = await r.json(), stats = odds.stats || {};
       const ms = picked.map(id => all.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
       preds = ms.map(m => P.predict(Object.assign({}, m, { stats: stats[String(m.id)] || null }), (odds.events || {})[String(m.id)]));
+      const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
+        id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
+        probabilities: { home: p.info.p1, draw: p.info.px, away: p.info.p2 }
+      }));
+      if (snapshots.length) void Next90StudioSharing.archivePredictions('90-minute', snapshots);
       status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
       await loadCrests();
       renderPreds(); prepareVideo();

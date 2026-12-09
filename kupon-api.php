@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/* Günün Kuponu endpoint (read-only). Separate from api.php on purpose. V307: iddaa feed first, BSD kept as fallback. */
+/* Günün Kuponu and pre-match studio archive endpoint. Separate from api.php on purpose. V307: iddaa feed first, BSD kept as fallback. */
 require __DIR__ . '/server/lib.php';
 require_once __DIR__ . '/server/coupons.php';
 require_once __DIR__ . '/server/iddaa.php';
@@ -10,12 +10,22 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($method !== 'GET') { http_response_code(405); header('Allow: GET'); echo '{"error":"read_only"}'; exit; }
 $action = $_GET['action'] ?? 'day';
 try {
     $cfg = pp_config();
     $now = new DateTimeImmutable('now', new DateTimeZone($cfg['timezone'] ?? 'Europe/Istanbul'));
     if (!is_string($action)) throw new InvalidArgumentException('Invalid action');
+    if ($action === 'archive-predictions') {
+        if ($method !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
+        $origin = parse_url($_SERVER['HTTP_ORIGIN']??'', PHP_URL_HOST);
+        if (($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site' || !$origin || strcasecmp($origin,explode(':',$_SERVER['HTTP_HOST']??'')[0])!==0) {
+            http_response_code(403); echo '{"error":"same_origin_only"}'; exit;
+        }
+        $input = file_get_contents('php://input',false,null,0,24001);
+        if ($input===false||strlen($input)>24000||!is_array($body=json_decode($input,true,16))) throw new InvalidArgumentException('Invalid archive payload');
+        echo json_encode(fr_store_studio($cfg,$body,$now),JSON_THROW_ON_ERROR); exit;
+    }
+    if ($method !== 'GET') { http_response_code(405); header('Allow: GET'); exit; }
     $src = cp_source($cfg);
     if ($src === 'bsd' && cp_key($cfg) === '') { http_response_code(503); echo '{"error":"source_not_configured"}'; exit; }
     if ($action === 'day') {
@@ -32,6 +42,17 @@ try {
         if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_insights($cfg, explode(',', $ids), $now, null, true) as $id => $x) if (isset($out['stats'][$id])) $out['stats'][$id]['insight'] = $x; } catch (Throwable $e) {} }
         /* V327: the 11v11 forecast already published for the same fixture decides the score everywhere. */
         if ($src === 'iddaa' && is_array($out['stats'])) { try { foreach (iq_published_for_events($cfg, explode(',', $ids), $now) as $id => $f) if (isset($out['stats'][$id])) $out['stats'][$id]['forecast'] = $f; } catch (Throwable $e) {} }
+        if ($src==='iddaa' && is_array($out['stats'])) foreach ($out['stats'] as &$stats) {
+            if (!empty($stats['forecast'])) continue;
+            $comp=fr_competition($stats['league']['name']??'');
+            if (!$comp||!($model=fr_model($cfg['storage_dir'],$comp,'pp-iddaa-insight-1'))) continue;
+            $base=$stats['insight']['model']['lambda']??null;
+            if (!$base||empty($base['home'])||empty($base['away'])) continue;
+            $rates=fr_rates($base,[],$model['weights']);
+            $stats['reviewCalibration']=['home'=>$rates['home']/$base['home'],'away'=>$rates['away']/$base['away']];
+        }
+        unset($stats);
+
     } elseif ($action === 'results') {
         $date = $_GET['date'] ?? '';
         if (!is_string($date)) throw new InvalidArgumentException('Invalid date');

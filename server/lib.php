@@ -4,6 +4,7 @@ require_once __DIR__.'/sources.php';
 require_once __DIR__.'/analysis.php';
 require_once __DIR__.'/analysis-v44.php';
 require_once __DIR__.'/forecast-lock.php';
+require_once __DIR__.'/forecast-review.php';
 require_once __DIR__.'/published-replay-restoration.php';
 require_once __DIR__.'/market-model.php';
 require_once __DIR__.'/passing-profiles.php';
@@ -167,7 +168,7 @@ function pp_club_key(array $team):string {
     if($aliases===null)$aliases=pp_read(__DIR__.'/../assets/club-aliases.json');
     $name=$team['name']??$team['id']??'';return $aliases[$name]??$name;
 }
-function pp_forecast(array $match, array $history, DateTimeImmutable $now): array {
+function pp_forecast(array $match, array $history, DateTimeImmutable $now, array $cfg=[]): array {
     $cutoff = $match['kickoff'] ? new DateTimeImmutable($match['kickoff']) : new DateTimeImmutable($match['date'] . ' 06:00:00', new DateTimeZone('Europe/Istanbul'));
     // Only data from before publication and before kick-off may influence the model.
     if ($cutoff > $now) $cutoff = $now;
@@ -233,8 +234,16 @@ function pp_forecast(array $match, array $history, DateTimeImmutable $now): arra
      else{$sh=(float)($nat['strength'][$match['home']['name']]??70);$sa=(float)($nat['strength'][$match['away']['name']]??70);$h*=exp(($sh-$sa)*.018);$a*=exp(($sa-$sh)*.018);$inputs['nationalStrengthPrior']=['home'=>$sh,'away'=>$sa];}}
     $h = max(.2,min(4.5,$h)); $a=max(.2,min(4.5,$a));
     
+    $review=[];
+    $family=is_array($iq)?'pp-iddaa-insight-1':($match['date']>='2026-10-24'?'pp-poisson-3.1-reliability':'pp-poisson-3.0-goal-audit');
+    if (!empty($cfg['storage_dir']) && ($context=fr_context($match,$history,$now))) {
+        $model=fr_model($cfg['storage_dir'],$match['competitionId'],$family);
+        $base=['home'=>$h,'away'=>$a];
+        $review=['forecastReview'=>['base'=>$base,'context'=>$context,'version'=>$model['version']??null]];
+        if ($model) { $rates=fr_rates($base,$context['features'],$model['weights']);$h=$rates['home'];$a=$rates['away']; }
+    }
     $profiles=[]; foreach (['home','away'] as $side) { $attack=max(40,min(95,75+24*log($ratings[$side]['attack']))); $defense=max(40,min(95,75-24*log($ratings[$side]['defence']))); $profiles[$side]=['attack'=>$attack,'defense'=>$defense,'strength'=>($attack+$defense)/2]; }
-    return array_merge(['teamProfiles'=>$profiles,'expectedGoals' => ['home' => $h, 'away' => $a], 'quality' => ['status' => min($ratings['home']['matches'], $ratings['away']['matches']) >= 10 ? 'history' : 'limited', 'completedMatches' => $games, 'homeMatches' => $ratings['home']['matches'], 'awayMatches' => $ratings['away']['matches'], 'inputs' => $inputs, 'modelVersion' => (is_array($iq)?'pp-iddaa-insight-1':($match['date']>='2026-10-24'?'pp-poisson-3.1-reliability':'pp-poisson-3.0-goal-audit'))]], pp_distribution($h, $a));
+    return array_merge(['teamProfiles'=>$profiles,'expectedGoals' => ['home' => $h, 'away' => $a], 'quality' => ['status' => min($ratings['home']['matches'], $ratings['away']['matches']) >= 10 ? 'history' : 'limited', 'completedMatches' => $games, 'homeMatches' => $ratings['home']['matches'], 'awayMatches' => $ratings['away']['matches'], 'inputs' => $inputs, 'modelVersion' => $family]], pp_distribution($h, $a),$review);
 }
 function pp_authorized_feed(array $doc, array $cfg, DateTimeImmutable $now): array {
     $stamp = $doc['updatedAt'] ?? null;
@@ -272,8 +281,8 @@ function pp_is_featured(array $match, array $rank, array $cfg): bool {
     $home=$aliases[$match['home']['name']]??$match['home']['name']; $away=$aliases[$match['away']['name']]??$match['away']['name'];
     return ($cfg['leagues'][$league]['all']??false) || !isset($cfg['leagues'][$league]) || in_array($home,$cfg['featured_teams'],true) || in_array($away,$cfg['featured_teams'],true) || in_array($match['home']['id'],$top,true) || in_array($match['away']['id'],$top,true);
 }
-function pp_build_prediction(array $m,array $history,DateTimeImmutable $now):array{
-$prediction=array_merge($m,pp_forecast($m,$history,$now));$prediction['home']=array_merge($prediction['home'],$prediction['teamProfiles']['home']);$prediction['away']=array_merge($prediction['away'],$prediction['teamProfiles']['away']);unset($prediction['teamProfiles']);
+function pp_build_prediction(array $m,array $history,DateTimeImmutable $now,array $cfg=[]):array{
+$prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home']=array_merge($prediction['home'],$prediction['teamProfiles']['home']);$prediction['away']=array_merge($prediction['away'],$prediction['teamProfiles']['away']);unset($prediction['teamProfiles']);
             $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')((float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);return $prediction;
 }
 function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = null, ?callable $fetcher = null): array {
@@ -344,10 +353,10 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             // V134: a national forecast published while a team still had an earlier international to play is provisional;
             // once that match is played (and before this kick-off) it is rebuilt from the updated ratings.
             if(!empty($predictions[$id]['nationalProvisional'])&&empty($m['result'])&&pp_forecast_eligible($m,$now)&&!pp_nr_pending_before($m,$history)&&!pp_forecast_protected($predictions[$id])){
-                $keep=$predictions[$id];$m['analysis']=$keep['analysis']??($m['analysis']??null);try{$fresh=pp_build_prediction($m,$history,$now);}catch(Throwable $e){continue;}$fresh['nationalProvisional']=false;$fresh['revision']=(int)($keep['revision']??0)+1;$fresh['revisedAt']=$now->format(DATE_ATOM);$fresh['previousPublishedScore']=$keep['publishedScore']??null;$fresh['createdAt']=$fresh['createdAt']??$keep['createdAt']??$now->format(DATE_ATOM);$predictions[$id]=$fresh;continue;}
+                $keep=$predictions[$id];$m['analysis']=$keep['analysis']??($m['analysis']??null);try{$fresh=pp_build_prediction($m,$history,$now,$cfg);}catch(Throwable $e){continue;}$fresh['nationalProvisional']=false;$fresh['revision']=(int)($keep['revision']??0)+1;$fresh['revisedAt']=$now->format(DATE_ATOM);$fresh['previousPublishedScore']=$keep['publishedScore']??null;$fresh['createdAt']=$fresh['createdAt']??$keep['createdAt']??$now->format(DATE_ATOM);$predictions[$id]=$fresh;continue;}
             // V326: a forecast made before iddaa had prices (or before iddaa listed the match) is provisional; once the
             // price appears and before kick-off it is rebuilt once from the iddaa insight + price. Published videos stay.
-            if(pp_iq_market_retry($predictions[$id],$m,$now)&&$marketRetried<($web?2:6)){$marketRetried++;$keep=$predictions[$id];$predictions[$id]['marketCheckedAt']=$now->format(DATE_ATOM);try{$acfg=$cfg;if($web){$acfg['analysis_timeout_seconds']=2;$acfg['analysis_max_seconds']=3;}[$em,$via]=pp_iq_pipeline($m,$history,$acfg+['analysis_network_enabled'=>false],$now,$fetcher,$web?1:PHP_INT_MAX,true);$wasIddaa=($keep['quality']['modelVersion']??'')==='pp-iddaa-insight-1'&&!empty($keep['quality']['inputs']['marketOdds']);$news=$via?pp_iq_news($em):null;if($via&&$wasIddaa&&!pp_iq_news_changed($keep['iddaaNews']??null,$news)){if($news&&empty($predictions[$id]['iddaaNews']))$predictions[$id]['iddaaNews']=$news;}elseif($via&&(isset($em['authorizedInputs']['marketOdds'])||($keep['quality']['modelVersion']??'')!=='pp-iddaa-insight-1')){$fresh=pp_build_prediction($em,$history,$now);if($news)$fresh['iddaaNews']=$news;foreach(['weeklyPrepared','weeklyPreparedAt','weeklyRound','nationalProvisional']as$k)if(array_key_exists($k,$keep))$fresh[$k]=$keep[$k];$fresh['revision']=(int)($keep['revision']??0)+1;$fresh['revisedAt']=$now->format(DATE_ATOM);$fresh['revisionReason']=$wasIddaa?'iddaa-news':(($keep['quality']['modelVersion']??'')==='pp-iddaa-insight-1'?'iddaa-market':'iddaa-insight');$fresh['previousPublishedScore']=$keep['publishedScore']??null;$fresh['createdAt']=$keep['createdAt']??$now->format(DATE_ATOM);$predictions[$id]=$fresh;continue;}}catch(Throwable $e){error_log('next90 market retry '.$id.': '.$e->getMessage());}}
+            if(pp_iq_market_retry($predictions[$id],$m,$now)&&$marketRetried<($web?2:6)){$marketRetried++;$keep=$predictions[$id];$predictions[$id]['marketCheckedAt']=$now->format(DATE_ATOM);try{$acfg=$cfg;if($web){$acfg['analysis_timeout_seconds']=2;$acfg['analysis_max_seconds']=3;}[$em,$via]=pp_iq_pipeline($m,$history,$acfg+['analysis_network_enabled'=>false],$now,$fetcher,$web?1:PHP_INT_MAX,true);$wasIddaa=($keep['quality']['modelVersion']??'')==='pp-iddaa-insight-1'&&!empty($keep['quality']['inputs']['marketOdds']);$news=$via?pp_iq_news($em):null;if($via&&$wasIddaa&&!pp_iq_news_changed($keep['iddaaNews']??null,$news)){if($news&&empty($predictions[$id]['iddaaNews']))$predictions[$id]['iddaaNews']=$news;}elseif($via&&(isset($em['authorizedInputs']['marketOdds'])||($keep['quality']['modelVersion']??'')!=='pp-iddaa-insight-1')){$fresh=pp_build_prediction($em,$history,$now,$cfg);if($news)$fresh['iddaaNews']=$news;foreach(['weeklyPrepared','weeklyPreparedAt','weeklyRound','nationalProvisional']as$k)if(array_key_exists($k,$keep))$fresh[$k]=$keep[$k];$fresh['revision']=(int)($keep['revision']??0)+1;$fresh['revisedAt']=$now->format(DATE_ATOM);$fresh['revisionReason']=$wasIddaa?'iddaa-news':(($keep['quality']['modelVersion']??'')==='pp-iddaa-insight-1'?'iddaa-market':'iddaa-insight');$fresh['previousPublishedScore']=$keep['publishedScore']??null;$fresh['createdAt']=$keep['createdAt']??$now->format(DATE_ATOM);$predictions[$id]=$fresh;continue;}}catch(Throwable $e){error_log('next90 market retry '.$id.': '.$e->getMessage());}}
             // V267: an unplayed forecast published under the old uniform scenario draw is re-drawn once with the
             // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
             $predictions[$id]=pp_scenario_migrate($predictions[$id],$m,$now);
@@ -366,7 +375,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             if(!$m['kickoff']&&$now>=pp_date_only_deadline($m))continue;
             if((($cfg['fixture_scope']??'all')!=='all' && (int)$cfg['max_daily_matches']>0 && ($dayCount[$m['date']]??0)>=$cfg['max_daily_matches'])||!pp_is_featured($m,$rank,$cfg))continue;
             $analysisCfg=$cfg;if($web){$analysisCfg['analysis_timeout_seconds']=2;$analysisCfg['analysis_max_seconds']=3;$analysisCfg['passing_request_budget']=0;}if($fetcher!==null){$analysisCfg['analysis_enabled']=false;$analysisCfg['analysis_network_enabled']=false;}try{/* V326: iddaa first, legacy providers only as fallback */[$m]=pp_iq_pipeline($m,$history,$analysisCfg,$now,$fetcher,$web?1:PHP_INT_MAX);}catch(Throwable $e){$m['analysis']=['version'=>'evidence-v1','status'=>'unavailable','asOf'=>$now->format(DATE_ATOM),'sources'=>[],'missing'=>['analysis']];}
-            try{$prediction=pp_build_prediction($m,$history,$now);if(pp_nr_pending_before($m,$history))$prediction['nationalProvisional']=true;}catch(Throwable $e){error_log('next90 forecast skipped '.$id.': '.$e->getMessage());continue;}/* V139: one bad fixture never blocks the others */$predictions[$id]=$prediction;$published++;$dayCount[$m['date']]=($dayCount[$m['date']]??0)+1;
+            try{$prediction=pp_build_prediction($m,$history,$now,$cfg);if(pp_nr_pending_before($m,$history))$prediction['nationalProvisional']=true;}catch(Throwable $e){error_log('next90 forecast skipped '.$id.': '.$e->getMessage());continue;}/* V139: one bad fixture never blocks the others */$predictions[$id]=$prediction;$published++;$dayCount[$m['date']]=($dayCount[$m['date']]??0)+1;
         }
         // V136: national ratings refresh runs AFTER publishing, so it can never use up the request's publication time;
         // web requests only do it when time is left (max 2 feeds), cron does the full bounded refresh.

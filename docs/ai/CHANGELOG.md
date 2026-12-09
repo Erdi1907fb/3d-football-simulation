@@ -1,3 +1,9 @@
+## V339 · Haftalık tahmin değerlendirmesi ve kısa video açıklamaları
+
+- Dokuz organizasyon için tekrarlanan sonuç karşılaştırması ve doğrulanmış kalibrasyon.
+- 90 Dakika ile Kupon otomatik tahminlerinin zaman damgalı sunucu arşivi.
+- Başlıkta geçen bilgileri tekrarlamayan kısa paylaşım açıklamaları.
+
 ## V338 · Türkçe ve İngilizce paylaşım metinleri
 
 - 13 modda, Kupon ve 90 Dakika ekranlarında ayrı başlık ve skorsuz açıklama şablonları.

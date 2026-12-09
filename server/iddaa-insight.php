@@ -183,6 +183,7 @@ function iq_table(?array $t, ?array $row): ?array {
     if ($m <= 0.45 && $left <= 6 && $played >= 20) $m = 0.3;
     return ['rank' => $rank, 'teams' => $teams, 'played' => $played, 'points' => $row['pt'], 'ppg' => iq_r($row['pt'] / $played), 'gf' => $row['gf'], 'ga' => $row['ga'],
         'gfPerGame' => iq_r($row['gf'] / $played), 'gaPerGame' => iq_r($row['ga'] / $played), 'zone' => $zone, 'gapTop' => $gapTop, 'gapEurope' => $gapEurope, 'gapDrop' => $gapDrop,
+        'gapTop8' => $teams === 36 ? $at(8) - $row['pt'] : null, 'gapTop24' => $teams === 36 ? $at(24) - $row['pt'] : null,
         'motivation' => $m, 'five' => $row['five']];
 }
 function iq_row(?array $t, string $id, string $name): ?array {
@@ -577,7 +578,8 @@ function iq_published_forecast(array $cfg, string $home, string $away, int $kick
     if (!is_array($s) || !isset($s['home'], $s['away'], $p['expectedGoals']['home'], $p['expectedGoals']['away'])) return null;
     return ['id' => (string)$id, 'score' => ['home' => (int)$s['home'], 'away' => (int)$s['away']],
         'expectedGoals' => ['home' => (float)$p['expectedGoals']['home'], 'away' => (float)$p['expectedGoals']['away']],
-        'probabilities' => $p['probabilities'] ?? null, 'modelVersion' => $p['quality']['modelVersion'] ?? null];
+        'probabilities' => $p['probabilities'] ?? null, 'modelVersion' => $p['quality']['modelVersion'] ?? null,
+        'calibration' => empty($p['forecastReview']['version']) ? null : ['home'=>$p['expectedGoals']['home']/$p['forecastReview']['base']['home'], 'away'=>$p['expectedGoals']['away']/$p['forecastReview']['base']['away']]];
 }
 function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now): array {
     $p = 'events?st=1&type=0&version=0'; $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact')[$p] ?? null; $out = [];

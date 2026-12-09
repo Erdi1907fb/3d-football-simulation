@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../server/lib.php';
+require __DIR__.'/../server/week-forecast.php';
+function check(bool $v,string $message):void {if(!$v)throw new RuntimeException($message);}
+$dir=sys_get_temp_dir().'/next90-review-test-'.bin2hex(random_bytes(6));mkdir($dir);
+try {
+    $cfg=['storage_dir'=>$dir,'timezone'=>'Europe/Istanbul'];
+    $time=new DateTimeImmutable('2026-12-09T22:00:00+03:00');
+    $older=$time->modify('-1 day');$now=$time->modify('+2 hours');
+    $make=fn($id,$home,$away,$kick)=>['id'=>$id,'home'=>$home,'away'=>$away,'round'=>6,'kickoff'=>$kick->format(DATE_ATOM),'date'=>$kick->format('Y-m-d')];
+    $round=[$make('a','arsenal','bayern',$older),$make('b','galatasaray','psg',$time)];
+    $data=['competitionId'=>'ucl','season'=>'2026-27','matches'=>$round,'teams'=>[['id'=>'arsenal','name'=>'Arsenal'],['id'=>'bayern','name'=>'Bayern Munich'],['id'=>'galatasaray','name'=>'Galatasaray'],['id'=>'psg','name'=>'Paris Saint-Germain']]];
+    $predictions=[];$events=[];
+    foreach($round as $i=>$row){
+        $p=sw_fixture($row,$data,[]);$p['createdAt']=(new DateTimeImmutable($p['kickoff']))->modify('-1 day')->format(DATE_ATOM);
+        $p['publishedScore']=['home'=>2,'away'=>1];$p['expectedGoals']=['home'=>1.7,'away'=>.9];$p['probabilities']=['home'=>.58,'draw'=>.24,'away'=>.18];
+        $predictions[$p['id']]=$p;
+        $events[$row['date']]=['events'=>[($i+101)=>['d'=>strtotime($p['kickoff']),'h'=>$p['home']['name'],'a'=>$p['away']['name'],'s'=>6,'home'=>['g'=>2,'ht'=>1,'co'=>7],'away'=>['g'=>1,'ht'=>0,'co'=>3]]]];
+    }
+    pp_write($dir.'/state.json',['predictions'=>$predictions]);
+    $fetch=fn($date)=>$events[$date]??[];
+    $open=fr_review($cfg,'ucl',$data,$time->modify('+45 minutes'),$fetch);
+    check($open['closedRounds']===0,'A round cannot close on Tuesday or while Wednesday is playing');
+    $original=reset($predictions);
+    $schedule=fn($date)=>['matches'=>[['id'=>101,'kickoff'=>$older->format(DATE_ATOM),'league'=>['name'=>'UEFA Şampiyonlar Ligi']]]];
+    $payload=['kind'=>'90-minute','rows'=>[['id'=>101,'kickoff'=>$older->format(DATE_ATOM),'score'=>[2,1],'probabilities'=>$original['probabilities']]]];
+    check(fr_store_studio($cfg,$payload,$older->modify('-30 minutes'),$schedule)['saved']===1,'90 minute forecast persisted on the server');
+    check(fr_store_studio($cfg,$payload,$older->modify('-25 minutes'),$schedule)['saved']===0,'Duplicate is idempotent');
+    check(fr_store_studio($cfg,$payload,$older->modify('+1 minute'),$schedule)['saved']===0,'Never accept a forecast after kickoff');
+    $coupon=['kind'=>'coupon','rows'=>[['id'=>101,'kickoff'=>$older->format(DATE_ATOM),'tier'=>'low','market'=>48,'outcome'=>'Üst','line'=>9.5,'odds'=>1.8,'probability'=>.58]]];
+    check(fr_store_studio($cfg,$coupon,$older->modify('-30 minutes'),$schedule)['saved']===1,'Coupon archived on server');
+    $open=fr_review($cfg,'ucl',$data,$now,fn($date)=>$date===$time->format('Y-m-d')?[]:$fetch($date));
+    check($open['closedRounds']===0,'Missing once elapsed still waits for result');
+    $closed=fr_review($cfg,'ucl',$data,$now->modify('+11 minutes'),$fetch);
+    check($closed['closedRounds']===1,'Round closes once all results known');
+    $record=pp_read($dir.'/forecast-review-ucl.json')['rounds']['week-6'];
+    check($record['summary']['exactScores']===2 && $record['studio']['coupon']['correct']===1 && $record['studio']['90-minute']['exact']===1,'Reports count only available pre-match snapshots');
+    $archive=$dir.'/forecast-studio-'.$older->format('Y-m-d').'.json';$originalStudio=pp_read($archive);
+    check(fr_compact_studio($cfg,$now)===0,'Do not archive during the active evaluation window');
+    check(fr_compact_studio($cfg,$now->modify('+37 days'))===1&&!is_file($archive)&&fr_studio_read($archive)===$originalStudio,'Compact only reviewed records and read them back exactly');
+    check(fr_fit([[$record['matches'][0]]],[])['status']==='collecting','Small slate must not promote');
+    check(fr_stage('UEFA Champions League Quarter-finals - 2nd Leg')['leg']===2,'Verified second leg');
+    check(fr_stage('Qualifying play-offs 2nd leg')===null,'Do not confuse qualifiers and knockout rounds');
+    check(fr_result($original,[101=>['d'=>$older->getTimestamp(),'h'=>'Arsenal','a'=>'Bayern Munich','s'=>6,'home'=>['g'=>null],'away'=>['g'=>1]]],null,$older->getTimestamp())===null,'Missing score is not zero');
+    $enriched=$original;$enriched['analysis']['iddaa']['tables']=['home'=>['rank'=>9,'points'=>9,'played'=>5,'gapTop8'=>1,'gapTop24'=>-4],'away'=>['rank'=>20,'points'=>4,'played'=>5,'gapTop8'=>6,'gapTop24'=>-1]];
+    check(fr_context($enriched,[],$older->modify('-1 day'))['home']['remaining']===3,'UEFA league matches remaining uses eight rounds');
+    $slates=[];
+    for($i=0;$i<7;$i++)for($j=0;$j<18;$j++)$slates[$i][]=['kickoff'=>($i+2)*604800+$j,'prediction'=>['base'=>['home'=>1.5,'away'=>1.3],'features'=>[],'at'=>($i+2)*604800-3600],'result'=>['score'=>['home'=>2,'away'=>1]]];
+    check(fr_fit($slates,[])['status']==='promoted','Stable correction must be able to pass chronological holdout');
+    foreach($slates[6] as &$r)$r['result']['score']=['home'=>0,'away'=>4];unset($r);
+    foreach($slates[5] as &$r)$r['result']['score']=['home'=>0,'away'=>4];unset($r);
+    check(fr_fit($slates,[])['status']==='retained','Reject correction when validation score falls');
+    echo "forecast-review: OK\n";
+} finally {foreach(glob($dir.'/*') as $file)unlink($file);rmdir($dir);}

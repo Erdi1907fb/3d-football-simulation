@@ -21,6 +21,18 @@ try{
         elseif($action==='replay'){$id=$_GET['id']??'';if(!is_string($id)||!preg_match('/^[a-f0-9]{24}$/',$id))throw new InvalidArgumentException('Invalid fixture');$out=s3_replay($state,$id,$now);if(!$out){http_response_code(409);$out=['error'=>'prediction_not_ready'];}}
         elseif($action==='lineups'){$id=$_GET['id']??'';if(!is_string($id)||!preg_match('/^[a-f0-9]{24}$/',$id))throw new InvalidArgumentException('Invalid fixture');$p=$state['predictions'][$id]??null;if(!$p||!pp_released($p,$now))throw new InvalidArgumentException('Unknown fixture');$out=pp_players_snapshot($p,$cfg,$now);header('Cache-Control: no-store');}
         elseif($action==='report')$out=s3_report($state,$now);
+        elseif($action==='forecast-review'){
+            $id=$_GET['competition']??'ucl';
+            if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
+            $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
+            $out=['competition'=>$id,'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
+                'rounds'=>array_map(function($r){
+                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void']));
+                    $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>$m['prediction']['score']??null,'result'=>$m['result']],$r['matches']);
+                    return $summary;
+                },array_slice($data['rounds']??[],-20,null,true))];
+        }
+
         elseif($action==='daily'){$date=$_GET['date']??pp_bulletin_day($now);if(!pp_valid_date($date))throw new InvalidArgumentException('Invalid date');$out=pp_daily($state,$cfg,$date,$now);}
         elseif(in_array($action,['ucl-data','uefa-data'],true))$out=pp_ucl_dataset($state);
         elseif($action==='health')$out=pp_public_health($state,$cfg,$now);

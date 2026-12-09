@@ -1,3 +1,7 @@
+## V339 · Haftalık tahmin değerlendirmesi
+
+Hostinger cron işi tamamlanmış hafta ve turları inceleyerek sunucudaki maç önü tahminlerini kesin sonuçlarla karşılaştırır. Kalibrasyon yeni tahminlere uygulanır. Stüdyoların otomatik tahminleri sunucuda ayrı saklanır. Paylaşım açıklamaları kısaltıldı.
+
 ## V338 · Moda göre paylaşım metinleri
 
 Maç merkezi, bağımsız stüdyolar ve turnuva bölümleri, seçilen dilde kopyalanabilir video başlığı ve skorsuz açıklama sunar. Günün Kuponu ile 90 Dakika ayrı şablon kullanır. İngilizce Langırt adı sayfada ve videoda Pinball’dır.

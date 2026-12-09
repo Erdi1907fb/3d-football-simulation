@@ -219,7 +219,7 @@ function idd_results_compact(string $p, array $d): ?array {
     foreach (($d['events'] ?? []) as $e) {
         if (!is_array($e) || !isset($e['eventId'])) continue;
         $id = (int)$e['eventId']; $x = $sc[(string)$id] ?? null;
-        $side = function ($t) { return is_array($t) ? ['g' => (int)($t['r'] ?? 0), 'ht' => (int)($t['ht'] ?? 0), 'co' => isset($t['co']) ? (int)$t['co'] : null,
+        $side = function ($t) { return is_array($t) ? ['g' => isset($t['r']) && is_numeric($t['r']) ? (int)$t['r'] : null, 'ht' => isset($t['ht']) && is_numeric($t['ht']) ? (int)$t['ht'] : null, 'co' => isset($t['co']) ? (int)$t['co'] : null,
             'hco' => isset($t['hco']) ? (int)$t['hco'] : null, 'yc' => isset($t['yc']) ? (int)$t['yc'] : null, 'rc' => isset($t['rc']) ? (int)$t['rc'] : null] : null; };
         $o[(string)$id] = ['h' => mb_substr((string)($e['homeTeam'] ?? ''), 0, 60), 'a' => mb_substr((string)($e['awayTeam'] ?? ''), 0, 60), 'd' => (int)($e['eventDate'] ?? 0),
             'phase' => (int)($e['phase'] ?? 0), 's' => is_array($x) ? (int)($x['s'] ?? 0) : 0, 'min' => is_array($x) ? (int)($x['min'] ?? 0) : 0,

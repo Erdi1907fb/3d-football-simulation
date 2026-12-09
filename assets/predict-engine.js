@@ -71,7 +71,10 @@
     const fc = match.stats && match.stats.forecast;
     if (fc && fc.expectedGoals && fc.score) { lh = clamp(+fc.expectedGoals.home, 0.2, 3.8); la = clamp(+fc.expectedGoals.away, 0.15, 3.5); source = 'published'; }
     const grid = C.poissonGrid(lh, la);
-    const p1 = C.gridP(grid, (h, a) => h > a), px = C.gridP(grid, (h, a) => h === a), p2 = C.gridP(grid, (h, a) => h < a);
+    const published = fc?.probabilities;
+    const p1 = published?.home ?? C.gridP(grid, (h, a) => h > a);
+    const px = published?.draw ?? C.gridP(grid, (h, a) => h === a);
+    const p2 = published?.away ?? C.gridP(grid, (h, a) => h < a);
     const top = Math.max(p1, p2);
     const result = px >= top - 0.03 ? '0' : p1 >= p2 ? '1' : '2';
     /* The three likeliest scores of that result (weighted toward the expected total), one chosen per match with its

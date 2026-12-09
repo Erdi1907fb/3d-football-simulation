@@ -20,7 +20,7 @@ assert.equal(title('crossbar', 'tr'), 'AEK Athens - Galatasaray / Üst Direk Kap
 assert.equal(title('crossbar', 'en'), 'AEK Athens - Galatasaray / Crossbar Challenge ⚽');
 assert.equal(title('foosball', 'tr'), 'AEK Athens - Galatasaray / Langırt ⚽');
 assert.equal(title('foosball', 'en'), 'AEK Athens - Galatasaray / Pinball ⚽');
-assert.match(simulationCopy({ mode: 'foosball', groups }, 'en').description, /In this Pinball match/);
+assert.match(simulationCopy({ mode: 'foosball', groups }, 'en').description, /giant Pinball table/);
 assert.equal(socialCopy([{ home: 'AEK Athens', away: 'Galatasaray', league: 'UEFA Champions League' }], 'en', 'predict').title,
   'Champions League Preview | How Could the 90 Minutes Play Out? ⚽');
 
@@ -37,8 +37,9 @@ for (const mode of modes) {
 }
 const multiGoal = simulationCopy({ mode: 'japon', groups: [['A', 'B', 'C', 'D']] }, 'tr');
 assert.equal(multiGoal.title, 'A - B - C - D / Japon Kale ⚽');
-assert.match(multiGoal.description, /A · B · C · D/);
-assert.match(simulationCopy({ mode: 'eleven', groups, analysis: true }, 'en').description, /Pre-match information/);
+assert.doesNotMatch(multiGoal.description, /A · B · C · D/);
+assert.doesNotMatch(simulationCopy({ mode: 'footvolley', groups }, 'tr').description, /AEK Athens|Galatasaray|Ayak Tenisi|#Next90Sim/);
+assert.match(simulationCopy({ mode: 'eleven', groups, analysis: true }, 'en').description, /pre-match numbers/);
 assert.equal(simulationCopy({ mode: 'five', groups: [] }, 'en').description, '');
 assert.match(socialCopy([{ home: 'A', away: 'B' }], 'en', 'coupon').description, /Next90Sim/);
 assert.equal(socialCopy([{ home: 'A', away: 'B', kickoff: new Date().toISOString() }], 'en', 'coupon').title,

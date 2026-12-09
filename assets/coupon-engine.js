@@ -289,6 +289,8 @@
        * probable XI, head-to-head bogey side) is the statistics model when the server sent it. */
       const iq = st.insight && st.insight.model && st.insight.model.lambda;
       if (iq && iq.home > 0 && iq.away > 0) l = [iq.home, iq.away];
+      const calibration = st.forecast?.calibration || st.reviewCalibration;
+      if (l && calibration) l = l.map((v, i) => v * (calibration[i ? 'away' : 'home'] || 1));
       if (l) {
         const lh = clamp(l[0], 0.25, 3.5), la = clamp(l[1], 0.2, 3.2);
         out = { grid: poissonGrid(lh, la), lh, la, th, ta, rh, ra, h2h: st.h2h || [] };

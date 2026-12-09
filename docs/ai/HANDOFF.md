@@ -1,3 +1,11 @@
+## [2026-12-09] Codex · V339 — Tekrarlanan hafta değerlendirmesi ve kısa paylaşım açıklamaları
+
+- Dokuz organizasyonun mevcut cron rotasyonu ayrı hafta/tur raporları üretir. Tam fikstür bitmeden kapanış yapılmaz. İddaa bitmiş maç sonuçları ve yayımlanan istatistikler kullanılır. Uyuşmayan skorlar tekrar kontrol edilir.
+- Ana tahmin, sonuç, ilk yayımlanma zamanı ve model sürümü saklanır. Otomatik 90 Dakika ve Kupon kayıtları sunucuya önceden zaman damgalı olarak yazılır. Tarayıcıdan gelen stüdyo kayıtları raporda görünür ve model eğitiminde kullanılmaz.
+- Yeni kalibrasyon yalnız ayrı haftalarda ölçülen iyileşmeyle devreye girer. Lig sırası, UEFA ilk 8/24, dinlenme, sonraki fikstür ve doğrulanmış rövanş bağlamı kayıtlıdır. İddaa’da bulunmayan kupon istatistikleri değerlendirme dışı kalır.
+- Tek maçın takımları başlıkta varsa açıklamada tekrar etmez. Kısa Türkçe/İngilizce metin ve beş futbol etiketi kullanılır.
+- V338 tabanlı PHP. [Doğrulama ve çalışma notu](research/forecast-review-v339/README.md)
+
 ## [2026-12-08] Codex · V338 — modlara paylaşım alanı ve Pinball
 
 - Yerel değişiklik, Next90Sim başlığı ve skorsuz paylaşım açıklamasını maç merkezi, alt oyun modları ve bağımsız stüdyoların çıktı bölümüne ekler. Turnuva metni seçilen video bölümünün maçlarını listeler.
