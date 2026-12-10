@@ -58,20 +58,10 @@ function summarize(match) {
       corners:s.corners, offsides:s.offsides, yellow:s.yellow, red:s.red, expected:Math.round(s.xg * 100) / 100
     }));
   });
-  const momentum = Array(endMinute + 1).fill(0);
-  for (const e of match.events) {
-    const weight = ({ attack:.28, shot:.38, goal:.5, interception:.12 })[e.type];
-    if (!weight || ![0,1].includes(e.team)) continue;
-    const at = minute(e);
-    for (let offset = -2; offset <= 2; offset++) {
-      const target = at + offset;
-      if (target > 0 && target <= endMinute) momentum[target] += (e.team === 0 ? 1 : -1) * weight * (1 - Math.abs(offset) * .28);
-    }
-  }
   const lineups = match.lineups.map(team => ({
     formation:team.formation, players:team.players.map(p => p.name || p.shortName)
   }));
-  return { goals, events, stats, lineups, endMinute, momentum: momentum.map(v => Math.tanh(v)) };
+  return { goals, events, stats, lineups, endMinute };
 }
 self.onmessage = ({data}) => {
   const { token, replay, teams, lineups } = data;

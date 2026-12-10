@@ -29,6 +29,10 @@ try{
         $state=pp_read($cfg['storage_dir'].'/state.json');
         $out=s3_shared_replay($state,$id,$cfg,$now);
         if(!$out){http_response_code(409);$out=['error'=>'shared_replay_not_ready'];}
+    }elseif($method==='GET' && $action==='finished-matches'){
+        header('Cache-Control: public, max-age=30');
+        require_once __DIR__.'/server/finished-matches.php';
+        $out=['rounds'=>fm_rounds($cfg)];
     }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
         header('Cache-Control: public, max-age=30');
         $id=$_GET['competition']??'ucl';

@@ -1,3 +1,10 @@
+## [2026-12-10] Codex · V358 Bitmiş Maçlar ve momentum
+
+- `bitmis-maclar.php` ortak 90 Dakika video motorunu kullanır. Tek maç, aynı lig ve karışık lig; en fazla 10 maç. Gerçek kaynak akışı, uzatma olayları ve tam zaman istatistikleri tahmin kayıtlarına yazılmaz.
+- Şampiyonlar Ligi 6. hafta başlangıç arşivi 18 maçla doğrulandı. Cron, kapanış raporu hazır olunca turdaki FotMob maçlarını üçerli çeker. Turun tüm maçları eşleşene kadar önceki tur görünür.
+- Tahmin şeridi eski sürekli basınç hesabını ortak 11-11 skor ve olayları üzerine yeniden uygular. Form renkleri ve lig paletleri korunur. Gerçek uzatma xT verisi devre başına toplu değerdir. 120 dakika ve seri penaltılar için mevcut tur doğrulamasından bağımsız kapsam eklenmedi.
+- Chromium: tekli, 10 maç ve üç turnuva sonuç ekranı; üç tahmin düzeni; 90+2 gol ve 90+8 kart. Arşiv normalizasyonu dokuz turnuvada örnek gerçek maçlarla doğrulandı. V354–V357 kurucusu temiz kurulum kopyalarında doğrulandı.
+
 ## [2026-12-10] Codex · V357 ortak kayıt kapsamı
 
 - Canlı bülten örneğindeki isim ayrılıkları ve arşivdeki sağlayıcı kopyaları giderildi. 63/63 maç 11-11 kimliğine bağlandı. Kontrol edilen takımların yerel kadro arşivinde tam ilk 11 var.

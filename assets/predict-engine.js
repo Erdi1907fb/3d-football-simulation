@@ -129,6 +129,42 @@
     return estimate;
   }
 
+  function pressureRaw(match, lh, la, goals, end = 90) {
+    /* Open-play pressure, before any sending-off is applied. */
+    const flow = rng(hash(match.id + '|pressure'));
+    const base = clamp((lh - la) / (lh + la || 1) * 0.75, -0.55, 0.55);
+    const ph = [flow() * 6.28, flow() * 6.28, flow() * 6.28], fq = [0.11 + flow() * 0.05, 0.27 + flow() * 0.08, 0.6 + flow() * 0.2];
+    const raw = [];
+    for (let m = 0; m <= end; m++) {
+      let v = base + 0.32 * Math.sin(m * fq[0] + ph[0]) + 0.22 * Math.sin(m * fq[1] + ph[1]) + 0.16 * Math.sin(m * fq[2] + ph[2]) + (flow() - 0.5) * 0.5;
+      for (const g of goals) {
+        const s = g.side === 0 ? 1 : -1, d = g.min - m;
+        const build = g.kind === 'setpiece' ? 1.1 : g.kind === 'penalty' ? 0.75 : 0.95;
+        if (d >= 0 && d <= 6) v += s * build * Math.exp(-((d - 1) ** 2) / (g.kind === 'penalty' ? 2.5 : 5));
+        if (d < 0 && d >= -9) v -= s * 0.4 * Math.exp(-((d + 4) ** 2) / 10);
+      }
+      raw.push(v);
+    }
+    return raw;
+  }
+
+  function shapePressure(raw, events) {
+    const sentOff = [null, null];
+    for (const e of events) if ((e.type === 'red' || e.type === 'second-yellow') && sentOff[e.side] == null) sentOff[e.side] = e.min;
+    /* Spiky like a pressure chart: soft-clip, then sharpen the peaks. */
+    return raw.map((v, m) => {
+      for (const side of [0, 1]) if (sentOff[side] != null && m > sentOff[side]) v += (side === 0 ? -1 : 1) * 0.28 * Math.min(1, (m - sentOff[side]) / 6);
+      const c = Math.tanh(v * 1.1);
+      const k = Math.sign(c) * Math.pow(Math.abs(c), 1.35);
+      return m === 0 || m === 45 ? k * 0.3 : k;
+    });
+  }
+
+  function predictionMomentum(match, expected, story) {
+    return shapePressure(pressureRaw(match, Number(expected?.home) || 0, Number(expected?.away) || 0,
+      story.goals, story.endMinute || 90), story.events);
+  }
+
   function timeline(match, gh, ga, lh, la, iq) {
     const r = rng(hash(String(match.id) + '|' + match.home + '|' + match.away));
     const style = iq && iq.style || {}, sides = ['home', 'away'];
@@ -207,21 +243,7 @@
       }
     }
     goals.sort((x, y) => x.min - y.min);
-    /* Open-play pressure, before any sending-off is applied. */
-    const flow = rng(hash(match.id + '|pressure'));
-    const base = clamp((lh - la) / (lh + la) * 0.75, -0.55, 0.55);
-    const ph = [flow() * 6.28, flow() * 6.28, flow() * 6.28], fq = [0.11 + flow() * 0.05, 0.27 + flow() * 0.08, 0.6 + flow() * 0.2];
-    const raw = [];
-    for (let m = 0; m <= 90; m++) {
-      let v = base + 0.32 * Math.sin(m * fq[0] + ph[0]) + 0.22 * Math.sin(m * fq[1] + ph[1]) + 0.16 * Math.sin(m * fq[2] + ph[2]) + (flow() - 0.5) * 0.5;
-      for (const g of goals) {
-        const s = g.side === 0 ? 1 : -1, d = g.min - m;
-        const build = g.kind === 'setpiece' ? 1.1 : g.kind === 'penalty' ? 0.75 : 0.95;
-        if (d >= 0 && d <= 6) v += s * build * Math.exp(-((d - 1) ** 2) / (g.kind === 'penalty' ? 2.5 : 5));
-        if (d < 0 && d >= -9) v -= s * 0.4 * Math.exp(-((d + 4) ** 2) / 10);
-      }
-      raw.push(v);
-    }
+    const raw = pressureRaw(match, lh, la, goals);
     const against = (side, min) => {
       const recent = (raw[min - 2] + raw[min - 1] + raw[min]) / 3;
       return clamp((side ? recent : -recent), 0, 1);
@@ -297,15 +319,7 @@
       events.push({ min, side, type: 'penalty-miss', player, saved: penaltyRng() < .68 });
     }
     events.sort((x, y) => x.min - y.min || x.side - y.side);
-    const sentOff = [null, null];
-    for (const e of events) if ((e.type === 'red' || e.type === 'second-yellow') && sentOff[e.side] == null) sentOff[e.side] = e.min;
-    /* Spiky like a pressure chart: soft-clip, then sharpen the peaks. */
-    const momentum = raw.map((v, m) => {
-      for (const side of [0, 1]) if (sentOff[side] != null && m > sentOff[side]) v += (side === 0 ? -1 : 1) * 0.28 * Math.min(1, (m - sentOff[side]) / 6);
-      const c = Math.tanh(v * 1.1);
-      const k = Math.sign(c) * Math.pow(Math.abs(c), 1.35);
-      return m === 0 || m === 45 ? k * 0.3 : k;
-    });
+    const momentum = shapePressure(raw, events);
     return { goals, events, momentum };
   }
 
@@ -449,5 +463,5 @@
     return parts.join(' · ');
   }
 
-  return { predict, timeline, singleStats, scoreAt, marketLambdas, theme, THEMES, competitions, competitionFor, competitionGroups, reason, hash };
+  return { predict, timeline, predictionMomentum, singleStats, scoreAt, marketLambdas, theme, THEMES, competitions, competitionFor, competitionGroups, reason, hash };
 });

@@ -1,3 +1,8 @@
+## V358 · 2026-12-10
+
+- Bitmiş Maçlar stüdyosu, tamamlanan dokuz turnuva turu için arşiv ve 90+ olayları.
+- Tekli ve iki çoklu tahmin düzeninde sürekli momentum çizimi geri alındı.
+
 ## V357 · 90 Dakika ortak kayıt kapsamı
 
 - Sağlayıcı takım adları ve yinelenen kayıtlar aynı 11-11 kimliğine bağlanır. İki stüdyoda sekiz günlük yayın aralığı ve otomatik hazırlama.

@@ -4,10 +4,13 @@
   'use strict';
   const P = window.Next90Predict, PV = window.Next90PredictVideo, PA = window.Next90PredictAudio, CV = window.Next90CouponVideo;
   const $ = id => document.getElementById(id);
+  const finished = document.body.dataset.studio === 'finished';
   const en = new URLSearchParams(location.search).get('lang') === 'en';
   const tr = (a, b) => (en ? b : a);
   const MAX = 10, DAYS = 8;
   const TEXT = {
+    finishedNav: ['Bitmiş Maçlar', 'Finished Matches'],
+    forecastNav: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'],
     home: ['← Ana sayfa', '← Home'], title: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'], eyebrow: ['YENİ · HAFTANIN MAÇLARI PRO', 'NEW · MATCHES OF THE WEEK PRO'],
     subtitle: ['Turnuvayı ve günü seç (ör. Şampiyonlar Ligi salı / çarşamba), en fazla 10 maç: iddaa oranları ve istatistiklerle skor tahmini, 90 dakikalık momentum grafikli video (TR/EN, 1080p/1440p, 60 FPS).', 'Pick the competition and day (e.g. Champions League Tuesday / Wednesday), up to 10 matches: score predictions from iddaa prices and statistics, a 90-minute momentum video (TR/EN, 1080p/1440p, 60 FPS).'],
     layout: ['Video düzeni', 'Video layout'], multi: ['Çoklu maç', 'Multiple matches'], single: ['Tek maç', 'Single match'],
@@ -33,6 +36,24 @@
     closePreview: ['Önizlemeyi kapat ve maç seç', 'Close preview and pick matches'],
     close: ['Kapat', 'Close'], copyLink: ['Bağlantıyı kopyala', 'Copy link'], downloadLink: ['Video indirme bağlantısı', 'Video download link'],
   };
+  if (finished) {
+    Object.assign(TEXT, {
+      title: TEXT.finishedNav,
+      eyebrow: ['MAÇ ARŞİVİ', 'MATCH ARCHIVE'],
+      subtitle: ['Tamamlanan haftalardan en fazla 10 maç seç. Gerçek skor, maç olayları ve FotMob momentumuyla bir video hazırla.', 'Pick up to 10 matches from completed rounds. Create a video using actual scores, match events and FotMob momentum.'],
+      step1: ['1 · Sonuç arşivi', '1 · Results archive'],
+      load: ['Bitmiş maçları getir', 'Load finished matches'],
+      build: ['Maç videosunu hazırla', 'Prepare match video'],
+      step3: ['3 · Maç sonuçları', '3 · Match results'],
+      empty: ['Video için maç seç.', 'Select matches for the video.'],
+      editNote: ['Skor ve olaylar kaynak kaydından alınır.', 'Scores and events come from the source match record.'],
+      disclaimer: ['Kaynak: FotMob. Uzatma bölümündeki momentum, sağlayıcının her devre için yayımladığı toplu değeri gösterir. Sesler canlandırmadır.', 'Source: FotMob. Stoppage-time momentum uses the provider’s aggregate for each half. Audio is recreated.'],
+      speed: ['Video hızı (1× yaklaşık 50 sn)', 'Video speed (1× about 50 s)']
+    });
+    $('prReview').hidden = true;
+    $('prCanvas').setAttribute('aria-label', tr('Bitmiş maç videosu önizlemesi', 'Finished match video preview'));
+  }
+  document.title = 'next90sim · ' + tr(...TEXT.title);
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
   for (const el of document.querySelectorAll('[data-aria]')) el.setAttribute('aria-label', tr(...TEXT[el.dataset.aria]));
   document.documentElement.lang = en ? 'en' : 'tr';
@@ -60,7 +81,33 @@
   const dayName = (d, lang) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
   $('prLoad').onclick = async () => {
-    if (busy) return;
+    if (busy || building) return;
+    if (finished) {
+      $('prLoad').disabled = true;
+      status(tr('Sonuç arşivi yükleniyor…', 'Loading the results archive…'));
+      try {
+        const response = await fetch('api.php?action=finished-matches', { cache: 'no-store' });
+        if (!response.ok) throw Error(response.status);
+        const { rounds } = await response.json();
+        all = rounds.flatMap(round => {
+          const c = P.competitionFor({ id:round.competition });
+          return c ? round.matches.map(match => ({
+            ...match, round:round.round, season:round.season, siteLeague:true,
+            league:{ id:c.id, name:c.tr, priority:c.id === 'ucl' ? 0 : 1 }
+          })) : [];
+        });
+        $('prLoaded').textContent = tr(all.length + ' maç · ' + rounds.length + ' tamamlanmış hafta veya tur',
+          all.length + ' matches · ' + rounds.length + ' completed rounds');
+        renderComps();
+        status(all.length ? tr('Turnuvayı, günü ve maçları seç.', 'Choose a competition, day and matches.')
+          : tr('Henüz yayımlanan hafta yok.', 'No completed rounds have been published yet.'));
+      } catch {
+        status(tr('Sonuç arşivi alınamadı.', 'Could not load the results archive.'));
+      } finally {
+        $('prLoad').disabled = false;
+      }
+      return;
+    }
     $('prLoad').disabled = true; status(tr('Bülten yükleniyor…', 'Loading the bulletin…'));
     const base = Date.now() + 3 * 3600000, dates = [];
     for (let i = 0; i < DAYS; i++) dates.push(new Date(base + i * 86400000).toISOString().slice(0, 10));
@@ -73,14 +120,24 @@
     renderComps();
   };
 
+  function roundLabel(round) {
+    const week = /^week-(\d+)$/.exec(round);
+    if (week) return tr(week[1] + '. hafta', 'Matchweek ' + week[1]);
+    const phases = {
+      playoff:['Play-off','Play-off'], 'round-of-16':['Son 16','Round of 16'],
+      'quarter-final':['Çeyrek final','Quarter-final'], 'semi-final':['Yarı final','Semi-final'], final:['Final','Final']
+    };
+    const phase = phases[round];
+    return phase ? tr(...phase) : round.replace(/-/g, ' ');
+  }
   function comps() {
     const map = new Map();
-    for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, n: 0 }); map.get(k).n++; }
+    for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, round:m.round, n: 0 }); map.get(k).n++; }
     return [...map.values()].sort((a, b) => (b.site - a.site) || /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(b.name) - /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(a.name) || a.prio - b.prio || a.name.localeCompare(b.name, 'tr'));
   }
   function renderComps() {
     const sel = $('prComp'); sel.textContent = '';
-    for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name + ' (' + c.n + ')'; sel.append(o); }
+    for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = (finished ? competitionName(P.competitionFor(c)) + ' · ' + roundLabel(c.round) : c.name) + ' (' + c.n + ')'; sel.append(o); }
     sel.disabled = !all.length;
     picked = []; mixedLeagues = []; preds = [];
     renderFilters(); renderPreds(); prepareVideo();
@@ -311,7 +368,7 @@
       return publishedReplay(row.id,true,await job);
     }
     let worker;
-    try { worker = new Worker('assets/predict-replay-worker.js?v=356'); }
+    try { worker = new Worker('assets/predict-replay-worker.js?v=358'); }
     catch { return predictions.map(p => p.match.stats?.forecast?.id ? { ...p,replayUnavailable:true } : p); }
     const pending = new Map();
     let workerError;
@@ -338,6 +395,7 @@
             pending.set(token,{resolve,reject});
             worker.postMessage({token,replay,teams,lineups});
           });
+          story.momentum = P.predictionMomentum(match, replay.expectedGoals, story);
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
             expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
           const p = P.predict({ ...match, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
@@ -363,6 +421,13 @@
     const selection = ms.map(m => m.id);
     $('prBuild').disabled = true; status(tr('Oranlar ve istatistikler çekiliyor…', 'Fetching prices and statistics…'));
     try {
+      if (finished) {
+        preds = ms.map(match => ({ match, story:match.story, score:match.score, replaySynced:true }));
+        await loadCrests();
+        renderPreds();
+        status(tr(preds.length + ' maç için video hazır.', 'Video ready for ' + preds.length + ' matches.'));
+        return;
+      }
       const r = await fetch('kupon-api.php?action=odds' + (isSingle() ? '&studio=single' : '') + '&ids=' + selection.join(','), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const odds = await r.json(), stats = odds.stats || {};
@@ -398,7 +463,7 @@
       status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
       await loadCrests();
       renderPreds();
-    } catch (e) { status(tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
+    } catch (e) { status(finished ? tr('Maç videosu hazırlanamadı.', 'Could not prepare the match video.') : tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
     finally { building = false; prepareVideo(); count(); }
   };
 
@@ -406,6 +471,21 @@
     const box = $('prPreds'); box.textContent = '';
     preds.forEach((p, i) => {
       const d = document.createElement('div'); d.className = 'pred';
+      if (finished) {
+        const names = document.createElement('b');
+        names.textContent = clubName(p.match.home, en ? 'en' : 'tr') + ' – ' + clubName(p.match.away, en ? 'en' : 'tr') + ' · ' + p.score.join('–');
+        const detail = document.createElement('small');
+        const source = document.createElement('a');
+        source.href = p.match.source;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        source.textContent = 'FotMob';
+        detail.append(p.match.season + ' · ' + roundLabel(p.match.round) + ' · ', source);
+        d.append(names, detail);
+        box.append(d);
+        return;
+      }
+
       const top = document.createElement('div'); top.className = 'top';
       const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
       const sc = document.createElement('div'); sc.className = 'sc';
@@ -519,15 +599,27 @@
     const groups = isMixed() ? P.competitionGroups(preds).map(g => ({
       ...g, logo: leagueLogoFor(preds[g.indices[0]], g.competition), date: dateLabel(lang,g.indices.map(i => preds[i]))
     })) : null;
-    const localizedNames = isMixed() ? Object.fromEntries(preds.flatMap(({match}) =>
+    const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
-    return { preds, layout, groups, localizedNames, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (lang === 'en' ? 'Match Day' : 'Maç Günü') : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, finished, layout, groups, localizedNames, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
       const competition = s.layout === 'mixed' ? P.competitionFor(match.league) : null;
       return { ...match, league: competition ? competition[s.lang] : match.league, home: clubName(match.home,s.lang), away: clubName(match.away,s.lang) };
     }) : [];
+    if (finished && s) {
+      const english = s.lang === 'en';
+      const fixtures = matches.map(m => m.home + ' - ' + m.away);
+      const heading = english ? 'Match Results' : 'Maç Sonuçları';
+      const title = (matches.length === 1 ? fixtures[0] : (s.groups?.length > 1 ? '' :
+        (P.competitionFor(s.preds[0].match.league)?.[s.lang] || '') + ' | ') + heading) + ' ⚽';
+      const intro = english ? 'Follow how the match unfolded, from the opening whistle to the final minutes.'
+        : 'İlk düdükten son dakikaya kadar maçın nasıl değiştiğini izle.';
+      const tags = english ? '#Football #MatchResults #FootballStats #MatchAnalysis #Next90Sim'
+        : '#Futbol #MaçSonuçları #Futbolİstatistikleri #MaçAnalizi #Next90Sim';
+      return { title, description:[intro, ...(matches.length > 1 ? [fixtures.join('\n')] : []), 'FotMob · Next90Sim', tags].join('\n\n') };
+    }
     return Share.socialCopy(matches, s?.lang, s?.layout === 'single' ? 'predict-single' : s?.layout === 'mixed' ? 'predict-mixed' : 'predict', s?.dateLabel);
   }
   function setOrderDisabled(disabled) {
@@ -877,12 +969,13 @@
         'Sonuçlar yüklenemedi. Tekrar denemek için turnuvaya dokun.', 'Could not load results. Select the competition to retry.');
     }
   }
-  review.addEventListener('toggle', () => { if (review.open) loadReview(true); });
+  review.addEventListener('toggle', () => { if (!finished && review.open) loadReview(true); });
   document.addEventListener('visibilitychange', () => {
-    if (review.open && !document.hidden) loadReview(true);
+    if (!finished && review.open && !document.hidden) loadReview(true);
   });
-  setInterval(() => { if (review.open && !document.hidden) loadReview(true); }, 5 * 60 * 1000);
-  loadReview();
+  setInterval(() => { if (!finished && review.open && !document.hidden) loadReview(true); }, 5 * 60 * 1000);
+  if (!finished) loadReview();
+  else { review.open = false; void $('prLoad').onclick(); }
   draw();
   window.Next90PredictStudio = { get state() { return { all, picked, preds, video }; }, set clock(v) { clock = v; draw(); } };
 })();

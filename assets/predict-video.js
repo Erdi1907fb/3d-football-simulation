@@ -1,7 +1,7 @@
 /* V323 Skor Tahmini · 90 Dakika — the 9:16 video (1080×1920 layout, drawn at any export size).
  * Header: competition title in its own colours, "score predictions" line, a 90-minute timeline with the running clock.
  * Body: up to 10 matches, one row each — crests, names and the running score on the left, a pressure ("momentum")
- * chart on the right that is drawn minute by minute (home above, away below, half-time gap), goal markers on the
+ * chart on the right that is drawn minute by minute (home above, away below, half-time marker), goal markers on the
  * chart edge when a goal goes in. Full time holds the predicted scores with a call to comment.
  * Half time is a real pause: the clock stops at 45' for a couple of seconds (two-blow whistle), then the second half
  * kicks off with its own whistle; full time uses the three-blow whistle (the site's own recordings, assets/audio).
@@ -29,7 +29,8 @@
   function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
   function createShow(spec) {
-    const preds = (spec.preds || []).slice(0, 10);
+    let preds = (spec.preds || []).slice(0, 10);
+    const finished = !!spec.finished;
     if (!preds.length) return null;
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
     const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
@@ -46,25 +47,48 @@
     const added = (half, max) => single ? Math.min(max, Math.round(incidents
       .filter(e => (e.min <= 45 ? 1 : 2) === half).reduce((sum, e) => sum + delay(e), 0))) : 0;
     const sharedEnd = Math.max(0, ...preds.map(p => p.story.endMinute || 0));
-    const addedFirst = sharedEnd ? 0 : added(1, 3);
-    const addedSecond = sharedEnd ? sharedEnd - 90 : added(2, 6);
-    const lastMinute = sharedEnd || 90;
+    const addedFirst = finished ? Math.max(...preds.map(p => p.story.added[0])) : sharedEnd ? 0 : added(1, 3);
+    const addedSecond = finished ? Math.max(...preds.map(p => p.story.added[1])) : sharedEnd ? sharedEnd - 90 : added(2, 6);
+    const split = 45 + (finished ? addedFirst : 0);
+    const lastMinute = finished ? 90 + addedFirst + addedSecond : sharedEnd || 90;
     const tick = event => event.tick ?? event.min;
-    const eventMinute = minute => minute > 90 ? '90+' + (minute - 90) + '′' : minute + '′';
+    const eventMinute = (minute, extra = 0) => extra ? minute + '+' + extra + '′' : minute > 90 ? '90+' + (minute - 90) + '′' : minute + '′';
+    const chartMinute = mm => finished && mm > 45 ? mm + addedFirst : mm;
+    if (finished) {
+      preds = preds.map(p => {
+        const { story } = p;
+        const map = e => ({ ...e, tick:chartMinute(e.min) + e.added });
+        const [first, second] = story.added;
+        const momentum = [[0, 0]];
+        for (const [m, v] of story.points) {
+          if (m === 45.5 || m === 90.5) {
+            const at = m === 45.5 ? 45 : 90 + addedFirst;
+            const extra = m === 45.5 ? first : second;
+            if (extra) {
+              momentum.push([at + Math.min(.5, extra), v]);
+              if (extra > .5) momentum.push([at + extra, v]);
+            }
+          } else {
+            momentum.push([chartMinute(m), v]);
+          }
+        }
+        return { ...p, story:{ ...story, goals:story.goals.map(map), events:story.events.map(map), momentum, graphEnd:90+addedFirst+second } };
+      });
+    }
     const minuteDuration = D / (90 + addedFirst + addedSecond);
     const tGame = T_INTRO / SP, tReg1 = tGame + 45 * minuteDuration;
     const tHT = tReg1 + addedFirst * minuteDuration;
     const tH2 = tHT + Math.max(1.1, T_HT / SP), tReg2 = tH2 + 45 * minuteDuration;
     const tFT = tReg2 + addedSecond * minuteDuration, duration = tFT + Math.max(1.7, T_FT / SP);
-    const minuteAt = t => t < tHT ? clamp((t - tGame) / minuteDuration, 0, 45)
-      : t < tH2 ? 45 : clamp(45 + (t - tH2) / minuteDuration, 45, lastMinute);
-    const timeOf = mm => mm <= 45 ? tGame + mm * minuteDuration : tH2 + (mm - 45) * minuteDuration;
+    const minuteAt = t => t < tHT ? clamp((t - tGame) / minuteDuration, 0, split)
+      : t < tH2 ? split : clamp(split + (t - tH2) / minuteDuration, split, lastMinute);
+    const timeOf = mm => mm <= split ? tGame + mm * minuteDuration : tH2 + (mm - split) * minuteDuration;
     const isBreak = t => t >= tHT && t < tH2;
     function matchClock(t) {
       const m = minuteAt(t);
       const firstAdded = addedFirst && t >= tReg1 && t < tHT;
       const secondAdded = addedSecond && t >= tReg2 && t < tFT;
-      const elapsed = firstAdded ? (t - tReg1) / minuteDuration : secondAdded ? (t - tReg2) / minuteDuration : m;
+      const elapsed = firstAdded ? (t - tReg1) / minuteDuration : secondAdded ? (t - tReg2) / minuteDuration : (finished && t >= tH2 ? m - addedFirst : m);
       const seconds = Math.floor(elapsed * 60 + 1e-7);
       return (firstAdded ? '45+' : secondAdded ? '90+' : '') +
         String(Math.floor(seconds / 60)).padStart(firstAdded || secondAdded ? 1 : 2, '0') + ':' + String(seconds % 60).padStart(2, '0');
@@ -76,7 +100,7 @@
     const groupGap = 12, groupHeader = 42, matchGap = 6;
     const mixedRowH = mixed ? Math.min(174, (1164 - groups.length * groupHeader -
       (groups.length - 1) * groupGap - (n - groups.length) * matchGap) / n) : 0;
-    const sub = spec.subtitle || (tr ? 'SKOR TAHMİNLERİ' : 'SCORE PREDICTIONS');
+    const sub = spec.subtitle || (finished ? (tr ? 'MAÇ SONUÇLARI' : 'MATCH RESULTS') : tr ? 'SKOR TAHMİNLERİ' : 'SCORE PREDICTIONS');
     const goalTimes = [];
     preds.forEach((p, i) => p.story.goals.forEach(g => goalTimes.push({ t: timeOf(tick(g)), row: i, side: g.side })));
 
@@ -167,11 +191,14 @@
       const fx = x0 + (x1 - x0) * m / lastMinute;
       const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, th.accent); g.addColorStop(1, th.accent2 || '#fff');
       if (m > 0) { rr(ctx, x0, y - 6, Math.max(12, fx - x0), 12, 6); ctx.fillStyle = g; ctx.fill(); }
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect((x0 + x1) / 2 - 1.5, y - 14, 3, 28);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; const halfX = x0 + (x1 - x0) * split / lastMinute;
+      ctx.fillRect(halfX - 1.5, y - 14, 3, 28);
       ctx.font = font(22, '600'); ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillText("0'", x0, y + 14); ctx.textAlign = 'center'; ctx.fillText("45'", (x0 + x1) / 2, y + 14); ctx.textAlign = 'right'; ctx.fillText(eventMinute(lastMinute), x1, y + 14);
+      ctx.fillText("0'", x0, y + 14); ctx.textAlign = 'center'; ctx.fillText("45'", halfX, y + 14); ctx.textAlign = 'right'; ctx.fillText(eventMinute(finished ? 90 : lastMinute, finished ? addedSecond : 0), x1, y + 14);
       // Clock pill
-      const label = cover ? "1'" : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? "0'" : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : eventMinute(Math.max(1, Math.ceil(m)));
+      const label = cover ? "1'" : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : t < tGame ? "0'" : isBreak(t) ? (tr ? 'İLK YARI SONU' : 'HALF TIME') : (finished ? (m > 90 + addedFirst ? eventMinute(90, Math.ceil(m - (90 + addedFirst)))
+        : m > 45 && m <= split ? eventMinute(45, Math.ceil(m - 45))
+        : eventMinute(Math.max(1, Math.ceil(m - (m > split ? addedFirst : 0))))) : eventMinute(Math.max(1, Math.ceil(m))));
       ctx.font = font(30); const pw = ctx.measureText(label).width + 30;
       const px = clamp(fx, x0 + pw / 2, x1 - pw / 2);
       rr(ctx, px - pw / 2, y - 52, pw, 40, 20); ctx.fillStyle = '#fff'; ctx.fill();
@@ -221,20 +248,40 @@
       }
     }
 
-    function pulse(ctx, mom, upto, xAt, cx0, cw, cy, hh, colors) {
-      const valAt = mm => { const a = Math.floor(mm), f = mm - a; return (mom[a] || 0) * (1 - f) + (mom[a + 1] || 0) * f; };
-      for (const [from, to] of [[0, 45], [45, lastMinute]]) {
-        if (upto <= from) continue;
-        const end = Math.min(to, upto);
-        const pts = [];
-        for (let mm = from; mm <= end + 1e-6; mm += 0.5) pts.push([xAt(Math.min(mm, end)), cy - valAt(Math.min(mm, end)) * hh]);
-        pts.push([xAt(end), cy - valAt(end) * hh]);
-        for (const [clipY, clipH, col] of [[cy - hh - 6, hh + 6, colors[0]], [cy, hh + 6, colors[1]]]) {
-          ctx.save(); ctx.beginPath(); ctx.rect(cx0 - 2, clipY, cw + 4, clipH); ctx.clip();
-          ctx.beginPath(); ctx.moveTo(xAt(from), cy); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.lineTo(xAt(end), cy); ctx.closePath();
-          ctx.fillStyle = hexA(col, 0.88); ctx.fill(); ctx.restore();
-        }
+    function pressureAt(values, minute) {
+      if (!finished) {
+        const m = Math.floor(minute), f = minute - m;
+        return (values[m] ?? 0) * (1 - f) + (values[m + 1] ?? values[m] ?? 0) * f;
       }
+      let lo = 0, hi = values.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (values[mid][0] <= minute) lo = mid;
+        else hi = mid;
+      }
+      const [start, a] = values[lo], [end, b] = values[hi];
+      return end === start ? a : a + (b - a) * clamp((minute - start) / (end - start), 0, 1);
+    }
+
+    function pulse(ctx, mom, upto, xAt, cx0, cw, cy, hh, colors) {
+      if (upto <= 0) return;
+      const pts = [];
+      for (let m = 0; m < upto; m += .5) pts.push([xAt(m), cy - pressureAt(mom, m) * hh]);
+      pts.push([xAt(upto), cy - pressureAt(mom, upto) * hh]);
+      for (const [clipY, clipH, col] of [[cy - hh - 6, hh + 6, colors[0]], [cy, hh + 6, colors[1]]]) {
+        ctx.save(); ctx.beginPath(); ctx.rect(cx0 - 2, clipY, cw + 4, clipH); ctx.clip();
+        ctx.beginPath(); ctx.moveTo(xAt(0), cy); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.lineTo(xAt(upto), cy); ctx.closePath();
+        ctx.fillStyle = hexA(col, .88); ctx.fill(); ctx.restore();
+      }
+    }
+
+    function markerX(anchor, taken, size, left, right) {
+      let x = clamp(anchor, left, right);
+      for (let i = 1; i < 12 && taken.some(at => Math.abs(at - x) < size); i++) {
+        x = clamp(anchor + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * size, left, right);
+      }
+      taken.push(x);
+      return x;
     }
 
     function row(ctx, t, i, y = y0 + i * (defaultRowH + gap), rowH = defaultRowH, palette = th) {
@@ -273,11 +320,12 @@
         ctx.fillText(String(sc[side]), 0, 3); ctx.restore();
       }
       // Momentum chart
-      const cx0 = 530, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34, half = cw / 2, hgap = 6;
-      const xAt = mm => (mm <= 45 ? cx0 + (half - hgap / 2) * (mm / 45) : cx0 + half + hgap / 2 + (half - hgap / 2) * ((mm - 45) / (lastMinute - 45)));
-      ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill(); rr(ctx, cx0 + half + hgap / 2, cy - hh - 4, half - hgap / 2, hh * 2 + 8, 8); ctx.fill();
+      const cx0 = 530, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34;
+      const xAt = mm => cx0 + cw * mm / lastMinute;
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, cw, hh * 2 + 8, 8); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(cx0, cy - 1, cw, 2);
-      const upto = t < tGame ? 0 : minute;
+      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(xAt(split), cy - hh - 4, 1, hh * 2 + 8);
+      const upto = t < tGame ? 0 : Math.min(minute, p.story.graphEnd ?? lastMinute);
       pulse(ctx, p.story.momentum, upto, xAt, cx0, cw, cy, hh, themeColors);
       // Live edge
       if (t >= tGame && t < tFT) { const ex = xAt(upto); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(ex - 1, cy - hh - 4, 2, hh * 2 + 8); }
@@ -299,10 +347,7 @@
       for (const e of (p.story.events || [])) {
         const te = timeOf(tick(e)); if (t < te) continue;
         const k = back((t - te) / 0.3);
-        let ex = xAt(tick(e));
-        for (let n = 0; n < 6 && taken[e.side].some(px => Math.abs(px - ex) < ih * 1.05); n++) ex += ih * 0.6;
-        ex = Math.min(cx1 - ih * 0.5, ex);
-        taken[e.side].push(ex);
+        const ex = markerX(xAt(tick(e)), taken[e.side], ih * 1.05, cx0 + ih / 2, cx1 - ih / 2);
         const ey = e.side === 0 ? cy - hh + ih * 0.55 : cy + hh - ih * 0.55;
         ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih, themeColors[e.side]); ctx.restore();
       }
@@ -393,18 +438,18 @@
     }
     function footer(ctx, t) {
       ctx.save();
-      if (t >= tFT) { // full-time call to action, in place of a separate outro
+      if (t >= tFT && !finished) { // full-time call to action, in place of a separate outro
         ctx.globalAlpha = clamp((t - tFT - 0.35) / 0.3, 0, 1); ctx.fillStyle = '#fff'; ctx.font = font(36); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1722); ctx.globalAlpha = 1;
       } ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = font(24, '600'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1672);
+      ctx.fillText(finished ? 'FOTMOB · NEXT90SIM' : tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1672);
       ctx.restore();
     }
-    const totals = single ? P.singleStats(preds[0]) : null;
+    const totals = single ? (finished ? [preds[0].story.finalStats] : P.singleStats(preds[0])) : null;
     const teamColors = spec.teamColors || themeColors;
     const feed = single ? [0, 1].map(side => [
       ...preds[0].story.goals.map(goal => ({ ...goal, type: 'goal' })),
-      ...(preds[0].story.events || []).filter(event => event.type !== 'sub')
+      ...(preds[0].story.events || []).filter(event => finished || event.type !== 'sub')
     ].filter(event => event.side === side).sort((a, b) => tick(a) - tick(b))) : [];
     function singleDraw(ctx, t) {
       const p = preds[0], m = p.match, minute = minuteAt(t);
@@ -446,7 +491,7 @@
       for (const [side, name] of [m.home, m.away].entries()) {
         const xx = teamCentres[side], color = teamColors[side];
         crest(ctx, name, xx, 465, 55, color);
-        text(name, xx, 539, 32, '#ffffff', 'center', w / 2 - 42);
+        text(spec.localizedNames?.[name] || name, xx, 539, 32, '#ffffff', 'center', w / 2 - 42);
         ctx.fillStyle = color; ctx.fillRect(xx - 27, 560, 54, 4);
         text(score[side], mid + (side ? 62 : -62), 469, 101, '#fff', 'center', 100);
       }
@@ -460,7 +505,7 @@
         const rowH = Math.min(34, 245 / Math.max(1, shown.length));
         for (const [i, event] of shown.entries()) {
           const yy = 607 + i * rowH, size = Math.min(24, rowH * .83);
-          text(eventMinute(event.min), left, yy, size, '#bacbdd', 'left', 57);
+          text(eventMinute(event.min, event.added), left, yy, size, '#bacbdd', 'left', 57);
           ctx.save(); ctx.translate(left + 57, yy);
           if (event.type === 'goal') goalIcon(ctx, event, 0, 0, Math.min(11, rowH * .34), teamColors[side], .28);
           else eventIcon(ctx, event, Math.min(19, rowH * .78), teamColors[side]);
@@ -469,9 +514,11 @@
             yellow: tr ? 'Sarı kart' : 'Yellow card',
             'second-yellow': tr ? 'İkinci sarı' : 'Second yellow',
             red: tr ? 'Kırmızı kart' : 'Red card',
-            'penalty-miss': tr ? 'Penaltı kaçtı' : 'Missed penalty'
+            'penalty-miss': tr ? 'Penaltı kaçtı' : 'Missed penalty',
+            sub: tr ? 'Oyuncu değişikliği' : 'Substitution'
           };
-          const label = event.type === 'penalty-miss' && event.player ? event.player + ' · ' + names[event.type]
+          const label = event.type === 'sub' && event.player && event.out ? event.player + ' ↔ ' + event.out
+            : event.type === 'penalty-miss' && event.player ? event.player + ' · ' + names[event.type]
             : event.type === 'goal'
             ? (event.scorer || (tr ? 'Gol' : 'Goal')) + (event.kind === 'own-goal' ? (tr ? ' (KK)' : ' (OG)') : '')
             : event.player || names[event.type];
@@ -484,25 +531,30 @@
       const left = x + 25, grid = w - 50, base = 1002;
       ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
       const graphX = m => left + m * grid / lastMinute;
-      pulse(ctx, p.story.momentum, minute, graphX, left, grid, base, 47, teamColors);
-      for (const m of [0, 15, 30, 45, 60, 75, 90]) {
+      pulse(ctx, p.story.momentum, Math.min(minute, p.story.graphEnd ?? lastMinute), graphX, left, grid, base, 47, teamColors);
+      const ticks = [0, 15, 30, 45, 60, 75, 90].map(m => [chartMinute(m), eventMinute(m)]);
+      if (finished && addedSecond) ticks[ticks.length - 1] = [lastMinute, eventMinute(90, addedSecond)];
+      for (const [m, label] of ticks) {
         const xx = graphX(m);
         ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(xx, base - 53, 1, 106);
-        text(m + '′', xx, 1081, 20, '#c0d0de', 'center');
+        text(label, xx, 1081, 20, '#c0d0de', 'center');
       }
       for (const goal of p.story.goals) if (tick(goal) <= minute + 1e-7) {
-        const xx = graphX(tick(goal) - .5);
+        const xx = graphX(tick(goal) - (finished ? 0 : .5));
         goalIcon(ctx, goal, xx, base + (goal.side ? 57 : -57), 10, teamColors[goal.side], .28);
       }
 
+      const taken = [[], []];
+      for (const goal of p.story.goals) if (tick(goal) <= minute + 1e-7) taken[goal.side].push(graphX(tick(goal)));
       for (const event of p.story.events) if (tick(event) <= minute + 1e-7) {
-        const xx = graphX(tick(event) - .5);
+        const anchor = graphX(tick(event) - (finished ? 0 : .5));
+        const xx = markerX(anchor, taken[event.side], 15, left + 7, left + grid - 7);
         ctx.save(); ctx.translate(xx, base + (event.side ? 49 : -49));
         eventIcon(ctx, event, 13, teamColors[event.side]); ctx.restore();
       }
 
       panel(1125, 377);
-      text(tr ? 'İSTATİSTİKLER' : 'STATISTICS', x + 25, 1150, 25, th.accent);
+      text(finished ? (tr ? 'MAÇ SONU İSTATİSTİKLERİ · FOTMOB' : 'FULL-TIME STATISTICS · FOTMOB') : (tr ? 'İSTATİSTİKLER' : 'STATISTICS'), x + 25, 1150, 25, th.accent);
       const rows = [
         ['expected', 'Gol beklentisi (xG)', 'Expected goals (xG)'],
         ['possession', 'Topa sahip olma', 'Possession'],
@@ -516,7 +568,7 @@
       ];
       for (const [i, [key, turkish, english]] of rows.entries()) {
         const yy = 1182 + i * 35, a = totals[whole][0][key], b = totals[whole][1][key];
-        const format = v => key === 'expected' ? v.toFixed(2) : String(v) + (key === 'possession' ? '%' : '');
+        const format = v => v == null ? '—' : key === 'expected' ? v.toFixed(2) : String(v) + (key === 'possession' ? '%' : '');
         text(format(a), left, yy, 25); text(format(b), right - 25, yy, 25, '#fff', 'right');
         text(tr ? turkish : english, mid, yy, 25, '#d2ddec', 'center');
         const frac = a + b ? a / (a + b) : 0;
@@ -564,7 +616,7 @@
       if (s > tFT) { intensity.push(0.45); continue; }
       if (isBreak(s)) { intensity.push(0.28); continue; }
       const mm = minuteAt(s); let v = 0;
-      for (const p of preds) v += Math.abs(p.story.momentum[Math.round(mm)] || 0);
+      for (const p of preds) v += Math.abs(pressureAt(p.story.momentum, mm));
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
     return { duration, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th };

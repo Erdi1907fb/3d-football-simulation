@@ -12,6 +12,12 @@ try {
     require_once __DIR__.'/server/season-data.php';require_once __DIR__.'/server/week-forecast.php';
     $clock=new DateTimeImmutable('now',new DateTimeZone('Europe/Istanbul'));$competition=FR_COMPETITIONS[((int)floor($clock->getTimestamp()/60))%count(FR_COMPETITIONS)];
     try{$season=ss_get($competition,$cfg,$clock);try{$result['forecastReview']=fr_review($cfg,$competition,$season,$clock);}catch(Throwable $e){$result['forecastReviewError']=$e->getMessage();}$result['weeklyCompetition']=$competition;$weeklyStarted=microtime(true);for($weeklyStep=0;$weeklyStep<3;$weeklyStep++){$result['weekly']=sw_prepare($cfg,$competition,$clock);if(($result['weekly']['status']??'')!=='prepared'||($result['weekly']['remaining']??0)===0||microtime(true)-$weeklyStarted>=10)break;}}catch(Throwable $e){$result['weeklyUpdateError']=$e->getMessage();}
+    require_once __DIR__.'/server/finished-matches.php';
+    try {
+        $result['finishedMatches']=fm_collect($cfg,$competition,$clock);
+    } catch (Throwable $e) {
+        $result['finishedMatches']=['status'=>'retry','message'=>$e->getMessage()];
+    }
     // Warm a bounded number of player snapshots without extending visitor refresh work.
     if(($result['status']??'')!=='locked')pp_players_warm($cfg,new DateTimeImmutable('now',new DateTimeZone($cfg['timezone'])));
     if(($result['status']??'')!=='locked')pp_write($cfg['storage_dir'].'/scheduler.json',[

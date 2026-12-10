@@ -1,3 +1,7 @@
+## V358 · Bitmiş Maçlar
+
+`bitmis-maclar.php` arşiv verisiyle çalışan ayrı stüdyodur. `api.php?action=finished-matches` turnuva başına en son eksiksiz turu verir. `cron.php`, kapanış raporuyla doğrulanan maçları FotMob etkinlikleri ve xT değerleriyle eşleştirip özel depolamaya yazar. İlk yayımlanan tur Şampiyonlar Ligi 2026–27 6. haftadır. 90 Dakika ön izlemesi ve dışa aktarım aynı sürekli momentum çizimini kullanır.
+
 ## V357 · Ortak maç kaydı kapsamı
 
 İddaa etkinlikleri sunucuda 11-11 bültenindeki maç kimliğine bağlanır. Dokuz turnuva iki stüdyoda da sekiz takvim günü kullanır. Var olan tahminler korunur. Doğrulanmış ve yayımlanabilir bir maçın tahmini eksikse, ortak hazırlama çağrısı yalnız o maçı sunucu kilidi altında oluşturur.
