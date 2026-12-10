@@ -122,6 +122,7 @@ testi değildir — raporda böyle belirt.
   `build.php`, `index.php` ve `assets/penalty-link.js` build numaralarını güncelle →
   `node tools/make-release.cjs` (assets/release-vNNN.json; `build.php` bunu kullanır) →
   `php build.php` ile filesMatch doğrula → `docs/ai/CHANGELOG.md`. Manifest kod değişikliklerinden sonra üretilir.
+- Codex, Claude ve diğer ajanlar her sürümde `VERSION` dosyasını günceller ve `node tools/make-release.cjs` çalıştırır. Bu komut ana sayfanın başlık, üst ve alt sürüm etiketlerini, 90 Dakika rapor etiketini ve sunucu sürüm bilgisini manifestten önce eşitler. Yeni rapor kayıtları çalıştıkları sürümü `VERSION` dosyasından alır.
 - Eski sürüm giriş adresleri (`next90sim-vNN.html`, `penalty-vNN.html`) `.htaccess` ile
   kanonik sayfaya yönlenir; yeni sürüm kopyası HTML üretme.
 

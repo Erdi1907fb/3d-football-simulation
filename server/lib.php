@@ -16,6 +16,12 @@ require_once __DIR__.'/national-squads.php';
 require_once __DIR__.'/national-transfermarkt.php';
 require_once __DIR__.'/iddaa-insight.php';
 
+function pp_build_version(): ?string {
+    $path=__DIR__.'/../VERSION';
+    $version=is_readable($path)?trim((string)file_get_contents($path)):'';
+    return preg_match('/^V[1-9][0-9]*$/D',$version)?$version:null;
+}
+
 function pp_config(): array {
     $cfg = require __DIR__ . '/defaults.php';
     $local = __DIR__ . '/../config.php';

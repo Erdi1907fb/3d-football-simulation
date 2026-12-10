@@ -38,7 +38,7 @@ try{
         $id=$_GET['competition']??'ucl';
         if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
         $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
-        $out=['competition'=>$id,'latest'=>fr_latest_review($cfg['storage_dir'],$id,$data)];
+        $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'latest'=>fr_visible_review($cfg,$id,$data,$now)];
     }else{
         header('Cache-Control: public, max-age=30');if($method!=='GET'){http_response_code(405);header('Allow: GET');echo '{"error":"read_only"}';exit;}
         $cached=pp_read_compact($cfg,$action,$now,is_string($_GET['id']??null)?$_GET['id']:null);if($cached!==null){$out=$cached;}else{
@@ -59,12 +59,12 @@ try{
                 $early[$phase]=fr_early_evidence($cfg['storage_dir'],$id,$phase,$now->getTimestamp());
                 unset($early[$phase]['clubs']);
             }
-            $out=['competition'=>$id,'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
+            $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
                 'earlyAdjustments'=>$early,
                 'competitionReport'=>['summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows)],
                 'clubReports'=>array_intersect_key($clubReports,$teamCompetitionReports),
                 'rounds'=>array_map(function($r){
-                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void','earlyAssessment']));
+                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void','earlyAssessment','buildVersion']));
                     $summary['lessons']=fr_round_lessons($r['matches']);
                     $summary['teams']=$r['teams']??fr_team_reports($r['matches']);
                     $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>$m['prediction']['score']??null,'result'=>$m['result']],$r['matches']);

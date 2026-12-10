@@ -31,7 +31,7 @@ try {
     check(fr_store_studio($cfg,$payload,$older->modify('+1 minute'),$schedule)['saved']===0,'Never accept a forecast after kickoff');
     $coupon=['kind'=>'coupon','rows'=>[['id'=>101,'kickoff'=>$older->format(DATE_ATOM),'tier'=>'low','market'=>48,'outcome'=>'Üst','line'=>9.5,'odds'=>1.8,'probability'=>.58]]];
     check(fr_store_studio($cfg,$coupon,$older->modify('-30 minutes'),$schedule)['saved']===1,'Coupon archived on server');
-    $open=fr_review($cfg,'ucl',$data,$now,fn($date)=>$date===$time->format('Y-m-d')?[]:$fetch($date));
+    $open=fr_review($cfg,'ucl',$data,$now,fn($date)=>$date===$time->format('Y-m-d')?[]:$fetch($date),fn()=>null);
     check($open['closedRounds']===0,'Missing once elapsed still waits for result');
     $closed=fr_review($cfg,'ucl',$data,$now->modify('+11 minutes'),$fetch);
     check($closed['closedRounds']===1,'Round closes once all results known');
@@ -149,6 +149,50 @@ try {
     check(fr_stage('UEFA Champions League Quarter-finals - 2nd Leg')['leg']===2,'Verified second leg');
     check(fr_stage('Qualifying play-offs 2nd leg')===null,'Do not confuse qualifiers and knockout rounds');
     check(fr_result($original,[101=>['d'=>$older->getTimestamp(),'h'=>'Arsenal','a'=>'Bayern Munich','s'=>6,'home'=>['g'=>null],'away'=>['g'=>1]]],null,$older->getTimestamp())===null,'Missing score is not zero');
+    check(idl_team_same('Olympique de Marseille','Marsilya') && !idl_team_same('Olympique de Marseille','Marsilya (K)'),
+        'Turkish Marseille alias retains squad identity checks');
+    $rescheduled=$time->modify('-135 minutes');
+    $row=$make('moved','celje','olympiacos',$time);
+    $data=['competitionId'=>'uel','season'=>'2026-27','matches'=>[$row],'teams'=>[
+        ['id'=>'celje','name'=>'Celje'],['id'=>'olympiacos','name'=>'Olympiacos'],
+    ]];
+    $fixture=['home'=>'Celje','away'=>'Olympiacos','kickoff'=>$time->getTimestamp()];
+    $candidate=['round'=>'6','home'=>['name'=>'NK Celje'],'away'=>['name'=>'Olympiacos'],'status'=>[
+        'utcTime'=>$rescheduled->format(DATE_ATOM),'finished'=>true,'reason'=>['short'=>'FT'],'scoreStr'=>'1 - 1',
+    ]];
+    check(fm_index_match([$candidate],$fixture,5)===null && fm_index_match([$candidate],$fixture,6)===$candidate,
+        'Use the specific round to recover a rescheduled match');
+    $archiveCandidate=$candidate;$archiveCandidate['status']['finished']=false;$fixture['kickoff']=$rescheduled->getTimestamp();
+    check(fm_index_match([$archiveCandidate],$fixture)===$archiveCandidate && fm_index_match([$archiveCandidate],$fixture,6)===null,
+        'An outdated index can locate archive detail but cannot itself verify a final score');
+    $event=['d'=>$rescheduled->getTimestamp(),'h'=>'NK Celje','a'=>'Olympiacos','s'=>6,'home'=>['g'=>1],'away'=>['g'=>1]];
+    $index=fn()=>'<script id="__NEXT_DATA__">'.json_encode(['props'=>['pageProps'=>[
+        'details'=>['id'=>73],'fixtures'=>['allMatches'=>[$candidate]],
+    ]]]).'</script>';
+    $closed=fr_review($cfg,'uel',$data,$now,fn()=>['events'=>[9001=>$event]],$index);
+    $results=fr_latest_review($dir,'uel',pp_read($dir.'/forecast-review-uel.json'))['results'];
+    check($closed['closedRounds']===1 && $results[0]['kickoff']===$rescheduled->getTimestamp() &&
+        $results[0]['actual']===['home'=>1,'away'=>1], 'Corrected kickoff reaches the review and archive payload');
+    $archive=['competition'=>'es.1','season'=>'2026-27','round'=>'week-6','complete'=>true,
+        'completedAfter'=>$older->getTimestamp()+5700,'matches'=>[
+            ['competition'=>'es.1','home'=>'Real Madrid','away'=>'Girona','kickoff'=>$older->format(DATE_ATOM),'score'=>[2,1]],
+            ['competition'=>'es.1','home'=>'Barcelona','away'=>'Valencia','kickoff'=>$older->format(DATE_ATOM),'score'=>[0,0]],
+        ]];
+    $newer=array_replace($archive,['round'=>'week-7','complete'=>false,'completedAfter'=>$archive['completedAfter']+86400]);
+    pp_write($dir.'/finished-es.1.json',['rounds'=>['week-6'=>$archive,'week-7'=>$newer]]);
+    $saved=array_replace($original,['competitionId'=>'es.1','season'=>'2026-27',
+        'home'=>['name'=>'Real Madrid CF'],'away'=>['name'=>'Girona'],'kickoff'=>$older->format(DATE_ATOM)]);
+    $tooLate=array_replace($saved,['home'=>['name'=>'Barcelona'],'away'=>['name'=>'Valencia'],'revisedAt'=>$older->format(DATE_ATOM)]);
+    pp_write($dir.'/state.json',['predictions'=>[$saved,$tooLate]]);
+    $visible=fr_visible_review($cfg,'es.1',[],$now);
+    check($visible['round']==='week-6' && count($visible['results'])===2 &&
+        $visible['results'][0]['prediction']===['home'=>2,'away'=>1] &&
+        $visible['results'][1]['prediction']===null,'Completed video archive immediately shows real scores and only genuine pre-match forecasts');
+    $archived=fr_review($cfg,'es.1',['competitionId'=>'es.1','season'=>'2026-27','matches'=>[]],$now);
+    $stored=pp_read($dir.'/forecast-review-es.1.json');
+    check($archived['closedRounds']===1 && $stored['rounds']['week-6']['summary']['exactScores']===1 &&
+        fr_visible_review($cfg,'es.1',$stored,$now)['results']===$visible['results'],
+        'Cron persists a recovered report with the same exact-score results as the view');
     $enriched=$original;$enriched['analysis']['iddaa']['tables']=['home'=>['rank'=>9,'points'=>9,'played'=>5,'gapTop8'=>1,'gapTop24'=>-4],'away'=>['rank'=>20,'points'=>4,'played'=>5,'gapTop8'=>6,'gapTop24'=>-1]];
     check(fr_context($enriched,[],$older->modify('-1 day'))['home']['remaining']===3,'UEFA league matches remaining uses eight rounds');
     $slates=[];

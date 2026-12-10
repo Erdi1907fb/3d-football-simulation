@@ -1,3 +1,9 @@
+- T-547 · done (V367) · codex · V367 GitHub main yayını için kaynak ve sürüm manifestinin doğrulanması.
+- T-546 · done (V367) · codex · Ana sayfa ve 90 Dakika rapor sürüm etiketleri ile otomatik sürüm eşitlemesi.
+- T-545 · done (V367) · codex · Doğrulanmış maç arşivi ve 90 Dakika hafta raporunun otomatik uzlaştırılması ve arşiv geçmişinin korunması.
+
+- T-544 · done (V366) · codex · İddaa ve FotMob maç sonu eşleştirmesi, düzeltilen başlangıç saatleri ve iki UEFA haftasının doğrulanmış video arşivi.
+
 - T-543 · done (V365) · codex · Eski Safari maç motoru yöntemleri ve ortak sayfa içi video işleme. files: replay-compat.js, predict-replay-runtime.js, predict-replay-worker.js, predict-ui.js.
 - T-542 · done (V364) · codex · Eski Safari ortak 11-11 isteği ve video worker toparlanması. files: replay-request.js, predict-ui.js, app.js, lib.php, release.
 - T-541 · done (V362) · codex · 11-11 ve 90 Dakika ortak UEFA uzatma ve penaltı tekrarı, gerçek maç uzatma arşivi. files: knockout-replay.js, match.js, predict-*.js, finished-matches.php, forecast-review.php, bulletin.php, release.

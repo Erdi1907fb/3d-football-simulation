@@ -264,12 +264,57 @@ function fr_latest_review(string $dir, string $competition, array $current): ?ar
         $consider(pp_read($archive));
     }
     if (!$latest) return null;
-    return array_intersect_key($latest, array_flip(['round','completedAfter','evaluatedAt','void','season'])) +
+    return fr_public_round($latest);
+}
+
+function fr_public_round(array $round): array {
+    return array_intersect_key($round, array_flip(['round','completedAfter','evaluatedAt','void','season','buildVersion'])) +
         ['results' => array_map(static fn($m) => [
             'home' => $m['home'], 'away' => $m['away'], 'kickoff' => $m['kickoff'] ?? null,
             'prediction' => fr_score($m['prediction']['score'] ?? null),
             'actual' => fr_score($m['result']['score'] ?? null),
-        ], $latest['matches'])];
+        ], $round['matches'])];
+}
+
+function fr_archive_rows(array $round, array $state, int $cutoff): array {
+    if (empty($round['complete']) || $round['completedAfter'] > $cutoff) return [];
+    $pair = static fn($home,$away) => pp_shared_fixture_team(['name'=>$home]).'|'.pp_shared_fixture_team(['name'=>$away]);
+    $predictions = [];
+    foreach ($state['predictions']??[] as $p) {
+        if (($p['competitionId']??null) !== $round['competition'] || ($p['season']??$round['season']) !== $round['season']) continue;
+        $predictions[$pair($p['home']['name'],$p['away']['name'])][] = $p;
+    }
+    $week = str_starts_with($round['round'],'week-') ? (int)substr($round['round'],5) : 0;
+    $rows = [];
+    foreach ($round['matches'] as $match) {
+        $kick = strtotime($match['kickoff']??'')?:0;
+        $score = fr_score($match['score']??null);
+        if (!$kick || $kick >= $cutoff || !$score || $match['competition'] !== $round['competition']) return [];
+        $best = null;
+        foreach ($predictions[$pair($match['home'],$match['away'])]??[] as $p) {
+            $distance = abs((strtotime($p['kickoff']??'')?:0)-$kick);
+            $predictionWeek = (int)($p['seasonRound']??$p['weeklyRound']??0);
+            if ($week && $predictionWeek && $week !== $predictionWeek) continue;
+            if ($distance > ($week && $week === $predictionWeek ? 86400 : 7200)) continue;
+            $snapshot = fr_snapshot($p,$kick);
+            if ($snapshot && (!$best || $snapshot['at'] > $best['at'] ||
+                ($snapshot['at'] === $best['at'] && strcmp($snapshot['id'],$best['id'])<0))) $best=$snapshot;
+        }
+        $rows[] = ['home'=>$match['home'],'away'=>$match['away'],'kickoff'=>$kick,'prediction'=>$best,
+            'result'=>['score'=>$score,'source'=>'FotMob · verified archive','eventId'=>null,'stats'=>null]];
+    }
+    return $rows;
+}
+
+function fr_visible_review(array $cfg, string $competition, array $current, DateTimeImmutable $now): ?array {
+    $dir = $cfg['storage_dir'];
+    $latest = fr_latest_review($dir,$competition,$current);
+    require_once __DIR__.'/finished-matches.php';
+    $archive = fm_rounds($cfg,$competition)[0]??null;
+    if (!$archive || ($latest && ($latest['completedAfter'] >= $archive['completedAfter'] ||
+        ($latest['season'] === $archive['season'] && $latest['round'] === $archive['round'])))) return $latest;
+    $rows = fr_archive_rows($archive,pp_read("$dir/state.json"),$now->getTimestamp());
+    return $rows ? fr_public_round(array_replace($archive,['matches'=>$rows,'void'=>$archive['void']??0])) : $latest;
 }
 
 function fr_model(string $dir,string $comp,string $family):array {
@@ -593,7 +638,7 @@ function fr_team_reports(array $rows): array {
     return $teams;
 }
 
-function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?callable $results=null):array {
+function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?callable $results=null,?callable $publicFetcher=null):array {
     if (!in_array($comp,FR_COMPETITIONS,true)||$comp!==($data['competitionId']??null)) throw new InvalidArgumentException('Unknown review competition');
     $dir=$cfg['storage_dir'];$file="$dir/forecast-review-$comp.json";$lock=fopen($file.'.lock','c');
     if (!$lock||!flock($lock,LOCK_EX|LOCK_NB)) {if ($lock) fclose($lock);return ['status'=>'locked'];}
@@ -613,11 +658,30 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
             if ($bucket==='matches') $knownMatches[$m['id']]=$m;
         }
         $calendar=fr_rounds($data,$knownMatches);
-        $cut=$now->getTimestamp();$days=[];$latest=[];
+        $cut=$now->getTimestamp();$days=[];$latest=[];$publicIndex=null;
+        $eventsAt=static function(int $kick) use ($cfg,$now,$cut,$results,&$days):array {
+            $date=pp_bulletin_day(new DateTimeImmutable('@'.$kick));
+            if (!array_key_exists($date,$days)) {
+                $days[$date]=[];
+                if ($cut-$kick<30*86400) try {
+                    $reply=$results ? $results($date) : idd_results($cfg,$date,$now);
+                    $days[$date]=$reply['events']??[];
+                } catch (Throwable $e) {} // A verified independent result can still close the round.
+            }
+            return $days[$date];
+        };
         foreach ($calendar as $key=>$list) {
             $times=array_map(fn($r)=>strtotime($r['kickoff']??'')?:0,$list);
             if (!$times||min($times)===0||max($times)>$cut-5700||max($times)<$cut-95*86400) continue;
             $latest[$key]=max($times);
+        }
+        require_once __DIR__.'/finished-matches.php';
+        $archive=fm_rounds($cfg,$comp)[0]??null;
+        $archiveKey=null;
+        if ($archive && $archive['season']===$data['season'] && !isset($review['rounds'][$archive['round']])
+            && $archive['completedAfter']<=$cut) {
+            $archiveKey=$archive['round'];
+            $latest[$archiveKey]=$archive['completedAfter']-5700;
         }
         arsort($latest);$review['checked']??=[];
         // Give priority to the latest round. Other rounds catch up across cron ticks.
@@ -625,29 +689,40 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
         $keys=array_slice(array_keys($due),0,2);
         foreach ($keys as $key) {
             $rows=[];$pending=0;$void=0;
-            foreach ($calendar[$key] as $row) {
+            foreach ($calendar[$key]??[] as $row) {
                 if (in_array(strtolower((string)($row['bsdStatus']??'')),['cancelled','canceled'],true)) {$void++;continue;}
                 $kick=strtotime($row['kickoff']);
                 $fixture=$row['match']??sw_fixture($row,$data,['matches'=>[],'predictions'=>[]]);
                 $prior=[];$eventId=null;$actual=fr_score($row['score']??null);
                 $normalStage=str_starts_with($key,'week-'); // knockout results require verified regulation time
                 $pair=$byPair[$row['home'].'|'.$row['away']]??[];
+                $resultSource=$row['resultSource']??'verified-season';
+                $publicResult=null;
+                if ($normalStage && !$actual && !fr_result($fixture,$eventsAt($kick),null,$kick)) {
+                    require_once __DIR__.'/finished-matches.php';
+                    if ($publicIndex===null) {
+                        try { $publicIndex=fm_league_index($cfg,$comp,$now,$publicFetcher); }
+                        catch (Throwable $e) { $publicIndex=[]; }
+                    }
+                    $candidate=fm_index_match($publicIndex,[
+                        'home'=>$fixture['home']['name'],'away'=>$fixture['away']['name'],'kickoff'=>$kick,
+                    ],(int)$row['round']);
+                    $status=$candidate['status']??[];
+                    $revisedKick=strtotime($status['utcTime']??'')?:0;
+                    if ($revisedKick && $revisedKick<=$cut-5700 && preg_match('/^(\d+)\s*-\s*(\d+)$/D',$status['scoreStr']??'',$score)) {
+                        $kick=$revisedKick;
+                        $publicResult=fr_score([(int)$score[1],(int)$score[2]]);
+                    }
+                }
                 $same=static fn($m)=>(!empty($row['espnId'])&&(string)$row['espnId']===(string)($m['espnEventId']??''))||abs((strtotime($m['kickoff']??'')?:0)-$kick)<=7200;
                 foreach ($pair['predictions']??[] as $m) if ($same($m)&&($snapshot=fr_snapshot($m,$kick))) {
                     $prior[]=$snapshot;$eventId??=isset($m['analysis']['iddaa']['eventId'])?(string)$m['analysis']['iddaa']['eventId']:null;
                 }
                 usort($prior,fn($a,$b)=>$b['at']<=>$a['at'] ?: strcmp($a['id'],$b['id']));
-                $resultSource=$row['resultSource']??'verified-season';
                 foreach ($pair['matches']??[] as $m) if ($same($m)&&!$actual&&($s=fr_score($m['result']??null))&&($normalStage||($m['providerStatus']??'')==='STATUS_FULL_TIME')) {$actual=$s;$resultSource=$m['source']['name']??'verified-fixture';}
-                $date=pp_bulletin_day(new DateTimeImmutable($row['kickoff']));
-                if (!array_key_exists($date,$days)) {
-                    $days[$date]=[];
-                    if ($cut-$kick<30*86400) try {
-                        $reply=$results ? $results($date) : idd_results($cfg,$date,$now);
-                        $days[$date]=$reply['events']??[];
-                    } catch (Throwable $e) {} // verified regulation results can still close the round
-                }
-                $result=fr_result($fixture,$days[$date],$eventId,$kick);
+                if ($publicResult && $actual && $publicResult!==$actual) {$pending++;continue;}
+                if ($publicResult && !$actual) {$actual=$publicResult;$resultSource='FotMob';}
+                $result=fr_result($fixture,$eventsAt($kick),$eventId,$kick);
                 if (!$normalStage) {
                     $status = $fixture['providerStatus'] ?? '';
                     $extended = ['STATUS_FINAL_AET'=>'AET','STATUS_FINAL_PEN'=>'Pen'][$status] ?? null;
@@ -668,6 +743,22 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
                     'prediction'=>$prior[0]??null,'result'=>$result];
             }
             $review['checked'][$key]=$cut;
+            if (($pending||!$rows) && $key===$archiveKey) {
+                $archivedRows=fr_archive_rows($archive,$state,$cut);
+                if ($archivedRows) {
+                    $existing=[];
+                    foreach ($rows as $r) $existing[$r['home'].'|'.$r['away']]=$r;
+                    foreach ($archivedRows as &$r) {
+                        $priorRow=$existing[$r['home'].'|'.$r['away']]??null;
+                        if ($priorRow && $priorRow['result']['score']===$r['result']['score']) {
+                            $r['result']=$priorRow['result'];
+                            $r['prediction']??=$priorRow['prediction'];
+                        }
+                    }
+                    unset($r);
+                    $rows=$archivedRows;$pending=0;$void=$archive['void']??0;
+                }
+            }
             if ($pending||!$rows) continue;
             $old=$review['rounds'][$key]??null;
             if ($old) {
@@ -682,8 +773,9 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
                 }
                 unset($r);
             }
-            $review['rounds'][$key]=['round'=>$key,'completedAfter'=>$latest[$key]+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
-                'void'=>$void,'summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows),
+            $review['rounds'][$key]=['round'=>$key,'completedAfter'=>max(array_column($rows,'kickoff'))+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
+                'void'=>$void,'buildVersion'=>$old ? ($old['buildVersion']??null) : pp_build_version(),
+                'summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows),
                 'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'earlyAssessment'=>fr_early_assessment($rows),'matches'=>$rows];
         }
         if ($keys) {

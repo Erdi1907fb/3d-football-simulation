@@ -1,3 +1,14 @@
+## [2026-12-11] Codex · V367 Hafta raporu ve arşiv
+
+- Ana sayfa ve 90 Dakika sürüm etiketleri yayın sırasında VERSION dosyasından güncellenir. Yeni rapor ve cron kayıtları çalıştıkları sürümü belirtir.
+- V366 canlı Avrupa Ligi 6. hafta raporu 01.37’de kapandı. 18 karşılaştırmada 11 doğru maç sonucu ve bir doğru skor görüldü.
+- Sonuç görünümü tamamlanan maç arşivinden cron beklemeden güvenilir skorları okur. Eksik rapor cron tarafından gerçek maç önü tahminleriyle arşive alınır. Bitmiş maç geçmişi sekiz turla sınırlanmaz.
+
+## [2026-12-11] Codex · V366 Maç sonu kaynak eşleştirmesi
+
+- Marsilya adı normalize edildi. Aynı turnuva ve haftada kesinleşen FotMob fikstüründen güncel başlangıç saati alınabiliyor. İki kaynak skoru ayrışırsa rapor bekliyor.
+- Avrupa Ligi 6. hafta ve Konferans Ligi 5. hafta, 18’er doğrulanmış maç ve gerçek momentumla Bitmiş Maçlar arşivine eklendi. Avrupa Ligi tahmin karşılaştırmasını cron sunucudaki maç önü kayıtlarıyla oluşturur.
+
 ## [2026-12-11] Codex · V365 Eski Safari video motoru
 
 - Arka plan motorunda Array.at ve Object.hasOwn bulunmadığında yaşanan hata ekran görüntüsündeki beş maçla yeniden üretildi. Bu yöntemler sayfa ve worker ortamında tamamlanır. Worker kullanılamazsa aynı ortak motor sayfada çalıştırılır. Her iki yol beş maçla sınandı.

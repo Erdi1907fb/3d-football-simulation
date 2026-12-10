@@ -995,8 +995,9 @@
     try {
       const response = await fetch('api.php?action=forecast-review&view=latest&competition=' + competition.id, {cache:'no-store'});
       if (!response.ok) throw new Error(response.status);
-      const {latest} = await response.json();
+      const {latest, siteVersion} = await response.json();
       if (request !== current) return;
+      if (siteVersion) $('prReviewBuild').textContent = siteVersion;
       if (!latest?.results?.length) {
         reviewStatus.textContent = tr('Henüz tamamlanan hafta veya tur için sonuç raporu yok.', 'No completed matchweek or round report yet.');
         return;

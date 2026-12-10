@@ -42,6 +42,7 @@ function idl_canon(string $s): string {
         'omonia'=>'omonoia-nicosia', 'omonoia'=>'omonoia-nicosia', 'omonoia nicosia'=>'omonoia-nicosia',
         'marsilya'=>'marseille', 'olympique marseille'=>'marseille', 'marseille'=>'marseille',
         'lyon'=>'lyon', 'olympique lyonnais'=>'lyon', 'rc celta'=>'celta', 'celta vigo'=>'celta',
+        'marsilya'=>'marseille', 'marseille'=>'marseille', 'olympique marseille'=>'marseille', 'olympique de marseille'=>'marseille',
         'kairat'=>'kairat', 'k almaty'=>'kairat', 'kairat almaty'=>'kairat',
         'un craiova'=>'universitatea-craiova', 'universitatea craiova'=>'universitatea-craiova',
         'fc iberia 1999'=>'iberia-1999', 'iberia 1999'=>'iberia-1999', 'iberia'=>'iberia-1999',

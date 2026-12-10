@@ -145,24 +145,35 @@ function fm_same(string $a, string $b): bool {
     return idl_team_same($a,$b) || pp_public_name($a) === pp_public_name($b);
 }
 
-function fm_index_match(array $matches, array $fixture): ?array {
+function fm_index_match(array $matches, array $fixture, ?int $round = null): ?array {
     $candidates = [];
     foreach ($matches as $match) {
         $status = $match['status'] ?? [];
-        if (empty($status['finished']) || !isset($match['home']['name'],$match['away']['name'])) continue;
+        if (!isset($match['home']['name'],$match['away']['name'])) continue;
         $stamp = strtotime($status['utcTime'] ?? '');
-        if (!empty($fixture['kickoff']) && (!$stamp || abs($stamp-(int)$fixture['kickoff']) > 7200)) continue;
+        // When correcting a kickoff from the index itself, require a final result in the exact round.
+        // For archive requests, the match detail verifies final status independently of index freshness.
+        if ($round !== null && ((int)($match['round'] ?? 0) !== $round || empty($status['finished']) || ($status['reason']['short'] ?? '') !== 'FT'
+            || !empty($status['awarded']) || !empty($status['cancelled']))) continue;
+        $window = $round === null ? 7200 : 86400;
+        if (!empty($fixture['kickoff']) && (!$stamp || abs($stamp-(int)$fixture['kickoff']) > $window)) continue;
         if (!fm_same($match['home']['name'],$fixture['home']) || !fm_same($match['away']['name'],$fixture['away'])) continue;
         $candidates[] = $match;
     }
     return count($candidates) === 1 ? $candidates[0] : null;
 }
 
+function fm_league_index(array $cfg, string $competition, DateTimeImmutable $now, ?callable $fetcher = null): array {
+    [$id,$slug] = pp_public_leagues()[$competition];
+    $page = pp_public_page("https://www.fotmob.com/leagues/$id/fixtures/$slug",$cfg,$now,$fetcher)['page'];
+    if ((int)($page['details']['id'] ?? 0) !== $id) return [];
+    return $page['fixtures']['allMatches'] ?? [];
+}
+
 function fm_fetch_fixture(array $cfg, string $competition, array $fixture, DateTimeImmutable $now, ?callable $fetcher = null): ?array {
     $league = pp_public_leagues()[$competition] ?? null;
     if (!$league) return null;
-    $index = 'https://www.fotmob.com/leagues/'.$league[0].'/fixtures/'.$league[1];
-    $list = pp_public_page($index,$cfg,$now,$fetcher)['page']['fixtures']['allMatches'] ?? [];
+    $list = fm_league_index($cfg,$competition,$now,$fetcher);
     $candidate = fm_index_match($list,$fixture);
     return fm_fetch_detail($cfg,$competition,$fixture,$candidate,$now,$fetcher);
 }
@@ -208,15 +219,19 @@ function fm_shootout_history(array $cfg, array $fixture, DateTimeImmutable $now)
     return $history;
 }
 
-function fm_rounds(array $cfg): array {
-    $rounds = pp_read(__DIR__.'/../assets/finished-matches-initial.json')['rounds'] ?? [];
-    foreach (FR_COMPETITIONS as $id) {
-        $saved = pp_read($cfg['storage_dir'].'/finished-'.$id.'.json')['rounds'] ?? [];
-        foreach ($saved as $key=>$round) if (!empty($round['complete'])) $rounds[$key] = $round;
-    }
-    uasort($rounds, static fn($a,$b) => $b['completedAfter'] <=> $a['completedAfter']);
+function fm_rounds(array $cfg, ?string $competition = null): array {
     $latest = [];
-    foreach ($rounds as $round) $latest[$round['competition']] ??= $round;
+    $consider = static function (array $round) use (&$latest, $competition): void {
+        $id = $round['competition'];
+        if (empty($round['complete']) || ($competition !== null && $competition !== $id)) return;
+        if (!isset($latest[$id]) || $round['completedAfter'] >= $latest[$id]['completedAfter']) $latest[$id]=$round;
+    };
+    foreach (pp_read(__DIR__.'/../assets/finished-matches-initial.json')['rounds'] ?? [] as $round) $consider($round);
+    foreach ($competition === null ? FR_COMPETITIONS : [$competition] as $id) {
+        $saved = pp_read($cfg['storage_dir'].'/finished-'.$id.'.json')['rounds'] ?? [];
+        foreach ($saved as $round) $consider($round);
+    }
+    uasort($latest, static fn($a,$b) => $b['completedAfter'] <=> $a['completedAfter']);
     return array_values($latest);
 }
 
@@ -224,24 +239,45 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
     $indexLeague = pp_public_leagues()[$competition] ?? null;
     if (!$indexLeague || !in_array($competition,FR_COMPETITIONS,true)) return ['status'=>'unsupported'];
     $dir = $cfg['storage_dir'];
-    $review = fr_latest_review($dir, $competition, pp_read("$dir/forecast-review-$competition.json"));
+    $report = pp_read("$dir/forecast-review-$competition.json");
+    $review = fr_latest_review($dir,$competition,$report);
     if (!$review) return ['status'=>'waiting-for-round'];
     $key = $competition.'|'.$review['season'].'|'.$review['round'];
-    if (isset(pp_read(__DIR__.'/../assets/finished-matches-initial.json')['rounds'][$key])) return ['status'=>'published','round'=>$review['round']];
+    $seed = pp_read(__DIR__.'/../assets/finished-matches-initial.json')['rounds'] ?? [];
     $lock = fopen("$dir/finished-$competition.lock",'c');
     if (!$lock) return ['status'=>'lock-unavailable'];
     try {
         if (!flock($lock,LOCK_EX|LOCK_NB)) return ['status'=>'running'];
         $path = "$dir/finished-$competition.json";
         $cache = pp_read($path);
+        if (isset($seed[$key]) || !empty($cache['rounds'][$key]['complete'])) {
+            $unfinished = array_filter($cache['rounds']??[],static fn($round) => empty($round['complete']));
+            foreach (array_reverse($unfinished,true) as $oldKey=>$oldRound) {
+                $season=$oldRound['season'];
+                $stored=$season===($report['season']??null) ? $report : pp_read("$dir/forecast-review-$competition-$season.json");
+                $old=$stored['rounds'][$oldRound['round']]??null;
+                if (isset($seed[$oldKey]) || empty($old['evaluatedAt']) || empty($old['matches'])) continue;
+                $review=fr_public_round($old+['season'=>$season]);
+                $key=$oldKey;
+                break;
+            }
+            if (isset($seed[$key]) || !empty($cache['rounds'][$key]['complete'])) return ['status'=>'published','round'=>$review['round']];
+        }
         $round = $cache['rounds'][$key] ?? [
             'competition'=>$competition,'season'=>$review['season'],'round'=>$review['round'],
-            'completedAfter'=>$review['completedAfter'],'matches'=>[],'attempts'=>[],
+            'completedAfter'=>$review['completedAfter'],'void'=>$review['void']??0,'matches'=>[],'attempts'=>[],
         ];
-        if (!empty($round['complete'])) return ['status'=>'published','round'=>$review['round'],'matches'=>count($round['matches'])];
         $cfg['_lineup_deadline'] = microtime(true) + 12;
-        $url = 'https://www.fotmob.com/leagues/'.$indexLeague[0].'/fixtures/'.$indexLeague[1];
-        $list = pp_public_page($url,$cfg,$now,$fetcher)['page']['fixtures']['allMatches'] ?? [];
+        $list = fm_league_index($cfg,$competition,$now,$fetcher);
+        $saved=$round['matches'];
+        $round['matches']=[];
+        foreach ($review['results'] as $i=>$fixture) foreach ($saved as $match) {
+            if (abs((strtotime($match['kickoff']??'')?:0)-$fixture['kickoff']) > 7200 ||
+                !fm_same($match['home'],$fixture['home']) || !fm_same($match['away'],$fixture['away']) ||
+                fr_score($match['score']??null) !== $fixture['actual']) continue;
+            $round['matches'][$i]=$match;
+            break;
+        }
         $remaining = array_diff_key($review['results'],$round['matches']);
         uksort($remaining,static fn($a,$b) => ($round['attempts'][$a] ?? 0) <=> ($round['attempts'][$b] ?? 0));
         foreach (array_slice($remaining,0,3,true) as $i=>$fixture) {
@@ -260,7 +296,6 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
         if ($round['complete']) unset($round['attempts']);
         $cache['rounds'][$key] = $round;
         uasort($cache['rounds'],static fn($a,$b) => $b['completedAfter'] <=> $a['completedAfter']);
-        $cache['rounds'] = array_slice($cache['rounds'],0,8,true);
         pp_write($path,$cache);
         return ['status'=>$round['complete']?'published':'collecting','round'=>$review['round'],
             'matches'=>count($round['matches']),'expected'=>$total];

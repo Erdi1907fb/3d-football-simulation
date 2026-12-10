@@ -1,3 +1,12 @@
+## V367 · Hafta raporu ve maç arşivi
+
+- Ana sayfa ve 90 Dakika raporu güncel sürümü gösterir. Sürüm üreticisi bu etiketleri VERSION dosyasından eşitler.
+- Tamamlanmış video arşivindeki doğrulanmış sonuçlar, 90 Dakika’da kayıtlı maç önü tahminleriyle hemen karşılaştırılır. Cron eksik raporu kaydeder, yarım kalan arşive yeniden döner ve tamamlanan haftaları saklar.
+
+## V366 · Maç sonu kaynak eşleştirmesi
+
+- İddaa ve FotMob eşleştirmesi takım adlarındaki farklılıkları ve doğrulanmış saat düzeltmelerini kapsar. İki UEFA haftası gerçek momentum kayıtlarıyla pakete eklendi.
+
 ## V365 · 2026-12-11
 
 - Eski Safari maç motoru uyumluluğu ve Worker kullanılamadığında ortak video hazırlama desteği.
