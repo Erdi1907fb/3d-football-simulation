@@ -42,6 +42,18 @@ try {
     check($record['lessons']['scoreMisses']===0 && $record['studio']['90-minute']['correctOutcomes']===1,'Weekly lessons and studio outcomes are recorded on close');
     $surprise=$record['matches'][0];$surprise['result']['score']=['home'=>3,'away'=>5];
     $missing=$record['matches'][1];$missing['prediction']=null;
+    $partial=array_replace($record,['round'=>'week-7','completedAfter'=>$record['completedAfter']+604800,'evaluatedAt'=>null,'matches'=>[$surprise,$missing]]);
+    $report=['season'=>'2026-27','rounds'=>['week-7'=>$partial,'week-6'=>$record]];
+    $latest=fr_latest_review($dir,'ucl',$report);
+    check($latest['round']==='week-6' && $latest['results'][0]['kickoff']===$record['matches'][0]['kickoff'],
+        'The results page keeps the last complete round and exposes match days');
+    pp_write($dir.'/forecast-review-ucl-2026-27.json',$report);
+    check(fr_latest_review($dir,'ucl',['season'=>'2027-28','rounds'=>[]])===$latest,'Show the previous season until the first completed round');
+    unlink($dir.'/forecast-review-ucl-2026-27.json');
+    $report['rounds']['week-7']['evaluatedAt']=$now->modify('+7 days')->format(DATE_ATOM);
+    $latest=fr_latest_review($dir,'ucl',$report);
+    check($latest['round']==='week-7' && $latest['results'][0]['actual']===$surprise['result']['score'] &&
+        $latest['results'][1]['prediction']===null,'Switch to the newer completed round and preserve missing predictions');
     $lesson=fr_round_lessons([$surprise,$missing]);
     check($lesson['missingPreMatchForecasts']===1 && $lesson['outcomeMisses']===1 && (float)$lesson['actualMinusPredictedGoalsPerMatch']===5.0
         && $lesson['largestMisses'][0]['actualOutcomeProbability']===.18,'Separate poor forecast, surprise results and absent predictions');

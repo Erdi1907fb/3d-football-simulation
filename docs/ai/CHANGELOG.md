@@ -1,3 +1,7 @@
+## V355 · 90 Dakika hafta ve tur sonuçları
+
+- Lig ve kupa sonuçlarının son kapanan haftası, maç önü tahminleri ve gerçek skorlarla birlikte gösterilir. Türkçe ve İngilizce görünüm, gün grupları, takım armaları ve tahmin doğruluğu etiketleri eklendi.
+
 ## V354 · Ortak maç olayları
 
 - 11-11 analizi bulunan maçlarda 90 Dakika aynı kadroları, golcüleri, dakikaları, kartları ve maç istatistiklerini gösterir.

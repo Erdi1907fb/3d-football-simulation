@@ -32,7 +32,36 @@
 #prPreviewPanel:fullscreen{display:grid;place-items:center;background:#050b14}
 #prPreviewPanel:fullscreen canvas{object-fit:contain;height:100%;width:auto;max-width:100%;max-height:100%}
 #prFramingControl[hidden]{display:none}
-.review-panel{margin:20px 0 0;padding:16px 20px;border:1px solid #31505e;border-radius:14px;background:#0d232e}.review-panel summary{cursor:pointer;font-weight:700;color:#d9eee9}.review-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}.review-chart{display:grid;gap:12px}.review-row{display:grid;grid-template-columns:minmax(106px,1fr) minmax(120px,3fr);align-items:center;gap:12px}.review-bars{min-width:0;display:grid;gap:5px}.review-bar{display:grid;grid-template-columns:minmax(0,1fr) 2.3em;align-items:center;gap:8px}.review-bar b{text-align:right}.review-track{height:9px;border-radius:6px;background:#193746;overflow:hidden}.review-track i{display:block;height:100%;background:#6abedc}.review-bar.actual i{background:#86dab2}.review-bar.correct i{background:#edb56a}
+.review-panel{margin:24px 0 0;padding:clamp(12px,3vw,26px);border:1px solid #31505e;border-radius:14px;background:#0d232e}
+.review-panel summary{cursor:pointer;font-size:clamp(18px,2.4vw,24px);font-weight:750;color:#eff8f8}
+.review-panel .note{margin:8px 0 16px}.review-panel [role=status]:empty{display:none}
+.review-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));gap:7px;margin:0 0 18px}
+.review-panel .review-comp{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;min-height:42px;text-align:left;background:#122c39;border:1px solid #365665}
+.review-panel .review-comp[aria-pressed=true]{background:#24473f;border-color:#9adfc6;color:#e1fff3}
+.review-comp img,.review-emblem{width:27px;height:27px;flex:none;object-fit:contain;padding:3px;background:#edf5f7;border-radius:5px}
+.review-heading{display:flex;align-items:center;gap:11px;margin:0 0 14px}.review-heading .review-emblem{width:43px;height:43px;padding:5px}
+.review-heading h3,.review-heading p{margin:0}.review-heading h3{font-size:19px;color:#eef7fa}.review-heading p{font-size:13px;color:#afc9d4;margin-top:3px}
+.review-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 18px;font-variant-numeric:tabular-nums}
+.review-overview div{display:grid;gap:4px;align-content:start;padding:9px;background:#142f3c;border:1px solid #284855;border-radius:8px}
+.review-overview dt,.review-scores dt{font-size:12px;line-height:1.2;color:#bcd2dc}
+.review-overview dd,.review-scores dd{margin:0;font-size:21px;font-weight:750;color:#ebfbf6}
+.review-day{margin:14px 0 7px;font-size:14px;color:#bcd2dc}.review-day:first-letter{text-transform:uppercase}
+.review-matches{display:grid;gap:5px;list-style:none;padding:0;margin:0}
+.review-match{display:grid;grid-template-columns:minmax(140px,1fr) minmax(170px,.7fr) minmax(120px,.5fr);align-items:center;gap:9px;padding:8px 11px;border:1px solid #274653;border-radius:8px;background:#0a1b25}
+.review-teams{display:grid;gap:4px;min-width:0}.review-team{display:flex;align-items:center;gap:7px;min-width:0;font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+.review-crest{position:relative;display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:4px;background:#dfeaf0;color:#25414e;font-size:10px}
+.review-crest img{position:absolute;inset:0;width:100%;height:100%;padding:2px;background:#e8f0f3;border-radius:4px;object-fit:contain}
+.review-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;text-align:center;font-variant-numeric:tabular-nums}
+.review-scores dd{margin-top:3px;font-size:19px;white-space:nowrap}.review-scores div:first-child dd{color:#bad2dc}
+.review-verdict{justify-self:end;text-align:center;font-size:12px;font-weight:700;padding:5px 7px;border-radius:5px;background:#223944;color:#c9dfe7}
+.review-verdict.exact{background:#224938;color:#c2ffe1}.review-verdict.outcome{background:#233e56;color:#cae9ff}.review-verdict.missed{background:#472f37;color:#ffd1d7}
+.review-breakdown{border-top:1px solid #31505e;margin-top:16px;padding-top:8px;color:#bcd2dc;font-size:13px}
+.review-breakdown p{display:flex;flex-wrap:wrap;gap:2px 9px;margin:5px 0}.review-breakdown strong{color:#e1eef2}
+@media(max-width:630px){
+  .review-controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+  .review-match{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:6px;padding:7px}
+  .review-team{font-size:13px}.review-scores dt{font-size:11px}.review-verdict{grid-column:1/-1}
+}
 </style><link rel="stylesheet" href="assets/studio-sharing.css?v=340"></head>
 <body><main><header><a class="home" href="index.html" data-text="home"></a><div class="brand"><img src="assets/next90sim.png" alt="next90sim"><span>next90sim</span></div><nav class="studio-nav"><a href="tahmin.html" aria-current="page" data-text="title"></a><a class="language" href="tahmin.html?lang=en">EN / TR</a></nav></header>
 <div class="heading"><p data-text="eyebrow"></p><h1 data-text="title"></h1><p data-text="subtitle"></p></div>
@@ -69,9 +98,10 @@
 <label><span data-text="captionLabel"></span><textarea id="prCaption" class="caption" readonly></textarea></label>
 <button type="button" id="prCopy" data-text="copy" disabled></button>
 </section></section></div>
-<details id="prReview" class="review-panel"><summary data-text="reviewTitle"></summary>
-<div class="review-controls"><label><span data-text="comp"></span><select id="prReviewComp"></select></label><label><span data-text="reviewRound"></span><select id="prReviewRound" disabled></select></label></div>
-<p id="prReviewStatus" class="note" role="status"></p><div id="prReviewChart" class="review-chart"></div></details>
+<details id="prReview" class="review-panel" open><summary data-text="reviewTitle"></summary>
+<p class="note" data-text="reviewNote"></p>
+<div id="prReviewComp" class="review-controls" role="group" data-aria="comp"></div>
+<p id="prReviewStatus" class="note" role="status"></p><div id="prReviewResults"></div></details>
 </main>
-<script defer src="assets/video-transfer.js?v=340"></script><script defer src="assets/video-delivery.js?v=340"></script><script defer src="assets/video-core.js?v=340"></script><script defer src="assets/device-profile.js?v=340"></script><script defer src="assets/vendor/mediabunny.js?v=340"></script><script defer src="assets/kit-manifest.js?v=340"></script><script defer src="assets/kit-selection.js?v=341"></script><script defer src="assets/crest-fallbacks.js?v=340"></script><script defer src="assets/national-kit-profiles.js?v=340"></script><script defer src="assets/catalog.js?v=340"></script><script defer src="assets/club-name-match.js?v=340"></script><script defer src="assets/coupon-engine.js?v=347"></script><script defer src="assets/fonts/caveat-font.js?v=340"></script><script defer src="assets/vendor/perfect-freehand.js?v=340"></script><script defer src="assets/coupon-video.js?v=340"></script><script defer src="assets/predict-engine.js?v=354"></script><script defer src="assets/predict-video.js?v=352"></script><script defer src="assets/predict-audio.js?v=340"></script><script defer src="assets/predict/ball-spin.js?v=340"></script><script defer src="assets/studio-sharing.js?v=350"></script><script defer src="assets/competition-rules.js?v=340"></script><script defer src="assets/club-rosters.js?v=340"></script><script defer src="assets/predict-ui.js?v=354"></script>
+<script defer src="assets/video-transfer.js?v=340"></script><script defer src="assets/video-delivery.js?v=340"></script><script defer src="assets/video-core.js?v=340"></script><script defer src="assets/device-profile.js?v=340"></script><script defer src="assets/vendor/mediabunny.js?v=340"></script><script defer src="assets/kit-manifest.js?v=340"></script><script defer src="assets/kit-selection.js?v=341"></script><script defer src="assets/crest-fallbacks.js?v=340"></script><script defer src="assets/national-kit-profiles.js?v=340"></script><script defer src="assets/catalog.js?v=340"></script><script defer src="assets/club-name-match.js?v=340"></script><script defer src="assets/coupon-engine.js?v=347"></script><script defer src="assets/fonts/caveat-font.js?v=340"></script><script defer src="assets/vendor/perfect-freehand.js?v=340"></script><script defer src="assets/coupon-video.js?v=340"></script><script defer src="assets/predict-engine.js?v=354"></script><script defer src="assets/predict-video.js?v=352"></script><script defer src="assets/predict-audio.js?v=340"></script><script defer src="assets/predict/ball-spin.js?v=340"></script><script defer src="assets/studio-sharing.js?v=350"></script><script defer src="assets/competition-rules.js?v=340"></script><script defer src="assets/club-rosters.js?v=340"></script><script defer src="assets/predict-ui.js?v=355"></script>
 <script>if(new URLSearchParams(location.search).get('lang')==='en'){document.querySelector('.language').href='tahmin.html';for(const a of document.querySelectorAll('.studio-nav a:not(.language),a.home'))a.href+=(a.href.includes('?')?'&':'?')+'lang=en';}</script></body></html>

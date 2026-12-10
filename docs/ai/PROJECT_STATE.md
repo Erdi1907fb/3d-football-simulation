@@ -1,3 +1,7 @@
+## V355 · Tamamlanan hafta sonuçları
+
+90 Dakika sayfası dokuz turnuvanın son kapanan hafta veya turunu maç bazında karşılaştırır. `forecast-review&view=latest` mevcut sunucu arşivinden maç önü tahmini ve doğrulanmış skoru döndürür. Yeni tur kapanana kadar önceki rapor görünür.
+
 ## V354 · 90 Dakika ortak maç olayları
 
 11-11 tekrar verisi mevcutsa gol, kart, değişiklik ve ortak istatistikler aynı maç motorundan alınır. 90 Dakika Web Worker kullanır. Tek maç görünümünde paylaşılan ilk 11’ler açılabilir.

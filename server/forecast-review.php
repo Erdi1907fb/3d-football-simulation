@@ -161,6 +161,28 @@ function fr_club_features(array $match, array $overall, array $scoped, bool $exp
     return $features + ['sources'=>$sources];
 }
 
+function fr_latest_review(string $dir, string $competition, array $current): ?array {
+    $latest = null;
+    $consider = static function (array $report) use (&$latest): void {
+        foreach ($report['rounds'] ?? [] as $round) {
+            if (!isset($round['completedAfter']) || empty($round['evaluatedAt']) || empty($round['matches'])) continue;
+            if ($latest && $round['completedAfter'] <= $latest['completedAfter']) continue;
+            $latest = $round + ['season' => $report['season'] ?? null];
+        }
+    };
+    $consider($current);
+    if (!$latest) foreach (glob("$dir/forecast-review-$competition-*.json") ?: [] as $archive) {
+        $consider(pp_read($archive));
+    }
+    if (!$latest) return null;
+    return array_intersect_key($latest, array_flip(['round','completedAfter','evaluatedAt','void','season'])) +
+        ['results' => array_map(static fn($m) => [
+            'home' => $m['home'], 'away' => $m['away'], 'kickoff' => $m['kickoff'] ?? null,
+            'prediction' => fr_score($m['prediction']['score'] ?? null),
+            'actual' => fr_score($m['result']['score'] ?? null),
+        ], $latest['matches'])];
+}
+
 function fr_model(string $dir,string $comp,string $family):array {
     return pp_read("$dir/forecast-review-$comp.json")['models'][$family]??[];
 }

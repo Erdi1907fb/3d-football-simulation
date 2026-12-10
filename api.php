@@ -13,6 +13,12 @@ try{
         if(isset($_SERVER['HTTP_ORIGIN'])){$host=parse_url($_SERVER['HTTP_ORIGIN'],PHP_URL_HOST);$expected=explode(':',$_SERVER['HTTP_HOST']??'')[0];if(!$host||strcasecmp($host,$expected)!==0){http_response_code(403);echo '{"error":"same_site_only"}';exit;}}
         if($action==='prepare'){$id=$_GET['id']??'';if(!is_string($id)||!preg_match('/^[a-f0-9]{24}$/',$id))throw new InvalidArgumentException('Invalid fixture');$state=pp_schedule_seed_apply(pp_read($cfg['storage_dir'].'/state.json'),$now);$existing=s3_replay($state,$id,$now);if($existing){echo json_encode(['status'=>'ready','replay'=>$existing],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);exit;}$m=$state['matches'][$id]??null;if(!$m||!pp_in_publication_window($m,$now))throw new InvalidArgumentException('Unknown fixture');$cfg['_prepare_fixture']=$id;}
         if(!$cfg['auto_refresh_on_visit']){$out=['status'=>'disabled'];}else{$cfg['_web_mode']=true;$out=pp_update($cfg);if($action==='refresh')pp_players_warm($cfg,$now);else{$state=pp_read($cfg['storage_dir'].'/state.json');$out['replay']=s3_replay($state,$id,$now);if(!$out['replay'])http_response_code(202);}}
+    }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
+        header('Cache-Control: public, max-age=30');
+        $id=$_GET['competition']??'ucl';
+        if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
+        $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
+        $out=['competition'=>$id,'latest'=>fr_latest_review($cfg['storage_dir'],$id,$data)];
     }else{
         header('Cache-Control: public, max-age=30');if($method!=='GET'){http_response_code(405);header('Allow: GET');echo '{"error":"read_only"}';exit;}
         $cached=pp_read_compact($cfg,$action,$now,is_string($_GET['id']??null)?$_GET['id']:null);if($cached!==null){$out=$cached;}else{

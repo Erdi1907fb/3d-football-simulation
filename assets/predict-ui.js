@@ -24,7 +24,8 @@
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
     framing: ['Video yerleşimi', 'Video framing'], framingOriginal: ['Orijinal yerleşim · 9:16', 'Original framing · 9:16'], framingSafe: ['Reels güvenli alanı · 9:16', 'Reels safe area · 9:16'],
-    reviewTitle: ['Tur sonu tahmin performansı', 'Forecast performance by round'], reviewRound: ['Hafta / tur', 'Matchweek / round'],
+    reviewTitle: ['Hafta ve tur sonuçları', 'Matchweek and round results'],
+    reviewNote: ['Her turnuvada son tamamlanan hafta veya turun maç önü tahminleri ve gerçek sonuçları.', 'Pre-match predictions and actual results from each competition’s latest completed matchweek or round.'],
     export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
     download: ['Videoyu kaydet', 'Save video'], postTitle: ['Paylaşım başlığı', 'Post title'], copyTitle: ['Başlığı kopyala', 'Copy title'],
     cover: ['Kapak fotoğrafını indir · 9:16', 'Download cover image · 9:16'],
@@ -647,89 +648,181 @@
   $('prBoth').onclick = () => exportLangs(['tr', 'en']);
   $('prCancel').onclick = () => controller?.abort();
   $('prDownload').onclick = event => sharing.save(event, produced, $('prDownload').download, $('prDownload').href);
-  const review = $('prReview'), reviewComp = $('prReviewComp'), reviewRound = $('prReviewRound');
-  const reviewStatus = $('prReviewStatus'), reviewChart = $('prReviewChart');
-  for (const c of P.competitions) reviewComp.add(new Option(competitionName(c), c.id));
-  let report = null, request = 0;
-  function drawReview() {
-    reviewChart.replaceChildren();
-    const selected = reviewRound.value === 'total' ? report?.competitionReport : report?.rounds?.[reviewRound.value];
-    if (!selected?.lessons?.outcomes) return;
-    const {summary, lessons} = selected;
-    const {forecast, actual, correct} = lessons.outcomes;
-    const total = Object.values(actual).reduce((sum, count) => sum + count, 0);
-    const barKinds = [['forecast',forecast,tr('Tahmin','Forecast')], ['actual',actual,tr('Gerçekleşen','Actual')], ['correct',correct,tr('Doğru','Correct')]];
-    reviewStatus.textContent = tr(
-      `${summary.evaluated}/${total} maç değerlendirildi · ${summary.correctOutcomes} doğru sonuç · ${summary.exactScores} tam skor. Renkler sırasıyla tahmin, gerçekleşen ve doğru sayısını gösterir.`,
-      `${summary.evaluated}/${total} matches evaluated · ${summary.correctOutcomes} correct outcomes · ${summary.exactScores} exact scores. Bars show forecast, actual and correct counts in order.`);
-    const nextPhase = reviewRound.value !== 'total' && !reviewRound.value.startsWith('week-') ? 'knockout' : 'league-phase';
-    const learning = report.earlyAdjustments?.[nextPhase] || report.earlyAdjustments?.league;
-    if (learning?.sample > 0) {
-      const info = document.createElement('p');
-      info.className = 'note';
-      info.textContent = tr(`${learning.sample} maç, sonraki tahminlerdeki küçük düzeltmelere veri sağlıyor.`,
-        `${learning.sample} matches inform small adjustments to upcoming forecasts.`);
-      reviewChart.append(info);
-    }
-    if (selected.earlyAssessment?.evaluated > 0) {
-      const a = selected.earlyAssessment, comparison = document.createElement('p');
-      comparison.className = 'note';
-      comparison.textContent = tr(
-        `${a.evaluated} maçta olasılık hatası · önce ${a.baselineLogLoss} · düzeltmeyle ${a.adjustedLogLoss} · düşük değer daha iyi.`,
-        `Probability error across ${a.evaluated} matches · before ${a.baselineLogLoss} · adjusted ${a.adjustedLogLoss} · lower is better.`);
-      reviewChart.append(comparison);
-    }
-    for (const [key, label] of [['home',tr('Ev sahibi','Home win')], ['draw',tr('Beraberlik','Draw')], ['away',tr('Deplasman','Away win')]]) {
-      const row = document.createElement('div'), title = document.createElement('strong'), bars = document.createElement('div');
-      row.className = 'review-row'; title.textContent = label; bars.className = 'review-bars';
-      for (const [kind, values, category] of barKinds) {
-        const inner = document.createElement('div'), track = document.createElement('span'), fill = document.createElement('i'), count = document.createElement('b');
-        inner.className = 'review-bar ' + kind; track.className = 'review-track'; count.textContent = values[key];
-        inner.setAttribute('aria-label', label + ' · ' + category + ' ' + values[key]);
-        fill.style.width = Math.min(100, 100 * values[key] / Math.max(1,total)) + '%';
-        track.append(fill); inner.append(track,count); bars.append(inner);
-      }
-      row.append(title,bars); reviewChart.append(row);
-    }
-    if (selected.results?.length) {
-      const details = document.createElement('details'), heading = document.createElement('summary'), list = document.createElement('ul');
-      heading.textContent = tr('Maç bazında karşılaştırma','Match-by-match comparison');
-      const formatted = score => score ? score.home + '–' + score.away : '—';
-      for (const match of selected.results) {
-        const line = document.createElement('li');
-        line.textContent = match.home + ' – ' + match.away + ' · ' + tr('Tahmin ','Forecast ') + formatted(match.prediction)
-          + ' · ' + tr('Sonuç ','Result ') + formatted(match.result?.score);
-        list.append(line);
-      }
-      details.append(heading,list); reviewChart.append(details);
-    }
+  const review = $('prReview'), reviewComp = $('prReviewComp');
+  const reviewStatus = $('prReviewStatus'), reviewResults = $('prReviewResults');
+  const reviewEl = (tag, className, content) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content != null) node.textContent = content;
+    return node;
+  };
+  const reviewImage = (src, className) => {
+    const image = reviewEl('img', className);
+    image.alt = '';
+    image.src = src;
+    return image;
+  };
+  const dateFormat = new Intl.DateTimeFormat(tr('tr-TR', 'en-GB'), {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul'
+  });
+  const reviewDay = match => Number.isFinite(match.kickoff) ? dateFormat.format(match.kickoff * 1000) : '';
+  const outcome = score => Math.sign(score.home - score.away);
+  const formatScore = score => score ? score.home + '–' + score.away : '—';
+  const stageNames = {
+    playoff: ['Play-off', 'Play-offs'],
+    'round-of-16': ['Son 16', 'Round of 16'],
+    'quarter-final': ['Çeyrek final', 'Quarter-finals'],
+    'semi-final': ['Yarı final', 'Semi-finals'],
+    final: ['Final', 'Final']
+  };
+  function reviewRoundName(round) {
+    const week = /^week-(\d+)$/.exec(round);
+    if (week) return tr(week[1] + '. Hafta', 'Matchweek ' + week[1]);
+    const [stage, leg] = round.split('-leg-');
+    const title = stageNames[stage];
+    if (!title) return round;
+    return tr(...title) + (leg && stage !== 'final' ? ' · ' + tr(leg + '. maç', 'Leg ' + leg) : '');
   }
-  async function loadReview() {
-    const current = ++request;
-    reviewRound.replaceChildren(); reviewRound.disabled = true; reviewChart.replaceChildren();
-    reviewStatus.textContent = tr('Rapor yükleniyor…','Loading report…');
+  function reviewTeam(name) {
+    const cat = window.SekmeCatalog;
+    const club = window.Next90ClubMatch?.resolve(cat, name);
+    const label = cat?.localName(club || name, tr('tr', 'en')) || name;
+    const team = reviewEl('div', 'review-team');
+    const initials = label.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toLocaleUpperCase(tr('tr-TR', 'en-GB'));
+    const mark = reviewEl('span', 'review-crest', initials);
+    mark.setAttribute('aria-hidden', 'true');
+    const logo = club && cat.logo(club);
+    if (logo) {
+      const img = reviewImage(logo, '');
+      img.addEventListener('error', () => img.remove(), {once:true});
+      mark.append(img);
+    }
+    team.append(mark, reviewEl('span', '', label));
+    return team;
+  }
+  function drawRound(competition, round) {
+    const heading = reviewEl('div', 'review-heading');
+    const labels = reviewEl('div');
+    labels.append(reviewEl('h3', '', competitionName(competition)), reviewEl('p', '',
+      [reviewRoundName(round.round), round.season].filter(Boolean).join(' · ')));
+    heading.append(reviewImage(competition.theme.logo, 'review-emblem'), labels);
+
+    const totals = {exact:0, outcome:0, missed:0, missing:0};
+    const actualCounts = [0, 0, 0], forecastCounts = [0, 0, 0];
+    const matches = [...round.results].sort((a,b) => (a.kickoff ?? Infinity) - (b.kickoff ?? Infinity));
+    const list = reviewEl('div', 'review-days');
+    let lastDay, group;
+    for (const match of matches) {
+      const {prediction, actual} = match;
+      const day = reviewDay(match);
+      if (day !== lastDay) {
+        group = reviewEl('ul', 'review-matches');
+        if (day) list.append(reviewEl('h4', 'review-day', day));
+        list.append(group);
+        lastDay = day;
+      }
+      const verdict = !prediction || !actual ? 'missing' :
+        outcome(prediction) !== outcome(actual) ? 'missed' :
+        prediction.home === actual.home && prediction.away === actual.away ? 'exact' : 'outcome';
+      totals[verdict]++;
+      if (actual) actualCounts[1 - outcome(actual)]++;
+      if (prediction) forecastCounts[1 - outcome(prediction)]++;
+      const item = reviewEl('li', 'review-match');
+      const teams = reviewEl('div', 'review-teams');
+      teams.append(reviewTeam(match.home), reviewTeam(match.away));
+      const scores = reviewEl('dl', 'review-scores');
+      for (const [label, score] of [[tr('Tahminimiz', 'Our prediction'), prediction], [tr('Gerçek sonuç', 'Final score'), actual]]) {
+        const pair = reviewEl('div');
+        pair.append(reviewEl('dt', '', label), reviewEl('dd', '', formatScore(score)));
+        scores.append(pair);
+      }
+      const verdicts = {
+        exact: tr('Tam skor doğru', 'Exact score'),
+        outcome: tr('Maç sonucu doğru', 'Correct outcome'),
+        missed: tr('Tahmin tutmadı', 'Prediction missed'),
+        missing: tr('Karşılaştırma yok', 'No comparison')
+      };
+      item.append(teams, scores, reviewEl('span', 'review-verdict ' + verdict, verdicts[verdict]));
+      group.append(item);
+    }
+
+    const stats = reviewEl('dl', 'review-overview');
+    for (const [label, value] of [
+      [tr('Karşılaştırılan maç', 'Matches compared'), totals.exact + totals.outcome + totals.missed],
+      [tr('Doğru maç sonucu', 'Correct outcomes'), totals.exact + totals.outcome],
+      [tr('Doğru tam skor', 'Exact scores'), totals.exact]
+    ]) {
+      const stat = reviewEl('div');
+      stat.append(reviewEl('dt', '', label), reviewEl('dd', '', value));
+      stats.append(stat);
+    }
+    const breakdown = reviewEl('div', 'review-breakdown');
+    const counts = ([h,d,a]) => tr(
+      `${h} ev sahibi galibiyeti · ${d} beraberlik · ${a} deplasman galibiyeti`,
+      `${h} home wins · ${d} draws · ${a} away wins`);
+    for (const [label, values] of [[tr('Gerçekleşen', 'Actual outcomes'), actualCounts], [tr('Tahmin edilen', 'Predicted outcomes'), forecastCounts]]) {
+      const line = reviewEl('p');
+      line.append(reviewEl('strong', '', label), reviewEl('span', '', counts(values)));
+      breakdown.append(line);
+    }
+    if (totals.missing || round.void) {
+      const notes = [];
+      if (totals.missing) notes.push(tr(`Karşılaştırılamayan maç: ${totals.missing}`, `Matches without a comparison: ${totals.missing}`));
+      if (round.void) notes.push(tr(`İptal edilen maç: ${round.void}`, `Cancelled matches: ${round.void}`));
+      breakdown.append(reviewEl('p', '', notes.join(' · ')));
+    }
+    reviewResults.replaceChildren(heading, stats, list, breakdown);
+  }
+  let selectedCompetition = P.competitions.find(c => c.id === 'ucl');
+  let request = 0, renderedReport = null;
+  const reviewButtons = new Map();
+  for (const competition of P.competitions) {
+    const button = reviewEl('button', 'review-comp');
+    button.type = 'button';
+    button.append(reviewImage(competition.theme.logo, ''), reviewEl('span', '', competitionName(competition)));
+    button.setAttribute('aria-pressed', String(competition === selectedCompetition));
+    button.onclick = () => {
+      reviewButtons.get(selectedCompetition.id).setAttribute('aria-pressed', 'false');
+      selectedCompetition = competition;
+      button.setAttribute('aria-pressed', 'true');
+      loadReview();
+    };
+    reviewButtons.set(competition.id, button);
+    reviewComp.append(button);
+  }
+  async function loadReview(background = false) {
+    const competition = selectedCompetition, current = ++request;
+    if (!background) {
+      renderedReport = null;
+      reviewResults.replaceChildren();
+      reviewStatus.textContent = tr('Sonuçlar yükleniyor…', 'Loading results…');
+    }
     try {
-      const response = await fetch('api.php?action=forecast-review&competition=' + reviewComp.value, {cache:'no-store'});
+      const response = await fetch('api.php?action=forecast-review&view=latest&competition=' + competition.id, {cache:'no-store'});
       if (!response.ok) throw new Error(response.status);
-      const data = await response.json();
+      const {latest} = await response.json();
       if (request !== current) return;
-      report = data;
-      const rounds = Object.entries(data.rounds || {}).reverse();
-      if (!rounds.length) { reviewStatus.textContent = tr('Henüz kapanmış tur raporu yok.','No completed round report yet.'); return; }
-      reviewRound.add(new Option(tr('Tüm kapanan turlar','All completed rounds'), 'total'));
-      for (const [key] of rounds) {
-        const label = key.startsWith('week-') ? tr('Hafta ','Matchweek ') + key.slice(5) : key;
-        reviewRound.add(new Option(label,key));
+      if (!latest?.results?.length) {
+        reviewStatus.textContent = tr('Henüz tamamlanan hafta veya tur için sonuç raporu yok.', 'No completed matchweek or round report yet.');
+        return;
       }
-      reviewRound.value = rounds[0][0]; reviewRound.disabled = false;
-      drawReview();
+      const signature = JSON.stringify(latest);
+      if (signature !== renderedReport) {
+        drawRound(competition, latest);
+        renderedReport = signature;
+      }
+      reviewStatus.textContent = '';
     } catch {
-      if (request === current) reviewStatus.textContent = tr('Rapor yüklenemedi.', 'Could not load the report.');
+      if (request === current && !renderedReport) reviewStatus.textContent = tr(
+        'Sonuçlar yüklenemedi. Tekrar denemek için turnuvaya dokun.', 'Could not load results. Select the competition to retry.');
     }
   }
-  review.addEventListener('toggle', () => { if (review.open) loadReview(); });
-  reviewComp.onchange = loadReview;
-  reviewRound.onchange = drawReview;
+  review.addEventListener('toggle', () => { if (review.open) loadReview(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (review.open && !document.hidden) loadReview(true);
+  });
+  setInterval(() => { if (review.open && !document.hidden) loadReview(true); }, 5 * 60 * 1000);
+  loadReview();
   draw();
   window.Next90PredictStudio = { get state() { return { all, picked, preds, video }; }, set clock(v) { clock = v; draw(); } };
 })();
