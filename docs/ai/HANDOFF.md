@@ -1,3 +1,7 @@
+## [2026-12-11] Codex · V365 Eski Safari video motoru
+
+- Arka plan motorunda Array.at ve Object.hasOwn bulunmadığında yaşanan hata ekran görüntüsündeki beş maçla yeniden üretildi. Bu yöntemler sayfa ve worker ortamında tamamlanır. Worker kullanılamazsa aynı ortak motor sayfada çalıştırılır. Her iki yol beş maçla sınandı.
+
 ## [2026-12-11] Codex · V364 Ortak maç uyumluluğu
 
 - Beş canlı maçın sunucu kayıtları ve ilk 11 bilgileri hazırdı. AbortSignal.timeout eksikliği beşinde de aynı arızayı tetikledi. Ortak istek AbortController ile zamanlanır. Video worker koparsa tek maç için tekrar açılır.

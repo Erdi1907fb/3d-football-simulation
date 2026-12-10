@@ -1,3 +1,7 @@
+## V365 · 2026-12-11
+
+- Eski Safari maç motoru uyumluluğu ve Worker kullanılamadığında ortak video hazırlama desteği.
+
 ## V364 · 2026-12-11
 
 - Ortak 11-11 kaydının eski Safari isteği ve video hazırlama hataları düzeltildi.

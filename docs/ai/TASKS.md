@@ -1,3 +1,4 @@
+- T-543 · done (V365) · codex · Eski Safari maç motoru yöntemleri ve ortak sayfa içi video işleme. files: replay-compat.js, predict-replay-runtime.js, predict-replay-worker.js, predict-ui.js.
 - T-542 · done (V364) · codex · Eski Safari ortak 11-11 isteği ve video worker toparlanması. files: replay-request.js, predict-ui.js, app.js, lib.php, release.
 - T-541 · done (V362) · codex · 11-11 ve 90 Dakika ortak UEFA uzatma ve penaltı tekrarı, gerçek maç uzatma arşivi. files: knockout-replay.js, match.js, predict-*.js, finished-matches.php, forecast-review.php, bulletin.php, release.
 - T-540 · done (V361) · codex · Video hafta ve tur bilgisi, UEFA eleme geçişi. files: predict-video.js, predict-ui.js, bulletin.php, forecast-review.php, live-sources.php, release.
