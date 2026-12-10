@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V362 Eleme senaryoları
+
+- UEFA finalleri ve doğrulanmış rövanşlar ortak 90 dakika sonucundan sonra eşitlik halinde uzatma üretir. 3B 11-11 ve tekli 90 Dakika aynı olayları ve fiziksel penaltı serisini kullanır. Çoklu videolar 90 dakikadır.
+- FotMob AET/Pen kayıtlarında 90 dakika ile uzatma ve seri penaltıya ait skor ve olaylar ayrı saklanır. Sonraki senaryolar oyuncu ve takım kayıtlarını değerlendirebilir. Yeni kupa kuralları için sunucudaki video_knockout_rules alanı kullanılabilir.
+
 ## [2026-12-10] Codex · V361 Video hafta ve tur etiketleri
 
 - 90 Dakika ve Bitmiş Maçlar tekli, çoklu ve karışık video yerleşimlerinde doğrulanan hafta ve turlar TR/EN gösterilir.

@@ -11,7 +11,7 @@ importScripts(
   'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'match.js?v=356'
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'match.js?v=362'
 );
 
 const minute = e => Math.max(1, Math.round(e.minute));
@@ -68,7 +68,19 @@ self.onmessage = ({data}) => {
   try {
     const match = SekmeMatch.create(replay.seed, SekmeMatch.officialReplayOptions(replay, teams, lineups));
     if (match.lineups?.filter(Boolean).length !== 2) throw Error('lineups');
-    self.postMessage({ token, story:summarize(match) });
+    const story = summarize(match.regulation || match);
+    if (match.knockout) {
+      const {extraTime,events,shootout}=match.knockout;
+      const extraGoals = [], extraEvents = [];
+      for (const event of events) {
+        const row = {min:event.minute,added:event.added,side:event.team};
+        if (event.type==='goal') extraGoals.push({...row,scorer:name(event),kind:event.pattern==='penalty'?'penalty':'open'});
+        else if (event.type==='substitution') extraEvents.push({...row,type:'sub',player:event.inName,out:event.outName,count:1});
+        else extraEvents.push({...row,type:event.secondYellow?'second-yellow':event.type,player:name(event)});
+      }
+      story.post = {extraTime,shootout,goals:extraGoals,events:extraEvents,added:[0,2]};
+    }
+    self.postMessage({ token, story });
   } catch (error) {
     self.postMessage({ token, error:error.message });
   }

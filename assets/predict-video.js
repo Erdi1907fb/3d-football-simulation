@@ -53,48 +53,91 @@
     const addedFirst = finished ? Math.max(...preds.map(p => p.story.added[0])) : sharedEnd ? 0 : added(1, 3);
     const addedSecond = finished ? Math.max(...preds.map(p => p.story.added[1])) : sharedEnd ? sharedEnd - 90 : added(2, 6);
     const split = 45 + (finished ? addedFirst : 0);
-    const lastMinute = finished ? 90 + addedFirst + addedSecond : sharedEnd || 90;
+    const regulationEnd = finished ? 90 + addedFirst + addedSecond : sharedEnd || 90;
+    const post = single ? preds[0].story.post : null;
+    const extra = !!post?.extraTime;
+    const shootout = post?.shootout || [];
+    const shootoutScore = post?.shootoutScore || [];
+    const hasShootout = shootout.length > 0 || shootoutScore.length === 2;
+    const extraAdded = extra ? (finished ? preds[0].story.added.slice(2) : post.added) : [];
+    const extraFirst = extraAdded?.[0] || 0, extraSecond = extraAdded?.[1] || 0;
+    const extraSplit = regulationEnd + 15 + extraFirst;
+    const lastMinute = extra ? regulationEnd + 30 + extraFirst + extraSecond : regulationEnd;
     const tick = event => event.tick ?? event.min;
-    const eventMinute = (minute, extra = 0) => extra ? minute + '+' + extra + '′' : minute > 90 ? '90+' + (minute - 90) + '′' : minute + '′';
-    const chartMinute = mm => finished && mm > 45 ? mm + addedFirst : mm;
+    const eventMinute = (minute, extra = 0) => extra ? minute + '+' + extra + '′' : minute > 90 && !post ? '90+' + (minute - 90) + '′' : minute + '′';
+    const chartMinute = mm => mm > 90 && extra ? regulationEnd + mm - 90 + (mm > 105 ? extraFirst : 0)
+      : finished && mm > 45 ? mm + addedFirst : mm;
     if (finished) {
       preds = preds.map(p => {
-        const { story } = p;
-        const map = e => ({ ...e, tick:chartMinute(e.min) + e.added });
+        const {story} = p;
+        const map = e => ({...e,tick:chartMinute(e.min)+(e.added || 0)});
         const [first, second] = story.added;
-        const momentum = [[0, 0]];
-        for (const [m, v] of story.points) {
-          if (m === 45.5 || m === 90.5) {
-            const at = m === 45.5 ? 45 : 90 + addedFirst;
-            const extra = m === 45.5 ? first : second;
-            if (extra) {
-              momentum.push([at + Math.min(.5, extra), v]);
-              if (extra > .5) momentum.push([at + extra, v]);
+        const momentum = [[0,0]];
+        for (const [m,v] of story.points) {
+          if (m > (extra ? 120.5 : 90.5)) continue;
+          if ([45.5,90.5,105.5,120.5].includes(m)) {
+            const at = chartMinute(Math.floor(m));
+            const add = ({45.5:first,90.5:second,105.5:extraFirst,120.5:extraSecond})[m];
+            if (add) {
+              momentum.push([at + Math.min(.5,add),v]);
+              if (add > .5) momentum.push([at+add,v]);
             }
-          } else {
-            momentum.push([chartMinute(m), v]);
-          }
+          } else momentum.push([chartMinute(m),v]);
         }
-        return { ...p, story:{ ...story, goals:story.goals.map(map), events:story.events.map(map), momentum, graphEnd:90+addedFirst+second } };
+        return {...p,story:{...story,goals:story.goals.filter(g=>extra||g.min<=90).map(map),
+          events:story.events.filter(e=>extra||e.min<=90).map(map),momentum,
+          graphEnd:extra?Math.min(lastMinute,momentum.at(-1)[0]):90+addedFirst+second}};
       });
+    } else if (extra) {
+      const p = preds[0], story = p.story;
+      const map = e => ({...e,extraTime:true,tick:chartMinute(e.min)+(e.added || 0)});
+      const goals = [...story.goals,...post.goals.map(map)], events = [...story.events,...post.events.map(map)];
+      const generated = P.predictionMomentum(p.match,{home:p.info.lh,away:p.info.la},
+        {goals:goals.map(g=>({...g,min:tick(g)})),events,endMinute:lastMinute});
+      const momentum = Array.from({length:lastMinute+1},(_,m)=>m<=regulationEnd
+        ? (story.momentum[m] || 0) : generated[m]);
+      preds = [{...p,story:{...story,goals,events,momentum}}];
     }
     const minuteDuration = D / (90 + addedFirst + addedSecond);
     const tGame = T_INTRO / SP, tReg1 = tGame + 45 * minuteDuration;
     const tHT = tReg1 + addedFirst * minuteDuration;
     const tH2 = tHT + Math.max(1.1, T_HT / SP), tReg2 = tH2 + 45 * minuteDuration;
-    const tFT = tReg2 + addedSecond * minuteDuration, duration = tFT + Math.max(1.7, T_FT / SP);
-    const minuteAt = t => t < tHT ? clamp((t - tGame) / minuteDuration, 0, split)
-      : t < tH2 ? split : clamp(split + (t - tH2) / minuteDuration, split, lastMinute);
-    const timeOf = mm => mm <= split ? tGame + mm * minuteDuration : tH2 + (mm - split) * minuteDuration;
+    const tRegEnd = tReg2 + addedSecond * minuteDuration;
+    const tExtra = extra ? tRegEnd + 1.65/SP : tRegEnd;
+    const tExtraHalf = tExtra + (extra ? (15+extraFirst)*minuteDuration : 0);
+    const tExtraSecond = tExtraHalf + (extra ? 1.1/SP : 0);
+    const tPlayEnd = extra ? tExtraSecond + (15+extraSecond)*minuteDuration : tRegEnd;
+    const tPens = tPlayEnd + (hasShootout ? 1.3/SP : 0);
+    const kickPace = Math.max(.42,.8/SP);
+    const tFT = tPens + shootout.length*kickPace;
+    const duration = tFT + Math.max(1.7,T_FT/SP);
+    const minuteAt = t => {
+      if (t < tHT) return clamp((t-tGame)/minuteDuration,0,split);
+      if (t < tH2) return split;
+      if (t < tRegEnd) return clamp(split+(t-tH2)/minuteDuration,split,regulationEnd);
+      if (!extra || t < tExtra) return regulationEnd;
+      if (t < tExtraHalf) return regulationEnd+(t-tExtra)/minuteDuration;
+      if (t < tExtraSecond) return extraSplit;
+      return clamp(extraSplit+(t-tExtraSecond)/minuteDuration,extraSplit,lastMinute);
+    };
+    const timeOf = mm => mm > regulationEnd && extra ? (mm <= extraSplit
+      ? tExtra + (mm-regulationEnd)*minuteDuration : tExtraSecond+(mm-extraSplit)*minuteDuration)
+      : mm <= split ? tGame + mm * minuteDuration : tH2 + (mm - split) * minuteDuration;
     const isBreak = t => t >= tHT && t < tH2;
     function matchClock(t) {
       const m = minuteAt(t);
       const firstAdded = addedFirst && t >= tReg1 && t < tHT;
-      const secondAdded = addedSecond && t >= tReg2 && t < tFT;
-      const elapsed = firstAdded ? (t - tReg1) / minuteDuration : secondAdded ? (t - tReg2) / minuteDuration : (finished && t >= tH2 ? m - addedFirst : m);
+      const secondAdded = addedSecond && t >= tReg2 && t < tRegEnd;
+      let prefix = firstAdded ? '45+' : secondAdded ? '90+' : '';
+      let elapsed = firstAdded ? (t-tReg1)/minuteDuration : secondAdded ? (t-tReg2)/minuteDuration : (finished&&t>=tH2?m-addedFirst:m);
+      if (extra && t >= tExtra) {
+        const secondHalf = t >= tExtraSecond;
+        const progress = m - (secondHalf ? extraSplit : regulationEnd);
+        prefix = progress >= 15 && (secondHalf ? extraSecond : extraFirst) ? (secondHalf ? '120+' : '105+') : '';
+        elapsed = prefix ? progress - 15 : (secondHalf ? 105 : 90) + progress;
+      }
       const seconds = Math.floor(elapsed * 60 + 1e-7);
-      return (firstAdded ? '45+' : secondAdded ? '90+' : '') +
-        String(Math.floor(seconds / 60)).padStart(firstAdded || secondAdded ? 1 : 2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+      return prefix + String(Math.floor(seconds/60)).padStart(prefix ? 1 : 2,'0') + ':' + String(seconds%60).padStart(2,'0');
     }
     const top = 452, bottom = 1622, gap = n > 8 ? 10 : 14;
     const defaultRowH = Math.min(214, (bottom - top - gap * (n - 1)) / n);
@@ -103,7 +146,7 @@
     const groupGap = 12, groupHeader = 42, matchGap = 6;
     const mixedRowH = mixed ? Math.min(174, (1164 - groups.length * groupHeader -
       (groups.length - 1) * groupGap - (n - groups.length) * matchGap) / n) : 0;
-    const sub = spec.subtitle || (finished ? (tr ? 'MAÇ SONUÇLARI' : 'MATCH RESULTS') : tr ? 'SKOR TAHMİNLERİ' : 'SCORE PREDICTIONS');
+    const sub = spec.subtitle || (finished ? (mixed ? (tr ? 'MAÇ AKIŞI' : 'MATCH TIMELINE') : (tr ? 'MAÇ SONUÇLARI' : 'MATCH RESULTS')) : tr ? 'SKOR TAHMİNLERİ' : 'SCORE PREDICTIONS');
     const goalTimes = [];
     preds.forEach((p, i) => p.story.goals.forEach(g => goalTimes.push({ t: timeOf(tick(g)), row: i, side: g.side })));
 
@@ -498,7 +541,11 @@
       if (spec.roundLabel) text(spec.roundLabel, right, 337, 22, '#d1e3e4', 'right', 300);
 
       panel(358, 507);
-      const state = t < tGame ? m.home + ' – ' + m.away : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);
+      const state = t < tGame ? m.home + ' – ' + m.away : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME')
+        : hasShootout && t >= tPlayEnd ? (tr ? 'SERİ PENALTILAR' : 'PENALTY SHOOT-OUT')
+        : extra && t >= tRegEnd && t < tExtra ? (tr ? 'UZATMALAR' : 'EXTRA TIME')
+        : extra && t >= tExtraHalf && t < tExtraSecond ? (tr ? 'UZATMA DEVRE ARASI' : 'EXTRA TIME INTERVAL')
+        : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);
       text(state, mid, 399, 29, th.accent, 'center', w - 50);
       const teamCentres = [x + w * .22, right - w * .22];
       for (const [side, name] of [m.home, m.away].entries()) {
@@ -511,14 +558,34 @@
       text('–', mid, 469, 36, '#b6cade', 'center');
       ctx.fillStyle = 'rgba(210,230,255,.17)';
       ctx.fillRect(x + 24, 581, w - 48, 1);
-      ctx.fillRect(mid, 598, 1, 238);
+      const penaltiesVisible = hasShootout && t >= tPlayEnd;
+      if (penaltiesVisible) {
+        const shown = t >= tFT ? shootout.length : clamp(Math.floor((t-tPens)/kickPace),0,shootout.length);
+        const attempts = [0,1].map(side => shootout.slice(0,shown).filter(k=>k.side===side));
+        const totals = shown || shootoutScore.length !== 2 ? attempts.map(a=>a.filter(k=>k.scored).length) : shootoutScore;
+        text(tr ? 'SERİ PENALTILAR' : 'PENALTY SHOOT-OUT',mid,604,19,'#d3deeb','center',155);
+        text(totals.join(' – '),mid,632,26,th.accent,'center',145);
+        for(const [side,row] of attempts.entries()) {
+          const step = Math.min(28, 270 / Math.max(1,shootout.filter(k=>k.side===side).length));
+          for(const [i,k] of row.entries()) {
+            const xx = teamCentres[side]+(i-(row.length-1)/2)*step;
+            const r = Math.min(9,step*.38);
+            ball(ctx,xx,620,r,k.scored?'#61e3a1':'#ff5264',0);
+            ctx.beginPath(); ctx.arc(xx+r*.9,620-r*.85,Math.max(4,r*.64),0,Math.PI*2);
+            ctx.fillStyle='#141b26'; ctx.fill();
+            text(k.scored?'✓':'×',xx+r*.9,620-r*.85,Math.max(9,r*1.3),k.scored?'#72ffad':'#ff5b70','center',20);
+          }
+        }
+      }
+      const feedTop = penaltiesVisible ? 652 : 598;
+      ctx.fillRect(mid,feedTop,1,836-feedTop);
       for (const [side, series] of feed.entries()) {
         const shown = series.filter(event => tick(event) <= minute + 1e-7);
         const left = x + 26 + side * w / 2;
-        const rowH = Math.min(34, 245 / Math.max(1, shown.length));
+        const rowH = Math.min(34, (843-feedTop) / Math.max(1, shown.length));
         for (const [i, event] of shown.entries()) {
-          const yy = 607 + i * rowH, size = Math.min(24, rowH * .83);
-          text(eventMinute(event.min, event.added), left, yy, size, '#bacbdd', 'left', 57);
+          const yy = feedTop + 9 + i * rowH, size = Math.min(24, rowH * .83);
+          text((event.extraTime || finished || event.min <= 90) ? eventMinute(event.min,event.added) : eventMinute(90,event.min-90), left, yy, size, '#bacbdd', 'left', 57);
           ctx.save(); ctx.translate(left + 57, yy);
           if (event.type === 'goal') goalIcon(ctx, event, 0, 0, Math.min(11, rowH * .34), teamColors[side], .28);
           else eventIcon(ctx, event, Math.min(19, rowH * .78), teamColors[side]);
@@ -545,8 +612,11 @@
       ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
       const graphX = m => left + m * grid / lastMinute;
       pulse(ctx, p.story.momentum, Math.min(minute, p.story.graphEnd ?? lastMinute), graphX, left, grid, base, 47, teamColors);
-      const ticks = [0, 15, 30, 45, 60, 75, 90].map(m => [chartMinute(m), eventMinute(m)]);
-      if (finished && addedSecond) ticks[ticks.length - 1] = [lastMinute, eventMinute(90, addedSecond)];
+      const ticks = (extra ? [0,15,30,45,60,75,90,105,120] : [0,15,30,45,60,75,90]).map(m => [chartMinute(m),m+'′']);
+      if (extra) {
+        ticks[ticks.length-1]=[lastMinute,eventMinute(120,extraSecond)];
+        ctx.fillStyle=hexA(th.accent,.7); ctx.fillRect(graphX(regulationEnd),base-53,2,106);
+      } else if (finished && addedSecond) ticks[ticks.length-1]=[lastMinute,eventMinute(90,addedSecond)];
       for (const [m, label] of ticks) {
         const xx = graphX(m);
         ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(xx, base - 53, 1, 106);
@@ -567,7 +637,7 @@
       }
 
       panel(1125, 377);
-      text(finished ? (tr ? 'MAÇ SONU İSTATİSTİKLERİ' : 'FULL-TIME STATISTICS') : (tr ? 'İSTATİSTİKLER' : 'STATISTICS'), x + 25, 1150, 25, th.accent);
+      text(finished ? (tr ? 'MAÇ SONU İSTATİSTİKLERİ' : 'FULL-TIME STATISTICS') : extra ? (tr ? '90 DAKİKA İSTATİSTİKLERİ' : '90-MINUTE STATISTICS') : (tr ? 'İSTATİSTİKLER' : 'STATISTICS'), x + 25, 1150, 25, th.accent);
       const rows = [
         ['expected', 'Gol beklentisi (xG)', 'Expected goals (xG)'],
         ['possession', 'Topa sahip olma', 'Possession'],
@@ -620,7 +690,13 @@
     const drawCover = ctx => drawFrame(ctx, timeOf(1) + minuteDuration * 1e-7, true);
 
     /* Audio: whistles, goals, crowd intensity per second (mean pressure of the visible matches). */
-    const cues = [{ t: tGame, kind: 'whistleStart' }, { t: tHT, kind: 'whistleHalf' }, { t: tH2, kind: 'whistleStart' }, { t: tFT, kind: 'whistleFull' }];
+    const cues = [{t:tGame,kind:'whistleStart'},{t:tHT,kind:'whistleHalf'},{t:tH2,kind:'whistleStart'},{t:tRegEnd,kind:'whistleFull'}];
+    if (extra) cues.push({t:tExtra,kind:'whistleStart'},{t:tExtraHalf,kind:'whistleHalf'},
+      {t:tExtraSecond,kind:'whistleStart'},{t:tPlayEnd,kind:'whistleFull'});
+    if (shootout.length) shootout.forEach((kick,i)=>{
+      cues.push({t:tPens+i*kickPace,kind:'whistleRestart'});
+      if (kick.scored) cues.push({t:tPens+(i+1)*kickPace,kind:'goal',side:kick.side,row:0});
+    });
     for (const g of goalTimes) cues.push({ t: g.t, kind: 'goal', side: g.side, row: g.row });
     cues.sort((a, b) => a.t - b.t);
     const intensity = [];

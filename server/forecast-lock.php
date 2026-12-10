@@ -49,6 +49,12 @@ function pp_shared_fixture_team(array $team):string{
 }
 function pp_shared_fixture_same(array $a,array $b):bool{
  if(!empty($a['date'])&&!empty($b['date'])&&abs(strtotime($a['date'])-strtotime($b['date']))>21*86400)return false;
+ if(in_array($a['competitionId']??'',['ucl','uel','uecl'],true)){
+  if(!empty($a['espnEventId'])&&!empty($b['espnEventId'])&&(string)$a['espnEventId']!==(string)$b['espnEventId'])return false;
+  $stage=static function(array $m):?array{$s=$m['reviewStage']??$m['videoStage']??null;return $s?[$s['stage'],$s['leg']??null]:null;};
+  [$left,$right]=[$stage($a),$stage($b)];
+  if($left&&$right&&($left[0]!==$right[0]||($left[1]&&$right[1]&&$left[1]!==$right[1])))return false;
+ }
  return ($a['competitionId']??'')===($b['competitionId']??'')&&(empty($a['season'])||empty($b['season'])||$a['season']===$b['season'])&&pp_shared_fixture_team($a['home']??[])===pp_shared_fixture_team($b['home']??[])&&pp_shared_fixture_team($a['away']??[])===pp_shared_fixture_team($b['away']??[]);
 }
 function pp_shared_fixture_retain(array $all,array $state):array{

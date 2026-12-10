@@ -7,14 +7,18 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     $general = $page['general'] ?? [];
     $header = $page['header'] ?? [];
     $status = $header['status'] ?? [];
+    $statusCode = $status['reason']['short'] ?? '';
+    $hasShootout = $statusCode === 'Pen';
+    $extraTime = $statusCode === 'AET' || ($hasShootout && !empty($status['halfs']['firstExtraHalfStarted']));
+    $end = $extraTime ? 120 : 90;
     $scores = fr_score(array_column($header['teams'] ?? [], 'score'));
     $sourceId = (int)($general['matchId'] ?? 0);
     $kickoff = strtotime($general['matchTimeUTCDate'] ?? '');
     $sourceLeague = $general['parentLeagueId'] ?? $general['leagueId'] ?? null;
     if (!$sourceId || !$kickoff || $sourceLeague != (pp_public_leagues()[$competition][0] ?? null)
-        || empty($general['finished']) || ($status['reason']['short'] ?? '') !== 'FT'
+        || empty($general['finished']) || !in_array($statusCode,['FT','AET','Pen'],true)
         || !empty($status['awarded']) || !empty($status['cancelled'])
-        || !$scores || $scores !== ($fixture['actual'] ?? null)) return null;
+        || !$scores || (isset($fixture['sourceStatus']) && $fixture['sourceStatus'] !== $statusCode)) return null;
 
     if (!fm_same($general['homeTeam']['name'] ?? '',$fixture['home'])
         || !fm_same($general['awayTeam']['name'] ?? '',$fixture['away'])
@@ -25,21 +29,26 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     foreach ($facts['momentum']['main']['data'] ?? [] as $point) {
         $minute = $point['minute'] ?? null;
         $value = $point['value'] ?? null;
-        if (is_numeric($minute) && is_numeric($value) && $minute >= 1 && $minute <= 90.5 && abs($value) <= 100) {
+        if (is_numeric($minute) && is_numeric($value) && $minute >= 1 && $minute <= $end + .5 && abs($value) <= 100) {
             $points[] = [(float)$minute, $value / 100];
         }
     }
     if (!$points) return null;
 
     $goals = $events = [];
-    $added = [0, 0];
+    $added = [0, 0, 0, 0];
+    $halfAt = static fn(int $minute): int => $minute <= 45 ? 0 : ($minute <= 90 ? 1 : ($minute <= 105 ? 2 : 3));
+    $regulation = null;
     $feed = $facts['events']['events'] ?? [];
     foreach ($feed as $event) {
         $minute = (int)($event['time'] ?? 0);
-        if ($minute < 0 || $minute > 90) continue;
+        if ($minute < 0 || $minute > $end) continue;
         $type = $event['type'] ?? '';
         $extra = max(0, (int)($event['overloadTime'] ?? 0));
-        $half = $minute <= 45 ? 0 : 1;
+        $half = $halfAt($minute);
+        if ($type === 'Half' && $minute === 90 && ($event['halfStrShort'] ?? '') === 'FT') {
+            $regulation = fr_score([$event['homeScore'] ?? null,$event['awayScore'] ?? null]);
+        }
         if ($type === 'AddedTime') {
             $added[$half] = max($added[$half], (int)($event['minutesAddedInput'] ?? 0));
             continue;
@@ -70,9 +79,9 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     }
     foreach ($page['content']['shotmap']['shots'] ?? [] as $shot) {
         if (($shot['situation'] ?? '') !== 'Penalty' || ($shot['eventType'] ?? '') === 'Goal'
-            || !in_array($shot['period'] ?? '', ['FirstHalf','SecondHalf'], true)) continue;
+            || !in_array($shot['period'] ?? '', ['FirstHalf','SecondHalf','FirstHalfExtraTime','SecondHalfExtraTime'], true)) continue;
         $minute = (int)($shot['min'] ?? 0);
-        if ($minute < 1 || $minute > 90 || !isset($shot['teamId'])) continue;
+        if ($minute < 1 || $minute > $end || !isset($shot['teamId'])) continue;
         $extra = max(0, (int)($shot['minAdded'] ?? 0));
         $side = $shot['teamId'] == ($general['homeTeam']['id'] ?? null) ? 0 : 1;
         $player = $shot['playerName'] ?? null;
@@ -80,7 +89,8 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
             if ($event['type'] === 'penalty-miss' && $event['min'] === $minute
                 && $event['added'] === $extra && $event['side'] === $side) continue 2;
         }
-        $added[$minute <= 45 ? 0 : 1] = max($added[$minute <= 45 ? 0 : 1], $extra);
+        $half = $halfAt($minute);
+        $added[$half] = max($added[$half], $extra);
         $events[] = ['min'=>$minute,'added'=>$extra,'side'=>$side,'type'=>'penalty-miss','player'=>$player];
     }
     $order = static fn($a,$b) => ($a['min'] <=> $b['min']) ?: ($a['added'] <=> $b['added']);
@@ -88,6 +98,25 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     usort($goals,$order);
     $goalCount = array_count_values(array_column($goals, 'side'));
     if (($goalCount[0] ?? 0) !== $scores['home'] || ($goalCount[1] ?? 0) !== $scores['away']) return null;
+
+    if (!$extraTime) $regulation ??= $scores;
+    $regCount = array_count_values(array_column(array_filter($goals,static fn($g)=>$g['min']<=90),'side'));
+    if (!$regulation || $regulation !== ['home'=>$regCount[0] ?? 0,'away'=>$regCount[1] ?? 0]
+        || (isset($fixture['actual']) && $fixture['actual'] !== $regulation)) return null;
+    $shootout = [];
+    if ($hasShootout) {
+        foreach ($facts['events']['penaltyShootoutEvents'] ?? [] as $kick) {
+            if (!isset($kick['isHome']) || empty($kick['isPenaltyShootoutEvent'])) continue;
+            $type = $kick['type'] ?? '';
+            if (!in_array($type,['Goal','MissedPenalty','PenaltyMiss','PenaltyMissed','PenaltyShootoutMiss'],true)) continue;
+            $shootout[] = ['side'=>$kick['isHome'] ? 0 : 1,'scored'=>$type === 'Goal',
+                'player'=>$kick['player']['name'] ?? null,
+                'saved'=>($kick['missedPenaltyOutcome']['localizedKey'] ?? '') === 'penalty_saved'];
+        }
+        $count = array_count_values(array_column(array_filter($shootout,static fn($k)=>$k['scored']),'side'));
+        $reported = fr_score($status['reason']['penalties'] ?? null);
+        if (!$reported || $reported !== ['home'=>$count[0] ?? 0,'away'=>$count[1] ?? 0]) $shootout = [];
+    }
 
     $keys = ['expected_goals'=>'expected','BallPossesion'=>'possession','passes'=>'passes','total_shots'=>'shots',
         'ShotsOnTarget'=>'onTarget','corners'=>'corners','Offsides'=>'offsides','yellow_cards'=>'yellow','red_cards'=>'red'];
@@ -102,10 +131,12 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
             }
         }
     }
+    $post = $extraTime || $hasShootout ? ['extraTime'=>$extraTime,'shootout'=>$shootout,
+        'shootoutScore'=>$hasShootout ? array_values($reported ?? []) : []] : null;
     return [
         'id'=>'fotmob-'.$sourceId, 'home'=>$fixture['home'], 'away'=>$fixture['away'], 'kickoff'=>gmdate(DATE_ATOM,$kickoff),
-        'competition'=>$competition, 'source'=>$url, 'score'=>[$scores['home'],$scores['away']],
-        'story'=>['goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats],
+        'competition'=>$competition, 'source'=>$url, 'score'=>[$regulation['home'],$regulation['away']],
+        'story'=>['goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats,'post'=>$post],
     ];
 }
 
@@ -125,6 +156,56 @@ function fm_index_match(array $matches, array $fixture): ?array {
         $candidates[] = $match;
     }
     return count($candidates) === 1 ? $candidates[0] : null;
+}
+
+function fm_fetch_fixture(array $cfg, string $competition, array $fixture, DateTimeImmutable $now, ?callable $fetcher = null): ?array {
+    $league = pp_public_leagues()[$competition] ?? null;
+    if (!$league) return null;
+    $index = 'https://www.fotmob.com/leagues/'.$league[0].'/fixtures/'.$league[1];
+    $list = pp_public_page($index,$cfg,$now,$fetcher)['page']['fixtures']['allMatches'] ?? [];
+    $candidate = fm_index_match($list,$fixture);
+    return fm_fetch_detail($cfg,$competition,$fixture,$candidate,$now,$fetcher);
+}
+
+function fm_fetch_detail(array $cfg, string $competition, array $fixture, ?array $candidate, DateTimeImmutable $now, ?callable $fetcher): ?array {
+    $path = explode('#',$candidate['pageUrl'] ?? '')[0];
+    if (!$path || empty($candidate['id'])) return null;
+    $url = 'https://www.fotmob.com'.$path;
+    $page = pp_public_page($url,$cfg,$now,$fetcher)['page'];
+    return (string)($page['general']['matchId'] ?? '') === (string)$candidate['id']
+        ? fm_normalize($page,$competition,$fixture,$url) : null;
+}
+
+function fm_shootout_history(array $cfg, array $fixture, DateTimeImmutable $now): array {
+    $cutoff = min(strtotime($fixture['kickoff'] ?? '') ?: 0,$now->getTimestamp());
+    $history = [[],[]];
+    foreach (FR_EUROPE as $competition) {
+        $rounds = pp_read($cfg['storage_dir'].'/finished-'.$competition.'.json')['rounds'] ?? [];
+        foreach ($rounds as $round) foreach ($round['matches'] ?? [] as $record) {
+            $kickoff = strtotime($record['kickoff'] ?? '');
+            if (!$kickoff || $kickoff + 9000 > $cutoff || $cutoff - $kickoff > 540*86400) continue;
+            $shootout = $record['story']['post']['shootout'] ?? [];
+            if (!$shootout) continue;
+            foreach (['home','away'] as $i=>$side) foreach (['home','away'] as $j=>$played) {
+                if (!fm_same($fixture[$side]['name'] ?? '',$record[$played] ?? '')) continue;
+                foreach ($shootout as $kick) {
+                    $own = $kick['side'] === $j;
+                    $attempts = $own ? 'attempts' : 'faced';
+                    $goals = $own ? 'scored' : 'conceded';
+                    $history[$i][$attempts] = ($history[$i][$attempts] ?? 0)+1;
+                    $history[$i][$goals] = ($history[$i][$goals] ?? 0)+(int)$kick['scored'];
+                    if ($own && !empty($kick['player'])) {
+                        $key = pp_public_name($kick['player']);
+                        $observed = $history[$i]['players'][$key] ?? ['attempts'=>0,'scored'=>0];
+                        $observed['attempts']++;
+                        $observed['scored'] += (int)$kick['scored'];
+                        $history[$i]['players'][$key] = $observed;
+                    }
+                }
+            }
+        }
+    }
+    return $history;
 }
 
 function fm_rounds(array $cfg): array {
@@ -166,13 +247,8 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
         foreach (array_slice($remaining,0,3,true) as $i=>$fixture) {
             $round['attempts'][$i] = $now->getTimestamp();
             $candidate = fm_index_match($list,$fixture);
-            $matchPath = explode('#',$candidate['pageUrl'] ?? '')[0];
-            if (!$matchPath || empty($candidate['id'])) continue;
             try {
-                $matchUrl = 'https://www.fotmob.com'.$matchPath;
-                $page = pp_public_page($matchUrl,$cfg,$now,$fetcher)['page'];
-                if ((string)($page['general']['matchId'] ?? '') !== (string)$candidate['id']) continue;
-                $match = fm_normalize($page,$competition,$fixture,$matchUrl);
+                $match = fm_fetch_detail($cfg,$competition,$fixture,$candidate,$now,$fetcher);
                 if ($match) $round['matches'][$i] = $match;
             } catch (Throwable $e) {
                 error_log('Finished matches '.$competition.': '.$e->getMessage());

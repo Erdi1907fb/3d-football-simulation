@@ -387,7 +387,7 @@
       return publishedReplay(row.id,true,await job);
     }
     let worker;
-    try { worker = new Worker('assets/predict-replay-worker.js?v=358'); }
+    try { worker = new Worker('assets/predict-replay-worker.js?v=362'); }
     catch { return predictions.map(p => p.match.stats?.forecast?.id ? { ...p,replayUnavailable:true } : p); }
     const pending = new Map();
     let workerError;
@@ -619,7 +619,7 @@
     const roundLabelText = isMixed() ? '' : videoRounds(preds,lang);
     const groups = isMixed() ? P.competitionGroups(preds).map(g => {
       const matches = g.indices.map(i => preds[i]);
-      return { ...g, logo: leagueLogoFor(matches[0],g.competition), date:dateLabel(lang,matches), roundLabel:videoRounds(matches,lang) };
+      return { ...g, logo: leagueLogoFor(matches[0],g.competition), date:dateLabel(lang,matches) };
     }) : null;
     const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
@@ -701,7 +701,7 @@
     if (whistles) return whistles;
     const c = audioCtx(); whistles = {};
     if (!c) return whistles;
-    await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
+    await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull', 'whistleRestart'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
     // V324: the site's own supporters bed and goal cheer (the same recordings the matches use), loaded only when sound is needed
     try {
       if (!window.PULSE_AUDIO) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=334'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });

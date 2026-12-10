@@ -22,13 +22,45 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
     if (!$replay || !in_array($replay['fixture']['competitionId'],FR_COMPETITIONS,true)) return null;
     $replay['fixture']['videoRound'] = fr_video_round($state['matches'][$id] ?? [],$cfg['storage_dir'])
         ?? fr_video_round($state['predictions'][$id] ?? [],$cfg['storage_dir']);
+    $fixture = array_replace($state['predictions'][$id] ?? [],$state['matches'][$id] ?? []);
+    $tie = fr_video_tie($fixture,$state['matches'] ?? [],$cfg,$now);
+    if ($tie && $tie['prior'][0] + $replay['targetScore'][0] === $tie['prior'][1] + $replay['targetScore'][1]) {
+        require_once __DIR__.'/finished-matches.php';
+        $tie['history'] = fm_shootout_history($cfg,$replay['fixture'], $now);
+        $replay['fixture']['videoTie'] = $tie;
+    }
     $file = $cfg['storage_dir'].'/shared-replay-'.$id.'.json';
     $revision = hash('sha256',json_encode([
         $replay['publishedAt'],$replay['seed'],$replay['targetScore'],$replay['expectedGoals'],
         $replay['animationProfile'],$replay['fixture']['kickoff'],$replay['fixture']['neutral'],
     ],JSON_THROW_ON_ERROR));
+    $withLineups = static function(array $replay, array $lineups, string $revision): array {
+        if (isset($replay['fixture']['videoTie'])) {
+            $evidence = pp_read(__DIR__.'/../assets/penalty-evidence.json')['players'] ?? [];
+            $players = [];
+            foreach ($lineups['teams'] as $side=>$team) foreach (array_merge($team['players'] ?? [],$team['bench'] ?? []) as $p) {
+                if (empty($p['id']) || empty($p['name'])) continue;
+                $row = $evidence[(string)$p['id']] ?? [];
+                $stamp = strtotime($row['penaltyRecord']['asOf'] ?? $row['penaltySaveRecord']['asOf'] ?? '');
+                $usable = $stamp && $stamp < strtotime($replay['fixture']['kickoff'] ?? '') && fm_same($p['name'],$row['name'] ?? '');
+                $records = $usable ? array_intersect_key($row,array_flip(['penaltyRecord','penaltySaveRecord'])) : [];
+                $observed = $replay['fixture']['videoTie']['history'][$side]['players'][pp_public_name($p['name'])] ?? null;
+                if ($observed) {
+                    $old = $records['penaltyRecord'] ?? [];
+                    $records['penaltyRecord'] = ['attempts'=>$observed['attempts']+($old['attempts']??0),
+                        'scored'=>$observed['scored']+($old['scored']??0),'source'=>'Verified penalty records'];
+                }
+                if ($records) $players[(string)$p['id']] = $records;
+            }
+            foreach ($replay['fixture']['videoTie']['history'] as &$sideHistory) unset($sideHistory['players']);
+            unset($sideHistory);
+            $replay['fixture']['videoTie']['players']=$players;
+            $revision=hash('sha256',$revision.'|'.json_encode($replay['fixture']['videoTie'],JSON_THROW_ON_ERROR));
+        }
+        return $replay + ['lineups'=>$lineups,'sharedRevision'=>$revision];
+    };
     $cached = pp_read($file);
-    if (($cached['revision']??null)===$revision) return $replay + ['lineups'=>$cached['lineups'],'sharedRevision'=>$revision];
+    if (($cached['revision']??null)===$revision) return $withLineups($replay,$cached['lineups'],$revision);
     $lock = fopen($file.'.lock','c');
     if (!$lock) return null;
     try {
@@ -50,7 +82,7 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
             $cached = ['revision'=>$revision,'lineups'=>$lineups];
             pp_write($file,$cached);
         }
-        return $replay + ['lineups'=>$cached['lineups'],'sharedRevision'=>$revision];
+        return $withLineups($replay,$cached['lineups'],$revision);
     } finally { fclose($lock); }
 }
 

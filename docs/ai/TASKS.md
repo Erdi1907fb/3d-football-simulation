@@ -1,3 +1,4 @@
+- T-541 · done (V362) · codex · 11-11 ve 90 Dakika ortak UEFA uzatma ve penaltı tekrarı, gerçek maç uzatma arşivi. files: knockout-replay.js, match.js, predict-*.js, finished-matches.php, forecast-review.php, bulletin.php, release.
 - T-540 · done (V361) · codex · Video hafta ve tur bilgisi, UEFA eleme geçişi. files: predict-video.js, predict-ui.js, bulletin.php, forecast-review.php, live-sources.php, release.
 - T-539 · done (V360) · codex · İki çoklu maç düzeni için video ayarlarında üç momentum genişliği. files: predict-video.js, predict-ui.js, tahmin.html, release.
 - T-538 · done (V359) · codex · Bitmiş Maçlar video kartlarından FotMob yazısı kaldırıldı. files: predict-video.js, tahmin.html, release.

@@ -1,3 +1,7 @@
+## V362 · 2026-12-10
+
+- 11-11, tekli tahmin ve bitmiş maçlarda uzatma ve seri penaltılar. Karışık Bitmiş Maçlar alt başlığı Maç Akışı / Match Timeline.
+
 ## V361 · 2026-12-10
 
 - Bitmiş Maçlar ve 90 Dakika videolarında hafta, eleme turu ve ayak etiketleri.

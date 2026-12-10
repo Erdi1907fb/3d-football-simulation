@@ -74,6 +74,49 @@ function fr_video_round(array $match, string $storageDir): ?string {
     return null;
 }
 
+function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmutable $now): ?array {
+    $competition = $fixture['competitionId'] ?? '';
+    $round = fr_video_round($fixture,$cfg['storage_dir']);
+    if (!$round) return null;
+    $policy = $cfg['video_knockout_rules'][$competition][$round] ?? null;
+    if (in_array($competition,FR_EUROPE,true)) {
+        if ($round === 'final') $policy = ['format'=>'single','decider'=>'extra-time'];
+        elseif (preg_match('/^(playoff|round-of-16|quarter-final|semi-final)-leg-2$/D',$round))
+            $policy = ['format'=>'second-leg','decider'=>'extra-time'];
+    }
+    if (!in_array($policy['decider'] ?? '',['extra-time','penalties'],true)) return null;
+    $prior = [0,0];
+    $cutoff = min(strtotime($fixture['kickoff'] ?? '') ?: 0,$now->getTimestamp());
+    if ($policy['format'] === 'second-leg') {
+        $firstRound = preg_replace('/-leg-2$/D','-leg-1',$round);
+        if ($firstRound === $round) return null;
+        $scores = [];
+        foreach ($matches as $previous) {
+            $when = strtotime($previous['kickoff'] ?? '');
+            if (!$when || $when + 9000 > $cutoff || $cutoff - $when > 35*86400
+                || ($previous['competitionId'] ?? '') !== $competition
+                || ($previous['season'] ?? null) !== ($fixture['season'] ?? null)
+                || !idl_team_same($previous['home']['name'] ?? '',$fixture['away']['name'])
+                || !idl_team_same($previous['away']['name'] ?? '',$fixture['home']['name'])
+                || fr_video_round($previous,$cfg['storage_dir']) !== $firstRound
+                || !($score = fr_score($previous['result'] ?? null))) continue;
+            $scores[$score['home'].':'.$score['away']] = [$score['away'],$score['home']];
+        }
+        $review = pp_read($cfg['storage_dir'].'/forecast-review-'.$competition.'.json');
+        if (($review['season'] ?? '') === ($fixture['season'] ?? null)) {
+            foreach ($review['rounds'][$firstRound]['matches'] ?? [] as $previous) {
+                if (empty($previous['kickoff']) || $previous['kickoff'] + 9000 > $cutoff || $cutoff - $previous['kickoff'] > 35*86400
+                    || !idl_team_same($previous['home'],$fixture['away']['name']) || !idl_team_same($previous['away'],$fixture['home']['name'])
+                    || !($score = fr_score($previous['result']['score'] ?? null))) continue;
+                $scores[$score['home'].':'.$score['away']] = [$score['away'],$score['home']];
+            }
+        }
+        if (count($scores) !== 1) return null;
+        $prior = reset($scores);
+    } elseif ($policy['format'] !== 'single') return null;
+    return ['decider'=>$policy['decider'],'prior'=>$prior];
+}
+
 function fr_context(array $m,array $history,DateTimeImmutable $now): array {
     $comp=$m['competitionId']; $kick=strtotime($m['kickoff']??'');
     if (!$kick || !in_array($comp,FR_COMPETITIONS,true)) return [];
@@ -606,7 +649,18 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
                 }
                 $result=fr_result($fixture,$days[$date],$eventId,$kick);
                 if (!$normalStage) {
-                    if (!$actual || ($fixture['providerStatus']??'')!=='STATUS_FULL_TIME' || ($result && $actual!==$result['score'])) {$pending++;continue;}
+                    $status = $fixture['providerStatus'] ?? '';
+                    $extended = ['STATUS_FINAL_AET'=>'AET','STATUS_FINAL_PEN'=>'Pen'][$status] ?? null;
+                    if ($extended) {
+                        require_once __DIR__.'/finished-matches.php';
+                        try {
+                            $match = fm_fetch_fixture($cfg,$comp,['home'=>$fixture['home']['name'],'away'=>$fixture['away']['name'],
+                                'kickoff'=>$kick,'sourceStatus'=>$extended],$now);
+                        } catch (Throwable $e) { $match = null; }
+                        if (!$match) {$pending++;continue;}
+                        $actual = fr_score($match['score']);
+                        $result = ['score'=>$actual,'source'=>'FotMob · regulation','eventId'=>null,'stats'=>null];
+                    } elseif (!$actual || $status!=='STATUS_FULL_TIME' || ($result && $actual!==$result['score'])) {$pending++;continue;}
                 } elseif ($result&&$actual&&$result['score']!==$actual) {$pending++;continue;}
                 if (!$result&&$actual) $result=['score'=>$actual,'source'=>$resultSource,'eventId'=>null,'stats'=>null];
                 if (!$result) {$pending++;continue;}
