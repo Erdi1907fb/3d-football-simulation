@@ -311,6 +311,7 @@
 
   function singleStats(prediction) {
     const { match, info, story } = prediction;
+    if (story.stats) return story.stats;
     const insight = match.stats?.insight;
     const sides = ['home', 'away'];
     const random = rng(hash(match.id + '|single-match-stats'));

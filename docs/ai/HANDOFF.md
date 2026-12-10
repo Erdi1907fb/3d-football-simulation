@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V354 ortak 11-11 maç olayları
+
+- 90 Dakika, bültende 11-11 ortak tahmini olan maçlarda aynı tekrar ve kadro uçlarını okuyup Web Worker içinde aynı motorla olayları çıkarır. Gol, dakika, golcü, kart ve oyuncu değişiklikleri ortak. Tek maç ekranında 11-11 ile ortak ilk 11 ve maç istatistikleri gösterilir.
+- Trabzonspor–Jablonec canlı analiz bilgileri ve V353 kadro düzeltmesi ile 56. dakikada Onuachu ve 69. dakikada Cenk Özkacar kartı iki akışta eşleşti. Elle skor değişikliklerinde mevcut 90 Dakika senaryosu üretilir.
+
 ## [2026-12-10] Codex · V353 Trabzonspor–Jablonec kadrosu
 
 - Kullanıcının Habertürk kaynaklı bildirimindeki altı futbolcu yalnız 10 Aralık 2026 Trabzonspor–Jablonec Konferans Ligi maçının tahmini kadrosundan çıkarılır. Resmî kadro önceliklidir. Süper Lig ve sonraki UEFA maçlarına taşınmaz.

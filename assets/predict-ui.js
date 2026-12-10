@@ -249,6 +249,61 @@
   $('prAll').onclick = () => { picked = shownMatches().slice(0, MAX).map(m => m.id); renderMatches(); if (isMixed()) syncPreparedOrder(); };
   $('prNone').onclick = () => { picked = []; renderMatches(); if (isMixed()) syncPreparedOrder(); };
 
+  async function publishedReplay(id) {
+    const load = async action => {
+      const response = await fetch('api.php?action=' + action + '&id=' + encodeURIComponent(id), {
+        cache:'no-store', signal:AbortSignal.timeout(25000)
+      });
+      if (!response.ok) throw Error(action);
+      return response.json();
+    };
+    const [replay, snapshot] = await Promise.all([load('replay'), load('lineups')]);
+    const lineups = await window.SekmeClubRosters.complete(snapshot, replay.fixture) || snapshot;
+    if (lineups?.teams?.filter(team => team?.players?.length === 11).length !== 2) throw Error('lineups');
+    return { replay, lineups };
+  }
+
+  async function syncReplayPredictions(predictions, odds) {
+    if (!predictions.some(p => p.match.stats?.forecast?.id)) return predictions;
+    let worker;
+    try { worker = new Worker('assets/predict-replay-worker.js?v=354'); }
+    catch { return predictions.map(p => p.match.stats?.forecast?.id ? { ...p,replayUnavailable:true } : p); }
+    let weather = 'clear';
+    try { weather = localStorage.getItem('next90.weather.v2:index') || 'clear'; } catch {}
+    const pending = new Map();
+    let workerError;
+    worker.onmessage = ({data}) => {
+      const request = pending.get(data.token);
+      if (!request) return;
+      pending.delete(data.token);
+      data.error ? request.reject(Error(data.error)) : request.resolve(data.story);
+    };
+    worker.onerror = () => {
+      workerError = Error('replay-worker');
+      for (const request of pending.values()) request.reject(workerError);
+      pending.clear();
+    };
+    try {
+      return await Promise.all(predictions.map(async (prediction, token) => {
+        const { match } = prediction, forecast = match.stats?.forecast;
+        if (!forecast?.id) return prediction;
+        try {
+          const { replay, lineups } = await publishedReplay(forecast.id);
+          if (workerError) throw workerError;
+          const teams = window.SekmeCatalog.pair(replay.home || replay.fixture.home, replay.away || replay.fixture.away);
+          const story = await new Promise((resolve, reject) => {
+            pending.set(token,{resolve,reject});
+            worker.postMessage({token,replay,teams,lineups,weather});
+          });
+          const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
+            expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast.probabilities };
+          const p = P.predict({ ...match, stats:{...match.stats, forecast:current} }, odds[String(match.id)]);
+          return { ...p, story, replaySynced:true };
+        } catch { return { ...prediction, replayUnavailable:true }; }
+      }));
+    } finally { worker.terminate(); }
+  }
+
   $('prBuild').onclick = async () => {
     if (busy || building || !picked.length) return;
     building = true;
@@ -266,7 +321,15 @@
         status(tr('Maç seçimi değişti. Tahminleri yeniden hazırla.', 'Match selection changed. Analyse again.'));
         return;
       }
-      preds = ms.map(m => P.predict(Object.assign({}, m, { stats: stats[String(m.id)] || null }), (odds.events || {})[String(m.id)]));
+      const prices = odds.events || {};
+      const forecasts = ms.map(m => P.predict({ ...m, stats:stats[String(m.id)] || null }, prices[String(m.id)]));
+      status(tr('11-11 maç olayları eşleştiriliyor…', 'Matching the 11v11 replay events…'));
+      const synced = await syncReplayPredictions(forecasts,prices);
+      if (selectionMode === 'mixed' && selection.join(',') !== orderedMatches(picked).map(m => m.id).join(',')) {
+        status(tr('Maç seçimi değişti. Tahminleri yeniden hazırla.', 'Match selection changed. Analyse again.'));
+        return;
+      }
+      preds = synced;
       const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
         id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
         probabilities: { home: p.info.p1, draw: p.info.px, away: p.info.p2 }
@@ -293,6 +356,23 @@
       sc.append(mk(0), dash, mk(1)); top.append(b, sc);
       const sm = document.createElement('small'); sm.textContent = P.reason(p, en ? 'en' : 'tr') + (p.edited ? tr(' · skor elle değiştirildi', ' · score edited') : '');
       d.append(top, sm);
+      if (p.story.lineups) {
+        const lineup = document.createElement('details'), summary = document.createElement('summary');
+        summary.textContent = tr('11-11 ile ortak ilk 11’ler', 'Starting XIs shared with 11v11');
+        lineup.append(summary);
+        for (const [side, team] of p.story.lineups.entries()) {
+          const roster = document.createElement('p');
+          roster.textContent = p.match[side ? 'away' : 'home'] + (team.formation ? ' · ' + team.formation : '') + ' — ' + team.players.join(', ');
+          lineup.append(roster);
+        }
+        d.append(lineup);
+      }
+      if (p.replayUnavailable) {
+        const note = document.createElement('small');
+        note.textContent = tr('11-11 olayları alınamadı. Bu maçta 90 Dakika senaryosu kullanılıyor.',
+          '11v11 events could not load. This match uses the 90-minute scenario.');
+        d.append(note);
+      }
       const insight = p.match.stats?.insight;
       const notebook = Share.teamNotebook(document, tr('Takım analiz defterleri', 'Team notebooks'), ['home', 'away'].map(side => ({ name: p.match[side], book: insight?.[side]?.notebook })), en ? 'en' : 'tr');
       if (notebook) d.append(notebook);

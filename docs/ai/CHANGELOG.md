@@ -1,3 +1,7 @@
+## V354 · Ortak maç olayları
+
+- 11-11 analizi bulunan maçlarda 90 Dakika aynı kadroları, golcüleri, dakikaları, kartları ve maç istatistiklerini gösterir.
+
 ## V353 · Trabzonspor–Jablonec
 
 - Statü gereği oynayamayan altı futbolcu o karşılaşmanın muhtemel kadrosundan çıkarıldı.

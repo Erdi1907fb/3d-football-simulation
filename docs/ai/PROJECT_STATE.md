@@ -1,3 +1,7 @@
+## V354 · 90 Dakika ortak maç olayları
+
+11-11 tekrar verisi mevcutsa gol, kart, değişiklik ve ortak istatistikler aynı maç motorundan alınır. 90 Dakika Web Worker kullanır. Tek maç görünümünde paylaşılan ilk 11’ler açılabilir.
+
 ## V350 · 90 Dakika çoklu lig
 
 İddaa bültenindeki altı lig ve üç UEFA kupası karma videoda birleştirilebilir. Her grup lig rengi ve logosu taşır. Lig ve maç sırası birlikte önizleme, kapak ve dışa aktarmaya yansır.

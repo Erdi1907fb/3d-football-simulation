@@ -1,3 +1,4 @@
+- T-533 · done (V354) · codex · 90 Dakika ve 11-11 ortak ilk 11, golcü, kart, değişiklik ve maç istatistikleri.
 - T-532 · done (V353) · codex · Trabzonspor–Jablonec için statü gereği kadro dışı 6 futbolcu.
 - T-531 · done (V352) · codex · Tek lig seçilen Çoklu Lig görünümünde mevcut lig paleti.
 - T-530 · done (V351) · codex · Çoklu lig momentum grafiği ortak mavi/mor, tekli maç forma renkleri.
