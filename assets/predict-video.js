@@ -33,10 +33,12 @@
     if (!preds.length) return null;
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
     const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
-    const themeColors = [th.home, th.away];
     const n = preds.length, single = spec.layout === 'single' && n === 1;
     const groups = spec.layout === 'mixed' ? (spec.groups || P.competitionGroups(preds)) : [];
     const mixed = groups.length > 0;
+    // The mixed board uses the classic blue/violet broadcast palette for every graph.
+    const graphTheme = mixed ? P.theme('UEFA Champions League') : th;
+    const themeColors = [graphTheme.home, graphTheme.away];
     const SP = clamp(Number(spec.speed) || 1, 1, 3), D = T_GAME / SP;
     const incidents = single ? [...preds[0].story.goals, ...(preds[0].story.events || [])] : [];
     const delay = incident => incident.type === 'sub' ? (incident.count || 1) * 0.3
@@ -231,7 +233,7 @@
     }
 
     function row(ctx, t, i, y = y0 + i * (defaultRowH + gap), rowH = defaultRowH, palette = th) {
-      const p = preds[i], m = p.match, th = palette, themeColors = [palette.home, palette.away];
+      const p = preds[i], m = p.match, th = palette;
       const kin = 1;
       if (kin <= 0) return;
       ctx.save();

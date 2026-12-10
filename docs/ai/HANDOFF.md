@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V351 ortak momentum paleti
+
+- Çoklu lig maçlarının grafikleri klasik mavi/mor, lig başlıkları kendi paletinde. Tek ligli çoklu maçın eski turnuva paleti ve tek maçın forma renkleri korunuyor. Kurucu V345 tabanlı.
+
 ## [2026-12-10] Codex · V350 çoklu lig maç günü
 
 - 90 Dakika’ya altı yerel lig ile üç UEFA kupasını ortak bültenden birleştiren üçüncü düzen eklendi. En fazla 10 maç. Lig sırası ve ligdeki maçların sırası ayrı taşınır.

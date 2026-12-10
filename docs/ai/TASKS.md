@@ -1,3 +1,4 @@
+- T-530 · done (V351) · codex · Çoklu lig momentum grafiği ortak mavi/mor, tekli maç forma renkleri.
 - T-529 · done (V350) · codex · 90 Dakika çoklu lig seçimi, iki seviyeli sıra ve logosu olan karma yayın grafiği.
 - T-528 · done (V349) · codex · Skor Tahmini 90 Dakika çoklu videoda fikstür veya seçim sırası.
 - T-527 · done (V348) · codex · Araba futbolu başlama ve bitiş düdükleri. files: carball-audio, carball-ui, carball-engine, competition-engine, release.

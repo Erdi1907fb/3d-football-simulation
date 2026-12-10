@@ -1,3 +1,7 @@
+## V351 · Momentum renkleri
+
+- Çoklu ligde bütün grafikler ortak mavi ve mor palet kullanır.
+
 ## V350 · Çoklu lig maç günü
 
 - 90 Dakika’da tek videoda farklı liglerden 10 maça kadar seçim. Liglerin ve her ligdeki maçların sırası düzenlenebilir.
