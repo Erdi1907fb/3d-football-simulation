@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V348 araba futbolu düdükleri
+
+- Başlangıç ve her başlama için ortak tek futbol düdüğü, maç sonu için ortak üç vuruşlu düdük. Ön izleme ve MP4 aynı ses olaylarını kullanır. Turnuva içindeki araba maçları aynı sesleri maç saatine göre çalar. Uzatma bitişi de bir tam zaman olayı taşır.
+
 ## [2026-12-10] Codex · V347 üç modda tek güncel tahmin
 
 - Kapanan turnuva ve takım verisi, başlamamış maçın ortak tahminini günceller. Yayımlanmış fikstürlerde de aynı kaydın xG, dağılım ve tohumlu skoru birlikte hesaplanır. V346 ayrı yerel analiz paneli kaldırıldı.

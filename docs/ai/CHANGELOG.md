@@ -1,3 +1,7 @@
+## V348 · Araba futbolu düdükleri
+
+- Açılış ve yeniden başlama tek düdük, maç sonu üç düdük.
+
 ## V347 · Tek güncel maç önü tahmini
 
 - Kapanan turnuva sonuçlarıyla 11v11, Kupon ve 90 Dakika aynı tahmin üzerinden yenilenir.

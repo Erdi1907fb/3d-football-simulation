@@ -1,3 +1,4 @@
+- T-527 · done (V348) · codex · Araba futbolu başlama ve bitiş düdükleri. files: carball-audio, carball-ui, carball-engine, competition-engine, release.
 - T-526 · done (V347) · codex · 11v11, Kupon ve 90 Dakika için tek güncel maç önü tahmini. files: forecast-review, lib, bulletin, iddaa-insight, coupon/predict engine.
 - T-525 · done (V346) · codex · UEFA sonuçlarının yerel lige takım bazında etkisi ve yayımlanmış maçlarda güncel analiz. files: forecast-review, lib, bulletin, app, release.
 - T-524 · done (V345) · codex · İlk kapanan turdan küçük tahmin düzeltmeleri, aşama ayrımı, arşiv ve ileriye dönük ölçüm.
