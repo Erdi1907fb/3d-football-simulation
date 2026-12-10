@@ -1,3 +1,7 @@
+## V356 · Ortak 11-11 tekrar kaydı
+
+Altı lig ve üç UEFA kupasında 11-11 Analiz tahmini ve 90 Dakika `replay&shared=1` kaydını kullanır. İlk 11 ve yedekler yayınlanan tahmin revizyonuna bağlanır. 90 Dakika önizleme, kapak ve tüm dışa aktarma biçimleri için ortak olayları bekler. Uzatma süresi 11-11 saatiyle gösterilir.
+
 ## V355 · Tamamlanan hafta sonuçları
 
 90 Dakika sayfası dokuz turnuvanın son kapanan hafta veya turunu maç bazında karşılaştırır. `forecast-review&view=latest` mevcut sunucu arşivinden maç önü tahmini ve doğrulanmış skoru döndürür. Yeni tur kapanana kadar önceki rapor görünür.

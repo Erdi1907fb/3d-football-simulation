@@ -19,7 +19,7 @@
     fixtureOrder: ['Videoda fikstür sırasını kullan', 'Use fixture order in the video'],
     selectAll: ['İlk 10’u seç', 'Select first 10'], selectNone: ['Temizle', 'Clear'], build: ['Analiz et ve tahminleri hazırla', 'Analyse and predict'],
     step3: ['3 · Tahminler', '3 · Predictions'], empty: ['Maç seçip analiz et.', 'Pick matches and analyse.'],
-    editNote: ['Skoru değiştirmek istersen kutulara yaz; video ve gol dakikaları ona göre yeniden kurulur.', 'Type another score if you want; the video and goal minutes follow.'],
+    editNote: ['Altı lig ve üç UEFA kupasında skor ve maç olayları 11-11 analizinden alınır.', 'Scores and events in the six leagues and three UEFA competitions come from the 11v11 analysis.'],
     disclaimer: ['Tahmin, iddaa bülteninin oranları (marj çıkarılmış 1/X/2 ve gol çizgileri) ile iddaa istatistiklerinin (puan durumu, son maçlar, aralarındaki maçlar) birleşimidir. Momentum grafiği bu tahmine göre çizilen bir senaryodur; gerçek maç verisi değildir. +18', 'Predictions combine the iddaa prices (margin-free 1/X/2 and goal lines) with iddaa statistics (table, recent results, head-to-head). The momentum chart is a scenario drawn from that prediction, not live data. 18+'],
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
@@ -250,27 +250,61 @@
   $('prAll').onclick = () => { picked = shownMatches().slice(0, MAX).map(m => m.id); renderMatches(); if (isMixed()) syncPreparedOrder(); };
   $('prNone').onclick = () => { picked = []; renderMatches(); if (isMixed()) syncPreparedOrder(); };
 
-  async function publishedReplay(id) {
-    const load = async action => {
-      const response = await fetch('api.php?action=' + action + '&id=' + encodeURIComponent(id), {
-        cache:'no-store', signal:AbortSignal.timeout(25000)
-      });
-      if (!response.ok) throw Error(action);
-      return response.json();
-    };
-    const [replay, snapshot] = await Promise.all([load('replay'), load('lineups')]);
+  async function replayRequest(action, method = 'GET') {
+    const response = await fetch('api.php?action=' + action, {
+      method, cache:'no-store', signal:AbortSignal.timeout(25000)
+    });
+    if (!response.ok) throw Error(action);
+    return response.json();
+  }
+
+  async function publishedReplay(id, shared = false) {
+    if (shared) {
+      const replay = await replayRequest('replay&shared=1&id=' + encodeURIComponent(id));
+      if (!replay.sharedRevision) throw Error('shared-revision');
+      const lineups = await window.SekmeClubRosters.complete(replay.lineups,replay.fixture) || replay.lineups;
+      return { replay, lineups };
+    }
+    const [replay, snapshot] = await Promise.all([
+      replayRequest('replay&id=' + encodeURIComponent(id)),
+      replayRequest('lineups&id=' + encodeURIComponent(id))
+    ]);
     const lineups = await window.SekmeClubRosters.complete(snapshot, replay.fixture) || snapshot;
-    if (lineups?.teams?.filter(team => team?.players?.length === 11).length !== 2) throw Error('lineups');
     return { replay, lineups };
   }
 
+  function findReplayFixture(fixtures, match) {
+    const cat = window.SekmeCatalog, clubs = window.Next90ClubMatch;
+    const same = (a,b) => {
+      if (clubs.fold(a) === clubs.fold(b)) return true;
+      const left = clubs.resolve(cat,a), right = clubs.resolve(cat,b);
+      return Boolean(left && right && left.id === right.id);
+    };
+    const hits = fixtures.filter(fixture => fixture.competitionId === competitionId(match) &&
+      Math.abs(Date.parse(fixture.kickoff) - Date.parse(match.kickoff)) <= 2 * 3600000 &&
+      same(match.home,fixture.home.name) && same(match.away,fixture.away.name));
+    return hits.length === 1 ? hits[0] : null;
+  }
+
   async function syncReplayPredictions(predictions, odds) {
-    if (!predictions.some(p => p.match.stats?.forecast?.id)) return predictions;
+    if (!predictions.some(p => competitionId(p.match) || p.match.stats?.forecast?.id)) return predictions;
+    let bulletin, preparation = Promise.resolve();
+    async function resolveReplay(match) {
+      const id = match.stats?.forecast?.id;
+      if (id) return publishedReplay(id,Boolean(competitionId(match)));
+      bulletin ??= replayRequest('bulletin').then(data => data.matches || []).catch(() => []);
+      const fixture = findReplayFixture(await bulletin, match);
+      if (!fixture) throw Error('shared-fixture');
+      if (fixture.predictionAvailable) return publishedReplay(fixture.id,true);
+      const job = preparation.then(() => replayRequest('prepare&id=' + encodeURIComponent(fixture.id), 'POST'));
+      preparation = job.catch(() => {});
+      const {replay} = await job;
+      if (!replay) throw Error('shared-replay');
+      return publishedReplay(fixture.id,true);
+    }
     let worker;
-    try { worker = new Worker('assets/predict-replay-worker.js?v=354'); }
+    try { worker = new Worker('assets/predict-replay-worker.js?v=356'); }
     catch { return predictions.map(p => p.match.stats?.forecast?.id ? { ...p,replayUnavailable:true } : p); }
-    let weather = 'clear';
-    try { weather = localStorage.getItem('next90.weather.v2:index') || 'clear'; } catch {}
     const pending = new Map();
     let workerError;
     worker.onmessage = ({data}) => {
@@ -287,19 +321,19 @@
     try {
       return await Promise.all(predictions.map(async (prediction, token) => {
         const { match } = prediction, forecast = match.stats?.forecast;
-        if (!forecast?.id) return prediction;
+        if (!forecast?.id && !competitionId(match)) return prediction;
         try {
-          const { replay, lineups } = await publishedReplay(forecast.id);
+          const { replay, lineups } = await resolveReplay(match);
           if (workerError) throw workerError;
           const teams = window.SekmeCatalog.pair(replay.home || replay.fixture.home, replay.away || replay.fixture.away);
           const story = await new Promise((resolve, reject) => {
             pending.set(token,{resolve,reject});
-            worker.postMessage({token,replay,teams,lineups,weather});
+            worker.postMessage({token,replay,teams,lineups});
           });
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
-            expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast.probabilities };
-          const p = P.predict({ ...match, stats:{...match.stats, forecast:current} }, odds[String(match.id)]);
-          return { ...p, story, replaySynced:true };
+            expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
+          const p = P.predict({ ...match, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
+          return { ...p, replaySynced:true };
         } catch { return { ...prediction, replayUnavailable:true }; }
       }));
     } finally { worker.terminate(); }
@@ -308,6 +342,12 @@
   $('prBuild').onclick = async () => {
     if (busy || building || !picked.length) return;
     building = true;
+    preds = [];
+    renderPreds();
+    prepareVideo();
+    sharing.hidePreview();
+    $('prDownload').hidden = $('prDownloadCover').hidden = true;
+    $('prList').replaceChildren();
     $('prLayout').disabled = true;
     setOrderDisabled(true);
     const ms = orderedMatches(picked).slice(0, isSingle() ? 1 : MAX);
@@ -323,13 +363,24 @@
         return;
       }
       const prices = odds.events || {};
-      const forecasts = ms.map(m => P.predict({ ...m, stats:stats[String(m.id)] || null }, prices[String(m.id)]));
+      const forecasts = ms.map(m => P.predict({ ...m, stats:stats[String(m.id)] || null }, prices[String(m.id)], competitionId(m) ? null : undefined));
       status(tr('11-11 maç olayları eşleştiriliyor…', 'Matching the 11v11 replay events…'));
       const synced = await syncReplayPredictions(forecasts,prices);
       if (selectionMode === 'mixed' && selection.join(',') !== orderedMatches(picked).map(m => m.id).join(',')) {
         status(tr('Maç seçimi değişti. Tahminleri yeniden hazırla.', 'Match selection changed. Analyse again.'));
         return;
       }
+      const awaiting = synced.filter(p => competitionId(p.match) && !p.replaySynced);
+      if (awaiting.length) {
+        preds = [];
+        renderPreds();
+        prepareVideo();
+        const names = awaiting.map(({match}) => match.home + ' – ' + match.away).join(' · ');
+        status(tr('Ortak 11-11 analizi hazır değil. Video hazırlamak için tekrar dene. ',
+          'The shared 11v11 analysis is unavailable. Try again to prepare the video. ') + names);
+        return;
+      }
+      if (selection.join(',') !== orderedMatches(picked).slice(0, isSingle() ? 1 : MAX).map(m => m.id).join(',')) return;
       preds = synced;
       const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
         id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
@@ -338,9 +389,9 @@
       if (snapshots.length) void Next90StudioSharing.archivePredictions('90-minute', snapshots);
       status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
       await loadCrests();
-      renderPreds(); prepareVideo();
+      renderPreds();
     } catch (e) { status(tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
-    finally { building = false; $('prLayout').disabled = false; setOrderDisabled(busy); count(); }
+    finally { building = false; prepareVideo(); count(); }
   };
 
   function renderPreds() {
@@ -351,7 +402,8 @@
       const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
       const sc = document.createElement('div'); sc.className = 'sc';
       const mk = side => { const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 9; inp.value = p.score[side]; inp.setAttribute('aria-label', side ? p.match.away : p.match.home);
-        inp.onchange = () => { const v = Math.max(0, Math.min(9, Math.round(Number(inp.value) || 0))); inp.value = v; const s = p.score.slice(); s[side] = v; preds[i] = Object.assign({}, p, { score: s, story: P.timeline(p.match, s[0], s[1], p.info.lh, p.info.la, p.match.stats?.insight), edited: true }); renderPreds(); prepareVideo(); };
+        inp.readOnly = Boolean(competitionId(p.match));
+        inp.onchange = () => { if (inp.readOnly) { inp.value = p.score[side]; return; } const v = Math.max(0, Math.min(9, Math.round(Number(inp.value) || 0))); inp.value = v; const s = p.score.slice(); s[side] = v; preds[i] = Object.assign({}, p, { score: s, story: P.timeline(p.match, s[0], s[1], p.info.lh, p.info.la, p.match.stats?.insight), edited: true }); renderPreds(); prepareVideo(); };
         return inp; };
       const dash = document.createElement('span'); dash.textContent = '–'; dash.style.margin = '0';
       sc.append(mk(0), dash, mk(1)); top.append(b, sc);
@@ -451,7 +503,7 @@
     return [h, a].map(color => '#' + color.toString(16).padStart(6, '0'));
   }
   function spec(lang) {
-    if (!preds.length) return null;
+    if (building || !preds.length || preds.some(p => competitionId(p.match) && !p.replaySynced)) return null;
     const layout = $('prLayout').value;
     const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;

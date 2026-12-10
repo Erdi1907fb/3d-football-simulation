@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V356 ortak senaryo zorunluluğu
+
+- Resmî analiz ve 90 Dakika aynı yayımlanmış revizyona bağlı kadroyu, skoru ve motor ayarlarını kullanır. Ortak veri gelmezse kapsamdaki maçın videosu oluşturulmaz. 90 Dakika ortak skor alanları salt okunur.
+- Bayer Leverkusen–Beşiktaş: 8′ Oh Hyeon-Gyu, 45′ ve 90+4′ Patrik Schick, 69′ Edmond Tapsoba kartı. Worker ve 11-11 istatistikleri eşleşti. Tekli, çoklu ve çoklu lig görünümünde uzatma doğrulandı. V354 ve V355 için birikimli PHP kurucusu.
+
 ## [2026-12-10] Codex · V355 hafta ve tur sonuçları
 
 - 90 Dakika bölümünde dokuz turnuva seçilebilir. Maçlar güne göre ve armalarıyla listelenir. Tam skor, doğru 1X2 ve tutmayan tahmin ayrı görünür.

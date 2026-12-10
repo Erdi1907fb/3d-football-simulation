@@ -42,3 +42,20 @@ assert.deepEqual(MC.options({}), {});
 const a = MC.run(1.5, 1.1, { runs: 20000, seed: 7, luckHome: 0.12, luckAway: 0.27 }), b = MC.run(1.5, 1.1, { runs: 20000, seed: 7, luckHome: 0.12, luckAway: 0.27 });
 assert.deepEqual(JSON.stringify(a), JSON.stringify(b));
 console.log('v326 predict events ok · runs', n, '· types', [...types].join(','), '· kinds', [...kinds].join(','), '· second yellow', second, '· straight red', straight, '· subs', subs);
+
+
+// An official replay can score twice in the same stoppage minute. Both advances must be visible.
+const V = require(root + '/assets/predict-video.js');
+const stoppageStory = { endMinute:94, momentum:Array(95).fill(0), events:[],
+  stats:Array(95).fill([{expected:0},{expected:0}]),
+  goals:[{min:8, side:1},{min:94, tick:93.7,side:0},{min:94,tick:93.9,side:0}] };
+assert.deepEqual(P.scoreAt(stoppageStory,90),[0,1]);
+assert.deepEqual(P.scoreAt(stoppageStory,93.8),[1,1]);
+assert.deepEqual(P.scoreAt(stoppageStory,94),[2,1]);
+for (const layout of ['single','multi','mixed']) {
+  const video=V.createShow({layout,preds:[{match:{home:'Ev',away:'Dep',league:{name:'UEFA Avrupa Ligi'}},story:stoppageStory}]});
+  const goals=video.cues.filter(cue=>cue.kind==='goal');
+  assert.deepEqual(video.addedTime,[0,4]);
+  assert.deepEqual(goals.map(cue=>cue.side),[1,0,0]);
+  assert(goals[1].t<goals[2].t && goals[2].t<video.sections.ft[0]);
+}

@@ -51,7 +51,7 @@
   function points(list) { return (list || []).slice(0, 5).reduce((v, x) => v + (x.res === 'W' ? 3 : x.res === 'D' ? 1 : 0), 0); }
 
   /* One match -> prediction. match has iddaa fields (+ stats from the coupon API); ev = its odds entry. */
-  function predict(match, ev) {
+  function predict(match, ev, sharedStory) {
     const mk = marketLambdas(ev);
     const md = match.stats ? C.matchModel(match) : null;
     let lh, la, source;
@@ -102,7 +102,7 @@
       facts: iq ? iq.facts || [] : [], iddaaFacts: iq ? iq.iddaaFacts || [] : [], factors: iq && iq.model ? iq.model.factors : [],
       scorers: iq ? [0, 1].map(s => ((iq[s ? 'away' : 'home'].squad || {}).topScorers || [])[0] || null) : [null, null],
     };
-    const story = timeline(match, best.h, best.a, lh, la, iq);
+    const story = sharedStory === undefined ? timeline(match, best.h, best.a, lh, la, iq) : sharedStory;
     const res = fc && fc.score ? (best.h > best.a ? '1' : best.h < best.a ? '2' : '0') : result;
     return { match, score: [best.h, best.a], scoreP: best.p, result: res, info, story };
   }
@@ -383,7 +383,7 @@
   }
 
   /* Score at a match minute (goals up to and including that minute). */
-  function scoreAt(story, minute) { const s = [0, 0]; for (const g of story.goals) if (g.min <= minute) s[g.side]++; return s; }
+  function scoreAt(story, minute) { const s = [0, 0]; for (const g of story.goals) if ((g.tick ?? g.min) <= minute) s[g.side]++; return s; }
 
   /* Visual theme from the competition name (original designs in each competition's colours). */
   const THEMES = [

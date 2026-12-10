@@ -89,6 +89,19 @@ try {
     $state=['predictions'=>[$updated['id']=>$updated]];
     pp_write($dir.'/state.json',$state);
     $replay=s3_replay($state,$updated['id'],$checkAt);
+    $loads=0;
+    $snapshot=static function () use (&$loads): array {
+        $loads++;
+        return ['teams'=>array_fill(0,2,['players'=>array_fill(0,11,['name'=>"Player $loads"])])];
+    };
+    $shared=s3_shared_replay($state,$updated['id'],$cfg,$checkAt,$snapshot);
+    check(s3_shared_replay($state,$updated['id'],$cfg,$checkAt,$snapshot)===$shared && $loads===1,
+        'Both views reuse the same starting XIs for a published replay revision');
+    $nextState=$state;
+    $nextState['predictions'][$updated['id']]['revisedAt']=$checkAt->modify('+1 minute')->format(DATE_ATOM);
+    $nextShared=s3_shared_replay($nextState,$updated['id'],$cfg,$checkAt->modify('+1 minute'),$snapshot);
+    check($nextShared['sharedRevision']!==$shared['sharedRevision'] && $loads===2,
+        'A newly published replay revision may use updated lineups');
     $studios=iq_published_forecast($cfg,$updated['home']['name'],$updated['away']['name'],strtotime($updated['kickoff']));
     check($replay['expectedGoals']===$studios['expectedGoals'] && $replay['targetScore']===array_values($studios['score']),
         '11v11 replay and both studios receive the current score and rates');

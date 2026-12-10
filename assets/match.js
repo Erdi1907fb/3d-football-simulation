@@ -620,8 +620,8 @@ function build(seed=0,options={}){
   stats.forEach((s,i)=>{passKeys.forEach((key,k)=>s[key]=passFrames[(ps*2+i)*passKeys.length+k]);s.accuracy=s.passes?Math.round(s.completedPasses/s.passes*100):0;});
   return stats;
  }
- function statsAtMinute(minute){
-  const end=minute>=90?94:Math.max(0,minute);
+ function statsAtMinute(minute, exactClock=false){
+  const end=exactClock?clamp(minute,0,94):minute>=90?94:Math.max(0,minute);
   return matchStatistics(events.filter(e=>e.minute<=end),end);
  }
  function sample(time){
@@ -711,8 +711,17 @@ const goalLedgerCache=new Map();
 function safeBuild(seed,options={}){
  if(options.simulationMode==='free'){const base=safeBuild(seed,{...options,simulationMode:'analysis',targetScore:[0,0],goalLedger:undefined});return FreeFootball.create(seed,options,base);}
  if((options.presentationRevision??99)>=95&&options.engineVersion!=='classic'&&Array.isArray(options.targetScore)&&!options.goalLedger){
-  const key=JSON.stringify([seed,options.fixture?.id,options.targetScore,options.animationProfile,options.lineups]);let ledger=goalLedgerCache.get(key);
+  const key=JSON.stringify([seed,options.fixture?.id,options.targetScore,options.expectedGoals,options.venue,options.mode,options.animationProfile,options.lineups]);let ledger=goalLedgerCache.get(key);
   if(!ledger){ledger=safeBuild(seed,{...options,presentationRevision:94}).goalLedger;goalLedgerCache.set(key,ledger);if(goalLedgerCache.size>8)goalLedgerCache.delete(goalLedgerCache.keys().next().value);}options={...options,goalLedger:ledger};
  }try{return build(seed,options);}catch(error){const choreography=error.code==='forecast-physics'||/^(Unresolved rebound|Secondary rebound unresolved|Allocated rebound)/.test(error.message||'');if(!choreography||options.engineVersion==='classic')throw error;const recovered=build(seed,{...options,engineVersion:'classic'});const actual=recovered.sample(recovered.duration).score;if(Array.isArray(options.targetScore)&&actual.some((n,i)=>n!==Number(options.targetScore[i])))throw error;recovered.recovery={stage:'choreography',reason:error.message,scorePreserved:true};return recovered;}}
-let defaultMatch;const api={build:99,competitionName,competitionKey,competitionLogo,create:safeBuild,describeChances:definitions,teams,PLAYBACK_RATE,CELEBRATION_RATE,INTRO,HOLD,SHOT,IMPACT,REVIEW,BASE,DT,PRE,REPLAY,BALL,venueConfig,adjudicate,clock,label,get defaultInitialized(){return !!defaultMatch}};for(const key of ['sample','duration','chances','events','seed','venue','fixture'])Object.defineProperty(api,key,{enumerable:true,get(){return (defaultMatch||(defaultMatch=build(0)))[key];}});return api;
+const sharedCompetitions=new Set(['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl']);
+function isSharedReplay(fixture){return sharedCompetitions.has(fixture?.competitionId);}
+function officialReplayOptions(replay,teams,lineups,preMatchDuration=10){
+ const fixture=replay.fixture,locked=Players.applyFixtureLock(lineups,fixture);
+ if(locked?.teams?.filter(t=>t?.players?.length===11).length!==2)throw Error('Shared starting XIs unavailable');
+ return {mode:'official',simulationMode:'analysis',presentationRevision:107,fixture,teams,lineups:locked,
+  preMatchDuration,venue:fixture.neutral?'neutral':'home',targetScore:replay.targetScore,goalLedger:replay.goalLedger,
+  expectedGoals:replay.expectedGoals,animationProfile:replay.animationProfile||'classic'};
+}
+let defaultMatch;const api={build:99,isSharedReplay,officialReplayOptions,competitionName,competitionKey,competitionLogo,create:safeBuild,describeChances:definitions,teams,PLAYBACK_RATE,CELEBRATION_RATE,INTRO,HOLD,SHOT,IMPACT,REVIEW,BASE,DT,PRE,REPLAY,BALL,venueConfig,adjudicate,clock,label,get defaultInitialized(){return !!defaultMatch}};for(const key of ['sample','duration','chances','events','seed','venue','fixture'])Object.defineProperty(api,key,{enumerable:true,get(){return (defaultMatch||(defaultMatch=build(0)))[key];}});return api;
 });

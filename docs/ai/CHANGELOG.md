@@ -1,3 +1,7 @@
+## V356 · 11-11 ve 90 Dakika ortak tekrar
+
+- Altı lig ve üç UEFA kupasının 90 Dakika videoları aynı maç önü analizini kullanır. Olay dakikaları ve uzatmalar korunur. Ortak kayıt beklenirken video ve kapak üretimi durur.
+
 ## V355 · 90 Dakika hafta ve tur sonuçları
 
 - Lig ve kupa sonuçlarının son kapanan haftası, maç önü tahminleri ve gerçek skorlarla birlikte gösterilir. Türkçe ve İngilizce görünüm, gün grupları, takım armaları ve tahmin doğruluğu etiketleri eklendi.

@@ -17,6 +17,31 @@ function s3_replay(array $state,string $id,DateTimeImmutable $now):?array {
  return ['fixture'=>s3_fixture($p,$state),'seed'=>$p['seed'],'targetScore'=>[(int)$score['home'],(int)$score['away']],'expectedGoals'=>$p['expectedGoals'],'probabilities'=>$p['probabilities']??null,'home'=>$p['home'],'away'=>$p['away'],'goalProbabilities'=>array_intersect_key(array_replace(pp_distribution((float)$p['expectedGoals']['home'],(float)$p['expectedGoals']['away'])['probabilities'],$p['probabilities']??[]),array_flip(['over25','over35','over45','over55','btts'])),'scoreSelection'=>$p['scoreSelection']??($score==$distribution['mostLikelyScore']?$distribution['scoreSelection']:null),'outlook'=>s3_outlook($distribution),'quality'=>$p['quality']??null,'analysis'=>$p['analysis']??null,'publishedAt'=>$p['revisedAt']??$p['createdAt'],'mode'=>'official','animationProfile'=>$p['animationProfile']??'classic',
     'forecastLearning'=>$p['forecastReview']['early']??null];
 }
+function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutable $now, ?callable $snapshot = null): ?array {
+    $replay = s3_replay($state,$id,$now);
+    if (!$replay || !in_array($replay['fixture']['competitionId'],FR_COMPETITIONS,true)) return null;
+    $file = $cfg['storage_dir'].'/shared-replay-'.$id.'.json';
+    $revision = hash('sha256',json_encode([
+        $replay['publishedAt'],$replay['seed'],$replay['targetScore'],$replay['expectedGoals'],
+        $replay['animationProfile'],$replay['fixture']['kickoff'],$replay['fixture']['neutral'],
+    ],JSON_THROW_ON_ERROR));
+    $cached = pp_read($file);
+    if (($cached['revision']??null)===$revision) return $replay + ['lineups'=>$cached['lineups'],'sharedRevision'=>$revision];
+    $lock = fopen($file.'.lock','c');
+    if (!$lock) return null;
+    try {
+        if (!flock($lock,LOCK_EX|LOCK_NB)) return null;
+        $cached = pp_read($file);
+        if (($cached['revision']??null)!==$revision) {
+            $lineups = ($snapshot ?? 'pp_players_snapshot')($state['predictions'][$id],$cfg,$now);
+            if (count(array_filter($lineups['teams']??[],fn($team)=>count($team['players']??[])===11))!==2) return null;
+            $cached = ['revision'=>$revision,'lineups'=>$lineups];
+            pp_write($file,$cached);
+        }
+        return $replay + ['lineups'=>$cached['lineups'],'sharedRevision'=>$revision];
+    } finally { fclose($lock); }
+}
+
 function s3_outlook(array $distribution):array {
  $goals=$distribution['goalDistribution'];$sum=0.;$low=0;$high=count($goals)-1;$lower=false;
  foreach($goals as$n=>$v){$sum+=$v;if(!$lower&&$sum>=.10){$low=$n;$lower=true;}if($sum>=.90){$high=$n;break;}}
