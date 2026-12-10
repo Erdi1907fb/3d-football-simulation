@@ -1,3 +1,7 @@
+## V363 · 2026-12-10
+
+- Tekli Bitmiş Maçlar skor kartında oyuncu değişiklikleri gizlenir. Momentum simgeleri korunur.
+
 ## V362 · 2026-12-10
 
 - 11-11, tekli tahmin ve bitmiş maçlarda uzatma ve seri penaltılar. Karışık Bitmiş Maçlar alt başlığı Maç Akışı / Match Timeline.

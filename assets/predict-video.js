@@ -504,7 +504,7 @@
     const teamColors = spec.teamColors || themeColors;
     const feed = single ? [0, 1].map(side => [
       ...preds[0].story.goals.map(goal => ({ ...goal, type: 'goal' })),
-      ...(preds[0].story.events || []).filter(event => finished || event.type !== 'sub')
+      ...(preds[0].story.events || []).filter(event => event.type !== 'sub')
     ].filter(event => event.side === side).sort((a, b) => tick(a) - tick(b))) : [];
     function singleDraw(ctx, t) {
       const p = preds[0], m = p.match, minute = minuteAt(t);
@@ -594,11 +594,9 @@
             yellow: tr ? 'Sarı kart' : 'Yellow card',
             'second-yellow': tr ? 'İkinci sarı' : 'Second yellow',
             red: tr ? 'Kırmızı kart' : 'Red card',
-            'penalty-miss': tr ? 'Penaltı kaçtı' : 'Missed penalty',
-            sub: tr ? 'Oyuncu değişikliği' : 'Substitution'
+            'penalty-miss': tr ? 'Penaltı kaçtı' : 'Missed penalty'
           };
-          const label = event.type === 'sub' && event.player && event.out ? event.player + ' ↔ ' + event.out
-            : event.type === 'penalty-miss' && event.player ? event.player + ' · ' + names[event.type]
+          const label = event.type === 'penalty-miss' && event.player ? event.player + ' · ' + names[event.type]
             : event.type === 'goal'
             ? (event.scorer || (tr ? 'Gol' : 'Goal')) + (event.kind === 'own-goal' ? (tr ? ' (KK)' : ' (OG)') : '')
             : event.player || names[event.type];
