@@ -1,3 +1,4 @@
+- T-532 · done (V353) · codex · Trabzonspor–Jablonec için statü gereği kadro dışı 6 futbolcu.
 - T-531 · done (V352) · codex · Tek lig seçilen Çoklu Lig görünümünde mevcut lig paleti.
 - T-530 · done (V351) · codex · Çoklu lig momentum grafiği ortak mavi/mor, tekli maç forma renkleri.
 - T-529 · done (V350) · codex · 90 Dakika çoklu lig seçimi, iki seviyeli sıra ve logosu olan karma yayın grafiği.

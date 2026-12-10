@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V353 Trabzonspor–Jablonec kadrosu
+
+- Kullanıcının Habertürk kaynaklı bildirimindeki altı futbolcu yalnız 10 Aralık 2026 Trabzonspor–Jablonec Konferans Ligi maçının tahmini kadrosundan çıkarılır. Resmî kadro önceliklidir. Süper Lig ve sonraki UEFA maçlarına taşınmaz.
+
 ## [2026-12-10] Codex · V352 tek lig için momentum paleti
 
 - Çoklu Lig ekranında yalnız bir ligden maç seçilirse momentum grafiği o ligin paletini kullanır. İki ve üzeri ligde ortak mavi/mor palet kullanılır. V345 tabanlı kurucu.

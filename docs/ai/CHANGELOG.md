@@ -1,3 +1,7 @@
+## V353 · Trabzonspor–Jablonec
+
+- Statü gereği oynayamayan altı futbolcu o karşılaşmanın muhtemel kadrosundan çıkarıldı.
+
 ## V352 · Tek ligde turnuva renkleri
 
 - Çoklu Lig ekranında seçilen maçların tamamı aynı lige aitse grafik o ligin mevcut renklerini kullanır.
