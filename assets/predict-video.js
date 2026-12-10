@@ -36,8 +36,8 @@
     const n = preds.length, single = spec.layout === 'single' && n === 1;
     const groups = spec.layout === 'mixed' ? (spec.groups || P.competitionGroups(preds)) : [];
     const mixed = groups.length > 0;
-    // The mixed board uses the classic blue/violet broadcast palette for every graph.
-    const graphTheme = mixed ? P.theme('UEFA Champions League') : th;
+    // Only a board with multiple competitions needs a neutral broadcast palette.
+    const graphTheme = groups.length > 1 ? P.theme('UEFA Champions League') : (groups[0]?.competition.theme || th);
     const themeColors = [graphTheme.home, graphTheme.away];
     const SP = clamp(Number(spec.speed) || 1, 1, 3), D = T_GAME / SP;
     const incidents = single ? [...preds[0].story.goals, ...(preds[0].story.events || [])] : [];

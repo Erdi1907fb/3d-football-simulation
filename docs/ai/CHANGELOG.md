@@ -1,3 +1,7 @@
+## V352 · Tek ligde turnuva renkleri
+
+- Çoklu Lig ekranında seçilen maçların tamamı aynı lige aitse grafik o ligin mevcut renklerini kullanır.
+
 ## V351 · Momentum renkleri
 
 - Çoklu ligde bütün grafikler ortak mavi ve mor palet kullanır.

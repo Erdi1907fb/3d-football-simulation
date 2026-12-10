@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V352 tek lig için momentum paleti
+
+- Çoklu Lig ekranında yalnız bir ligden maç seçilirse momentum grafiği o ligin paletini kullanır. İki ve üzeri ligde ortak mavi/mor palet kullanılır. V345 tabanlı kurucu.
+
 ## [2026-12-10] Codex · V351 ortak momentum paleti
 
 - Çoklu lig maçlarının grafikleri klasik mavi/mor, lig başlıkları kendi paletinde. Tek ligli çoklu maçın eski turnuva paleti ve tek maçın forma renkleri korunuyor. Kurucu V345 tabanlı.
