@@ -1,3 +1,7 @@
+## V359 · 2026-12-10
+
+- Bitmiş Maçlar videosunun alt markalaması ve istatistik başlığı güncellendi.
+
 ## V358 · 2026-12-10
 
 - Bitmiş Maçlar stüdyosu, tamamlanan dokuz turnuva turu için arşiv ve 90+ olayları.

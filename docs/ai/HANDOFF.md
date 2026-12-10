@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V359 Bitmiş Maçlar video metni
+
+- Alt markalama Next90Sim. Tekli maç istatistik başlığı TR/EN kaynak ekini içermez.
+
 ## [2026-12-10] Codex · V358 Bitmiş Maçlar ve momentum
 
 - `bitmis-maclar.php` ortak 90 Dakika video motorunu kullanır. Tek maç, aynı lig ve karışık lig; en fazla 10 maç. Gerçek kaynak akışı, uzatma olayları ve tam zaman istatistikleri tahmin kayıtlarına yazılmaz.

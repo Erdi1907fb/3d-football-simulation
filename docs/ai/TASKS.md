@@ -1,3 +1,4 @@
+- T-538 · done (V359) · codex · Bitmiş Maçlar video kartlarından FotMob yazısı kaldırıldı. files: predict-video.js, tahmin.html, release.
 - T-537 · done (V358) · codex · Bitmiş Maçlar, arşiv senkronizasyonu ve sürekli momentum. files: tahmin.html, bitmis-maclar.php, predict-*.js, finished-matches.php, cron.php, api.php.
 - T-536 · done (V357) · codex · Dokuz turnuvada sunucu maç kimliği, sekiz günlük ortak bülten, otomatik hazırlama ve kadro yedeği.
 - T-535 · done (V356) · codex · Dokuz turnuvada 11-11 ve 90 Dakika ortak maç kaydı, uzatma ve dışa aktarma koruması.
