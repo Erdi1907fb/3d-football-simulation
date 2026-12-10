@@ -1,3 +1,7 @@
+## V360 · 2026-12-10
+
+- Bitmiş Maçlar ve 90 Dakika çoklu videolarında üç momentum grafiği genişliği.
+
 ## V359 · 2026-12-10
 
 - Bitmiş Maçlar videosunun alt markalaması ve istatistik başlığı güncellendi.

@@ -27,6 +27,8 @@
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
     framing: ['Video yerleşimi', 'Video framing'], framingOriginal: ['Orijinal yerleşim · 9:16', 'Original framing · 9:16'], framingSafe: ['Reels güvenli alanı · 9:16', 'Reels safe area · 9:16'],
+    momentumWidth: ['Momentum grafiği genişliği', 'Momentum chart width'],
+    momentumOriginal: ['Orijinal', 'Original'], momentumMedium: ['Orta', 'Medium'], momentumWide: ['Geniş', 'Wide'],
     reviewTitle: ['Hafta ve tur sonuçları', 'Matchweek and round results'],
     reviewNote: ['Her turnuvada son tamamlanan hafta veya turun maç önü tahminleri ve gerçek sonuçları.', 'Pre-match predictions and actual results from each competition’s latest completed matchweek or round.'],
     export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
@@ -596,12 +598,13 @@
     const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
     const safeFraming = !isSingle() && $('prFraming').value === 'safe';
+    const momentumWidth = $('prMomentumWidth').value;
     const groups = isMixed() ? P.competitionGroups(preds).map(g => ({
       ...g, logo: leagueLogoFor(preds[g.indices[0]], g.competition), date: dateLabel(lang,g.indices.map(i => preds[i]))
     })) : null;
     const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
-    return { preds, finished, layout, groups, localizedNames, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, finished, layout, groups, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
@@ -634,6 +637,8 @@
     $('prLayout').disabled = busy || building;
     $('prFramingControl').hidden = isSingle();
     $('prFraming').disabled = busy;
+    $('prMomentumWidthControl').hidden = isSingle();
+    $('prMomentumWidth').disabled = busy;
     $('prTitleControl').hidden = isMixed();
     setOrderDisabled(busy || building);
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
@@ -667,7 +672,7 @@
     video.draw(ctx, clock);
     $('prSeek').value = String(Math.round(clock / video.duration * 1000));
   }
-  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = prepareVideo;
+  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = $('prMomentumWidth').onchange = prepareVideo;
   $('prTitle').oninput = $('prSub').oninput = () => { if (video) prepareVideo(); };
 
   // ---- sound

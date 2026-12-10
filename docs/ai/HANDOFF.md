@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V360 Çoklu maç momentum genişliği
+
+- Orijinal, Orta ve Geniş seçenekleri iki çoklu maç düzeninde açılır. Genişlik maç sayısına göre artar. Seçim ön izleme, kapak ve video çıktısına uygulanır.
+
 ## [2026-12-10] Codex · V359 Bitmiş Maçlar video metni
 
 - Alt markalama Next90Sim. Tekli maç istatistik başlığı TR/EN kaynak ekini içermez.

@@ -35,6 +35,9 @@
     const lang = spec.lang === 'en' ? 'en' : 'tr', tr = lang === 'tr';
     const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
     const n = preds.length, single = spec.layout === 'single' && n === 1;
+    const maxMomentumShift = n >= 9 ? 40 : n >= 5 ? 20 : 16;
+    const momentumShift = spec.momentumWidth === 'wide' ? maxMomentumShift
+      : spec.momentumWidth === 'medium' ? maxMomentumShift / 2 : 0;
     const groups = spec.layout === 'mixed' ? (spec.groups || P.competitionGroups(preds)) : [];
     const mixed = groups.length > 0;
     // Only a board with multiple competitions needs a neutral broadcast palette.
@@ -300,27 +303,29 @@
       ctx.fillStyle = th.accent; rr(ctx, 40, y + rowH * 0.18, 6, rowH * 0.64, 3); ctx.fill();
       // Teams + score
       const cr = Math.min(30, rowH * 0.17), fs = Math.min(40, rowH * (mixed ? 0.34 : 0.25)), ss = Math.min(56, rowH * 0.34);
+      const bw = Math.min(62, rowH * 0.36), bh = Math.min(66, rowH * 0.38);
+      const nameX = 82 + cr + 16, scoreX = 486 - momentumShift;
+      const nameWidth = momentumShift ? Math.min(318, scoreX - bw * 1.22 / 2 - 16 - nameX) : 318;
       const lines = [[m.home, y + rowH * 0.3, 0], [m.away, y + rowH * 0.72, 1]];
       const ft = t >= tFT, win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
       for (const [name, ly, side] of lines) {
         crest(ctx, name, 82, ly, cr, side ? th.away : th.home);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(255,255,255,.62)' : '#fff';
-        const nm = fit(ctx, upName(spec.localizedNames?.[name] || name), 318, fs, 20);
-        ctx.fillText(nm, 82 + cr + 16, ly + 1);
+        const nm = fit(ctx, upName(spec.localizedNames?.[name] || name), nameWidth, fs, 20);
+        ctx.fillText(nm, nameX, ly + 1);
         // Score digit with a pop when it changes
         let pop = 0;
         for (const g of p.story.goals) { if (g.side !== side) continue; const tg = timeOf(tick(g)); if (t >= tg && t < tg + 0.7) pop = Math.max(pop, 1 - (t - tg) / 0.7); }
         // Score in a white box, like a stadium scoreboard; it flashes the competition colour on a goal
-        const bw = Math.min(62, rowH * 0.36), bh = Math.min(66, rowH * 0.38);
-        ctx.save(); ctx.translate(486, ly + 1); ctx.scale(1 + pop * 0.22, 1 + pop * 0.22);
+        ctx.save(); ctx.translate(scoreX, ly + 1); ctx.scale(1 + pop * 0.22, 1 + pop * 0.22);
         rr(ctx, -bw / 2, -bh / 2, bw, bh, 8); ctx.fillStyle = pop > 0 ? th.accent : ft && win === side ? '#ffffff' : 'rgba(255,255,255,.9)'; ctx.fill();
         ctx.font = font(ss); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(10,14,28,.55)' : '#0a0e1c';
         ctx.fillText(String(sc[side]), 0, 3); ctx.restore();
       }
       // Momentum chart
-      const cx0 = 530, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34;
+      const cx0 = 530 - momentumShift, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34;
       const xAt = mm => cx0 + cw * mm / lastMinute;
       ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, cw, hh * 2 + 8, 8); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(cx0, cy - 1, cw, 2);
