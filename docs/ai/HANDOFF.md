@@ -1,3 +1,7 @@
+## [2026-12-11] Codex · V364 Ortak maç uyumluluğu
+
+- Beş canlı maçın sunucu kayıtları ve ilk 11 bilgileri hazırdı. AbortSignal.timeout eksikliği beşinde de aynı arızayı tetikledi. Ortak istek AbortController ile zamanlanır. Video worker koparsa tek maç için tekrar açılır.
+
 ## [2026-12-10] Codex · V362 Eleme senaryoları
 
 - UEFA finalleri ve doğrulanmış rövanşlar ortak 90 dakika sonucundan sonra eşitlik halinde uzatma üretir. 3B 11-11 ve tekli 90 Dakika aynı olayları ve fiziksel penaltı serisini kullanır. Çoklu videolar 90 dakikadır.

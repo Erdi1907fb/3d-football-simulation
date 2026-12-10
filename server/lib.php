@@ -296,6 +296,9 @@ $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home
 function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $now): ?array {
     $dir=$cfg['storage_dir'];
     $file=$dir.'/state.json';
+    $published=pp_read($file);
+    if (isset($published['predictions'][$id]) && pp_released($published['predictions'][$id],$now)) return $published;
+    unset($published);
     $lock=fopen($dir.'/update.lock','c');
     if (!$lock) return null;
     try {

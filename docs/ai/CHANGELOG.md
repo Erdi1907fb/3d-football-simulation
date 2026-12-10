@@ -1,3 +1,7 @@
+## V364 · 2026-12-11
+
+- Ortak 11-11 kaydının eski Safari isteği ve video hazırlama hataları düzeltildi.
+
 ## V363 · 2026-12-10
 
 - Tekli Bitmiş Maçlar skor kartında oyuncu değişiklikleri gizlenir. Momentum simgeleri korunur.

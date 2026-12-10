@@ -327,9 +327,7 @@
   $('prNone').onclick = () => { picked = []; renderMatches(); if (isMixed()) syncPreparedOrder(); };
 
   async function replayRequest(action, method = 'GET') {
-    const response = await fetch('api.php?action=' + action, {
-      method, cache:'no-store', signal:AbortSignal.timeout(25000)
-    });
+    const response = await Next90ReplayRequest.get('api.php?action=' + action, { method, cache:'no-store' });
     if (!response.ok) throw Error(action);
     return response.json();
   }
@@ -338,7 +336,8 @@
     if (shared) {
       const replay = prepared || await replayRequest('replay&shared=1&id=' + encodeURIComponent(id));
       if (!replay.sharedRevision) throw Error('shared-revision');
-      const lineups = await window.SekmeClubRosters.complete(replay.lineups,replay.fixture) || replay.lineups;
+      let lineups = replay.lineups;
+      try { lineups = await window.SekmeClubRosters.complete(lineups,replay.fixture) || lineups; } catch {}
       return { replay, lineups };
     }
     const [replay, snapshot] = await Promise.all([
@@ -376,7 +375,7 @@
         try { return await publishedReplay(row.id,true); } catch {}
       }
       const job = preparation.then(async () => {
-        for (const pause of [0, 600, 1400, 2800]) {
+        for (const pause of [0, 600, 1400, 2800, 4800]) {
           if (pause) await new Promise(resolve => setTimeout(resolve,pause));
           const {replay} = await replayRequest('prepare&shared=1&id=' + encodeURIComponent(row.id), 'POST').catch(() => ({}));
           if (replay?.sharedRevision) return replay;
@@ -386,42 +385,61 @@
       preparation = job.catch(() => {});
       return publishedReplay(row.id,true,await job);
     }
-    let worker;
-    try { worker = new Worker('assets/predict-replay-worker.js?v=362'); }
-    catch { return predictions.map(p => p.match.stats?.forecast?.id ? { ...p,replayUnavailable:true } : p); }
-    const pending = new Map();
-    let workerError;
-    worker.onmessage = ({data}) => {
-      const request = pending.get(data.token);
-      if (!request) return;
-      pending.delete(data.token);
-      data.error ? request.reject(Error(data.error)) : request.resolve(data.story);
-    };
-    worker.onerror = () => {
-      workerError = Error('replay-worker');
-      for (const request of pending.values()) request.reject(workerError);
-      pending.clear();
-    };
+    let worker, queue = Promise.resolve();
+    const resetWorker = () => { worker?.terminate(); worker = null; };
+    function workerStory(token, replay, teams, lineups) {
+      return new Promise((resolve,reject) => {
+        let active;
+        try {
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=362');
+        } catch {
+          reject(Error('replay-worker'));
+          return;
+        }
+        const stop = () => {
+          clearTimeout(timer);
+          active.onmessage = active.onerror = active.onmessageerror = null;
+        };
+        const failed = event => { event?.preventDefault?.(); stop(); resetWorker(); reject(Error('replay-worker')); };
+        const timer = setTimeout(failed,90000);
+        active.onmessage = ({data}) => {
+          if (data.token !== token) return;
+          stop();
+          if (data.error) reject(Error('replay-simulation'));
+          else resolve(data.story);
+        };
+        active.onerror = active.onmessageerror = failed;
+        try { active.postMessage({token,replay,teams,lineups}); }
+        catch { failed(); }
+      });
+    }
+    function renderStory(token,replay,teams,lineups) {
+      const job = queue.then(async () => {
+        try { return await workerStory(token,replay,teams,lineups); }
+        catch (e) {
+          if (e.message !== 'replay-worker') throw e;
+          return workerStory(token,replay,teams,lineups);
+        }
+      });
+      queue = job.catch(() => {});
+      return job;
+    }
     try {
       return await Promise.all(predictions.map(async (prediction, token) => {
         const { match } = prediction, forecast = match.stats?.forecast;
         if (!forecast?.id && !competitionId(match)) return prediction;
         try {
           const { replay, lineups } = await resolveReplay(match);
-          if (workerError) throw workerError;
           const teams = window.SekmeCatalog.pair(replay.home || replay.fixture.home, replay.away || replay.fixture.away);
-          const story = await new Promise((resolve, reject) => {
-            pending.set(token,{resolve,reject});
-            worker.postMessage({token,replay,teams,lineups});
-          });
+          const story = await renderStory(token,replay,teams,lineups);
           story.momentum = P.predictionMomentum(match, replay.expectedGoals, story);
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
             expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
           const p = P.predict({ ...match, round:replay.fixture?.videoRound, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
           return { ...p, replaySynced:true };
-        } catch { return { ...prediction, replayUnavailable:true }; }
+        } catch (e) { return { ...prediction, replayFailure:e.message }; }
       }));
-    } finally { worker.terminate(); }
+    } finally { resetWorker(); }
   }
 
   $('prBuild').onclick = async () => {
@@ -468,8 +486,11 @@
         renderPreds();
         prepareVideo();
         const names = awaiting.map(({match}) => match.home + ' – ' + match.away).join(' · ');
-        status(tr('Ortak 11-11 analizi hazır değil. Video hazırlamak için tekrar dene. ',
-          'The shared 11v11 analysis is unavailable. Try again to prepare the video. ') + names);
+        const failedInBrowser = awaiting.some(p => ['replay-worker','replay-simulation'].includes(p.replayFailure));
+        const message = failedInBrowser
+          ? tr('Ortak 11-11 kaydı alındı, video bu cihazda hazırlanamadı. ', 'The shared 11v11 replay loaded, but this device could not prepare the video. ')
+          : tr('Ortak 11-11 kaydı alınamadı. ', 'Could not load the shared 11v11 replay. ');
+        status(message + names);
         return;
       }
       if (selection.join(',') !== orderedMatches(picked).slice(0, isSingle() ? 1 : MAX).map(m => m.id).join(',')) return;
