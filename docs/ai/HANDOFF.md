@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V350 çoklu lig maç günü
+
+- 90 Dakika’ya altı yerel lig ile üç UEFA kupasını ortak bültenden birleştiren üçüncü düzen eklendi. En fazla 10 maç. Lig sırası ve ligdeki maçların sırası ayrı taşınır.
+- Yayın ızgarası, kapak ve açıklamalar ortak sıralamayı kullanır. TR/EN video başlığı Maç Günü/Match Day ve her lig için mevcut yerel logo. Kurucu V345 tabanlıdır.
+
 ## [2026-12-10] Codex · V349 90 Dakika çoklu maç sırası
 
 - Fikstür sırası varsayılan. Kutuyu kaldırınca seçilen maçlar ilk işaretlenenden başlayarak sıralanır. Numara listede, sıra önizleme ve dışa aktarmada ortaktır. V345 tabanlı kurucu V348’i kapsar.

@@ -406,6 +406,32 @@
     return Object.assign({}, DEFAULT_THEME, { tr: n, en: n });
   }
 
+  const competitions = [
+    ['tr.1', 'tsl', 'Trendyol Süper Lig', 'Trendyol Süper Lig', /^(?:Türkiye |Trendyol |Turkish )?Süper Lig(?:i)?$/i],
+    ['en.1', 'epl', 'Premier Lig', 'Premier League', /^(?:İngiltere |English )?Premier Li(?:gi?|eague)$/i],
+    ['es.1', 'liga', 'La Liga', 'La Liga', /^(?:İspanya |Spanish )?La\s?Liga$/i],
+    ['de.1', 'bl', 'Bundesliga', 'Bundesliga', /^(?:Almanya |German )?Bundesliga$/i],
+    ['it.1', 'seriea', 'Serie A', 'Serie A', /^(?:İtalya |Italian )?Serie A$/i],
+    ['fr.1', 'l1', 'Ligue 1', 'Ligue 1', /^(?:Fransa |French )?Ligue 1$/i],
+    ['ucl', 'ucl', 'UEFA Şampiyonlar Ligi', 'UEFA Champions League', /^(?:UEFA )?(?:Şampiyonlar Ligi|Champions League)$/i],
+    ['uel', 'uel', 'UEFA Avrupa Ligi', 'UEFA Europa League', /^(?:UEFA )?(?:Avrupa Ligi|Europa League)$/i],
+    ['uecl', 'uecl', 'UEFA Konferans Ligi', 'UEFA Conference League', /^(?:UEFA )?(?:(?:Avrupa )?Konferans Ligi|(?:Europa )?Conference League)$/i]
+  ].map(([id, themeKey, tr, en, pattern]) => ({ id, tr, en, pattern, theme: THEMES.find(t => t.key === themeKey) }));
+  function competitionFor(league) {
+    const name = String(league?.name || '').trim();
+    return competitions.find(c => c.id === league?.id || c.pattern.test(name));
+  }
+  function competitionGroups(preds) {
+    const groups = new Map();
+    preds.forEach((prediction, index) => {
+      const competition = competitionFor(prediction.match.league);
+      if (!competition) return;
+      if (!groups.has(competition.id)) groups.set(competition.id, { competition, indices: [] });
+      groups.get(competition.id).indices.push(index);
+    });
+    return [...groups.values()];
+  }
+
   /* Short reasons for the caption / page (TR/EN). */
   function reason(pr, lang) {
     const tr = lang !== 'en', i = pr.info, m = pr.match;
@@ -422,5 +448,5 @@
     return parts.join(' · ');
   }
 
-  return { predict, timeline, singleStats, scoreAt, marketLambdas, theme, THEMES, reason, hash };
+  return { predict, timeline, singleStats, scoreAt, marketLambdas, theme, THEMES, competitions, competitionFor, competitionGroups, reason, hash };
 });

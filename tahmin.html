@@ -6,7 +6,20 @@
 .match-list{max-height:430px;overflow:auto;border:1px solid #2f4b58;border-radius:10px;background:#091a24;margin:0 0 10px}
 .match-list h3{margin:0;padding:8px 12px;font-size:13px;color:#9fd2e6;background:#0f2632;position:sticky;top:0}
 .match-row{display:flex;gap:10px;align-items:center;margin:0;padding:9px 12px;border-bottom:1px solid #16303c;cursor:pointer;font-size:14px}.match-row input:is([type=radio],[type=checkbox]){width:20px;height:20px;flex:0 0 20px;margin:0;padding:0;border:0;background:transparent}.match-row time{color:#9eb8c5;flex:none;width:46px}.match-row .match-team-name{min-width:0;margin:0;font-size:14px;color:#eef5f9;overflow-wrap:anywhere}
-.pr-order-control{display:flex;gap:8px;align-items:center;margin:0 0 10px}.pr-order-control[hidden]{display:none}.pr-order-control input{width:18px;height:18px;flex:0 0 18px;margin:0}.pr-order-control span{margin:0}.match-row .pr-video-position{margin:0 0 0 auto;min-width:2ch;text-align:right;color:#aee3d4;font-weight:700;font-variant-numeric:tabular-nums}
+.pr-order-control{display:flex;gap:8px;align-items:center;margin:0 0 10px}.pr-order-control[hidden]{display:none}.pr-order-control input{width:18px;height:18px;flex:0 0 18px;margin:0}.pr-order-control span{margin:0}.match-row .pr-fixture-league{display:block;color:#92b0bd;font-size:11px;margin-top:3px}.match-row .pr-video-position{margin:0 0 0 auto;min-width:2ch;text-align:right;color:#aee3d4;font-weight:700;font-variant-numeric:tabular-nums}
+#prTitleControl[hidden],#prCompControl[hidden],.mix-leagues[hidden],.mix-order[hidden]{display:none}
+.mix-leagues,.mix-order{min-width:0;margin:0 0 12px;padding:8px;border:1px solid #31505e;border-radius:10px}
+.mix-leagues legend,.mix-order legend{padding:0 6px;color:#bfe6f4;font-size:13px;font-weight:700}
+.mix-leagues label,.mix-order .mix-row{display:flex;align-items:center;gap:7px;min-width:0;padding:6px;margin:0}
+.mix-leagues label+label,.mix-order .mix-row+.mix-row{border-top:1px solid #203945}
+.mix-leagues input{width:17px;height:17px;margin:0;flex:none}.mix-leagues label span,.mix-order .mix-row span{overflow-wrap:anywhere;color:#eef5f9;margin:0;font-size:13px}
+.mix-emblem{width:25px;height:25px;padding:3px;object-fit:contain;flex:none;background:#f4f8fa;border-radius:5px}
+.mix-order .mix-group{background:#091b25;border-radius:8px;margin:0 0 7px;overflow:hidden}
+.mix-order .mix-group:last-child{margin-bottom:0}
+.mix-order .mix-group-title{border-bottom:1px solid #31505e;background:#142d37;font-weight:700}
+.mix-order .mix-buttons{display:flex;gap:4px;margin-left:auto;flex:none}
+.mix-order button{font-size:14px;padding:3px 7px;min-height:30px;min-width:30px;margin:0}
+.mix-order .mix-match{padding-left:12px}
 .count-line{font-size:13px;color:#9eb8c5;margin:0 0 12px}
 .preds{display:grid;gap:10px;margin:12px 0}.pred{border:1px solid #2f4b58;border-radius:12px;padding:10px 12px;background:#0d212b}
 .pred .top{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.pred b{font-size:15px}.pred small{display:block;color:#9eb8c5;margin-top:6px;line-height:1.45}
@@ -24,18 +37,19 @@
 <body><main><header><a class="home" href="index.html" data-text="home"></a><div class="brand"><img src="assets/next90sim.png" alt="next90sim"><span>next90sim</span></div><nav class="studio-nav"><a href="tahmin.html" aria-current="page" data-text="title"></a><a class="language" href="tahmin.html?lang=en">EN / TR</a></nav></header>
 <div class="heading"><p data-text="eyebrow"></p><h1 data-text="title"></h1><p data-text="subtitle"></p></div>
 <div class="layout"><section class="controls">
-<div class="step"><label><span data-text="layout"></span><select id="prLayout"><option value="multi" data-text="multi"></option><option value="single" data-text="single"></option></select></label></div>
+<div class="step"><label><span data-text="layout"></span><select id="prLayout"><option value="multi" data-text="multi"></option><option value="single" data-text="single"></option><option value="mixed" data-text="mixed"></option></select></label></div>
 <div class="step"><h2 data-text="step1"></h2><button id="prLoad" class="primary" data-text="load"></button><p class="note" id="prLoaded"></p></div>
-<div class="step"><h2 data-text="step2"></h2><label><span data-text="comp"></span><select id="prComp" disabled></select></label><div id="prDays" class="days"></div>
+<div class="step"><h2 data-text="step2"></h2><label id="prCompControl"><span data-text="comp"></span><select id="prComp" disabled></select></label><fieldset id="prMixLeagues" class="mix-leagues" hidden><legend data-text="mixLeagues"></legend><div id="prMixLeagueList"></div></fieldset><div id="prDays" class="days"></div>
 <div class="match-tools"><button id="prAll" data-text="selectAll" disabled></button><button id="prNone" data-text="selectNone" disabled></button></div>
 <label id="prOrderControl" class="pr-order-control"><input type="checkbox" id="prFixtureOrder" checked><span data-text="fixtureOrder"></span></label><p class="count-line" id="prCount"></p><div id="prMatches" class="match-list" hidden></div>
+<fieldset id="prMixOrder" class="mix-order" hidden><legend data-text="mixOrder"></legend><div id="prMixGroups"></div></fieldset>
 <button id="prBuild" class="primary" data-text="build" disabled></button></div>
 <div class="step"><h2 data-text="step3"></h2><p class="note" data-text="editNote"></p><div id="prPreds" class="preds"><p class="note" data-text="empty"></p></div></div>
 <p class="note" data-text="disclaimer"></p>
 </section>
 <section class="stage"><div id="prPreviewPanel"><canvas id="prCanvas" width="1080" height="1920" aria-label="Prediction video preview"></canvas><button id="prCloseLarge" type="button" data-text="closeLarge" hidden></button></div><div class="player"><button id="prPlay" data-text="play" disabled></button><button id="prLarge" type="button" data-text="large" disabled></button><input id="prSeek" aria-label="Timeline" type="range" min="0" max="1000" value="0" disabled></div>
 <section class="delivery"><p id="prStatus" role="status"></p>
-<label><span data-text="vTitle"></span><input id="prTitle" type="text" maxlength="40"></label>
+<label id="prTitleControl"><span data-text="vTitle"></span><input id="prTitle" type="text" maxlength="40"></label>
 <label><span data-text="vSub"></span><input id="prSub" type="text" maxlength="40"></label>
 <label><span data-text="videoLang"></span><select id="prLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
 <label id="prFramingControl"><span data-text="framing"></span><select id="prFraming"><option value="original" data-text="framingOriginal"></option><option value="safe" data-text="framingSafe"></option></select></label>
@@ -59,5 +73,5 @@
 <div class="review-controls"><label><span data-text="comp"></span><select id="prReviewComp"></select></label><label><span data-text="reviewRound"></span><select id="prReviewRound" disabled></select></label></div>
 <p id="prReviewStatus" class="note" role="status"></p><div id="prReviewChart" class="review-chart"></div></details>
 </main>
-<script defer src="assets/video-transfer.js?v=340"></script><script defer src="assets/video-delivery.js?v=340"></script><script defer src="assets/video-core.js?v=340"></script><script defer src="assets/device-profile.js?v=340"></script><script defer src="assets/vendor/mediabunny.js?v=340"></script><script defer src="assets/kit-manifest.js?v=340"></script><script defer src="assets/kit-selection.js?v=341"></script><script defer src="assets/crest-fallbacks.js?v=340"></script><script defer src="assets/national-kit-profiles.js?v=340"></script><script defer src="assets/catalog.js?v=340"></script><script defer src="assets/club-name-match.js?v=340"></script><script defer src="assets/coupon-engine.js?v=347"></script><script defer src="assets/fonts/caveat-font.js?v=340"></script><script defer src="assets/vendor/perfect-freehand.js?v=340"></script><script defer src="assets/coupon-video.js?v=340"></script><script defer src="assets/predict-engine.js?v=347"></script><script defer src="assets/predict-video.js?v=343"></script><script defer src="assets/predict-audio.js?v=340"></script><script defer src="assets/predict/ball-spin.js?v=340"></script><script defer src="assets/studio-sharing.js?v=341"></script><script defer src="assets/predict-ui.js?v=349"></script>
+<script defer src="assets/video-transfer.js?v=340"></script><script defer src="assets/video-delivery.js?v=340"></script><script defer src="assets/video-core.js?v=340"></script><script defer src="assets/device-profile.js?v=340"></script><script defer src="assets/vendor/mediabunny.js?v=340"></script><script defer src="assets/kit-manifest.js?v=340"></script><script defer src="assets/kit-selection.js?v=341"></script><script defer src="assets/crest-fallbacks.js?v=340"></script><script defer src="assets/national-kit-profiles.js?v=340"></script><script defer src="assets/catalog.js?v=340"></script><script defer src="assets/club-name-match.js?v=340"></script><script defer src="assets/coupon-engine.js?v=347"></script><script defer src="assets/fonts/caveat-font.js?v=340"></script><script defer src="assets/vendor/perfect-freehand.js?v=340"></script><script defer src="assets/coupon-video.js?v=340"></script><script defer src="assets/predict-engine.js?v=350"></script><script defer src="assets/predict-video.js?v=350"></script><script defer src="assets/predict-audio.js?v=340"></script><script defer src="assets/predict/ball-spin.js?v=340"></script><script defer src="assets/studio-sharing.js?v=350"></script><script defer src="assets/predict-ui.js?v=350"></script>
 <script>if(new URLSearchParams(location.search).get('lang')==='en'){document.querySelector('.language').href='tahmin.html';for(const a of document.querySelectorAll('.studio-nav a:not(.language),a.home'))a.href+=(a.href.includes('?')?'&':'?')+'lang=en';}</script></body></html>

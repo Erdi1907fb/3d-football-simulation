@@ -35,6 +35,8 @@
     const th = spec.theme || P.theme(preds[0].match.league && preds[0].match.league.name);
     const themeColors = [th.home, th.away];
     const n = preds.length, single = spec.layout === 'single' && n === 1;
+    const groups = spec.layout === 'mixed' ? (spec.groups || P.competitionGroups(preds)) : [];
+    const mixed = groups.length > 0;
     const SP = clamp(Number(spec.speed) || 1, 1, 3), D = T_GAME / SP;
     const incidents = single ? [...preds[0].story.goals, ...(preds[0].story.events || [])] : [];
     const delay = incident => incident.type === 'sub' ? (incident.count || 1) * 0.3
@@ -61,9 +63,12 @@
         String(Math.floor(seconds / 60)).padStart(firstAdded || secondAdded ? 1 : 2, '0') + ':' + String(seconds % 60).padStart(2, '0');
     }
     const top = 452, bottom = 1622, gap = n > 8 ? 10 : 14;
-    const rowH = Math.min(214, (bottom - top - gap * (n - 1)) / n);
-    const y0 = top + Math.max(0, (bottom - top - (rowH * n + gap * (n - 1))) / 2);
-    const title = (spec.title || (tr ? th.tr : th.en) || '').trim();
+    const defaultRowH = Math.min(214, (bottom - top - gap * (n - 1)) / n);
+    const y0 = top + Math.max(0, (bottom - top - (defaultRowH * n + gap * (n - 1))) / 2);
+    const title = (spec.title || (mixed ? (tr ? 'Maç Günü' : 'Match Day') : (tr ? th.tr : th.en)) || '').trim();
+    const groupGap = 12, groupHeader = 42, matchGap = 6;
+    const mixedRowH = mixed ? Math.min(174, (1164 - groups.length * groupHeader -
+      (groups.length - 1) * groupGap - (n - groups.length) * matchGap) / n) : 0;
     const sub = spec.subtitle || (tr ? 'SKOR TAHMİNLERİ' : 'SCORE PREDICTIONS');
     const goalTimes = [];
     preds.forEach((p, i) => p.story.goals.forEach(g => goalTimes.push({ t: timeOf(g.min), row: i, side: g.side })));
@@ -88,8 +93,15 @@
 
     /* Backdrop: the competition's colours, a soft top glow and sweeping light ribbons (bottom-left and top-right). */
     function background(ctx, t) {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixed ? '#122d35' : th.bg[0]); g.addColorStop(1, mixed ? '#070d13' : th.bg[1]);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (mixed) {
+        ctx.strokeStyle = 'rgba(157,226,196,.09)'; ctx.lineWidth = 3;
+        rr(ctx, 26, 35, W - 52, H - 70, 32); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(26, H / 2); ctx.lineTo(W - 26, H / 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, 218, 0, Math.PI * 2); ctx.stroke();
+        return;
+      }
       // Faint mowing stripes, like a pitch seen from the stand
       for (let k = 0; k < 12; k++) if (k % 2) { ctx.fillStyle = 'rgba(255,255,255,.018)'; ctx.fillRect(0, k * H / 12, W, H / 12); }
       ctx.save(); ctx.lineCap = 'round';
@@ -110,10 +122,10 @@
       ctx.drawImage(im, x + (w - im.width * s) / 2, y + (h - im.height * s) / 2, im.width * s, im.height * s); ctx.restore();
     }
     /* Competition badge: the logo on a white tile, sized like a big club crest. */
-    function leagueBadge(ctx, x, y, s) {
+    function leagueBadge(ctx, x, y, s, icon = leagueLogo) {
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = s * 0.12; ctx.shadowOffsetY = s * 0.04;
       rr(ctx, x, y, s, s, s * 0.2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
-      drawContain(ctx, leagueLogo, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
+      drawContain(ctx, icon, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
     }
 
     function header(ctx, t, cover) {
@@ -218,8 +230,8 @@
       }
     }
 
-    function row(ctx, t, i) {
-      const p = preds[i], m = p.match, y = y0 + i * (rowH + gap);
+    function row(ctx, t, i, y = y0 + i * (defaultRowH + gap), rowH = defaultRowH, palette = th) {
+      const p = preds[i], m = p.match, th = palette, themeColors = [palette.home, palette.away];
       const kin = 1;
       if (kin <= 0) return;
       ctx.save();
@@ -233,14 +245,14 @@
       ctx.strokeStyle = flash > 0 ? hexA(th.accent, 0.4 + 0.6 * flash) : 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = th.accent; rr(ctx, 40, y + rowH * 0.18, 6, rowH * 0.64, 3); ctx.fill();
       // Teams + score
-      const cr = Math.min(30, rowH * 0.17), fs = Math.min(40, rowH * 0.25), ss = Math.min(56, rowH * 0.34);
+      const cr = Math.min(30, rowH * 0.17), fs = Math.min(40, rowH * (mixed ? 0.34 : 0.25)), ss = Math.min(56, rowH * 0.34);
       const lines = [[m.home, y + rowH * 0.3, 0], [m.away, y + rowH * 0.72, 1]];
       const ft = t >= tFT, win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
       for (const [name, ly, side] of lines) {
         crest(ctx, name, 82, ly, cr, side ? th.away : th.home);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(255,255,255,.62)' : '#fff';
-        const nm = fit(ctx, upName(name), 318, fs, 20);
+        const nm = fit(ctx, upName(spec.localizedNames?.[name] || name), 318, fs, 20);
         ctx.fillText(nm, 82 + cr + 16, ly + 1);
         // Score digit with a pop when it changes
         let pop = 0;
@@ -288,6 +300,31 @@
         ctx.save(); ctx.translate(ex, ey); ctx.scale(k, k); eventIcon(ctx, e, ih, themeColors[e.side]); ctx.restore();
       }
       ctx.restore();
+    }
+
+    function mixedRows(ctx, t) {
+      let y = top;
+      for (const group of groups) {
+        const { competition, logo, indices, date } = group;
+        const { accent } = competition.theme;
+        rr(ctx, 40, y, 1000, 36, 9);
+        ctx.fillStyle = '#1b313c'; ctx.fill();
+        ctx.fillStyle = accent; rr(ctx, 40, y + 5, 5, 26, 2); ctx.fill();
+        const badge = logo?.width > 0;
+        if (badge) leagueBadge(ctx, 58, y + 3, 30, logo);
+        ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        ctx.fillText(fit(ctx, up(competition[lang], competition.id === 'tr.1' ? 'tr' : lang), 650, 28, 21, '700'), badge ? 104 : 58, y + 18);
+        if (date && date !== spec.dateLabel) {
+          ctx.fillStyle = '#d1e3e4'; ctx.textAlign = 'right';
+          ctx.fillText(fit(ctx, date, 265, 22, 17, '600'), 1020, y + 18);
+        }
+        y += groupHeader;
+        for (const i of indices) {
+          row(ctx, t, i, y, mixedRowH, competition.theme);
+          y += mixedRowH + matchGap;
+        }
+        y += groupGap - matchGap;
+      }
     }
 
     /* Broadcast-style match-event icons (drawn as vectors, sharp at any export size). */
@@ -499,7 +536,8 @@
         }
         header(ctx, t, cover);
         clockBar(ctx, t, cover);
-        for (let i = 0; i < n; i++) row(ctx, t, i);
+        if (mixed) mixedRows(ctx, t);
+        else for (let i = 0; i < n; i++) row(ctx, t, i);
         htBanner(ctx, t);
         ftBanner(ctx, t);
         footer(ctx, t);

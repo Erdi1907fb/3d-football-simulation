@@ -1,3 +1,7 @@
+## V350 · Çoklu lig maç günü
+
+- 90 Dakika’da tek videoda farklı liglerden 10 maça kadar seçim. Liglerin ve her ligdeki maçların sırası düzenlenebilir.
+
 ## V349 · Çoklu maç sırası
 
 - Skor Tahmini 90 Dakika’da fikstür sırası veya maçların işaretlenme sırası seçilebilir.

@@ -1,3 +1,7 @@
+## V350 · 90 Dakika çoklu lig
+
+İddaa bültenindeki altı lig ve üç UEFA kupası karma videoda birleştirilebilir. Her grup lig rengi ve logosu taşır. Lig ve maç sırası birlikte önizleme, kapak ve dışa aktarmaya yansır.
+
 ## V347 · Tek güncel maç önü tahmini
 
 V346’nın ayrı yerel analizini ortak tahmin kaydının güncellenmesi devralır. Cron kapanan verileri kickoff öncesi uygular. 11v11, Kupon ve 90 Dakika ortak xG, olasılık ve senaryoya erişir.

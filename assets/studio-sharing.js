@@ -204,7 +204,8 @@
       subject = sameDay ? (en ? 'Today’s Football Matches' : 'Bugünün Futbol Maçları') : (en ? 'Football Matches' : 'Futbol Maçları');
     }
     const single = mode === 'predict-single' && entries.length === 1;
-    const predict = mode === 'predict' || single;
+    const mixed = mode === 'predict-mixed';
+    const predict = mode === 'predict' || single || mixed;
     const competition = [...new Set(entries.map(row => matchdayCompetition(row.league, en)).filter(Boolean))].join(' / ');
     const matchday = en ? 'Match Day' : 'Maç Günü';
     const multiTitle = [competition, matchday].filter(Boolean).join(' | ') + ' ⚽';
@@ -223,6 +224,16 @@
       ? (en ? '#ChampionsLeague' : '#ŞampiyonlarLigi')
       : (en ? '#Matchday' : '#MaçGünü');
     const tags = (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
+    if (mixed) {
+      const groups = new Map();
+      for (const m of entries) {
+        const key = matchdayCompetition(m.league, en);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push('• ' + m.home + ' – ' + m.away);
+      }
+      const list = [...groups].map(([name, matches]) => [name, ...matches].join('\n')).join('\n\n');
+      return { title: matchday, description: [matchday, dateLabel, list, lead + intro, question, tags].filter(Boolean).join('\n\n') };
+    }
     return {
       title: single ? simulationTitle([[entries[0].home, entries[0].away]], 'eleven', '', '', lang) : predict ? multiTitle : subject + preview + ' | ' + heading + ' ⚽',
       description: [predict && !single && multiTitle, lead + intro, dateLabel, !single && entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')

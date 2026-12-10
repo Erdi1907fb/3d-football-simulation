@@ -11,6 +11,8 @@
     home: ['← Ana sayfa', '← Home'], title: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'], eyebrow: ['YENİ · HAFTANIN MAÇLARI PRO', 'NEW · MATCHES OF THE WEEK PRO'],
     subtitle: ['Turnuvayı ve günü seç (ör. Şampiyonlar Ligi salı / çarşamba), en fazla 10 maç: iddaa oranları ve istatistiklerle skor tahmini, 90 dakikalık momentum grafikli video (TR/EN, 1080p/1440p, 60 FPS).', 'Pick the competition and day (e.g. Champions League Tuesday / Wednesday), up to 10 matches: score predictions from iddaa prices and statistics, a 90-minute momentum video (TR/EN, 1080p/1440p, 60 FPS).'],
     layout: ['Video düzeni', 'Video layout'], multi: ['Çoklu maç', 'Multiple matches'], single: ['Tek maç', 'Single match'],
+    mixed: ['Çoklu maç · Çoklu lig', 'Multiple matches · Multiple competitions'],
+    mixLeagues: ['Ligleri ve turnuvaları seç', 'Select competitions'], mixOrder: ['Videodaki lig ve maç sırası', 'Competition and match order'],
     large: ['Büyük önizleme', 'Large preview'], closeLarge: ['Önizlemeyi küçült', 'Close large preview'],
     step1: ['1 · Bülten', '1 · Bulletin'], load: ['Önümüzdeki 8 günün maçlarını getir', 'Load the next 8 days'],
     step2: ['2 · Turnuva, gün ve maçlar', '2 · Competition, days and matches'], comp: ['Turnuva / lig', 'Competition / league'],
@@ -47,6 +49,11 @@
   let produced = null;
   let building = false;
   const isSingle = () => $('prLayout').value === 'single';
+  const isMixed = () => $('prLayout').value === 'mixed';
+  const competitionId = m => P.competitionFor(m.league)?.id;
+  const competitionName = c => tr(c.tr, c.en);
+  let mixedLeagues = [];
+  const clubName = (name, lang) => window.SekmeCatalog?.localName?.(name, lang) || name;
   const istDay = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(0, 10);
   const hhmm = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(11, 16);
   const dayName = (d, lang) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -74,43 +81,75 @@
     const sel = $('prComp'); sel.textContent = '';
     for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name + ' (' + c.n + ')'; sel.append(o); }
     sel.disabled = !all.length;
-    picked = []; renderDays();
+    picked = []; mixedLeagues = []; preds = [];
+    renderFilters(); renderPreds(); prepareVideo();
   }
   $('prLayout').onchange = () => {
-    if (isSingle()) {
-      picked = picked.slice(0, 1);
-      if (preds.length > 1) preds = preds.filter(p => picked.includes(p.match.id)).slice(0, 1);
-    }
-    renderMatches();
-    renderPreds();
-    prepareVideo();
+    if (isSingle()) picked = picked.filter(id => compMatches().some(m => m.id === id)).slice(0, 1);
+    renderFilters();
+    syncPreparedOrder();
   };
   $('prComp').onchange = () => { picked = []; renderDays(); };
-  function compMatches() { return all.filter(m => String(m.league.id) === $('prComp').value).sort((a, b) => a.kickoff.localeCompare(b.kickoff)); }
-  function orderedMatches(ids) {
-    const byId = new Map(compMatches().map(m => [m.id, m]));
-    if ($('prFixtureOrder').checked) {
-      const selected = new Set(ids);
-      return [...byId.values()].filter(m => selected.has(m.id));
-    }
-    return ids.map(id => byId.get(id)).filter(Boolean);
+  function compMatches() {
+    const matches = isMixed()
+      ? all.filter(m => mixedLeagues.includes(competitionId(m)))
+      : all.filter(m => String(m.league.id) === $('prComp').value);
+    return matches.sort((a, b) => a.kickoff.localeCompare(b.kickoff));
   }
-  $('prFixtureOrder').onchange = () => {
-    count();
-    if (preds.length !== picked.length) return;
+  function emblem(competition) {
+    const image = document.createElement('img');
+    image.src = competition.theme.logo;
+    image.alt = '';
+    image.className = 'mix-emblem';
+    return image;
+  }
+  function renderFilters() {
+    $('prCompControl').hidden = isMixed();
+    $('prMixLeagues').hidden = !isMixed();
+    if (isMixed()) {
+      const list = $('prMixLeagueList');
+      list.replaceChildren();
+      const available = new Set(all.map(competitionId));
+      for (const c of P.competitions) {
+        if (!available.has(c.id)) continue;
+        const label = document.createElement('label'), input = document.createElement('input'), name = document.createElement('span');
+        input.type = 'checkbox'; input.value = c.id; input.checked = mixedLeagues.includes(c.id);
+        name.textContent = competitionName(c);
+        input.onchange = () => {
+          mixedLeagues = input.checked ? [...mixedLeagues, c.id] : mixedLeagues.filter(id => id !== c.id);
+          renderDays(true);
+          syncPreparedOrder();
+        };
+        label.append(input, emblem(c), name); list.append(label);
+      }
+    }
+    renderDays();
+  }
+  function orderedMatches(ids) {
+    const allInScope = compMatches(), byId = new Map(allInScope.map(m => [m.id, m]));
+    const selected = new Set(ids);
+    const ordered = $('prFixtureOrder').checked
+      ? allInScope.filter(m => selected.has(m.id))
+      : ids.map(id => byId.get(id)).filter(Boolean);
+    return isMixed() ? mixedLeagues.flatMap(id => ordered.filter(m => competitionId(m) === id)) : ordered;
+  }
+  function syncPreparedOrder() {
+    if (!preds.length) { prepareVideo(); return; }
     const byId = new Map(preds.map(p => [p.match.id, p]));
-    const reordered = orderedMatches(picked).map(m => byId.get(m.id));
-    if (!reordered.length || reordered.some(p => !p)) return;
-    preds = reordered;
-    renderPreds();
-    prepareVideo();
-  };
-  function renderDays() {
-    const box = $('prDays'); box.textContent = '';
+    const ordered = orderedMatches(picked);
+    preds = ordered.length && (isSingle() || ordered.length === preds.length) && ordered.every(m => byId.has(m.id))
+      ? ordered.map(m => byId.get(m.id)) : [];
+    renderPreds(); prepareVideo();
+  }
+  $('prFixtureOrder').onchange = () => { count(); syncPreparedOrder(); };
+  function renderDays(preserve = false) {
+    const box = $('prDays');
+    const old = new Map(preserve ? [...box.querySelectorAll('input')].map(input => [input.value, input.checked]) : []);
+    box.replaceChildren();
     const ms = compMatches(), days = [...new Set(ms.map(m => istDay(m.kickoff)))];
     for (const d of days) {
-      const l = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = d; cb.checked = true;
-      cb.onchange = renderMatches;
+      const l = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = d; cb.checked = old.get(d) ?? true;
+      cb.onchange = () => { renderMatches(); if (isMixed()) syncPreparedOrder(); };
       const s = document.createElement('span'); s.textContent = dayName(d, en ? 'en' : 'tr') + ' · ' + ms.filter(m => istDay(m.kickoff) === d).length;
       l.append(cb, s); box.append(l);
     }
@@ -128,9 +167,15 @@
       const cb = document.createElement('input'); cb.type = isSingle() ? 'radio' : 'checkbox'; cb.name = 'predictionFixture'; cb.checked = picked.includes(m.id);
       cb.onchange = () => {
         if (isSingle()) { picked = [m.id]; count(); return; }
-        if (cb.checked) { if (picked.length >= MAX) { cb.checked = false; status(tr('En fazla 10 maç.', 'Up to 10 matches.')); return; } picked.push(m.id); } else picked = picked.filter(x => x !== m.id); count(); };
+        if (cb.checked) { if (picked.length >= MAX) { cb.checked = false; status(tr('En fazla 10 maç.', 'Up to 10 matches.')); return; } picked.push(m.id); } else picked = picked.filter(x => x !== m.id); count(); if (isMixed()) syncPreparedOrder(); };
       const t = document.createElement('time'); t.dateTime = m.kickoff; t.textContent = hhmm(m.kickoff);
-      const s = document.createElement('span'); s.className = 'match-team-name'; s.textContent = m.home + ' – ' + m.away;
+      const s = document.createElement('span'); s.className = 'match-team-name';
+      s.textContent = clubName(m.home, en ? 'en' : 'tr') + ' – ' + clubName(m.away, en ? 'en' : 'tr');
+      if (isMixed()) {
+        const competition = P.competitionFor(m.league), league = document.createElement('small');
+        league.className = 'pr-fixture-league'; league.textContent = competitionName(competition);
+        s.append(league);
+      }
       const position = document.createElement('span');
       position.className = 'pr-video-position';
       position.dataset.matchOrder = m.id;
@@ -153,22 +198,74 @@
       ? tr(picked.length + '/1 maç seçili', picked.length + '/1 match selected')
       : tr(picked.length + ' maç seçili (en fazla 10)', picked.length + ' selected (max 10)');
     $('prBuild').disabled = busy || building || !picked.length;
+    renderMixedOrder();
   }
-  $('prAll').onclick = () => { picked = shownMatches().slice(0, MAX).map(m => m.id); renderMatches(); };
-  $('prNone').onclick = () => { picked = []; renderMatches(); };
+  function orderButtons(label, index, size, move) {
+    const controls = document.createElement('div'); controls.className = 'mix-buttons';
+    for (const [step, icon, caption] of [[-1, '↑', tr('Yukarı taşı', 'Move up')], [1, '↓', tr('Aşağı taşı', 'Move down')]]) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = icon;
+      button.setAttribute('aria-label', caption + ' · ' + label);
+      button.disabled = index + step < 0 || index + step >= size;
+      button.onclick = () => {
+        move(index, index + step);
+        count(); syncPreparedOrder();
+        const replacement = [...$('prMixGroups').querySelectorAll('button')].find(el => el.getAttribute('aria-label') === button.getAttribute('aria-label'));
+        if (replacement?.disabled) replacement.parentElement.querySelector('button:not(:disabled)')?.focus();
+        else replacement?.focus();
+      };
+      controls.append(button);
+    }
+    return controls;
+  }
+  function renderMixedOrder() {
+    const panel = $('prMixOrder'), box = $('prMixGroups');
+    panel.hidden = !isMixed() || !picked.length;
+    if (panel.hidden) return;
+    box.replaceChildren();
+    const ordered = orderedMatches(picked);
+    const groups = P.competitionGroups(ordered.map(match => ({match})));
+    const swap = (items, i, j) => { [items[i], items[j]] = [items[j], items[i]]; };
+    for (const [groupIndex, { competition, indices }] of groups.entries()) {
+      const group = document.createElement('section'); group.className = 'mix-group';
+      const title = document.createElement('div'); title.className = 'mix-row mix-group-title';
+      const name = document.createElement('span'); name.textContent = competitionName(competition);
+      title.append(emblem(competition), name, orderButtons(name.textContent, groupIndex, groups.length, (i, j) => {
+        swap(mixedLeagues, mixedLeagues.indexOf(groups[i].competition.id), mixedLeagues.indexOf(groups[j].competition.id));
+      }));
+      group.append(title);
+      for (const [i, index] of indices.entries()) {
+        const m = ordered[index], row = document.createElement('div'), label = document.createElement('span');
+        row.className = 'mix-row mix-match'; label.textContent = m.home + ' – ' + m.away;
+        row.append(label, orderButtons(label.textContent, i, indices.length, (from, to) => {
+          picked = ordered.map(match => match.id);
+          swap(picked, indices[from], indices[to]);
+          $('prFixtureOrder').checked = false;
+        }));
+        group.append(row);
+      }
+      box.append(group);
+    }
+  }
+  $('prAll').onclick = () => { picked = shownMatches().slice(0, MAX).map(m => m.id); renderMatches(); if (isMixed()) syncPreparedOrder(); };
+  $('prNone').onclick = () => { picked = []; renderMatches(); if (isMixed()) syncPreparedOrder(); };
 
   $('prBuild').onclick = async () => {
     if (busy || building || !picked.length) return;
     building = true;
     $('prLayout').disabled = true;
-    $('prFixtureOrder').disabled = true;
+    setOrderDisabled(true);
     const ms = orderedMatches(picked).slice(0, isSingle() ? 1 : MAX);
+    const selectionMode = $('prLayout').value;
     const selection = ms.map(m => m.id);
     $('prBuild').disabled = true; status(tr('Oranlar ve istatistikler çekiliyor…', 'Fetching prices and statistics…'));
     try {
       const r = await fetch('kupon-api.php?action=odds' + (isSingle() ? '&studio=single' : '') + '&ids=' + selection.join(','), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const odds = await r.json(), stats = odds.stats || {};
+      if (selectionMode === 'mixed' && selection.join(',') !== orderedMatches(picked).map(m => m.id).join(',')) {
+        status(tr('Maç seçimi değişti. Tahminleri yeniden hazırla.', 'Match selection changed. Analyse again.'));
+        return;
+      }
       preds = ms.map(m => P.predict(Object.assign({}, m, { stats: stats[String(m.id)] || null }), (odds.events || {})[String(m.id)]));
       const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
         id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
@@ -179,7 +276,7 @@
       await loadCrests();
       renderPreds(); prepareVideo();
     } catch (e) { status(tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
-    finally { building = false; $('prLayout').disabled = false; $('prFixtureOrder').disabled = busy; count(); }
+    finally { building = false; $('prLayout').disabled = false; setOrderDisabled(busy); count(); }
   };
 
   function renderPreds() {
@@ -230,21 +327,22 @@
         if (best) crests[name] = best;
       }));
     }
-    await Promise.all([...jobs, loadLeagueLogo()]);
+    const groups = isMixed() ? P.competitionGroups(preds) : [];
+    const logoJobs = groups.length ? groups.map(g => loadLeagueLogo(preds[g.indices[0]], g.competition)) : [loadLeagueLogo(preds[0])];
+    await Promise.all([...jobs, ...logoJobs]);
   }
   /* Competition logo: the site's own HD file for the big competitions, otherwise the logo iddaa shows for the league. */
-  function leagueLogoFor() {
-    const p0 = preds[0]; if (!p0) return null;
-    const key = String(p0.match.league && p0.match.league.id || ''), im = leagueLogos[key];
-    return im && im.width ? im : null;
+  function leagueLogoFor(p = preds[0], competition) {
+    return p ? leagueLogos[competition?.id ?? String(p.match.league?.id || '')] || null : null;
   }
-  async function loadLeagueLogo() {
-    const p0 = preds[0]; if (!p0) return;
-    const key = String(p0.match.league && p0.match.league.id || ''); if (key in leagueLogos) return;
-    leagueLogos[key] = null;
-    const th = P.theme(p0.match.league && p0.match.league.name);
-    const remote = (preds.map(p => p.match.stats && p.match.stats.league && p.match.stats.league.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || ''))) || '';
-    leagueLogos[key] = (th.logo && await loadImage(th.logo + '?v=340')) || await loadImage(remote);
+  async function loadLeagueLogo(p, competition) {
+    if (!p) return;
+    const key = competition?.id ?? String(p.match.league?.id || '');
+    if (leagueLogos[key]) return;
+    const theme = competition?.theme || P.theme(p.match.league?.name);
+    const remote = preds.filter(row => row.match.league?.id === p.match.league?.id)
+      .map(row => row.match.stats?.league?.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || '')) || '';
+    leagueLogos[key] = (theme.logo && await loadImage(theme.logo + '?v=340')) || await loadImage(remote);
   }
   function dateLabel(lang, matches = preds) {
     const ds = [...new Set(matches.map(p => istDay(p.match.kickoff)))].sort();
@@ -273,18 +371,26 @@
   }
   function spec(lang) {
     if (!preds.length) return null;
-    const th = P.theme(preds[0].match.league && preds[0].match.league.name);
-    const layout = isSingle() ? 'single' : 'multi';
+    const layout = $('prLayout').value;
+    const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
-    const safeFraming = layout === 'multi' && $('prFraming').value === 'safe';
-    return { preds, layout, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    const safeFraming = !isSingle() && $('prFraming').value === 'safe';
+    const groups = isMixed() ? P.competitionGroups(preds).map(g => ({
+      ...g, logo: leagueLogoFor(preds[g.indices[0]], g.competition), date: dateLabel(lang,g.indices.map(i => preds[i]))
+    })) : null;
+    const localizedNames = isMixed() ? Object.fromEntries(preds.flatMap(({match}) =>
+      [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
+    return { preds, layout, groups, localizedNames, safeFraming, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (lang === 'en' ? 'Match Day' : 'Maç Günü') : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
-      const name = value => window.SekmeCatalog?.localName?.(value, s.lang) || value;
-      return { ...match, home: name(match.home), away: name(match.away) };
+      const competition = s.layout === 'mixed' ? P.competitionFor(match.league) : null;
+      return { ...match, league: competition ? competition[s.lang] : match.league, home: clubName(match.home,s.lang), away: clubName(match.away,s.lang) };
     }) : [];
-    return Share.socialCopy(matches, s?.lang, s?.layout === 'single' ? 'predict-single' : 'predict', s?.dateLabel);
+    return Share.socialCopy(matches, s?.lang, s?.layout === 'single' ? 'predict-single' : s?.layout === 'mixed' ? 'predict-mixed' : 'predict', s?.dateLabel);
+  }
+  function setOrderDisabled(disabled) {
+    for (const id of ['prFixtureOrder','prMixLeagues','prMixOrder']) $(id).disabled = disabled;
   }
   function prepareVideo() {
     const s = spec($('prLang').value);
@@ -295,7 +401,8 @@
     $('prLayout').disabled = busy || building;
     $('prFramingControl').hidden = isSingle();
     $('prFraming').disabled = busy;
-    $('prFixtureOrder').disabled = busy || building;
+    $('prTitleControl').hidden = isMixed();
+    setOrderDisabled(busy || building);
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();
@@ -462,13 +569,7 @@
   $('prDownload').onclick = event => sharing.save(event, produced, $('prDownload').download, $('prDownload').href);
   const review = $('prReview'), reviewComp = $('prReviewComp'), reviewRound = $('prReviewRound');
   const reviewStatus = $('prReviewStatus'), reviewChart = $('prReviewChart');
-  const competitionNames = [
-    ['ucl','UEFA Şampiyonlar Ligi','UEFA Champions League'], ['uel','UEFA Avrupa Ligi','UEFA Europa League'],
-    ['uecl','UEFA Konferans Ligi','UEFA Conference League'], ['tr.1','Trendyol Süper Lig','Trendyol Süper Lig'],
-    ['en.1','Premier Lig','Premier League'], ['es.1','La Liga','La Liga'], ['de.1','Bundesliga','Bundesliga'],
-    ['it.1','Serie A','Serie A'], ['fr.1','Ligue 1','Ligue 1']
-  ];
-  for (const [id, turkish, english] of competitionNames) reviewComp.add(new Option(tr(turkish, english), id));
+  for (const c of P.competitions) reviewComp.add(new Option(competitionName(c), c.id));
   let report = null, request = 0;
   function drawReview() {
     reviewChart.replaceChildren();
