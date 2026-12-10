@@ -171,6 +171,10 @@
       ctx.fillStyle = '#fff'; ctx.font = font(34); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('next90sim', bx, 116);
       ctx.textAlign = 'right'; ctx.fillStyle = hexA('#ffffff', 0.8); ctx.font = font(32, '600');
       ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 116);
+      if (spec.roundLabel) {
+        ctx.fillStyle = '#d1e3e4';
+        ctx.fillText(fit(ctx, spec.roundLabel, 520, 24, 18, '600'), 1020, 151);
+      }
       // Competition badge + title, italic and heavy
       const tx = leagueLogo ? 214 : 60;
       if (leagueLogo) { const kb = cover ? 1 : back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
@@ -362,7 +366,7 @@
     function mixedRows(ctx, t) {
       let y = top;
       for (const group of groups) {
-        const { competition, logo, indices, date } = group;
+        const { competition, logo, indices, date, roundLabel } = group;
         const { accent } = competition.theme;
         rr(ctx, 40, y, 1000, 36, 9);
         ctx.fillStyle = '#1b313c'; ctx.fill();
@@ -371,9 +375,12 @@
         if (badge) leagueBadge(ctx, 58, y + 3, 30, logo);
         ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
         ctx.fillText(fit(ctx, up(competition[lang], competition.id === 'tr.1' ? 'tr' : lang), 650, 28, 21, '700'), badge ? 104 : 58, y + 18);
-        if (date && date !== spec.dateLabel) {
+        const showDate = date && date !== spec.dateLabel;
+        if (showDate || roundLabel) {
           ctx.fillStyle = '#d1e3e4'; ctx.textAlign = 'right';
-          ctx.fillText(fit(ctx, date, 265, 22, 17, '600'), 1020, y + 18);
+          const twoLines = showDate && roundLabel;
+          if (showDate) ctx.fillText(fit(ctx, date, 265, twoLines ? 15 : 22, twoLines ? 13 : 17, '600'), 1020, y + (twoLines ? 10 : 18));
+          if (roundLabel) ctx.fillText(fit(ctx, roundLabel, 265, twoLines ? 18 : 22, 15, '600'), 1020, y + (twoLines ? 25 : 18));
         }
         y += groupHeader;
         for (const i of indices) {
@@ -487,7 +494,8 @@
       const logo = spec.logo?.width ? spec.logo : null;
       if (logo) drawContain(ctx, logo, right - 58, 258, 58, 58);
       text('next90sim', right - (logo ? 69 : 0), 287, 30, '#ffffff', 'right', 150);
-      if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', 520);
+      if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', spec.roundLabel ? right - 320 - tournamentX : 520);
+      if (spec.roundLabel) text(spec.roundLabel, right, 337, 22, '#d1e3e4', 'right', 300);
 
       panel(358, 507);
       const state = t < tGame ? m.home + ' – ' + m.away : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME') : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);

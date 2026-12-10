@@ -1,3 +1,7 @@
+## V361 · 2026-12-10
+
+- Bitmiş Maçlar ve 90 Dakika videolarında hafta, eleme turu ve ayak etiketleri.
+
 ## V360 · 2026-12-10
 
 - Bitmiş Maçlar ve 90 Dakika çoklu videolarında üç momentum grafiği genişliği.

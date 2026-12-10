@@ -20,6 +20,8 @@ function s3_replay(array $state,string $id,DateTimeImmutable $now):?array {
 function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutable $now, ?callable $snapshot = null): ?array {
     $replay = s3_replay($state,$id,$now);
     if (!$replay || !in_array($replay['fixture']['competitionId'],FR_COMPETITIONS,true)) return null;
+    $replay['fixture']['videoRound'] = fr_video_round($state['matches'][$id] ?? [],$cfg['storage_dir'])
+        ?? fr_video_round($state['predictions'][$id] ?? [],$cfg['storage_dir']);
     $file = $cfg['storage_dir'].'/shared-replay-'.$id.'.json';
     $revision = hash('sha256',json_encode([
         $replay['publishedAt'],$replay['seed'],$replay['targetScore'],$replay['expectedGoals'],

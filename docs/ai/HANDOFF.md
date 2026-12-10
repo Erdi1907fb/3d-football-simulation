@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V361 Video hafta ve tur etiketleri
+
+- 90 Dakika ve Bitmiş Maçlar tekli, çoklu ve karışık video yerleşimlerinde doğrulanan hafta ve turlar TR/EN gösterilir.
+- Yeni UEFA fikstürleri eşleşme tarihine ve sağlayıcı kimliğine göre ayrı kalır. Ay sınırında canlı kaynak sekiz günlük bültenin tamamına yetişir.
+
 ## [2026-12-10] Codex · V360 Çoklu maç momentum genişliği
 
 - Orijinal, Orta ve Geniş seçenekleri iki çoklu maç düzeninde açılır. Genişlik maç sayısına göre artar. Seçim ön izleme, kapak ve video çıktısına uygulanır.

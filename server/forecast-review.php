@@ -12,18 +12,64 @@ function fr_score($value): ?array {
     return is_int($h) && is_int($a) && min($h,$a)>=0 && max($h,$a)<=30 ? ['home'=>$h,'away'=>$a] : null;
 }
 
-function fr_stage(string $round): ?array {
+function fr_stage(string $round, bool $requireLeg = true): ?array {
     $v = strtolower($round);
     if (str_contains($v,'qualif')) return null;
     $counts = ['playoff'=>8,'round-of-16'=>8,'quarter-final'=>4,'semi-final'=>2,'final'=>1];
-    $patterns = ['playoff'=>'play[- ]?offs?','round-of-16'=>'round of 16|last 16','quarter-final'=>'quarter[- ]?finals?','semi-final'=>'semi[- ]?finals?','final'=>'final'];
+    $patterns = ['playoff'=>'play[- ]?offs?','round-of-16'=>'round[- ]of[- ]16|last[- ]16|achtelfinale',
+        'quarter-final'=>'quarter[- ]?finals?|viertelfinale','semi-final'=>'semi[- ]?finals?|halbfinale','final'=>'finale?'];
     foreach ($patterns as $stage=>$pattern) {
         if (!preg_match('/\b(?:'.$pattern.')\b/', $v)) continue;
         if ($stage==='final') return ['stage'=>$stage,'leg'=>1,'count'=>1];
-        if (!preg_match('/\b(?:leg\s*([12])|([12])(?:st|nd)\s+leg|(?:first|second)\s+leg)\b/', $v, $m)) return null;
+        if (!preg_match('/\b(?:leg\s*([12])|([12])(?:st|nd)\s+leg|(?:first|second)\s+leg|hinspiel|rückspiel)\b/iu', $v, $m)) {
+            return $requireLeg ? null : ['stage'=>$stage,'leg'=>null,'count'=>$counts[$stage]];
+        }
         $leg = (int)(($m[1] ?? '') ?: ($m[2] ?? 0));
-        if (!$leg) $leg = str_contains($m[0],'second') ? 2 : 1;
+        if (!$leg) $leg = preg_match('/^(?:second|rückspiel)/iu', $m[0]) ? 2 : 1;
         return ['stage'=>$stage,'leg'=>$leg,'count'=>$counts[$stage]];
+    }
+    return null;
+}
+
+function fr_video_week(array $match): ?int {
+    $week = (int)($match['seasonRound'] ?? $match['weeklyRound'] ?? 0);
+    $raw = trim((string)($match['round'] ?? ''));
+    if (!$week && preg_match('/^(?:matchday|week|round)\s+(\d+)$/i', $raw, $parts)) $week = (int)$parts[1];
+    if (!$week && preg_match('/^(\d+)\.?\s*(?:spieltag|hafta)$/iu', $raw, $parts)) $week = (int)$parts[1];
+    return $week >= 1 && $week <= 50 ? $week : null;
+}
+
+function fr_video_round(array $match, string $storageDir): ?string {
+    $competition = $match['competitionId'] ?? '';
+    if (!in_array($competition, FR_COMPETITIONS, true)) return null;
+    $raw = trim((string)($match['round'] ?? ''));
+    $stage = $match['reviewStage'] ?? fr_stage($raw,false) ?? $match['videoStage'] ?? null;
+    if ($stage) {
+        $name = $stage['stage'];
+        return $name === 'final' || empty($stage['leg']) ? $name : $name.'-leg-'.$stage['leg'];
+    }
+    if ($week = fr_video_week($match)) return 'week-'.$week;
+
+    require_once __DIR__.'/season-data.php';
+    $home = ss_id($match['home']['name'] ?? '');
+    $away = ss_id($match['away']['name'] ?? '');
+    $kickoff = strtotime($match['kickoff'] ?? '');
+    if (!$home || !$away || !$kickoff) return null;
+    static $bundled = null, $cached = [];
+    $bundled ??= pp_read(__DIR__.'/../assets/seasons/2026-27.json');
+    $file = "$storageDir/season-$competition.json";
+    $cached[$file] ??= pp_read($file)['data'] ?? [];
+    $providerId = (string)($match['espnEventId'] ?? '');
+    foreach ([$cached[$file], $bundled[$competition] ?? []] as $season) {
+        if (!empty($match['season']) && ($season['season'] ?? null) !== $match['season']) continue;
+        foreach ($season['matches'] ?? [] as $row) {
+            if ($row['home'] !== $home || $row['away'] !== $away || !empty($row['stage'])) continue;
+            $calendarKickoff = strtotime($row['kickoff'] ?? '');
+            $sameEvent = $providerId !== '' && $providerId === (string)($row['espnId'] ?? '');
+            if (!$sameEvent && (!$calendarKickoff || abs($calendarKickoff - $kickoff) > 7200)) continue;
+            $week = (int)($row['round'] ?? 0);
+            if ($week >= 1 && $week <= 50) return 'week-'.$week;
+        }
     }
     return null;
 }

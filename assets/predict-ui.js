@@ -122,15 +122,32 @@
     renderComps();
   };
 
-  function roundLabel(round) {
+  const stageNames = {
+    playoff: ['Play-off', 'Play-offs'],
+    'round-of-16': ['Son 16', 'Round of 16'],
+    'quarter-final': ['Çeyrek final', 'Quarter-finals'],
+    'semi-final': ['Yarı final', 'Semi-finals'],
+    final: ['Final', 'Final']
+  };
+  function roundLabel(round, lang = en ? 'en' : 'tr') {
+    if (typeof round !== 'string') return '';
+    const local = (turkish, english) => lang === 'en' ? english : turkish;
     const week = /^week-(\d+)$/.exec(round);
-    if (week) return tr(week[1] + '. hafta', 'Matchweek ' + week[1]);
-    const phases = {
-      playoff:['Play-off','Play-off'], 'round-of-16':['Son 16','Round of 16'],
-      'quarter-final':['Çeyrek final','Quarter-final'], 'semi-final':['Yarı final','Semi-final'], final:['Final','Final']
-    };
-    const phase = phases[round];
-    return phase ? tr(...phase) : round.replace(/-/g, ' ');
+    if (week) return local(week[1] + '. Hafta', 'Matchweek ' + week[1]);
+    const [stage, leg] = round.split('-leg-');
+    const title = stageNames[stage];
+    if (!title) return '';
+    return local(...title) + (leg && stage !== 'final' ? ' · ' + local(leg + '. maç', 'Leg ' + leg) : '');
+  }
+
+  function videoRounds(matches, lang) {
+    const rounds = [...new Set(matches.map(({match}) => match.round))];
+    const weeks = rounds.map(round => /^week-(\d+)$/.exec(round)?.[1]);
+    if (weeks.length > 1 && weeks.every(Boolean)) {
+      const compact = weeks.sort((a,b) => Number(a) - Number(b)).join(', ');
+      return lang === 'en' ? 'Matchweeks ' + compact : compact + '. Haftalar';
+    }
+    return rounds.map(round => roundLabel(round,lang)).filter(Boolean).join(' / ');
   }
   function comps() {
     const map = new Map();
@@ -400,7 +417,7 @@
           story.momentum = P.predictionMomentum(match, replay.expectedGoals, story);
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
             expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
-          const p = P.predict({ ...match, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
+          const p = P.predict({ ...match, round:replay.fixture?.videoRound, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
           return { ...p, replaySynced:true };
         } catch { return { ...prediction, replayUnavailable:true }; }
       }));
@@ -599,12 +616,14 @@
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
     const safeFraming = !isSingle() && $('prFraming').value === 'safe';
     const momentumWidth = $('prMomentumWidth').value;
-    const groups = isMixed() ? P.competitionGroups(preds).map(g => ({
-      ...g, logo: leagueLogoFor(preds[g.indices[0]], g.competition), date: dateLabel(lang,g.indices.map(i => preds[i]))
-    })) : null;
+    const roundLabelText = isMixed() ? '' : videoRounds(preds,lang);
+    const groups = isMixed() ? P.competitionGroups(preds).map(g => {
+      const matches = g.indices.map(i => preds[i]);
+      return { ...g, logo: leagueLogoFor(matches[0],g.competition), date:dateLabel(lang,matches), roundLabel:videoRounds(matches,lang) };
+    }) : null;
     const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
-    return { preds, finished, layout, groups, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, finished, layout, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
@@ -825,21 +844,6 @@
   const reviewDay = match => Number.isFinite(match.kickoff) ? dateFormat.format(match.kickoff * 1000) : '';
   const outcome = score => Math.sign(score.home - score.away);
   const formatScore = score => score ? score.home + '–' + score.away : '—';
-  const stageNames = {
-    playoff: ['Play-off', 'Play-offs'],
-    'round-of-16': ['Son 16', 'Round of 16'],
-    'quarter-final': ['Çeyrek final', 'Quarter-finals'],
-    'semi-final': ['Yarı final', 'Semi-finals'],
-    final: ['Final', 'Final']
-  };
-  function reviewRoundName(round) {
-    const week = /^week-(\d+)$/.exec(round);
-    if (week) return tr(week[1] + '. Hafta', 'Matchweek ' + week[1]);
-    const [stage, leg] = round.split('-leg-');
-    const title = stageNames[stage];
-    if (!title) return round;
-    return tr(...title) + (leg && stage !== 'final' ? ' · ' + tr(leg + '. maç', 'Leg ' + leg) : '');
-  }
   function reviewTeam(name) {
     const cat = window.SekmeCatalog;
     const club = window.Next90ClubMatch?.resolve(cat, name);
@@ -861,7 +865,7 @@
     const heading = reviewEl('div', 'review-heading');
     const labels = reviewEl('div');
     labels.append(reviewEl('h3', '', competitionName(competition)), reviewEl('p', '',
-      [reviewRoundName(round.round), round.season].filter(Boolean).join(' · ')));
+      [roundLabel(round.round) || round.round, round.season].filter(Boolean).join(' · ')));
     heading.append(reviewImage(competition.theme.logo, 'review-emblem'), labels);
 
     const totals = {exact:0, outcome:0, missed:0, missing:0};
