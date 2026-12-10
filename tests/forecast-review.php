@@ -102,6 +102,31 @@ try {
     $nextShared=s3_shared_replay($nextState,$updated['id'],$cfg,$checkAt->modify('+1 minute'),$snapshot);
     check($nextShared['sharedRevision']!==$shared['sharedRevision'] && $loads===2,
         'A newly published replay revision may use updated lineups');
+    foreach ([
+        ['Omonia','Omonoia Nicosia'],['Marsilya','Olympique Marseille'],['Celta Vigo','RC Celta'],
+        ['Lyon','Olympique Lyonnais'],['K Almaty','Kairat'],['Un. Craiova','Universitatea Craiova'],
+        ['FC Iberia 1999','Iberia'],['Kızıl Yıldız','Crvena Zvezda'],['Kuopion','KuPS'],['AGF Aarhus','AGF']
+    ] as [$book,$provider]) check(idl_team_same($book,$provider), "Link current provider alias $book");
+    check(!idl_team_same('Kairat (K)','Kairat'),'Female squad remains distinct');
+    $weekFixture=array_replace($domestic,[
+        'id'=>'af01af01af01af01af01af01','kickoff'=>$checkAt->modify('+7 days')->format(DATE_ATOM),
+        'date'=>$checkAt->modify('+7 days')->format('Y-m-d'),'source'=>['name'=>'ESPN'],'result'=>null,
+    ]);
+    $olderDuplicate=array_replace($weekFixture,['id'=>'bd01bd01bd01bd01bd01bd01','source'=>['name'=>'OpenLigaDB']]);
+    $published=$state['predictions'];
+    $testState=['matches'=>[$weekFixture['id']=>$weekFixture],'predictions'=>$published+[$olderDuplicate['id']=>$olderDuplicate]];
+    $e=['i'=>3365982,'d'=>strtotime($weekFixture['kickoff']),'hn'=>$weekFixture['home']['name'],'an'=>$weekFixture['away']['name']];
+    check(iq_shared_event_fixture($testState,$e,$weekFixture['competitionId'])['id']===$weekFixture['id'],
+        'The listed fixture wins over a duplicate from the forecast archive');
+    $testState['predictions']=$published;
+    pp_write($dir.'/state.json',$testState);
+    $before=pp_read($dir.'/state.json')['predictions'][$updated['id']];
+    $prepared=pp_prepare_shared_forecast($cfg+['analysis_source'=>'legacy'],$weekFixture['id'],$checkAt);
+    check(isset($prepared['predictions'][$weekFixture['id']]['publishedScore']) && $prepared['predictions'][$updated['id']]===$before,
+        'Prepare a day-seven fixture without modifying any other published forecast');
+    check(pp_prepare_shared_forecast($cfg,$weekFixture['id'],$checkAt)['predictions'][$weekFixture['id']]===pp_read($dir.'/state.json')['predictions'][$weekFixture['id']],
+        'Repeated preparation reuses the published forecast');
+    pp_write($dir.'/state.json',$state);
     $studios=iq_published_forecast($cfg,$updated['home']['name'],$updated['away']['name'],strtotime($updated['kickoff']));
     check($replay['expectedGoals']===$studios['expectedGoals'] && $replay['targetScore']===array_values($studios['score']),
         '11v11 replay and both studios receive the current score and rates');

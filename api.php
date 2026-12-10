@@ -11,6 +11,15 @@ try{
         if($method!=='POST'){http_response_code(405);header('Allow: POST');echo '{"error":"post_required"}';exit;}
         if(($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site'){http_response_code(403);echo '{"error":"same_site_only"}';exit;}
         if(isset($_SERVER['HTTP_ORIGIN'])){$host=parse_url($_SERVER['HTTP_ORIGIN'],PHP_URL_HOST);$expected=explode(':',$_SERVER['HTTP_HOST']??'')[0];if(!$host||strcasecmp($host,$expected)!==0){http_response_code(403);echo '{"error":"same_site_only"}';exit;}}
+        if($action==='prepare' && ($_GET['shared']??null)==='1'){
+            $id=$_GET['id']??'';
+            if(!is_string($id)||!preg_match('/^[a-f0-9]{24}$/',$id))throw new InvalidArgumentException('Invalid fixture');
+            $state=pp_prepare_shared_forecast($cfg,$id,$now);
+            $replay=$state?s3_shared_replay($state,$id,$cfg,$now):null;
+            if(!$replay)http_response_code(202);
+            echo json_encode(['status'=>$replay?'ready':'preparing','replay'=>$replay],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+            exit;
+        }
         if($action==='prepare'){$id=$_GET['id']??'';if(!is_string($id)||!preg_match('/^[a-f0-9]{24}$/',$id))throw new InvalidArgumentException('Invalid fixture');$state=pp_schedule_seed_apply(pp_read($cfg['storage_dir'].'/state.json'),$now);$existing=s3_replay($state,$id,$now);if($existing){echo json_encode(['status'=>'ready','replay'=>$existing],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);exit;}$m=$state['matches'][$id]??null;if(!$m||!pp_in_publication_window($m,$now))throw new InvalidArgumentException('Unknown fixture');$cfg['_prepare_fixture']=$id;}
         if(!$cfg['auto_refresh_on_visit']){$out=['status'=>'disabled'];}else{$cfg['_web_mode']=true;$out=pp_update($cfg);if($action==='refresh')pp_players_warm($cfg,$now);else{$state=pp_read($cfg['storage_dir'].'/state.json');$out['replay']=s3_replay($state,$id,$now);if(!$out['replay'])http_response_code(202);}}
     }elseif($method==='GET' && $action==='replay' && ($_GET['shared']??null)==='1'){

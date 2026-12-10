@@ -21,10 +21,10 @@ function pp_config(): array {
     $local = __DIR__ . '/../config.php';
     if (is_file($local)) $cfg = array_replace($cfg, require $local);
     // One calendar window for list, publication and replay, including existing installs.
-    $cfg['publish_ahead_days'] = 5;
+    $cfg['publish_ahead_days'] = 7;
     $cfg['keep_archive_days'] = max(1095,(int)$cfg['keep_archive_days']);
     $cfg['big_match_ahead_days'] = 5;
-    $cfg['publication_policy'] = '3d-v74-all-fixtures-six-day-window';
+    $cfg['publication_policy'] = '3d-v357-shared-eight-day-window';
     $cfg['live_sources_enabled'] = true;
     $cfg['mackolik_enabled'] = false;
     $cfg['source_hosts'] = array_values(array_unique(array_merge($cfg['source_hosts'],['site.api.espn.com','site.web.api.espn.com','www.tff.org','www.fotmob.com','en.wikipedia.org','www.transfermarkt.com'])));
@@ -292,6 +292,30 @@ function pp_build_prediction(array $m,array $history,DateTimeImmutable $now,arra
 $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home']=array_merge($prediction['home'],$prediction['teamProfiles']['home']);$prediction['away']=array_merge($prediction['away'],$prediction['teamProfiles']['away']);unset($prediction['teamProfiles']);
             $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')((float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);return $prediction;
 }
+/** Prepare one verified fixture under the same lock used by the scheduled publisher. */
+function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $now): ?array {
+    $dir=$cfg['storage_dir'];
+    $file=$dir.'/state.json';
+    $lock=fopen($dir.'/update.lock','c');
+    if (!$lock) return null;
+    try {
+        if (!flock($lock,LOCK_EX|LOCK_NB)) return null;
+        $state=pp_read($file);
+        if (isset($state['predictions'][$id])) return $state;
+        $fixture=$state['matches'][$id]??(pp_schedule_seed_apply($state,$now)['matches'][$id]??null);
+        if (!$fixture || !in_array($fixture['competitionId'],FR_COMPETITIONS,true) ||
+            !in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD'],true) || !pp_forecast_eligible($fixture,$now)) return null;
+        $state['matches'][$id]=$fixture;
+        $history=array_values($state['matches']);
+        // Reuse cached evidence and the scheduled forecast builder. Provider refresh remains with cron.
+        $analysis=array_replace($cfg,['analysis_network_enabled'=>false,'passing_request_budget'=>0]);
+        [$enriched]=pp_iq_pipeline($fixture,$history,$analysis,$now,null,0,true);
+        $state['predictions'][$id]=pp_build_prediction($enriched,$history,$now,$cfg);
+        pp_write($file,$state);
+        return $state;
+    } finally { fclose($lock); }
+}
+
 function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = null, ?callable $fetcher = null): array {
     $now=($clock??new DateTimeImmutable('now'))->setTimezone(new DateTimeZone($cfg['timezone']));$epoch=$now->getTimestamp();$bulletinDay=pp_bulletin_day($now);$web=(bool)($cfg['_web_mode']??false);$started=microtime(true);$prepared=$cfg['_prepare_fixture']??null;$published=0;
     $path=$cfg['storage_dir'];$lock=fopen($path.'/update.lock','c');if(!$lock||!flock($lock,LOCK_EX|LOCK_NB))return ['status'=>'locked'];

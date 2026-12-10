@@ -258,9 +258,9 @@
     return response.json();
   }
 
-  async function publishedReplay(id, shared = false) {
+  async function publishedReplay(id, shared = false, prepared = null) {
     if (shared) {
-      const replay = await replayRequest('replay&shared=1&id=' + encodeURIComponent(id));
+      const replay = prepared || await replayRequest('replay&shared=1&id=' + encodeURIComponent(id));
       if (!replay.sharedRevision) throw Error('shared-revision');
       const lineups = await window.SekmeClubRosters.complete(replay.lineups,replay.fixture) || replay.lineups;
       return { replay, lineups };
@@ -290,17 +290,25 @@
     if (!predictions.some(p => competitionId(p.match) || p.match.stats?.forecast?.id)) return predictions;
     let bulletin, preparation = Promise.resolve();
     async function resolveReplay(match) {
-      const id = match.stats?.forecast?.id;
-      if (id) return publishedReplay(id,Boolean(competitionId(match)));
-      bulletin ??= replayRequest('bulletin').then(data => data.matches || []).catch(() => []);
-      const fixture = findReplayFixture(await bulletin, match);
-      if (!fixture) throw Error('shared-fixture');
-      if (fixture.predictionAvailable) return publishedReplay(fixture.id,true);
-      const job = preparation.then(() => replayRequest('prepare&id=' + encodeURIComponent(fixture.id), 'POST'));
+      const forecast = match.stats?.forecast;
+      if (!competitionId(match)) return publishedReplay(forecast.id);
+      const linked = match.stats?.sharedFixture || (forecast?.id ? {id:forecast.id,ready:true} : null);
+      if (!linked) bulletin ??= replayRequest('bulletin').then(data => data.matches || []).catch(() => []);
+      const row = linked || findReplayFixture(await bulletin,match);
+      if (!row) throw Error('shared-fixture');
+      if (row.ready || row.predictionAvailable) {
+        try { return await publishedReplay(row.id,true); } catch {}
+      }
+      const job = preparation.then(async () => {
+        for (const pause of [0, 600, 1400, 2800]) {
+          if (pause) await new Promise(resolve => setTimeout(resolve,pause));
+          const {replay} = await replayRequest('prepare&shared=1&id=' + encodeURIComponent(row.id), 'POST').catch(() => ({}));
+          if (replay?.sharedRevision) return replay;
+        }
+        throw Error('shared-replay');
+      });
       preparation = job.catch(() => {});
-      const {replay} = await job;
-      if (!replay) throw Error('shared-replay');
-      return publishedReplay(fixture.id,true);
+      return publishedReplay(row.id,true,await job);
     }
     let worker;
     try { worker = new Worker('assets/predict-replay-worker.js?v=356'); }

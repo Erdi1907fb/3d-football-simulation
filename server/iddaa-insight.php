@@ -743,10 +743,52 @@ function iq_published_forecast(array $cfg, string $home, string $away, int $kick
         'probabilities' => $p['probabilities'] ?? null, 'modelVersion' => $p['quality']['modelVersion'] ?? null,
         'calibration' => empty($p['forecastReview']['version']) ? null : ['home'=>$p['expectedGoals']['home']/$p['forecastReview']['base']['home'], 'away'=>$p['expectedGoals']['away']/$p['forecastReview']['base']['away']]];
 }
-function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now): array {
+/** Resolve to the fixture visible in 11v11, where provider duplicates have already been reconciled. */
+function iq_shared_event_fixture(array $state, array $event, string $competition): ?array {
+    $listed = [];
+    foreach ($state['matches'] ?? [] as $fixture) {
+        if (in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD'], true)) $listed[] = $fixture;
+    }
+    foreach ([$listed,array_values($state['predictions']??[])] as $pool) {
+        $hits = [];
+        foreach ($pool as $fixture) {
+            if (($fixture['competitionId']??null)!==$competition || pp_big_cancelled($fixture)) continue;
+            $kickoff = strtotime($fixture['kickoff']??'');
+            if (!$kickoff || abs($kickoff-(int)$event['d'])>7200) continue;
+            if (!idl_team_same($fixture['home']['name'],$event['hn']) || !idl_team_same($fixture['away']['name'],$event['an'])) continue;
+            $hits[$fixture['id']] = $fixture;
+        }
+        if (count($hits)===1) return reset($hits);
+        $linked = array_filter($hits, fn($f)=>(string)($f['analysis']['iddaa']['eventId']??'')===(string)$event['i']);
+        if (count($linked)===1) return reset($linked);
+        if ($hits) return null;
+    }
+    return null;
+}
+
+function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now, ?array &$fixtures = null): array {
     $p = 'events?st=1&type=0&version=0'; $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact')[$p] ?? null; $out = [];
+    if (!$list) return [];
+    [$leagues] = idd_meta($cfg, $now, null);
+    $state = pp_read($cfg['storage_dir'].'/state.json');
     $want = array_flip(array_map('intval', $ids));
-    foreach ($list['data'] ?? [] as $e) if (isset($want[(int)$e['i']]) && ($f = iq_published_forecast($cfg, (string)$e['hn'], (string)$e['an'], (int)$e['d']))) $out[(int)$e['i']] = $f;
+    foreach ($list['data'] ?? [] as $e) {
+        $eventId = (int)$e['i'];
+        if (!isset($want[$eventId])) continue;
+        $competition = fr_competition((string)($leagues[(string)$e['ci']]['n']??''));
+        if ($competition) {
+            $fixture = iq_shared_event_fixture($state,$e,$competition);
+            if (!$fixture) continue;
+            $prediction = $state['predictions'][$fixture['id']]??null;
+            $ready = $prediction && pp_released($prediction,$now);
+            $fixtures[$eventId] = ['id'=>$fixture['id'],'ready'=>(bool)$ready];
+            $score = $prediction['publishedScore']??$prediction['mostLikelyScore']??null;
+            if ($ready && $score && isset($prediction['expectedGoals'])) {
+                $out[$eventId] = ['id'=>$fixture['id'],'score'=>$score,'expectedGoals'=>$prediction['expectedGoals'],
+                    'probabilities'=>$prediction['probabilities']??null,'modelVersion'=>$prediction['quality']['modelVersion']??null];
+            }
+        } elseif ($f = iq_published_forecast($cfg, (string)$e['hn'], (string)$e['an'], (int)$e['d'])) $out[$eventId] = $f;
+    }
     return $out;
 }
 

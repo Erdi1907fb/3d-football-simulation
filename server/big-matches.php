@@ -18,7 +18,7 @@ function pp_big_match_info(array $m):?array {
     return count(array_intersect($pair,$top))===2?['type'=>'big','tr'=>'Büyük Maç','en'=>'Big Match']:null;
 }
 function pp_big_cancelled(array $m):bool {return in_array($m['providerStatus']??'',['STATUS_POSTPONED','STATUS_CANCELED','STATUS_CANCELLED','STATUS_ABANDONED'],true);}
-function pp_publication_days(array $m):int {return 5;}
+function pp_publication_days(array $m):int {return in_array($m['competitionId']??null,FR_COMPETITIONS,true)?7:5;}
 function pp_in_publication_window(array $m,DateTimeImmutable $now):bool {
     $today=pp_bulletin_day($now);$end=(new DateTimeImmutable($today,new DateTimeZone('Europe/Istanbul')))->modify('+'.pp_publication_days($m).' days')->format('Y-m-d');
     return ($m['date']??'')>=$today&&$m['date']<=$end&&!pp_big_cancelled($m);

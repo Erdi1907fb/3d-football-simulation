@@ -55,10 +55,12 @@ try {
         if ($src==='iddaa') {
             $out['stats']=(array)($out['stats']??[]);
             try {
-                foreach (iq_published_for_events($cfg,explode(',',$ids),$now) as $id=>$forecast) {
+                $fixtures=[];
+                foreach (iq_published_for_events($cfg,explode(',',$ids),$now,$fixtures) as $id=>$forecast) {
                     $out['stats'][$id]??=['home'=>[],'away'=>[],'h2h'=>[]];
                     $out['stats'][$id]['forecast']=$forecast;
                 }
+                foreach ($fixtures as $id=>$fixture) $out['stats'][$id]['sharedFixture']=$fixture;
             } catch (Throwable $e) {}
         }
         if ($src==='iddaa' && is_array($out['stats'])) foreach ($out['stats'] as $id=>&$stats) {

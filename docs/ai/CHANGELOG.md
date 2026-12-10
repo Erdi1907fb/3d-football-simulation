@@ -1,3 +1,7 @@
+## V357 · 90 Dakika ortak kayıt kapsamı
+
+- Sağlayıcı takım adları ve yinelenen kayıtlar aynı 11-11 kimliğine bağlanır. İki stüdyoda sekiz günlük yayın aralığı ve otomatik hazırlama.
+
 ## V356 · 11-11 ve 90 Dakika ortak tekrar
 
 - Altı lig ve üç UEFA kupasının 90 Dakika videoları aynı maç önü analizini kullanır. Olay dakikaları ve uzatmalar korunur. Ortak kayıt beklenirken video ve kapak üretimi durur.

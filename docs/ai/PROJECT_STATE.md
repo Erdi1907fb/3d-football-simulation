@@ -1,3 +1,7 @@
+## V357 · Ortak maç kaydı kapsamı
+
+İddaa etkinlikleri sunucuda 11-11 bültenindeki maç kimliğine bağlanır. Dokuz turnuva iki stüdyoda da sekiz takvim günü kullanır. Var olan tahminler korunur. Doğrulanmış ve yayımlanabilir bir maçın tahmini eksikse, ortak hazırlama çağrısı yalnız o maçı sunucu kilidi altında oluşturur.
+
 ## V356 · Ortak 11-11 tekrar kaydı
 
 Altı lig ve üç UEFA kupasında 11-11 Analiz tahmini ve 90 Dakika `replay&shared=1` kaydını kullanır. İlk 11 ve yedekler yayınlanan tahmin revizyonuna bağlanır. 90 Dakika önizleme, kapak ve tüm dışa aktarma biçimleri için ortak olayları bekler. Uzatma süresi 11-11 saatiyle gösterilir.

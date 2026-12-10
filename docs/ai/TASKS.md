@@ -1,3 +1,4 @@
+- T-536 · done (V357) · codex · Dokuz turnuvada sunucu maç kimliği, sekiz günlük ortak bülten, otomatik hazırlama ve kadro yedeği.
 - T-535 · done (V356) · codex · Dokuz turnuvada 11-11 ve 90 Dakika ortak maç kaydı, uzatma ve dışa aktarma koruması.
 - T-534 · done (V355) · codex · 90 Dakika tamamlanan hafta maç karşılaştırmaları. files: tahmin.html, predict-ui.js, api.php, forecast-review.php, release.
 - T-533 · done (V354) · codex · 90 Dakika ve 11-11 ortak ilk 11, golcü, kart, değişiklik ve maç istatistikleri.

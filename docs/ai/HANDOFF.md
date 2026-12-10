@@ -1,3 +1,8 @@
+## [2026-12-10] Codex · V357 ortak kayıt kapsamı
+
+- Canlı bülten örneğindeki isim ayrılıkları ve arşivdeki sağlayıcı kopyaları giderildi. 63/63 maç 11-11 kimliğine bağlandı. Kontrol edilen takımların yerel kadro arşivinde tam ilk 11 var.
+- Geçici hazırlama durumları otomatik denenir. Eksik kadro yanıtında doğrulanmış kulüp kadrosu veya aynı maçın önceki ilk 11 kaydı kullanılır. V354–V356 için birikimli PHP kurucusu.
+
 ## [2026-12-10] Codex · V356 ortak senaryo zorunluluğu
 
 - Resmî analiz ve 90 Dakika aynı yayımlanmış revizyona bağlı kadroyu, skoru ve motor ayarlarını kullanır. Ortak veri gelmezse kapsamdaki maçın videosu oluşturulmaz. 90 Dakika ortak skor alanları salt okunur.
