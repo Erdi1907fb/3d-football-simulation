@@ -14,6 +14,7 @@
     large: ['Büyük önizleme', 'Large preview'], closeLarge: ['Önizlemeyi küçült', 'Close large preview'],
     step1: ['1 · Bülten', '1 · Bulletin'], load: ['Önümüzdeki 8 günün maçlarını getir', 'Load the next 8 days'],
     step2: ['2 · Turnuva, gün ve maçlar', '2 · Competition, days and matches'], comp: ['Turnuva / lig', 'Competition / league'],
+    fixtureOrder: ['Videoda fikstür sırasını kullan', 'Use fixture order in the video'],
     selectAll: ['İlk 10’u seç', 'Select first 10'], selectNone: ['Temizle', 'Clear'], build: ['Analiz et ve tahminleri hazırla', 'Analyse and predict'],
     step3: ['3 · Tahminler', '3 · Predictions'], empty: ['Maç seçip analiz et.', 'Pick matches and analyse.'],
     editNote: ['Skoru değiştirmek istersen kutulara yaz; video ve gol dakikaları ona göre yeniden kurulur.', 'Type another score if you want; the video and goal minutes follow.'],
@@ -86,6 +87,24 @@
   };
   $('prComp').onchange = () => { picked = []; renderDays(); };
   function compMatches() { return all.filter(m => String(m.league.id) === $('prComp').value).sort((a, b) => a.kickoff.localeCompare(b.kickoff)); }
+  function orderedMatches(ids) {
+    const byId = new Map(compMatches().map(m => [m.id, m]));
+    if ($('prFixtureOrder').checked) {
+      const selected = new Set(ids);
+      return [...byId.values()].filter(m => selected.has(m.id));
+    }
+    return ids.map(id => byId.get(id)).filter(Boolean);
+  }
+  $('prFixtureOrder').onchange = () => {
+    count();
+    if (preds.length !== picked.length) return;
+    const byId = new Map(preds.map(p => [p.match.id, p]));
+    const reordered = orderedMatches(picked).map(m => byId.get(m.id));
+    if (!reordered.length || reordered.some(p => !p)) return;
+    preds = reordered;
+    renderPreds();
+    prepareVideo();
+  };
   function renderDays() {
     const box = $('prDays'); box.textContent = '';
     const ms = compMatches(), days = [...new Set(ms.map(m => istDay(m.kickoff)))];
@@ -112,13 +131,24 @@
         if (cb.checked) { if (picked.length >= MAX) { cb.checked = false; status(tr('En fazla 10 maç.', 'Up to 10 matches.')); return; } picked.push(m.id); } else picked = picked.filter(x => x !== m.id); count(); };
       const t = document.createElement('time'); t.dateTime = m.kickoff; t.textContent = hhmm(m.kickoff);
       const s = document.createElement('span'); s.className = 'match-team-name'; s.textContent = m.home + ' – ' + m.away;
-      l.append(cb, t, s); box.append(l);
+      const position = document.createElement('span');
+      position.className = 'pr-video-position';
+      position.dataset.matchOrder = m.id;
+      position.hidden = true;
+      l.append(cb, t, s, position); box.append(l);
     }
     box.hidden = !ms.length;
+    $('prOrderControl').hidden = isSingle();
     $('prAll').hidden = isSingle(); $('prAll').disabled = $('prNone').disabled = !ms.length;
     count();
   }
   function count() {
+    const positions = new Map(orderedMatches(picked).map((m, i) => [String(m.id), i + 1]));
+    for (const badge of $('prMatches').querySelectorAll('[data-match-order]')) {
+      const position = positions.get(badge.dataset.matchOrder);
+      badge.hidden = isSingle() || !position;
+      badge.textContent = position ? String(position) : '';
+    }
     $('prCount').textContent = isSingle()
       ? tr(picked.length + '/1 maç seçili', picked.length + '/1 match selected')
       : tr(picked.length + ' maç seçili (en fazla 10)', picked.length + ' selected (max 10)');
@@ -131,13 +161,14 @@
     if (busy || building || !picked.length) return;
     building = true;
     $('prLayout').disabled = true;
-    const selection = picked.slice(0, isSingle() ? 1 : MAX);
+    $('prFixtureOrder').disabled = true;
+    const ms = orderedMatches(picked).slice(0, isSingle() ? 1 : MAX);
+    const selection = ms.map(m => m.id);
     $('prBuild').disabled = true; status(tr('Oranlar ve istatistikler çekiliyor…', 'Fetching prices and statistics…'));
     try {
       const r = await fetch('kupon-api.php?action=odds' + (isSingle() ? '&studio=single' : '') + '&ids=' + selection.join(','), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const odds = await r.json(), stats = odds.stats || {};
-      const ms = selection.map(id => all.find(m => m.id === id)).filter(Boolean).sort((a, b) => a.kickoff.localeCompare(b.kickoff));
       preds = ms.map(m => P.predict(Object.assign({}, m, { stats: stats[String(m.id)] || null }), (odds.events || {})[String(m.id)]));
       const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
         id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
@@ -148,7 +179,7 @@
       await loadCrests();
       renderPreds(); prepareVideo();
     } catch (e) { status(tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
-    finally { building = false; $('prLayout').disabled = false; count(); }
+    finally { building = false; $('prLayout').disabled = false; $('prFixtureOrder').disabled = busy; count(); }
   };
 
   function renderPreds() {
@@ -264,6 +295,7 @@
     $('prLayout').disabled = busy || building;
     $('prFramingControl').hidden = isSingle();
     $('prFraming').disabled = busy;
+    $('prFixtureOrder').disabled = busy || building;
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();

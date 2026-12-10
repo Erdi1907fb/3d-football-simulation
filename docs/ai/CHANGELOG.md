@@ -1,3 +1,7 @@
+## V349 · Çoklu maç sırası
+
+- Skor Tahmini 90 Dakika’da fikstür sırası veya maçların işaretlenme sırası seçilebilir.
+
 ## V348 · Araba futbolu düdükleri
 
 - Açılış ve yeniden başlama tek düdük, maç sonu üç düdük.

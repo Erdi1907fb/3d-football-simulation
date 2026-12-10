@@ -1,3 +1,7 @@
+## [2026-12-10] Codex · V349 90 Dakika çoklu maç sırası
+
+- Fikstür sırası varsayılan. Kutuyu kaldırınca seçilen maçlar ilk işaretlenenden başlayarak sıralanır. Numara listede, sıra önizleme ve dışa aktarmada ortaktır. V345 tabanlı kurucu V348’i kapsar.
+
 ## [2026-12-10] Codex · V348 araba futbolu düdükleri
 
 - Başlangıç ve her başlama için ortak tek futbol düdüğü, maç sonu için ortak üç vuruşlu düdük. Ön izleme ve MP4 aynı ses olaylarını kullanır. Turnuva içindeki araba maçları aynı sesleri maç saatine göre çalar. Uzatma bitişi de bir tam zaman olayı taşır.
