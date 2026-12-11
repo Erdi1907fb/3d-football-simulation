@@ -61,7 +61,7 @@
   document.documentElement.lang = en ? 'en' : 'tr';
   if (en) $('prLang').value = 'en';
   const canvas = $('prCanvas'), ctx = canvas.getContext('2d');
-  const logo = new Image(); logo.src = 'assets/next90sim.png';
+  const logo = new Image(); logo.src = 'assets/next90sim-avatar.svg';
   const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=334';
   const leagueLogos = {};
   const status = s => { $('prStatus').textContent = s; };
@@ -908,11 +908,12 @@
   function drawRound(competition, round) {
     const heading = reviewEl('div', 'review-heading');
     const labels = reviewEl('div');
+    const finalCount = round.results.filter(match => match.actual).length;
     labels.append(reviewEl('h3', '', competitionName(competition)), reviewEl('p', '',
-      [roundLabel(round.round) || round.round, round.season, round.inProgress ? tr(`${round.results.length}/${round.expected} sonuç geldi`, `${round.results.length}/${round.expected} results available`) : null].filter(Boolean).join(' · ')));
+      [roundLabel(round.round) || round.round, round.season, round.inProgress ? tr(`${finalCount}/${round.expected} sonuç geldi`, `${finalCount}/${round.expected} results available`) : null].filter(Boolean).join(' · ')));
     heading.append(reviewImage(competition.theme.logo, 'review-emblem'), labels);
 
-    const totals = {exact:0, outcome:0, missed:0, missing:0};
+    const totals = {exact:0, outcome:0, missed:0, missing:0, pending:0};
     const actualCounts = [0, 0, 0], forecastCounts = [0, 0, 0];
     const matches = [...round.results].sort((a,b) => (a.kickoff ?? Infinity) - (b.kickoff ?? Infinity));
     const list = reviewEl('div', 'review-days');
@@ -926,12 +927,12 @@
         list.append(group);
         lastDay = day;
       }
-      const verdict = !prediction || !actual ? 'missing' :
+      const verdict = !actual ? 'pending' : !prediction ? 'missing' :
         outcome(prediction) !== outcome(actual) ? 'missed' :
         prediction.home === actual.home && prediction.away === actual.away ? 'exact' : 'outcome';
       totals[verdict]++;
       if (actual) actualCounts[1 - outcome(actual)]++;
-      if (prediction) forecastCounts[1 - outcome(prediction)]++;
+      if (prediction && actual) forecastCounts[1 - outcome(prediction)]++;
       const item = reviewEl('li', 'review-match');
       const teams = reviewEl('div', 'review-teams');
       teams.append(reviewTeam(match.home), reviewTeam(match.away));
@@ -945,7 +946,8 @@
         exact: tr('Tam skor doğru', 'Exact score'),
         outcome: tr('Maç sonucu doğru', 'Correct outcome'),
         missed: tr('Tahmin tutmadı', 'Prediction missed'),
-        missing: tr('Karşılaştırma yok', 'No comparison')
+        missing: tr('Karşılaştırma yok', 'No comparison'),
+        pending: tr('Sonuç bekleniyor', 'Awaiting final score')
       };
       item.append(teams, scores, reviewEl('span', 'review-verdict ' + verdict, verdicts[verdict]));
       group.append(item);

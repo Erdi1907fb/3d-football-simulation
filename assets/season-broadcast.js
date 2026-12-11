@@ -11,7 +11,7 @@ const images=new Map(),themes={
  'tr.1':{bg:'#1b0b11',panel:'#2b141f',accent:'#ff6a81',stripe:'#9d1c39',motif:'slash'}};
 function club(id,r){return r.teams.find(t=>t.id===id)||{id,name:id};}
 function source(id,r){const t=club(id,r),catalog=typeof SekmeCatalog!=='undefined'?SekmeCatalog.all.find(t=>t.id===id):null;return catalog?.logo||t.logo;}
-const brand='assets/next90sim.png';
+const brand='assets/next90sim-avatar.svg';
 const mark=r=>'assets/competitions/broadcast/'+r.comp.id+'-light.png';
 function load(r){const paths=[brand,mark(r),...r.teams.map(t=>source(t.id,r))];return Promise.all(paths.filter(Boolean).map(src=>{if(images.has(src))return images.get(src).ready;const im=new Image(),entry={image:im,ok:false};entry.ready=new Promise(resolve=>{const timer=setTimeout(resolve,8000);im.onload=()=>{entry.ok=true;clearTimeout(timer);resolve();};im.onerror=()=>{clearTimeout(timer);resolve();};});images.set(src,entry);im.crossOrigin='anonymous';im.src=src;return entry.ready;}));}
 function chronological(ms){return ms.map((m,i)=>({m,i})).sort((a,b)=>{const x=Date.parse(a.m.kickoff||a.m.date),y=Date.parse(b.m.kickoff||b.m.date);return(Number.isFinite(x)?x:Infinity)-(Number.isFinite(y)?y:Infinity)||a.i-b.i;}).map(x=>x.m);}

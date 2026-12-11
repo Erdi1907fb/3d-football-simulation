@@ -1,3 +1,9 @@
+## V371 · Doğru futbol haftası ve okunur video işaretleri
+
+- Sonuç paneli teyitli başlama saatine göre yeni haftaya geçer ve biten karşılaşmaları tek tek karşılaştırır.
+- Basketbolda EuroLeague amblemi kartını doldurur, skorlar aynı renkte görünür, beş faul işareti sınırı gösterir.
+- Ortak next90sim logosu bütün stüdyo ve video görünümlerinde yuvarlak gösterilir.
+
 ## V370 · Basketbol video yerleşimi ve futbol uyarısı
 
 - Sekiz günlük NBA ve EuroLeague bülteni, lig başlıkları, hafta/tur, dört bölümlü süre göstergesi ve TR/EN sosyal paylaşım metni.

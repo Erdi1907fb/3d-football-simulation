@@ -1,3 +1,9 @@
+## [2026-12-12] Codex · V371 Teyitli hafta geçişi ve yuvarlak marka
+
+- Futbol sonuç paneli aynı tur ve takım eşleşmesiyle teyitli fikstür saatini bulur. İlk maç başladığında yeni turu açar ve doğrulanan skorları ayrı sayar. Elche–Sevilla ve Hamburg–Schalke testleri eski fikstür tarihlerini kapsar. Hafta sonu eğitim ve arşiv işlemleri kendi mevcut yollarından çalışır.
+- Tekli basketbolda toplam skorlar ortak renkte. Çeyrek skorları takım rengini korur ve kazananın sayısı ayrıca vurgulanır. Normal periyotta beş faul işareti, NBA uzatmasında dört işaret var.
+- Yuvarlak next90sim avatarı maç ve stüdyo görünümlerinde ortak kaynaktır. EuroLeague amblemi beyaz lig kartında orijinal yatay logonun amblem bölümünden çizilir.
+
 ## [2026-12-11] Codex · V370 Basketbol sunumu ve sekiz günlük bülten
 
 - Basketbol API’si tek çağrıda sekiz İstanbul günü sağlar. Yeni düzende tek lig ve karma seçimlerle yeniden üretilen TR/EN başlık ve açıklama, gruplu lig armaları ve maç haftası/eleme bilgisi vardır. NBA için ESPN turnuva notları ve sezon hafta sayımı, EuroLeague için resmî tur verisi kullanılır.

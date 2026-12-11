@@ -8,7 +8,7 @@
   // V188: the 3D scene (ad boards, pre-match cloths, stadium crests) carries the selected broadcast template.
   // No template = Next90Sim house identity; a template = that competition's real mark (e.g. Trendyol Süper Lig).
   sceneFixture(fixture){const t=B.theme?.(this.c)||null;return t?{...(fixture||{}),concept:t.key==='concept',competitionId:t.key,competition:t.name}:{...(fixture||{}),concept:false,competitionId:null,competition:'Next90Sim'};}
-  sceneImages(record){const ims=B.imageSet?B.imageSet(this.c,record):{};if(!B.theme?.(this.c))ims.competition=ims.competitionIconLight=B.image('assets/next90sim.png');for(const k of Object.keys(ims))if(!ims[k])delete ims[k];return ims;}
+  sceneImages(record){const ims=B.imageSet?B.imageSet(this.c,record):{};if(!B.theme?.(this.c))ims.competition=ims.competitionIconLight=B.image('assets/next90sim-avatar.svg');for(const k of Object.keys(ims))if(!ims[k])delete ims[k];return ims;}
   setOrientation(value){this.orientation=value;this.size(false);}
   disposeWorld(){const wasCar=!!this.carballView;if(ios()){this.engine=null;this.template=null;this.c.cache(null,null);}this.footCourt?.dispose();this.footCourt=null;this.footView=null;this.carballView=null;this.carballChampion=null;this.carballPlans=null;this.props?.dispose();this.props=null;this.arena?.dispose();this.arena=null;this.world?.dispose();this.world=null;this.key=null;this.renderer?.renderLists?.dispose();if(wasCar&&this.renderer)r.SekmeGraphics.configureRenderer(this.renderer,T,ios()?'balanced':'high');}
   releaseForDownload(){if(!ios())return;this.disposeWorld();this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer=null;this.gl.width=this.gl.height=1;this.suspended=true;}

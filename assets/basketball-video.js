@@ -202,7 +202,12 @@
       const r=w*.16;
       c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+w,r);c.arcTo(x+w,y+w,x,y+w,r);
       c.arcTo(x,y+w,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fillStyle='#fff';c.fill();
-      logo(c,id,x+w*.13,y+w*.13,w*.74);
+      const mark=logos[id];
+      if(id==='league-euroleague'&&mark){
+        const sw=mark.naturalWidth||mark.width,sh=mark.naturalHeight||mark.height;
+        // The first quarter of the supplied horizontal lockup contains the official emblem.
+        c.drawImage(mark,0,sh*95/256,sw*63/256,sh*67/256,x+w*.13,y+w*.10,w*.74,w*.80);
+      }else logo(c,id,x+w*.13,y+w*.13,w*.74);
     }
     function snapshot(game,state) {
       const finished=state.ended||state.q>=game.table[0].length;
@@ -249,16 +254,16 @@
         const x=i?722:294,t=items[i];
         logo(c,g.league+'-'+(i?g.away:g.home),x-73,441,146);
         label(c,t.short,x,630,47,'#ffffff','center',385);
-        label(c,points[i],x,747,124,colors[i],'center');
+        label(c,points[i],x,747,124,'#f6f9ff','center');
         const q=Math.min(state.q,g.table[0].length-1);
         const fouls=g.fouls.filter(f=>f.side===i&&f.time<=s.at&&(f.quarter===q||
           (g.league==='euroleague'&&q===4&&f.quarter===3)));
         const count=fouls.at(-1)?.count||0;
-        const quota=foulRule(g.league,q,0,0).quota;
+        const slots=foulRule(g.league,q,0,0).quota+1;
         const limit=fouls.at(-1)?.limit;
         const foulColor=limit?'#ff8980':'#b5c6d8';
         label(c,tr('FAUL','FOULS')+' '+count+(limit?' · '+tr('LİMİT','LIMIT'):''),x,793,25,foulColor,'center');
-        for(let j=0;j<quota;j++){c.fillStyle=j<count?foulColor:'#344557';c.fillRect(x-quota*8+j*16,809,10,6);}
+        for(let j=0;j<slots;j++){c.fillStyle=j<count?foulColor:'#344557';c.fillRect(x-slots*8+j*16,809,10,6);}
       }
       const recent=s.shown&&s.at-s.shown.time<.027&&!state.paused;
       label(c,recent?'+'+s.shown.points:'–',510,727,50,recent?colors[s.shown.side]:'#8b9fb7','center');
@@ -279,7 +284,7 @@
           const win=winningSide===(i?-1:1);
           const y=1370+i*58;
           if(win){c.fillStyle=colors[i]+'33';c.fillRect(x-32,y-39,64,49);}
-          label(c,s.at>=j?value:'–',x,y,win?46:38,later&&winningSide!==0&&!win?'#8b9fb7':colors[i],'center');
+          label(c,s.at>=j?value:'–',x,y,win?46:38,colors[i],'center');
         }
       }
       items.forEach((t,i)=>label(c,t.code,112,1370+i*58,32,colors[i]));
@@ -325,8 +330,8 @@
       label(c,dateLabel,941,179,31,'#e1eaf2','right',420);
       if(round)label(c,round,941,211,25,'#bdd1e0','right',390);
       const brandY=round?228:208;
-      logo(c,'brand',907,brandY,34);
-      label(c,'next90sim',896,brandY+26,28,'#f0f5fa','right');
+      logo(c,'brand',893,brandY-5,48);
+      label(c,'next90sim',881,brandY+26,28,'#f0f5fa','right');
       if(!mixed)badge(c,'league-'+league,76,189,80);
       label(c,mixed?tr('MAÇ GÜNÜ','GAME DAY'):palette.label,mixed?75:174,259,76,'#f7fafc','left',535);
       label(c,mixed?tr('BASKETBOL TAHMİNLERİ','BASKETBALL FORECASTS'):tr('SKOR TAHMİNLERİ','SCORE FORECASTS'),76,310,36,palette.accent);

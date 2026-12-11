@@ -20,7 +20,7 @@
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
   document.documentElement.lang = en ? 'en' : 'tr';
   const canvas = $('ksCanvas'), ctx = canvas.getContext('2d');
-  const logo = new Image(); logo.src = 'assets/next90sim.png';
+  const logo = new Image(); logo.src = 'assets/next90sim-avatar.svg';
   const status = s => { $('ksStatus').textContent = s; };
   const COLORS = { low: '#3fbf7f', medium: '#f0a830', high: '#ef6b5b', c1: '#5fb6dd', c2: '#b57ad6', c3: '#ee8a4c' };
 

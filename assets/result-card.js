@@ -2,7 +2,7 @@
  * Existing crests/competition marks only; home/away order is fixed; the winner is highlighted in place. */
 (function(r,f){if(typeof module==='object'&&module.exports)module.exports=f(require('./broadcast'));else r.Next90ResultCard=f(r.SekmeBroadcast);})(typeof globalThis!=='undefined'?globalThis:this,function(B){'use strict';
 const images=new Map(),crops=new WeakMap(),clamp=x=>Math.max(0,Math.min(1,x));
-function competition(key,name,lang='tr'){const t=B?.themes?.[key];return t?{key:t.key,name:name||B.competitionName(t.key,lang)||t.name,logo:B.visualAssets({competitionId:t.key}).competitionIconLight,accent:t.accent}:{key:'next90',name:name||'Next90Sim',logo:'assets/next90sim.png',accent:'#dec37e'};}
+function competition(key,name,lang='tr'){const t=B?.themes?.[key];return t?{key:t.key,name:name||B.competitionName(t.key,lang)||t.name,logo:B.visualAssets({competitionId:t.key}).competitionIconLight,accent:t.accent}:{key:'next90',name:name||'Next90Sim',logo:'assets/next90sim-avatar.svg',accent:'#dec37e'};}
 function layout(width,height){const portrait=width<height,w=portrait?840:1060,h=portrait?650:650,x=portrait?70:(width-w)/2,y=portrait?535:215;return{x,y,w,h,portrait,columns:[x+w*.255,x+w*.745],headerY:y+64,logoY:y+246,nameY:y+362,scoreY:y+451,footerY:y+h-62};}
 function competitionTitle(comp,lang='tr'){const t=B?.themes?.[comp?.key];if(!t)return comp?.name||'Next90Sim';const official=[t.name,B.competitionName(t.key,'tr'),B.competitionName(t.key,'en')];return !comp.name||official.includes(comp.name)?B.competitionName(t.key,lang):comp.name;}
 function model(sides,score,winner){const order=[0,1];return{winner,draw:winner==null,order,sides:order.map(i=>({...sides[i],sourceIndex:i,score:score[i],won:winner===i}))};}

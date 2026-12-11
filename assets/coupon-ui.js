@@ -48,7 +48,7 @@
   if (en) { document.documentElement.lang = 'en'; document.title = 'next90sim · Daily Picks'; $('kpLang').value = 'en'; }
 
   const canvas = $('kpCanvas'), ctx = canvas.getContext('2d');
-  const logo = new Image(); logo.src = 'assets/next90sim.png';
+  const logo = new Image(); logo.src = 'assets/next90sim-avatar.svg';
   let picked = [], own = [], mixes = [];
   /* V318 re-analysis state per risk level: marked match ids, fixed new picks, turned-down picks, freshly changed ids. */
   let marks = {}, overrides = {}, avoid = {}, fresh = {}, base = null, analysed = [], seq = Math.floor(Math.random() * 1e6);

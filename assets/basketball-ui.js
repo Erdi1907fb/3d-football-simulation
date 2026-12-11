@@ -326,10 +326,10 @@
   applyLang();$('videoLang').value=lang;
   (async()=>{
     try{
-      const response=await fetch('assets/basketball-clubs.json?v=370');
+      const response=await fetch('assets/basketball-clubs.json?v=371');
       if(!response.ok)throw Error('clubs');
       catalog=await response.json();
-      const links={brand:'assets/next90sim.png'};
+      const links={brand:'assets/next90sim-avatar.svg'};
       for(const [league,teams]of Object.entries(catalog.teams))for(const [id,t]of Object.entries(teams))if(t.logo)links[league+'-'+id]=t.logo;
       for(const [league,t]of Object.entries(catalog.leagues))if(t.logo)links['league-'+league]=t.logo;
       await Promise.all(Object.entries(links).map(([key,src])=>new Promise(resolve=>{
