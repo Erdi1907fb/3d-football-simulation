@@ -37,8 +37,9 @@ try{
         header('Cache-Control: public, max-age=30');
         $id=$_GET['competition']??'ucl';
         if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
+        require_once __DIR__.'/server/live-review.php';
         $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
-        $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'latest'=>fr_visible_review($cfg,$id,$data,$now)];
+        $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'latest'=>lr_latest($cfg,$id,$data,$now)];
     }else{
         header('Cache-Control: public, max-age=30');if($method!=='GET'){http_response_code(405);header('Allow: GET');echo '{"error":"read_only"}';exit;}
         $cached=pp_read_compact($cfg,$action,$now,is_string($_GET['id']??null)?$_GET['id']:null);if($cached!==null){$out=$cached;}else{

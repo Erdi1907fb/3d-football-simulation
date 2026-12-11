@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b26">
+  <title>Next90Sim · Basketbol</title>
+  <link rel="stylesheet" href="assets/basketball.css?v=370">
+  <script defer src="assets/team-audio.js?v=368"></script>
+  <script defer src="assets/video-delivery.js?v=368"></script>
+  <script defer src="assets/video-core.js?v=368"></script>
+  <script defer src="assets/basketball-video.js?v=370"></script>
+  <script defer src="assets/basketball-ui.js?v=370"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="index.html" class="back" data-i="back">← Ana sayfa</a>
+    <a href="basketbol.html" class="brand"><img src="assets/next90sim.png" alt=""><span>next90sim</span></a>
+    <button id="language" type="button">EN</button>
+  </header>
+  <main>
+    <div class="intro">
+      <h1 data-i="heading">Basketbol tahmini</h1>
+      <p data-i="subtitle">NBA ve EuroLeague fikstüründen maç seçip dikey tahmin videosu hazırla.</p>
+    </div>
+    <div class="studio">
+      <section class="card picker" aria-labelledby="gamesHeading">
+        <h2 id="gamesHeading" data-i="gamesHeading">Maç seçimi</h2>
+        <div class="controls">
+          <button id="load" type="button" class="accent" disabled data-i="load">Önümüzdeki 8 günün maçlarını getir</button>
+          <label><span data-i="layout">Video düzeni</span><select id="mode">
+            <option value="single" data-i="single">Tek maç</option>
+            <option value="league" data-i="league">Çoklu maç · tek lig</option>
+            <option value="mixed" data-i="mixed">Çoklu maç · iki lig</option>
+          </select></label>
+          <label><span data-i="competition">Turnuva</span><select id="league"><option value="nba">NBA</option><option value="euroleague">EuroLeague</option></select></label>
+        </div>
+        <fieldset id="dayFilter" class="day-filter" hidden><legend data-i="date">Maç günleri · Türkiye saati</legend><div id="days"></div></fieldset>
+        <p id="fixtureStatus" class="muted" role="status"></p>
+        <div id="fixtureList" class="fixtures"></div>
+        <button id="preview" class="accent" type="button" disabled data-i="preview">Önizlemeyi hazırla</button>
+        <div id="analysis"></div>
+      </section>
+      <section class="card output" aria-labelledby="outHeading">
+        <h2 id="outHeading" data-i="outHeading">Video önizleme</h2>
+        <div class="canvas-wrap"><canvas id="screen" width="540" height="960" aria-label="Video önizleme"></canvas></div>
+        <div class="transport">
+          <button id="play" type="button" disabled data-i="play">Oynat</button>
+          <input id="seek" type="range" min="0" max="1" step=".02" value="0" disabled aria-label="Video süresi">
+        </div>
+        <div class="controls export-controls">
+          <label><span data-i="videoLang">Video dili</span><select id="videoLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+          <label><span data-i="quality">Çözünürlük</span><select id="quality"><option value="1080">1080p · 60 FPS</option><option value="1440">1440p · 60 FPS</option></select></label>
+          <label class="toggle"><input id="sound" type="checkbox" checked><span data-i="sound">Periyot sesi</span></label>
+        </div>
+        <div class="actions">
+          <button id="export" class="accent" type="button" disabled data-i="export">MP4 hazırla</button>
+          <button id="cover" type="button" disabled data-i="cover">PNG kapak</button>
+          <button id="cancel" type="button" hidden data-i="cancel">İptal</button>
+          <a id="download" class="button accent" hidden data-i="download">Videoyu kaydet</a>
+        </div>
+        <p id="outputStatus" class="muted" role="status"></p>
+        <section id="postCopy" class="post-copy" hidden>
+          <label><span data-i="postTitle">Video başlığı</span><input id="postTitle" readonly></label>
+          <button id="copyTitle" type="button" data-i="copyTitle">Başlığı kopyala</button>
+          <label><span data-i="postDescription">Video açıklaması</span><textarea id="postDescription" rows="7" readonly></textarea></label>
+          <button id="copyDescription" type="button" data-i="copyDescription">Açıklamayı kopyala</button>
+          <p id="copyStatus" class="muted" role="status"></p>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

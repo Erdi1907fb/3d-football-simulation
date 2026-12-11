@@ -1,3 +1,19 @@
+## V370 · Basketbol video yerleşimi ve futbol uyarısı
+
+- Sekiz günlük NBA ve EuroLeague bülteni, lig başlıkları, hafta/tur, dört bölümlü süre göstergesi ve TR/EN sosyal paylaşım metni.
+- Tekli skor kartına takım faulleri, bonus sonrası serbest atışlar, forma paleti ve kazanan çeyrek vurgusu.
+- Futbol tekli tahmin videosunda ve basketbolun tüm düzenlerinde +18 tahmin uyarısı.
+
+## V369 · Basketbol, maç maç karşılaştırma ve stüdyo düzeltmeleri
+
+- NBA ve EuroLeague için üç düzenli tahmin stüdyosu, periyot skoru ve skor farkı grafiği, yerel MP4 ve PNG kapak.
+- Futbolun 90 Dakika ekranı, hafta sürerken doğrulanan her maçı gösterir.
+- Üst direk temas oranı iki girişte de yükseldi. Araba Futbolu golcü kartı Barış Alper Yılmaz dahil mevcut portreleri maçtan önce yükler.
+
+## V368 · Yerel video indirme
+
+- MP4 ve kapak cihazdan kaydedilir. Eski video bağlantıları ve geçici çıktı kopyaları temizlenir. Uzak bilgisayar render uç noktası devreden çıkarıldı.
+
 ## V367 · Hafta raporu ve maç arşivi
 
 - Ana sayfa ve 90 Dakika raporu güncel sürümü gösterir. Sürüm üreticisi bu etiketleri VERSION dosyasından eşitler.

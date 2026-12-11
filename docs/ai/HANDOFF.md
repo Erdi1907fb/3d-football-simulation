@@ -1,3 +1,20 @@
+## [2026-12-11] Codex · V370 Basketbol sunumu ve sekiz günlük bülten
+
+- Basketbol API’si tek çağrıda sekiz İstanbul günü sağlar. Yeni düzende tek lig ve karma seçimlerle yeniden üretilen TR/EN başlık ve açıklama, gruplu lig armaları ve maç haftası/eleme bilgisi vardır. NBA için ESPN turnuva notları ve sezon hafta sayımı, EuroLeague için resmî tur verisi kullanılır.
+- Tekli skor kartı için forma paletleri team catalog içindedir. Fikstüre özel forma ataması açık olarak gelmediğinde takım paleti kullanılır. Sabit çoklu grafik paleti korunur.
+- NBA takım faul kotası ve son iki dakika istisnası, EuroLeague dördüncü periyottan uzatmaya devreden kural uygulanır. Sezon serbest atış ve faul örnekleri modelde kullanılır.
+- 90 Dakika futbol tahmin videoları tekli dahil aynı +18 uyarısını taşır.
+
+## [2026-12-11] Codex · V369 Basketbol ve futbol sonuçları
+
+- 90 Dakika ekranı açık turun doğrulanan skorlarını okur. Futbol modeli ve kalıcı hafta raporu mevcut tur kapanışında işlenir.
+- Basketbol modunda İddaa fikstürü, NBA için ESPN ve EuroLeague için resmî maç verileriyle eşlenir. Başlangıç paketinde 355 NBA ve 156 EuroLeague maçının oyuncu istatistiği var. Yeni maçların kutu skorlarını cron toplar.
+- Üst direk takım/düello dahil ortak fizik yolunda daha sık hedeflenir. Araba Futbolu golcü kartı doğrulanmış portre dizinini kullanır.
+
+## [2026-12-11] Codex · V368 Yerel video indirme
+
+- Ortak video teslimi yalnız açık sayfadaki ön izleme, paylaşım ve yerel indirmeyi kullanır. Eski cihaz kopyaları site tekrar açılınca temizlenir. Sunucuda cron yalnız video-exports içindeki tanımlı eski çıktı dosyalarını temizler. Maç verisine ve eleme senaryolarına dokunulmadı.
+
 ## [2026-12-11] Codex · V367 Hafta raporu ve arşiv
 
 - Ana sayfa ve 90 Dakika sürüm etiketleri yayın sırasında VERSION dosyasından güncellenir. Yeni rapor ve cron kayıtları çalıştıkları sürümü belirtir.

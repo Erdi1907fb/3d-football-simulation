@@ -208,16 +208,17 @@
     function header(ctx, t, cover) {
       const k = 1;
       ctx.save(); ctx.globalAlpha = k;
-      // Brand + date
-      let bx = 60;
-      if (spec.logo && spec.logo.width) { ctx.save(); rr(ctx, bx, 92, 46, 46, 10); ctx.clip(); ctx.drawImage(spec.logo, bx, 92, 46, 46); ctx.restore(); bx += 58; }
-      ctx.fillStyle = '#fff'; ctx.font = font(34); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('next90sim', bx, 116);
+      // Date and brand share the right edge above the competition title.
+      ctx.textBaseline = 'middle';
       ctx.textAlign = 'right'; ctx.fillStyle = hexA('#ffffff', 0.8); ctx.font = font(32, '600');
-      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 116);
+      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 130);
       if (spec.roundLabel) {
         ctx.fillStyle = '#d1e3e4';
-        ctx.fillText(fit(ctx, spec.roundLabel, 520, 24, 18, '600'), 1020, 151);
+        ctx.fillText(fit(ctx, spec.roundLabel, 520, 24, 18, '600'), 1020, 163);
       }
+      const brandY = spec.roundLabel ? 198 : 169, logo = spec.logo?.width ? spec.logo : null;
+      if (logo) { ctx.save(); rr(ctx, 984, brandY - 18, 36, 36, 8); ctx.clip(); ctx.drawImage(logo, 984, brandY - 18, 36, 36); ctx.restore(); }
+      ctx.fillStyle = '#fff'; ctx.font = font(29); ctx.fillText('next90sim', logo ? 974 : 1020, brandY);
       // Competition badge + title, italic and heavy
       const tx = leagueLogo ? 214 : 60;
       if (leagueLogo) { const kb = cover ? 1 : back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
@@ -491,13 +492,13 @@
       ctx.fillStyle = th.bg[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, 2);
       ctx.restore();
     }
-    function footer(ctx, t) {
+    function footer(ctx, t, y = 1672) {
       ctx.save();
-      if (t >= tFT && !finished) { // full-time call to action, in place of a separate outro
+      if (t >= tFT && !finished && !single) { // full-time call to action, in place of a separate outro
         ctx.globalAlpha = clamp((t - tFT - 0.35) / 0.3, 0, 1); ctx.fillStyle = '#fff'; ctx.font = font(36); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1722); ctx.globalAlpha = 1;
       } ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = font(24, '600'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(finished ? 'Next90Sim' : tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', 540, 1672);
+      ctx.fillText(finished ? 'Next90Sim' : tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', single ? 486 : 540, y);
       ctx.restore();
     }
     const totals = single ? (finished ? [preds[0].story.finalStats] : P.singleStats(preds[0])) : null;
@@ -535,10 +536,12 @@
       if (european) text('UEFA', tournamentX, 272, 24, '#d9e9fd');
       text(up(title.replace(/^UEFA\s+/i, ''), lang), tournamentX, european ? 309 : 294, 43, th.accent, 'left', 520);
       const logo = spec.logo?.width ? spec.logo : null;
-      if (logo) drawContain(ctx, logo, right - 58, 258, 58, 58);
-      text('next90sim', right - (logo ? 69 : 0), 287, 30, '#ffffff', 'right', 150);
-      if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', spec.roundLabel ? right - 320 - tournamentX : 520);
-      if (spec.roundLabel) text(spec.roundLabel, right, 337, 22, '#d1e3e4', 'right', 300);
+      text(up(spec.dateLabel || '', lang), right, 206, 29, '#e5edf8', 'right', 490);
+      if (spec.roundLabel) text(spec.roundLabel, right, 238, 23, '#d1e3e4', 'right', 390);
+      const brandY=spec.roundLabel?282:252;
+      if (logo) drawContain(ctx, logo, right - 36, brandY - 18, 36, 36);
+      text('next90sim', right - (logo ? 46 : 0), brandY, 28, '#ffffff', 'right', 150);
+      if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', 520);
 
       panel(358, 507);
       const state = t < tGame ? m.home + ' – ' + m.away : t >= tFT ? (tr ? 'MAÇ SONU' : 'FULL TIME')
@@ -667,7 +670,10 @@
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       background(ctx, t);
-      if (single) singleDraw(ctx, t);
+      if (single) {
+        singleDraw(ctx, t);
+        if (!finished) footer(ctx, t, 1551);
+      }
       else {
         if (cover || spec.safeFraming) {
           // Keep all ten rows, the logos and the footer clear of portrait platform overlays.

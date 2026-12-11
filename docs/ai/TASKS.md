@@ -1,3 +1,9 @@
+- T-550 · done (V370) · codex · Basketbol sekiz günlük bülten, faul ve serbest atış akışı, yeni video yerleşimi, paylaşım metni, 90 Dakika futbol uyarısı ve V368–V370 main teslimi.
+
+- T-549 · done (V369) · codex · Futbol haftası için maç maç görünen karşılaştırma, NBA ve EuroLeague tahmin stüdyosu, ortak üst direk oranı ve Araba Futbolu golcü portresi.
+
+- T-548 · done (V368) · codex · Tarayıcı ve sunucu kalıcı video kopyalarını kaldırma, yerel MP4 ve kapak indirme.
+
 - T-547 · done (V367) · codex · V367 GitHub main yayını için kaynak ve sürüm manifestinin doğrulanması.
 - T-546 · done (V367) · codex · Ana sayfa ve 90 Dakika rapor sürüm etiketleri ile otomatik sürüm eşitlemesi.
 - T-545 · done (V367) · codex · Doğrulanmış maç arşivi ve 90 Dakika hafta raporunun otomatik uzlaştırılması ve arşiv geçmişinin korunması.

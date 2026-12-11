@@ -1,5 +1,47 @@
 <?php
 declare(strict_types=1);
+
+/** Remove files owned by the retired server delivery route. No other storage is traversed. */
+function vd_purge_retired(array $cfg): int {
+    $root = $cfg['storage_dir'].'/video-exports';
+    $poolPath = $root.'/.pool.lock';
+    if (is_link($root) || !is_dir($root) || is_link($poolPath)) return 0;
+    $pool = fopen($poolPath,'c');
+    if (!$pool) throw new RuntimeException('video export cleanup lock');
+    $removed = 0;
+    try {
+        if (!flock($pool, LOCK_EX | LOCK_NB)) return 0;
+        $groups = [];
+        $entries = scandir($root);
+        if ($entries === false) throw new RuntimeException('video export cleanup directory');
+        foreach ($entries as $entry) {
+            $path = "$root/$entry";
+            if (is_link($path) || !is_file($path)) continue;
+            if (preg_match('/^([a-f0-9]{32})\.(?:part|mp4|webm|zip|json|lock)$/D',$entry,$match)) {
+                $groups[$match[1]][] = $path;
+            } elseif (preg_match('/^vd-[a-zA-Z0-9]{6}$/D',$entry) && filemtime($path) < time()-60) {
+                $removed += (int)@unlink($path);
+            }
+        }
+        foreach ($groups as $id => $paths) {
+            $lockPath = "$root/$id.lock";
+            if (is_link($lockPath) || is_dir($lockPath)) continue;
+            $lock = fopen($lockPath,'c');
+            if (!$lock) continue;
+            try {
+                if (!flock($lock, LOCK_EX | LOCK_NB)) continue;
+                foreach ($paths as $path) {
+                    if ($path !== $lockPath && !is_link($path) && is_file($path)) $removed += (int)@unlink($path);
+                }
+                if (!is_link($lockPath)) $removed += (int)@unlink($lockPath);
+            } finally { fclose($lock); }
+        }
+        $remaining = scandir($root);
+        if ($remaining === ['.','..','.pool.lock'] && @unlink($poolPath)) @rmdir($root);
+    } finally { fclose($pool); }
+    return $removed;
+}
+
 // Temporary, byte-preserving video delivery. Nothing here changes forecasts.
 function vd_root(array $cfg): string {
     $root=$cfg['storage_dir'].'/video-exports';

@@ -54,7 +54,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
   $backup = $backupBase.'/v'.UPDATE_BUILD.'-'.bin2hex(random_bytes(6));
   if (!mkdir($backup,0700)) throw new RuntimeException('Yedek oluşturulamadı.');
   foreach ($files as $rel => $entry) {
-   if (!preg_match('~^(?:VERSION|[a-zA-Z0-9_-]+\.(?:html|php)|assets/[a-zA-Z0-9_./-]+\.(?:js|css|json)|future/[a-zA-Z0-9_-]+\.js|server/(?:lib|availability|bulletin|live-sources|sources|big-matches|read-cache|coupons|iddaa|iddaa-lineups|player-lineups|coupon-analysis|iddaa-insight|week-forecast|forecast-review|lineup-freshness|lineup-selection|player-sources|finished-matches|forecast-lock)\.php)$~D', $rel) || str_contains($rel,'..')) throw new RuntimeException('Geçersiz dosya yolu.');
+   if (!preg_match('~^(?:VERSION|[a-zA-Z0-9_-]+\.(?:html|php)|assets/[a-zA-Z0-9_./-]+\.(?:js|css|json)|future/[a-zA-Z0-9_-]+\.js|server/(?:lib|availability|bulletin|live-sources|sources|big-matches|read-cache|coupons|iddaa|iddaa-lineups|player-lineups|coupon-analysis|iddaa-insight|week-forecast|forecast-review|lineup-freshness|lineup-selection|player-sources|finished-matches|forecast-lock|video-downloads|live-review|basketball)\.php)$~D', $rel) || str_contains($rel,'..')) throw new RuntimeException('Geçersiz dosya yolu.');
    $dest = $root.'/'.$rel; $dir = dirname($dest);
    // Every parent must be inside this actual document root, without symlinks.
    $probe = $root; foreach (explode('/', $rel) as $part) { $probe .= '/'.$part; if (is_link($probe)) throw new RuntimeException('Sembolik bağlantıya yazılamaz: '.$rel); }

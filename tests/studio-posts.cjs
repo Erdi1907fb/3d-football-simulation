@@ -63,7 +63,7 @@ assert.match(long.description, /Atlético de Madrid/);
 const pages = ['index','competition','japon-kale','penalty','freekick','crossbar','shootout','footvolley','bowling','footbasket','foosball','carball','aylik'];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(__dirname, '..', page + '.html'), 'utf8');
-  assert.match(html, /<script defer src="assets\/studio-sharing\.js\?v=\d+"><\/script><script defer src="assets\/(?:app|[a-z-]+-ui)\.js/, page);
+  assert.match(html, /<script defer src="assets\/studio-sharing\.js\?v=\d+"><\/script>\s*(?:<script defer src="assets\/replay-request\.js\?v=\d+"><\/script>\s*)?<script defer src="assets\/(?:app|[a-z-]+-ui)\.js/, page);
   assert.match(html, /assets\/studio-sharing\.css\?v=\d+/, page);
 }
 console.log(JSON.stringify({ pass: true, titleTemplates: modes.length, languages: 2, pages: pages.length }));

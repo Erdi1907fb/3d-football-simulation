@@ -30,7 +30,7 @@
     momentumWidth: ['Momentum grafiği genişliği', 'Momentum chart width'],
     momentumOriginal: ['Orijinal', 'Original'], momentumMedium: ['Orta', 'Medium'], momentumWide: ['Geniş', 'Wide'],
     reviewTitle: ['Hafta ve tur sonuçları', 'Matchweek and round results'],
-    reviewNote: ['Her turnuvada son tamamlanan hafta veya turun maç önü tahminleri ve gerçek sonuçları.', 'Pre-match predictions and actual results from each competition’s latest completed matchweek or round.'],
+    reviewNote: ['Maç önü tahminleri, maçların doğrulanmış sonuçları geldikçe karşılaştırılır.', 'Match predictions are compared as verified final scores arrive.'],
     export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
     download: ['Videoyu kaydet', 'Save video'], postTitle: ['Paylaşım başlığı', 'Post title'], copyTitle: ['Başlığı kopyala', 'Copy title'],
     cover: ['Kapak fotoğrafını indir · 9:16', 'Download cover image · 9:16'],
@@ -71,6 +71,20 @@
   let all = [], picked = [], preds = [], video = null, clock = 0, playing = false, last = 0, busy = false, controller = null;
   const outs = [], crests = {};
   let produced = null;
+  function clearExport() {
+    sharing.hidePreview();
+    produced = null;
+    $('prDownload').hidden = $('prDownloadCover').hidden = true;
+    $('prDownload').removeAttribute('href');
+    $('prDownloadCover').onclick = null;
+    $('prList').replaceChildren();
+    for (const { url, result } of outs.splice(0)) {
+      if (window.Next90VideoDelivery) window.Next90VideoDelivery.release(window, url);
+      else URL.revokeObjectURL(url);
+      Promise.resolve(result.dispose?.()).catch(() => {});
+    }
+  }
+  $('prClosePreview').addEventListener('click', clearExport);
   let building = false;
   const isSingle = () => $('prLayout').value === 'single';
   const isMixed = () => $('prLayout').value === 'mixed';
@@ -461,9 +475,7 @@
     preds = [];
     renderPreds();
     prepareVideo();
-    sharing.hidePreview();
-    $('prDownload').hidden = $('prDownloadCover').hidden = true;
-    $('prList').replaceChildren();
+    clearExport();
     $('prLayout').disabled = true;
     setOrderDisabled(true);
     const ms = orderedMatches(picked).slice(0, isSingle() ? 1 : MAX);
@@ -824,15 +836,13 @@
   async function exportLangs(langs) {
     if (busy || !video) return;
     busy = true; playing = false; controller = new AbortController(); $('prCancel').hidden = false; prepareVideo();
-    sharing.hidePreview(); produced = null; $('prDownload').hidden = $('prDownloadCover').hidden = true;
-    for (const u of outs.splice(0)) URL.revokeObjectURL(u);
-    $('prList').replaceChildren();
+    clearExport();
     try {
       for (let i = 0; i < langs.length; i++) {
         const lang = langs[i], postSpec = spec(lang);
         const makeCopy = shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: dateLabel(shareLang, postSpec.preds) });
         const { r, name, cover } = await render(lang, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
-        const u = SekmeVideo.resultUrl(r); outs.push(u);
+        const u = SekmeVideo.resultUrl(r); outs.push({url:u, result:r});
         const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         if (langs.length === 1) {
           produced = r; sharing.showPreview(u); $('prDownload').href = u; $('prDownload').download = file; $('prDownload').hidden = false;
@@ -899,7 +909,7 @@
     const heading = reviewEl('div', 'review-heading');
     const labels = reviewEl('div');
     labels.append(reviewEl('h3', '', competitionName(competition)), reviewEl('p', '',
-      [roundLabel(round.round) || round.round, round.season].filter(Boolean).join(' · ')));
+      [roundLabel(round.round) || round.round, round.season, round.inProgress ? tr(`${round.results.length}/${round.expected} sonuç geldi`, `${round.results.length}/${round.expected} results available`) : null].filter(Boolean).join(' · ')));
     heading.append(reviewImage(competition.theme.logo, 'review-emblem'), labels);
 
     const totals = {exact:0, outcome:0, missed:0, missing:0};
@@ -1017,7 +1027,7 @@
   document.addEventListener('visibilitychange', () => {
     if (!finished && review.open && !document.hidden) loadReview(true);
   });
-  setInterval(() => { if (!finished && review.open && !document.hidden) loadReview(true); }, 5 * 60 * 1000);
+  setInterval(() => { if (!finished && review.open && !document.hidden) loadReview(true); }, 60 * 1000);
   if (!finished) loadReview();
   else { review.open = false; void $('prLoad').onclick(); }
   draw();

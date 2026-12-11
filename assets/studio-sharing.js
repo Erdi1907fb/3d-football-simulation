@@ -427,20 +427,28 @@
       panel.scrollIntoView({ block: 'nearest' });
     }
 
+    const shareFailed = new WeakMap();
     function save(event, result, name, url) {
       if (!ios && event.currentTarget.tagName === 'A') return;
-      event.preventDefault();
       clearHelp();
       const source = result?.blob;
       const fallbackUrl = result?.downloadUrl || url;
+      const target = event.currentTarget;
+      if (shareFailed.get(target) === result && target.tagName === 'A') return;
       try {
         if (source && env.File && env.navigator.share) {
           const type = result.extension === 'webm' ? 'video/webm' : 'video/mp4';
           const file = source.name === name && source.type === type ? source : new env.File([source], name, { type });
           const data = { files: [file] };
           if (env.navigator.canShare?.(data)) {
-            env.navigator.share(data).catch(error => {
-              if (error.name !== 'AbortError') fallback(result?.downloadUrl || fallbackUrl);
+            const share = env.navigator.share(data);
+            event.preventDefault();
+            share.catch(error => {
+              if (error.name !== 'AbortError') {
+                shareFailed.set(target,result);
+                if (target.tagName === 'A') status(tr('Dosya paylaşımı açılamadı. İndirmek için Kaydet’e tekrar dokun.', 'File sharing could not open. Tap Save again to download.'));
+                else fallback(fallbackUrl);
+              }
             });
             return;
           }
@@ -448,15 +456,11 @@
       } catch {
         // Some iOS installations expose Web Share without allowing this file.
       }
-      fallback(fallbackUrl);
+      if (target.tagName !== 'A') {
+        event.preventDefault();
+        fallback(fallbackUrl);
+      }
     }
-
-    if (ios) doc.addEventListener('click', event => {
-      const link = event.target.closest?.('#next90-ready-downloads a[href]');
-      if (!link) return;
-      event.preventDefault();
-      fallback(link.href);
-    });
 
     function appendBatch(anchor, name, makeCopy, defaultLanguage) {
       const row = doc.createElement('div');

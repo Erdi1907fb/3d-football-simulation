@@ -286,3 +286,12 @@ canonical name and DOB, without duplicating the model. This is incomplete covera
 ## LaFAN1 özel hareket profili
 
 Kaynak Ubisoft La Forge Animation Dataset. Kurulumda kullanılan özel koşu ve sıçrama eğrileri AES-256-GCM ile paketlenir ve etkinleştirilen tarayıcıya sunulur. Ham veri ile şifrelenmemiş eğriler sürüm deposunda bulunmaz. [Kaynak ve lisans](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)
+
+## Basketbol · V369
+
+- NBA ve EuroLeague kulüp ve lig armaları. [FootyLogos NBA](https://www.footylogos.com/competition/nba) ve [FootyLogos EuroLeague](https://www.footylogos.com/competition/euroleague) kataloğu, eksik varyantlarda ESPN ve EuroLeague kaynakları. Arma ve markaların hakları ilgili kulüplere ve liglere aittir. Bu bölüm proje lisansını bu armalara genişletmez.
+- Basketbol stüdyosunun video arayüzü proje içinde Canvas ile çizilir. Periyot kornası ve düdükleri tarayıcıda üretilir. Fikstür ve sezon istatistikleri İddaa, ESPN ve EuroLeague'in erişime açık verilerinden alınır.
+
+## Basketbol forma paletleri · V370
+
+- NBA renkleri ESPN takım kataloğundaki ana/alternatif renklere, EuroLeague paletleri kulüplerin kullanılan forma renklerine dayanır. Görünen renkler grafiğin arka planında okunacak şekilde aydınlatılabilir. Yeni forma görseli veya yayın grafiği kullanılmaz.

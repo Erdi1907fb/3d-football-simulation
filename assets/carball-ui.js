@@ -30,7 +30,44 @@ function populate(i,keep){const box=$('cbDrivers'+i),old=keep?[...box.querySelec
   if(guests.length){const g=document.createElement('optgroup');g.label=tr('Yıldızlar ve ikonlar','Stars and icons');for(const q of guests)g.append(new Option(q.name+' · '+((lang==='en'?q.teamNameEn:q.teamNameTr)||q.teamName||''),'guest:'+q.id));sel.append(g);}
   const want=old[k]&&[...sel.options].some(o=>o.value===old[k])?old[k]:def[k]?'club:'+def[k]:sel.options[k]?.value;if(want)sel.value=want;sel.onchange=invalidate;box.append(sel);}Next90SelectionOrder.bind(box.querySelectorAll('select'));}
 function playerFrom(value,i){if(value.startsWith('guest:'))return guests.find(g=>String(g.id)===value.slice(6));const p=pool(i);return[...p.xi,...p.bench,...p.out].find(q=>'club:'+q.id===value);}
-const cbFaces=new Map();function cbFace(p){const url=p?.portrait||p?.photo||p?.image||null;if(!url)return null;let im=cbFaces.get(url);if(!im){im=new Image();im.decoding='async';im.src=url;cbFaces.set(url,im);}return im.complete&&im.naturalWidth?im:null;}
+const cbFaces=new Map();
+let cbPortraits;
+function loadPortraitCatalog(){
+ if(!cbPortraits)cbPortraits=fetch('assets/faces/player-portraits.json?v=369').then(r=>r.ok?r.json():{}).then(r=>{
+  const byPerson=new Map();
+  for(const p of Object.values(r.players||{}))if(p.dateOfBirth&&p.path){
+   const key=nmKey(p.name)+'|'+p.dateOfBirth;
+   const paths=byPerson.get(key)||new Set();paths.add(p.path);byPerson.set(key,paths);
+  }
+  return {byId:r.players||{},byPerson};
+ }).catch(()=>{cbPortraits=null;return {byId:{},byPerson:new Map()};});
+ return cbPortraits;
+}
+function cbLoadFace(url){
+ return new Promise(resolve=>{
+  const image=new Image();
+  let timer;
+  const done=result=>{clearTimeout(timer);image.onload=image.onerror=null;resolve(result);};
+  image.onload=()=>done(image.naturalWidth?image:null);
+  image.onerror=()=>done(null);
+  timer=setTimeout(()=>done(null),3500);
+  image.src=url;
+ });
+}
+async function cbPrepareFaces(game){
+ cbFaces.clear();
+ if(!game.goals.length)return;
+ const {byId,byPerson}=await loadPortraitCatalog();
+ const scorers=new Set(game.goals.map(g=>game.cars[g.own?g.ownBy:g.scorer]?.player).filter(Boolean));
+ await Promise.all([...scorers].map(async p=>{
+  const id=String(p.id||'');
+  const person=p.dateOfBirth?byPerson.get(nmKey(p.name)+'|'+p.dateOfBirth):null;
+  const known=byId[id]?.path||(person?.size===1?[...person][0]:null);
+  const urls=[...new Set([known,p.portrait,p.photo,p.image].filter(Boolean))];
+  for(const url of urls){const face=await cbLoadFace(url);if(face){cbFaces.set(p,face);return;}}
+ }));
+}
+function cbFace(p){return cbFaces.get(p)||null;}
 function invalidate(){playing=false;contest=null;$('cbPlay').disabled=true;$('cbExport').disabled=true;$('cbSeek').disabled=true;status(tr('Seçim değişti. Maçı yeniden hazırla.','Selection changed. Prepare the match again.'));refreshPost?.();}
 // ---------------------------------------------------------------- extras (match of the week: latest analysed squads)
 function applyExtras(){if(!params.get('extras'))return;try{extras=JSON.parse(sessionStorage.getItem('next90.matchExtras')||'null');}catch{extras=null;}if(!extras)return;
@@ -102,9 +139,9 @@ async function prepare(){if(busy)return;refreshPost?.(false);playing=false;setBu
  const base={seed,perSide:perSide(),seconds:Number($('cbSeconds').value)||120,sides,allowDraw:true},want=wantedScore();
  if(want&&want[0]+want[1]>C.maxGoals(base.seconds))return status(tr('Bu süre için çok gol: toplam en fazla '+C.maxGoals(base.seconds)+'.','Too many goals for this length: at most '+C.maxGoals(base.seconds)+' in total.'));
  const plan=want?await scriptedOptions(base,want):base;if(!plan)return status(tr('Bu skor bu sürede kurulamadı; süreyi uzat ya da tekrar dene.','This score could not be built in this time; make the match longer or try again.'));
- contest=C.create(plan);for(const g of contest.events||[])if(g.type==='goal')cbFace(g.own?contest.cars[g.ownBy]?.player:contest.cars[g.scorer]?.player);timeline=buildTimeline(contest,{replayRate:1});cameraPlan=Next90CarBallCamera.create(contest);
+ contest=C.create(plan);const readyFaces=cbPrepareFaces(contest);timeline=buildTimeline(contest,{replayRate:1});cameraPlan=Next90CarBallCamera.create(contest);
  const pair=[0,1].map(i=>catalogTeam(i));applyKits();teamsInfo=sides.map((s,i)=>({name:pair[i]?.name||s.name}));
- crests=await Promise.all(pair.map(t=>new Promise(resolve=>{if(!t?.logo)return resolve(null);const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=t.logo;})));
+ [crests]=await Promise.all([Promise.all(pair.map(t=>new Promise(resolve=>{if(!t?.logo)return resolve(null);const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=t.logo;}))),readyFaces]);
  view?.dispose();view=View.create(glCanvas,contest,{kits,fanKits,crests,teams:pair,crowd:$('cbCrowd').value,weather:$('cbWeather').value});await view.ready;if(view.kitInfo?.failed?.length)throw Error(tr('Forma yüklenemedi. Tekrar hazırla.','Kit could not load. Prepare again.'));sizeFor(1080,1920);clock=0;playing=false;$('cbPlay').disabled=false;$('cbExport').disabled=false;$('cbSeek').disabled=false;$('cbSeed').value='NEXT90-CB-'+seed.toString(36).toUpperCase();
  updateDuration();refreshPost?.();status(tr('Hazır: ','Ready: ')+teamsInfo[0].name+' '+contest.score.join('–')+' '+teamsInfo[1].name+tr(' · Oynat’a bas.',' · Press play.'));draw(0);}catch(e){contest=null;throw e;}finally{setBusy(false);}}
 function setBusy(value){busy=value;for(const e of document.querySelectorAll('select,input,#cbBuild,#cbPlay,#cbExport'))e.disabled=value;if(!value)for(const id of['cbPlay','cbExport','cbSeek'])$(id).disabled=!contest;}

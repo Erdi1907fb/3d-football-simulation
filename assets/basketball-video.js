@@ -1,0 +1,353 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Next90BasketballVideo = api;
+})(globalThis, function () {
+  'use strict';
+  const W = 1080, H = 1920;
+  const themes = {
+    nba:{label:'NBA', accent:'#6bb6ff', top:'#16294d', bottom:'#0b1122'},
+    euroleague:{label:'EuroLeague', accent:'#ffad78', top:'#422723', bottom:'#150f18'},
+    mixed:{accent:'#a1e9d5', top:'#14343a', bottom:'#0a151e'}
+  };
+  const pairColors=['#7ee4e0','#ffab75'];
+  const stages={
+      'cup-group':['NBA Kupası · Grup','NBA Cup · Group Play'],'cup-quarterfinal':['NBA Kupası · Çeyrek Final','NBA Cup · Quarterfinal'],
+      'cup-semifinal':['NBA Kupası · Yarı Final','NBA Cup · Semifinal'],'cup-final':['NBA Kupası · Final','NBA Cup · Final'],cup:['NBA Kupası','NBA Cup'],
+      'play-in':['Play-In','Play-In'],'first-round':['Playoff · İlk Tur','Playoffs · First Round'],
+      'conference-semifinal':['Konferans Yarı Finali','Conference Semifinal'],'conference-final':['Konferans Finali','Conference Final'],
+      playoffs:['Playoff','Playoffs'],quarterfinal:['Çeyrek Final','Quarterfinal'],semifinal:['Yarı Final','Semifinal'],
+      'final-four':['Dörtlü Final','Final Four'],'third-place':['Üçüncülük Maçı','Third-Place Game'],final:['Final','Final']
+  };
+  function roundLabel(games,lang) {
+    const tr=lang==='tr';
+    const result=games.map(g=>{
+      const n=g.league==='euroleague'?g.round:g.week;
+      const stage=stages[g.stage]?.[tr?0:1];
+      if(stage)return g.stageGame?`${stage} · ${tr?`${g.stageGame}. Maç`:`Game ${g.stageGame}`}`:stage;
+      if(n>0)return tr?`${n}. Hafta`:`${g.league==='euroleague'?'Round':'Week'} ${n}`;
+      return g.stage==='regular'?(tr?'Normal Sezon':'Regular Season'):'';
+    });
+    const choices=[...new Set(result)];
+    if(choices.length===1)return choices[0];
+    const weeks=games.map(g=>g.league==='euroleague'?g.round:g.week);
+    if(games.every(g=>g.league===games[0].league&&(!g.stage||g.stage==='regular'))&&weeks.every(n=>n>0)){
+      const range=[...new Set(weeks)].sort((a,b)=>a-b).join(' / ');
+      return tr?range+'. Haftalar':(games[0].league==='euroleague'?'Rounds ':'Weeks ')+range;
+    }
+    return '';
+  }
+  function kitColors(g) {
+    const valid=s=>/^#[0-9a-f]{6}$/i.test(s||'');
+    const light=s=>{
+      const c=s.slice(1).match(/../g).map(n=>parseInt(n,16));
+      const amount=Math.max(0,(140-Math.max(...c))/155,.21-(c[0]*.213+c[1]*.715+c[2]*.072)/850);
+      return c.map(n=>Math.round(n+(255-n)*amount));
+    };
+    const home=light([g.homeTeam?.kits?.home,g.homeTeam?.color,pairColors[0]].find(valid));
+    const candidates=[g.awayTeam?.kits?.away,g.awayTeam?.kits?.home,g.awayTeam?.color,pairColors[1],pairColors[0]].filter(valid).map(light);
+    const away=candidates.find(c=>Math.hypot(...c.map((v,i)=>v-home[i]))>77)||candidates[0];
+    return [home,away].map(c=>'#'+c.map(n=>n.toString(16).padStart(2,'0')).join(''));
+  }
+  function seed(str) {
+    let v = 2166136261;
+    for (let i=0; i<str.length; i++) v = Math.imul(v ^ str.charCodeAt(i),16777619);
+    return () => ((v = Math.imul(1664525,v)+1013904223|0)>>>0)/4294967296;
+  }
+  function quarters(total, rng) {
+    const weights = Array.from({length:4},()=>.86+.28*rng());
+    const sum = weights.reduce((a,b)=>a+b,0);
+    const points = weights.map(w=>Math.floor(total*w/sum));
+    for (let i=0; points.reduce((a,b)=>a+b,0)<total; i++) points[i%4]++;
+    return points;
+  }
+  function foulRule(league,quarter,count,late) {
+    const quota=league==='nba'&&quarter>=4?3:4;
+    return {quota,penalty:count>quota||(league==='nba'&&late>1),limit:count>=quota||(league==='nba'&&late>0)};
+  }
+  function scenario(match) {
+    const rng=seed(match.league+'|'+match.id+'|'+match.projection.mean.join(','));
+    const scores=match.projection.mean.map(Math.round);
+    const table=scores.map(total=>quarters(total,rng));
+    if (scores[0]===scores[1]) {
+      const homeWins=rng()<match.projection.homeWin/100;
+      const high=(match.league==='nba'?11:9)+Math.floor(rng()*4), low=high-1-Math.floor(rng()*4);
+      table[0].push(homeWins?high:low);table[1].push(homeWins?low:high);
+    }
+    const plays=[],fouls=[];
+    const score=[0,0], seconds=match.league==='nba'?720:600;
+    const metrics=[0,1].map(i=>match.projection.teams?.[i]?.metrics||{});
+    table[0].forEach((_,quarter)=>{
+      const period=[], earned=[0,0];
+      const minutes=quarter>=4?5:seconds/60;
+      const priorCount=side=>match.league==='euroleague'&&quarter>=4?fouls.filter(f=>f.side===side&&f.quarter>=3).length:0;
+      for(let side=0;side<2;side++){
+        const observed=metrics[side].fouls??(match.league==='nba'?19:20);
+        const drawn=metrics[1-side].foulsDrawn??observed;
+        const count=Math.max(1,Math.min(9,Math.round((.72*observed+.28*drawn)*minutes/(seconds/15)+(rng()+rng()-1)*4)));
+        const pct=Math.max(.52,Math.min(.95,(metrics[1-side].freeThrowPct??78)/100));
+        let late=0;
+        const carried=priorCount(side);
+        for(let i=0;i<count;i++){
+          const at=(i+.12+.77*rng())/count;
+          if((1-at)*minutes<=2)late++;
+          const rule=foulRule(match.league,quarter,carried+i+1,late);
+          const shooting=!rule.penalty&&rng()<.22;
+          const freeThrows=rule.penalty||shooting?2:0;
+          fouls.push({side,quarter,time:quarter+at,count:carried+i+1,limit:rule.limit,penalty:rule.penalty,attempts:freeThrows});
+          for(let shot=0;shot<freeThrows;shot++){
+            if(rng()<pct && earned[1-side]<table[1-side][quarter]){
+              earned[1-side]++;
+              period.push({at:Math.min(.999,at+.003*(shot+1)),side:1-side,points:1,freeThrow:true});
+            }
+          }
+        }
+      }
+      table.forEach((team,side)=>{
+        const profile=match.projection.teams?.[side];
+        const rate=profile?.pf&&profile.metrics?.threePointFieldGoalsMade!=null
+          ? Math.max(.19,Math.min(.41,profile.metrics.threePointFieldGoalsMade*2.1/profile.pf)) : .31;
+        let left=team[quarter]-earned[side];
+        const values=[];
+        while (left>0) {
+          const points=Math.min(left,rng()<1-rate?2:3);
+          values.push(points);left-=points;
+        }
+        values.forEach((points,i)=>period.push({at:Math.max(.015, Math.min(.992,(i+.12+.60*rng())/values.length)),points,side}));
+      });
+      period.sort((a,b)=>a.at-b.at);
+      for (const p of period) {
+        score[p.side]+=p.points;
+        plays.push({...p,quarter,time:quarter+p.at,score:[...score]});
+      }
+    });
+    fouls.sort((a,b)=>a.time-b.time);
+    return {...match,plays,fouls,table,score:[...score],seconds};
+  }
+  function timeline(games) {
+    const overtime=games.some(g=>g.table[0].length>4);
+    const periods=[];
+    let t=0;
+    for (let q=0;q<(overtime?5:4);q++) {
+      const duration=q===4?8:15;
+      const hold=q===1?3:q===(overtime?4:3)?3:1.2;
+      periods.push({start:t,end:t+duration,hold});
+      t+=duration+hold;
+    }
+    return {periods,duration:t};
+  }
+  function stateAt(timing,time) {
+    const q=timing.periods.findIndex(p=>time<p.end+p.hold);
+    if (q<0) return {q:timing.periods.length-1,part:1,ended:true,paused:true};
+    const p=timing.periods[q];
+    return {q,part:Math.max(0,Math.min(1,(time-p.start)/(p.end-p.start))),paused:time>=p.end,ended:q===timing.periods.length-1&&time>=p.end};
+  }
+  function formatDay(day,lang) {
+    return new Intl.DateTimeFormat(lang==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
+  }
+  function matchDates(matches,lang,fallback) {
+    const days=[...new Set(matches.map(g=>g.day||fallback).filter(Boolean))].sort();
+    if(!days.length)return '';
+    if(days.length===1)return formatDay(days[0],lang);
+    const last=days.at(-1);
+    return days[0].slice(0,7)===last.slice(0,7)?`${Number(days[0].slice(-2))}–${formatDay(last,lang)}`:
+      formatDay(days[0],lang)+' – '+formatDay(last,lang);
+  }
+  function postCopy(matches,lang,mode,day) {
+    const tr=lang==='tr',mixed=mode==='mixed',single=mode==='single';
+    const lg=mixed?(tr?'Basketbol':'Basketball'):themes[matches[0].league].label;
+    const names=g=>`${g.homeTeam.name} – ${g.awayTeam.name}`;
+    const title=single?`${names(matches[0])} | ${lg} ${tr?'Maç Tahmini':'Game Forecast'} 🏀`:
+      `${lg} | ${tr?'Maç Günü Tahminleri':'Game Day Forecasts'} 🏀`;
+    const list=[];
+    for(const league of new Set(matches.map(g=>g.league))){
+      if(mixed)list.push(themes[league].label);
+      list.push(...matches.filter(g=>g.league===league).map(g=>'• '+names(g)));
+    }
+    const intro=tr?'🏀 Maç öncesi tahmin senaryosu. Model takım formunu, hücum ve savunma verilerini, saha avantajını ve mevcut maç verilerini değerlendirir.':
+      '🏀 A pre-game forecast based on team form, offensive and defensive data, home-court advantage and available matchup data.';
+    const sourceNames=[...(matches.some(g=>g.listing==='İddaa')?['İddaa']:[]),
+      ...new Set(matches.map(g=>g.league==='nba'?'ESPN':'EuroLeague'))];
+    return {title,description:[matchDates(matches,lang,day),intro,list.join('\n'),(tr?'📊 Veri kaynakları · ':'📊 Data sources · ')+sourceNames.join(' / '),
+      tr?'+18 · İstatistiksel tahmindir · Kesin sonuç değildir':'18+ · Statistical prediction · Not a result'].filter(Boolean).join('\n\n')};
+  }
+  function makeShow(matches,{lang='tr',day,mode='single',logos={}}={}) {
+    const games=matches.map(scenario), timing=timeline(games);
+    const tr=(a,b)=>lang==='tr'?a:b;
+    const league=mode==='mixed'?'mixed':games[0].league;
+    const palette=themes[league];
+    const mixed=league==='mixed';
+    const groups=mixed?[...new Set(games.map(g=>g.league))].map(lg=>{
+      const fixtures=games.filter(g=>g.league===lg);
+      return {league:lg,fixtures,round:roundLabel(fixtures,lang)};
+    }):[{league,fixtures:games}];
+    const dateLabel=matchDates(games,lang,day),round=mixed?'':roundLabel(games,lang);
+    const singleColors=mode==='single'?kitColors(games[0]):null;
+    const body=(c,s,x,y,size,color,align,font,max)=>{
+      c.fillStyle=color;c.textAlign=align;c.font='700 '+size+'px '+font;
+      if(max)c.fillText(s,x,y,max);else c.fillText(s,x,y);
+    };
+    function label(c,text,x,y,size=32,fill='#eaf3fb',align='left',max) {body(c,text,x,y,size,fill,align,'Barlow Condensed, system-ui',max);}
+    function panel(c,x,y,w,h) {
+      c.fillStyle='#111b29e8';c.fillRect(x,y,w,h);c.strokeStyle='#a4bdd825';c.lineWidth=2;c.strokeRect(x,y,w,h);
+    }
+    function logo(c,id,x,y,w) {
+      const im=logos[id];
+      if (!im) return;
+      const scale=w/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height);
+      const iw=(im.naturalWidth||im.width)*scale,ih=(im.naturalHeight||im.height)*scale;
+      c.drawImage(im,x+(w-iw)/2,y+(w-ih)/2,iw,ih);
+    }
+    function badge(c,id,x,y,w) {
+      const r=w*.16;
+      c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+w,r);c.arcTo(x+w,y+w,x,y+w,r);
+      c.arcTo(x,y+w,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fillStyle='#fff';c.fill();
+      logo(c,id,x+w*.13,y+w*.13,w*.74);
+    }
+    function snapshot(game,state) {
+      const finished=state.ended||state.q>=game.table[0].length;
+      const at=finished?game.table[0].length:state.q+state.part;
+      const events=game.plays.filter(p=>p.time<=at);
+      return {shown:events.at(-1),events,at,finished};
+    }
+    function plot(c,g,s,x,y,w,h,small=false,colors=pairColors) {
+      const periods=g.table[0].length;
+      const position=at=>at<=4?at/(periods===5?4.5:4):(4+(at-4)*.5)/4.5;
+      const margin=Math.max(12,...g.plays.map(p=>Math.abs(p.score[0]-p.score[1])))*1.18;
+      const center=y+h/2;
+      const baseline=t=>center-t/margin*h/2;
+      const step=s.events.map(p=>[x+position(p.time)*w,baseline(p.score[0]-p.score[1])]);
+      const current=x+position(s.at)*w;
+      c.fillStyle='#0b1320';c.fillRect(x,y,w,h);
+      c.lineWidth=small?1:2;
+      for(let i=0;i<=periods;i++){
+        const pos=x+w*position(i);c.strokeStyle='#b5c5e42c';c.beginPath();c.moveTo(pos,y);c.lineTo(pos,y+h);c.stroke();
+        if(!small&&i<periods) label(c,i===4?'OT':'Q'+(i+1),pos+8,y+h+34,25,'#b2c3d7');
+      }
+      c.strokeStyle='#b5c5e479';c.beginPath();c.moveTo(x,center);c.lineTo(x+w,center);c.stroke();
+      for(let side=0;side<2;side++){
+        c.save();c.beginPath();c.rect(x,side?center:y,w,h/2);c.clip();
+        c.beginPath();c.moveTo(x,center);let prev=center;
+        for(const [px,py] of step){c.lineTo(px,prev);c.lineTo(px,py);prev=py;}
+        c.lineTo(current,prev);
+        c.lineWidth=small?3:6;c.strokeStyle=colors[side];c.stroke();
+        c.lineTo(current,center);c.closePath();c.fillStyle=colors[side]+'38';c.fill();c.restore();
+      }
+    }
+    function clock(state,g) {
+      if(state.ended||state.q>=g.table[0].length) return tr('MAÇ SONU','FINAL');
+      const seconds=state.q===4?300:g.seconds, remain=Math.ceil(seconds*(1-state.part));
+      if(state.paused) return state.q===1?tr('DEVRE ARASI','HALFTIME'):tr('PERİYOT SONU','END OF PERIOD');
+      return (state.q===4?tr('UZ','OT'):'Q'+(state.q+1))+' · '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0');
+    }
+    function drawSingle(c,g,state) {
+      const s=snapshot(g,state), points=s.shown?.score||[0,0];
+      const items=[g.homeTeam,g.awayTeam];
+      const colors=singleColors;
+      panel(c,75,414,867,439);
+      for(let i=0;i<2;i++){
+        const x=i?722:294,t=items[i];
+        logo(c,g.league+'-'+(i?g.away:g.home),x-73,441,146);
+        label(c,t.short,x,630,47,'#ffffff','center',385);
+        label(c,points[i],x,747,124,colors[i],'center');
+        const q=Math.min(state.q,g.table[0].length-1);
+        const fouls=g.fouls.filter(f=>f.side===i&&f.time<=s.at&&(f.quarter===q||
+          (g.league==='euroleague'&&q===4&&f.quarter===3)));
+        const count=fouls.at(-1)?.count||0;
+        const quota=foulRule(g.league,q,0,0).quota;
+        const limit=fouls.at(-1)?.limit;
+        const foulColor=limit?'#ff8980':'#b5c6d8';
+        label(c,tr('FAUL','FOULS')+' '+count+(limit?' · '+tr('LİMİT','LIMIT'):''),x,793,25,foulColor,'center');
+        for(let j=0;j<quota;j++){c.fillStyle=j<count?foulColor:'#344557';c.fillRect(x-quota*8+j*16,809,10,6);}
+      }
+      const recent=s.shown&&s.at-s.shown.time<.027&&!state.paused;
+      label(c,recent?'+'+s.shown.points:'–',510,727,50,recent?colors[s.shown.side]:'#8b9fb7','center');
+      if(recent&&s.shown.freeThrow)label(c,tr('SERBEST ATIŞ','FREE THROW'),510,755,22,'#b5c6d8','center');
+      panel(c,75,877,867,315);
+      label(c,tr('SKOR FARKI','SCORE DIFFERENTIAL'),106,930,39);
+      plot(c,g,s,106,958,802,172,false,colors);
+      panel(c,75,1214,867,265);
+      label(c,tr('ÇEYREK SKORLARI','PERIOD SCORES'),106,1267,38);
+      const cols=g.table[0].length;
+      for(let j=0;j<cols;j++){
+        const spacing=590/cols,x=275+(j+.5)*spacing;
+        const later=s.at>=j+1;
+        const winningSide=later?Math.sign(g.table[0][j]-g.table[1][j]):-2;
+        label(c,j===4?'OT':'Q'+(j+1),x,1320,28,'#b7c9de','center');
+        for(let i=0;i<2;i++){
+          const value=later?g.table[i][j]:s.events.filter(p=>p.quarter===j&&p.side===i).reduce((a,p)=>a+p.points,0);
+          const win=winningSide===(i?-1:1);
+          const y=1370+i*58;
+          if(win){c.fillStyle=colors[i]+'33';c.fillRect(x-32,y-39,64,49);}
+          label(c,s.at>=j?value:'–',x,y,win?46:38,later&&winningSide!==0&&!win?'#8b9fb7':colors[i],'center');
+        }
+      }
+      items.forEach((t,i)=>label(c,t.code,112,1370+i*58,32,colors[i]));
+    }
+    function drawGroup(c,state) {
+      const headerH=mixed?46:0;
+      const rowH=Math.min(221,Math.floor((1090-groups.length*headerH)/games.length));
+      let y=419+Math.min(105,Math.floor((1090-rowH*games.length-groups.length*headerH)/4));
+      for(const {league:lg,fixtures,round} of groups){
+       if(mixed){
+        c.fillStyle='#243c49';c.fillRect(75,y,867,37);
+        badge(c,'league-'+lg,86,y+4,29);
+        label(c,themes[lg].label,124,y+27,27,'#f2f7fa');
+        label(c,round,924,y+26,23,'#c6d6e5','right',410);
+        y+=headerH;
+       }
+       for(const g of fixtures){
+        const s=snapshot(g,state), points=s.shown?.score||[0,0];
+        panel(c,75,y,867,rowH-8);
+        c.fillStyle=themes[g.league].accent;c.fillRect(75,y,6,rowH-8);
+        const each=(rowH-8)/2;
+        for(let i=0;i<2;i++){
+          const yy=y+i*each,t=i?g.awayTeam:g.homeTeam;
+          const crest=Math.min(48,each-12);
+          const recent=s.shown?.side===i&&s.at-s.shown.time<.027&&!state.paused&&!s.finished;
+          logo(c,g.league+'-'+(i?g.away:g.home),94,yy+(each-crest)/2,crest);
+          label(c,t.short,154,yy+each*.67,Math.min(37,each*.65),i?'#ffbd92':'#b4f3eb','left',325);
+          label(c,points[i],555,yy+each*.69,Math.min(49,each*.82),recent?themes[g.league].accent:'#fff','right');
+        }
+        plot(c,g,s,572,y+9,350,rowH-27,true);
+        y+=rowH;
+       }
+      }
+    }
+    function draw(c,time) {
+      c.save();
+      c.scale(c.canvas.width/W,c.canvas.height/H);
+      const gradient=c.createLinearGradient(0,0,W,H);
+      gradient.addColorStop(0,palette.top);gradient.addColorStop(1,palette.bottom);
+      c.fillStyle=gradient;c.fillRect(0,0,W,H);
+      c.strokeStyle='#ffffff0c';c.lineWidth=3;
+      for(let i=0;i<4;i++){c.beginPath();c.arc(923,1680,202+i*85,Math.PI,2*Math.PI);c.stroke();}
+      label(c,dateLabel,941,179,31,'#e1eaf2','right',420);
+      if(round)label(c,round,941,211,25,'#bdd1e0','right',390);
+      const brandY=round?228:208;
+      logo(c,'brand',907,brandY,34);
+      label(c,'next90sim',896,brandY+26,28,'#f0f5fa','right');
+      if(!mixed)badge(c,'league-'+league,76,189,80);
+      label(c,mixed?tr('MAÇ GÜNÜ','GAME DAY'):palette.label,mixed?75:174,259,76,'#f7fafc','left',535);
+      label(c,mixed?tr('BASKETBOL TAHMİNLERİ','BASKETBALL FORECASTS'):tr('SKOR TAHMİNLERİ','SCORE FORECASTS'),76,310,36,palette.accent);
+      const state=stateAt(timing,time);
+      label(c,mode==='single'?clock(state,games[0]):state.ended?tr('MAÇ SONU','FINAL'):state.paused&&state.q===1?tr('DEVRE ARASI','HALFTIME'):state.q===4?'OT':'Q'+(state.q+1),75,372,40);
+      const periods=timing.periods.length;
+      const units=periods===5?4.5:4;
+      const progress=state.q+(state.q>=4?.5:1)*state.part;
+      const barX=414,barW=528;
+      c.fillStyle='#ffffff24';c.fillRect(barX,348,barW,10);
+      c.fillStyle=palette.accent;c.fillRect(barX,348,barW*progress/units,10);
+      for(let i=0;i<periods;i++){
+        const x=barX+i*barW/units;
+        if(i>0){c.fillStyle='#c9dce4';c.fillRect(x-1,342,2,23);}
+        label(c,i===4?'OT':'Q'+(i+1),x+5,384,20,state.q===i?'#fff':'#91a8bc');
+      }
+      if(mode==='single')drawSingle(c,games[0],state);else drawGroup(c,state);
+      label(c,tr('+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR','18+ · STATISTICAL PREDICTION · NOT A RESULT'),510,1564,26,'#c2d0d9','center',855);
+      c.restore();
+    }
+    return {games,duration:timing.duration,draw,periods:timing.periods,cover:c=>draw(c,1)};
+  }
+  return {scenario,timeline,stateAt,makeShow,themes,roundLabel,matchDates,postCopy,foulRule};
+});
