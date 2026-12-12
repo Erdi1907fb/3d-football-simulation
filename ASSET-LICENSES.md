@@ -303,3 +303,10 @@ Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi
 - Salon desteği. Joedeshon, [basketball_crowd_noise_01.wav](https://freesound.org/people/joedeshon/sounds/264291/).
 - Top sürme. OBXJohn, [Dribbling basketball](https://freesound.org/people/OBXJohn/sounds/262507/).
 - Pota ve file. Hchehabi14, [Editedbasketball_mixdown](https://freesound.org/people/hchehabi14/sounds/786013/).
+
+## V374 · Football Quiz Studio
+
+- Normalized data in assets/quiz/{facts,players,matches}.json adapted from OpenFootballBase-Data release data-1.46.3, https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/data-1.46.3 . Wikipedia contributors (https://www.wikipedia.org/), Wikidata (CC0), OpenFootball (public domain). Data adaptation licensed CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Changes include selection, normalization, joins, name matching with date of birth, removal of columns, derived ratings, compression. Upstream MIT software license does not cover all data and images.
+- assets/quiz/world.json adapts The Fjelstul World Cup Database, © 2023 Joshua C. Fjelstul, Ph.D., https://github.com/jfjelstul/worldcup . CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Men's finals 1930–2022, selected fields, joined starting elevens and non-own goals. Derived tables and data shared under the same terms. No endorsement or warranties.
+- assets/quiz/flags.json packages 4:3 SVGs from https://github.com/lipis/flag-icons under MIT. Full copyright and permission notice in quiz-license.html.
+- Existing local logos, FM kit atlas crops and portrait paths are referenced, not relicensed. See assets/faces/player-portraits.json, assets/faces/portrait-sources-v106.json, assets/kit-manifest.js, assets/logos/EUROPEAN-SOURCES.json. No new portrait, trademark or television rights are granted. Clear commercial uses with the respective rights holders. The court, hoop, quiz graphics and synthesized tones are original.

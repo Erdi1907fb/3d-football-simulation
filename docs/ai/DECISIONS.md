@@ -1,3 +1,7 @@
+## V374 · Zaman ve veri kapsamı
+
+Karma basketbol ortak ilerlemeyi 10 dakika üzerinden gösterir. Tek ligde NBA 12, EuroLeague 10 dakika ve uzatma 5 dakika kalır. Quiz, tarihsel anlık görüntülerden üretim yapar. Canlı futbol analizi ve özel depolamaya yazmaz. CC BY-SA veri türevleri kaynak ve lisans metniyle birlikte dağıtılır.
+
 ## V347 · Kapanan değerlendirmeler ortak tahmini günceller
 
 Başlamamış bir fikstürün yayımlanması güncellemeyi kilitlemez. Maç başladıktan sonra tahmin korunur. Kupon güncel dağılımı piyasa oranlarıyla birleştirir.

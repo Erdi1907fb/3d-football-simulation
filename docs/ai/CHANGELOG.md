@@ -1,3 +1,7 @@
+## V374 · Football Quiz Studio ve ortak basketbol süresi
+
+Quiz arşivi, TR/EN video editörü, seri üretim, 1440p60, karma maçlarda tek periyot saati ve potalı parke. Kurulum V370–V373. Ayrıntılar QUIZ-V374.md içinde.
+
 ## V373 · Basketbol salon sesi ve periyot sayacı
 
 - NBA, EuroLeague ve karma çoklu videolarda kalan süre.

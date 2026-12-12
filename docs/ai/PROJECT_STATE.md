@@ -1,3 +1,7 @@
+## V374 · Football Quiz Studio
+
+Ana menüden quiz.html açılır. Tarayıcı dört gzip veri bölümünü, gerekirse bayrakları yükler. Çizim ve ses aynı zaman çizelgesini kullanır. SekmeVideo videoyu yerelde işler. Kaynak yenileme ve testler için QUIZ-V374.md dosyasına bakın.
+
 ## V358 · Bitmiş Maçlar
 
 `bitmis-maclar.php` arşiv verisiyle çalışan ayrı stüdyodur. `api.php?action=finished-matches` turnuva başına en son eksiksiz turu verir. `cron.php`, kapanış raporuyla doğrulanan maçları FotMob etkinlikleri ve xT değerleriyle eşleştirip özel depolamaya yazar. İlk yayımlanan tur Şampiyonlar Ligi 2026–27 6. haftadır. 90 Dakika ön izlemesi ve dışa aktarım aynı sürekli momentum çizimini kullanır.

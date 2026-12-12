@@ -1,3 +1,7 @@
+## [2026-12-12] Codex · V374
+
+T-554. quiz.html, assets/quiz* ve tools/quiz-data.py. Karma basketbolda süre ortak 10 dakika ölçeğine çekildi. 132 test geçti. Beş PHP testi ctype, iconv ve mbstring yüklü PHP ile tekrarlandı. Kurucu V370–V373 dosyalarıyla denenip 630 özet doğrulandı. Üretim kurulumu kullanıcıda. Sınırlar ve lisanslar QUIZ-V374.md içinde.
+
 ## [2026-12-12] Codex · V373 Basketbol salonu ve çoklu saat
 
 - Tek ligli çoklu maçlar kendi periyot saatini, karma maçlar NBA ve EuroLeague kalan sürelerini birlikte gösterir. Uzatma ortak beş dakikalık ölçek kullanır.
