@@ -1,3 +1,8 @@
+## V372 · Basketbol çeyrek skorları ve takım armaları
+
+- Çeyrek vurgusu canlı skor değiştikçe güncellenir ve çeyrek sonunda sabitlenir.
+- Tekli ve çoklu basketbol videolarında arma boyutu dosyanın dış kenarına göre değil görünen armaya göre hesaplanır.
+
 ## V371 · Doğru futbol haftası ve okunur video işaretleri
 
 - Sonuç paneli teyitli başlama saatine göre yeni haftaya geçer ve biten karşılaşmaları tek tek karşılaştırır.

@@ -12,6 +12,23 @@ assert.equal(foul('nba',4,4,0).penalty,true);
 assert.equal(foul('euroleague',0,3,2).penalty,false);
 assert.equal(foul('euroleague',4,5,0).penalty,true);
 
+const sample={table:[[24,24,20,18],[20,24,18,19]]};
+const third=[
+  {quarter:1,side:1,points:3},
+  {quarter:2,side:0,points:2},{quarter:2,side:1,points:2},
+  {quarter:2,side:0,points:3}
+];
+const board=Video.quarterBoard(sample,2.75,third);
+assert.deepEqual(board,[
+  {scores:[24,20],leader:0,complete:true},
+  {scores:[24,24],leader:null,complete:true},
+  {scores:[5,2],leader:0,complete:false},
+  {scores:null,leader:null,complete:false}
+]);
+assert.equal(Video.quarterBoard(sample,2.75,[...third,{quarter:2,side:1,points:3}])[2].leader,null);
+assert.equal(Video.quarterBoard(sample,2.75,[...third,{quarter:2,side:1,points:3},{quarter:2,side:1,points:2}])[2].leader,1);
+assert.deepEqual(Video.quarterBoard(sample,3,third)[2],{scores:[20,18],leader:0,complete:true});
+
 function match(league,id,means){
   return {
     league,id,day:'2026-12-17',homeTeam:{name:'Home'},awayTeam:{name:'Away'},

@@ -1,3 +1,8 @@
+## [2026-12-12] Codex · V372 Basketbol çeyrek ve arma görünümü
+
+- Çeyrek tablosu devam eden çeyreğin şu an önde olan skorunu vurgular. Biten çeyrek kapanış skorunu, gelecek çeyrek kısa çizgiyi gösterir. Berabere skorlar vurgusuz kalır.
+- NBA ve EuroLeague takım armaları, özgün varlıklardaki şeffaf kenar boşlukları ve koyu fonda görünmeyen yazılar hesaba katılarak tüm video düzenlerinde aynı alana oturur.
+
 ## [2026-12-12] Codex · V371 Teyitli hafta geçişi ve yuvarlak marka
 
 - Futbol sonuç paneli aynı tur ve takım eşleşmesiyle teyitli fikstür saatini bulur. İlk maç başladığında yeni turu açar ve doğrulanan skorları ayrı sayar. Elche–Sevilla ve Hamburg–Schalke testleri eski fikstür tarihlerini kapsar. Hafta sonu eğitim ve arşiv işlemleri kendi mevcut yollarından çalışır.

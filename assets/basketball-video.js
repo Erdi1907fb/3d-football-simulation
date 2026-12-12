@@ -142,6 +142,58 @@
     const p=timing.periods[q];
     return {q,part:Math.max(0,Math.min(1,(time-p.start)/(p.end-p.start))),paused:time>=p.end,ended:q===timing.periods.length-1&&time>=p.end};
   }
+  function quarterBoard(game,at,events) {
+    const period=Math.floor(at);
+    const current=[0,0];
+    for(const play of events){
+      if(play.quarter===period)current[play.side]+=play.points;
+    }
+    return game.table[0].map((home,q)=>{
+      if(q>period)return {scores:null,leader:null,complete:false};
+      const complete=q<period;
+      const scores=complete?[home,game.table[1][q]]:current;
+      return {scores,leader:scores[0]===scores[1]?null:scores[0]>scores[1]?0:1,complete};
+    });
+  }
+  const clubBounds=new WeakMap();
+  function visibleClubBounds(image) {
+    if(clubBounds.has(image))return clubBounds.get(image);
+    const width=image.naturalWidth||image.width,height=image.naturalHeight||image.height;
+    if(!width||!height)return null;
+    const fallback=[0,0,width,height];
+    let bounds=fallback;
+    try{
+      const canvas=document.createElement('canvas');
+      const factor=128/Math.max(width,height);
+      const w=canvas.width=Math.max(1,Math.round(width*factor));
+      const h=canvas.height=Math.max(1,Math.round(height*factor));
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(image,0,0,w,h);
+      const {data}=ctx.getImageData(0,0,w,h);
+      const ink=[w,h,-1,-1],contrast=[w,h,-1,-1];
+      const include=(box,x,y)=>{
+        box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);
+        box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y);
+      };
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=(y*w+x)*4,alpha=data[i+3];
+        if(alpha<32)continue;
+        include(ink,x,y);
+        if(Math.hypot(data[i]-17,data[i+1]-27,data[i+2]-41)*alpha/255>=67)include(contrast,x,y);
+      }
+      if(ink[2]>=0){
+        // Trim almost invisible, detached wording only when most of the crest is still present.
+        const useContrast=contrast[2]-contrast[0]+1>=(ink[2]-ink[0]+1)*.76 &&
+          contrast[3]-contrast[1]+1>=(ink[3]-ink[1]+1)*.76;
+        const b=useContrast?contrast:ink;
+        const left=Math.max(0,b[0]-1), top=Math.max(0,b[1]-1);
+        const right=Math.min(w,b[2]+2), bottom=Math.min(h,b[3]+2);
+        bounds=[left*width/w,top*height/h,(right-left)*width/w,(bottom-top)*height/h];
+      }
+    }catch{}
+    clubBounds.set(image,bounds);
+    return bounds;
+  }
   function formatDay(day,lang) {
     return new Intl.DateTimeFormat(lang==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
   }
@@ -198,6 +250,15 @@
       const iw=(im.naturalWidth||im.width)*scale,ih=(im.naturalHeight||im.height)*scale;
       c.drawImage(im,x+(w-iw)/2,y+(w-ih)/2,iw,ih);
     }
+    function clubLogo(c,id,x,y,size) {
+      const image=logos[id];
+      if(!image)return;
+      const bounds=visibleClubBounds(image);
+      if(!bounds)return;
+      const [sx,sy,sw,sh]=bounds;
+      const scale=size/Math.max(sw,sh),width=sw*scale,height=sh*scale;
+      c.drawImage(image,sx,sy,sw,sh,x+(size-width)/2,y+(size-height)/2,width,height);
+    }
     function badge(c,id,x,y,w) {
       const r=w*.16;
       c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+w,r);c.arcTo(x+w,y+w,x,y+w,r);
@@ -252,7 +313,7 @@
       panel(c,75,414,867,439);
       for(let i=0;i<2;i++){
         const x=i?722:294,t=items[i];
-        logo(c,g.league+'-'+(i?g.away:g.home),x-73,441,146);
+        clubLogo(c,g.league+'-'+(i?g.away:g.home),x-60,453,120);
         label(c,t.short,x,630,47,'#ffffff','center',385);
         label(c,points[i],x,747,124,'#f6f9ff','center');
         const q=Math.min(state.q,g.table[0].length-1);
@@ -273,18 +334,16 @@
       plot(c,g,s,106,958,802,172,false,colors);
       panel(c,75,1214,867,265);
       label(c,tr('ÇEYREK SKORLARI','PERIOD SCORES'),106,1267,38);
-      const cols=g.table[0].length;
-      for(let j=0;j<cols;j++){
-        const spacing=590/cols,x=275+(j+.5)*spacing;
-        const later=s.at>=j+1;
-        const winningSide=later?Math.sign(g.table[0][j]-g.table[1][j]):-2;
+      const board=quarterBoard(g,s.at,s.events);
+      for(let j=0;j<board.length;j++){
+        const spacing=590/board.length,x=275+(j+.5)*spacing;
+        const {scores,leader,complete}=board[j];
         label(c,j===4?'OT':'Q'+(j+1),x,1320,28,'#b7c9de','center');
         for(let i=0;i<2;i++){
-          const value=later?g.table[i][j]:s.events.filter(p=>p.quarter===j&&p.side===i).reduce((a,p)=>a+p.points,0);
-          const win=winningSide===(i?-1:1);
+          const lead=leader===i;
           const y=1370+i*58;
-          if(win){c.fillStyle=colors[i]+'33';c.fillRect(x-32,y-39,64,49);}
-          label(c,s.at>=j?value:'–',x,y,win?46:38,colors[i],'center');
+          if(lead){c.fillStyle=colors[i]+(complete?'33':'26');c.fillRect(x-32,y-39,64,49);}
+          label(c,scores?.[i]??'–',x,y,lead?46:38,colors[i],'center');
         }
       }
       items.forEach((t,i)=>label(c,t.code,112,1370+i*58,32,colors[i]));
@@ -310,7 +369,7 @@
           const yy=y+i*each,t=i?g.awayTeam:g.homeTeam;
           const crest=Math.min(48,each-12);
           const recent=s.shown?.side===i&&s.at-s.shown.time<.027&&!state.paused&&!s.finished;
-          logo(c,g.league+'-'+(i?g.away:g.home),94,yy+(each-crest)/2,crest);
+          clubLogo(c,g.league+'-'+(i?g.away:g.home),94,yy+(each-crest)/2,crest);
           label(c,t.short,154,yy+each*.67,Math.min(37,each*.65),i?'#ffbd92':'#b4f3eb','left',325);
           label(c,points[i],555,yy+each*.69,Math.min(49,each*.82),recent?themes[g.league].accent:'#fff','right');
         }
@@ -354,5 +413,5 @@
     }
     return {games,duration:timing.duration,draw,periods:timing.periods,cover:c=>draw(c,1)};
   }
-  return {scenario,timeline,stateAt,makeShow,themes,roundLabel,matchDates,postCopy,foulRule};
+  return {scenario,timeline,stateAt,quarterBoard,makeShow,themes,roundLabel,matchDates,postCopy,foulRule};
 });

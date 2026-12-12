@@ -1,3 +1,5 @@
+- T-552 · done (V372) · codex · Canlı çeyrek lideri vurgusu, basketbol takım armalarında görünür boyut eşitleme ve V369 üzerine birikimli V372 paketi.
+
 - T-551 · done (V371) · codex · Ortak yuvarlak avatar, görünür EuroLeague arması, basketbol skor ve faul göstergesi, teyitli fikstür saatiyle futbol hafta geçişi.
 
 - T-550 · done (V370) · codex · Basketbol sekiz günlük bülten, faul ve serbest atış akışı, yeni video yerleşimi, paylaşım metni, 90 Dakika futbol uyarısı ve V368–V370 main teslimi.
