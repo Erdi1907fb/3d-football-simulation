@@ -142,6 +142,20 @@
     const p=timing.periods[q];
     return {q,part:Math.max(0,Math.min(1,(time-p.start)/(p.end-p.start))),paused:time>=p.end,ended:q===timing.periods.length-1&&time>=p.end};
   }
+  function periodClock(state,leagues,lang='tr') {
+    const tr=lang==='tr';
+    if(state.ended)return {title:tr?'MAÇ SONU':'FINAL'};
+    if(state.paused)return {title:state.q===1?(tr?'DEVRE ARASI':'HALFTIME'):(tr?'PERİYOT SONU':'END OF PERIOD')};
+    const period=state.q===4?(tr?'UZ':'OT'):'Q'+(state.q+1);
+    const time=league=>{
+      const seconds=state.q===4?300:league==='nba'?720:600;
+      const left=Math.ceil(seconds*(1-state.part));
+      return Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    };
+    if(leagues.length>1&&state.q<4)
+      return {title:period,clocks:['nba','euroleague'].map(league=>({league,time:time(league)}))};
+    return {title:period+' · '+time(leagues[0])};
+  }
   function quarterBoard(game,at,events) {
     const period=Math.floor(at);
     const current=[0,0];
@@ -235,6 +249,12 @@
     }):[{league,fixtures:games}];
     const dateLabel=matchDates(games,lang,day),round=mixed?'':roundLabel(games,lang);
     const singleColors=mode==='single'?kitColors(games[0]):null;
+    const leagues=groups.map(g=>g.league);
+    const backdrop=typeof document==='undefined'?null:document.createElement('canvas');
+    if(backdrop){
+      backdrop.width=W;backdrop.height=H;
+      paintArena(backdrop.getContext('2d'));
+    }
     const body=(c,s,x,y,size,color,align,font,max)=>{
       c.fillStyle=color;c.textAlign=align;c.font='700 '+size+'px '+font;
       if(max)c.fillText(s,x,y,max);else c.fillText(s,x,y);
@@ -299,12 +319,6 @@
         c.lineWidth=small?3:6;c.strokeStyle=colors[side];c.stroke();
         c.lineTo(current,center);c.closePath();c.fillStyle=colors[side]+'38';c.fill();c.restore();
       }
-    }
-    function clock(state,g) {
-      if(state.ended||state.q>=g.table[0].length) return tr('MAÇ SONU','FINAL');
-      const seconds=state.q===4?300:g.seconds, remain=Math.ceil(seconds*(1-state.part));
-      if(state.paused) return state.q===1?tr('DEVRE ARASI','HALFTIME'):tr('PERİYOT SONU','END OF PERIOD');
-      return (state.q===4?tr('UZ','OT'):'Q'+(state.q+1))+' · '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0');
     }
     function drawSingle(c,g,state) {
       const s=snapshot(g,state), points=s.shown?.score||[0,0];
@@ -378,14 +392,49 @@
        }
       }
     }
+    function paintArena(c) {
+      const gradient=c.createLinearGradient(0,0,W,H);
+      gradient.addColorStop(0,palette.top);gradient.addColorStop(.59,palette.bottom);gradient.addColorStop(1,'#0a1019');
+      c.fillStyle=gradient;c.fillRect(0,0,W,H);
+      const light=c.createRadialGradient(205,40,0,205,40,780);
+      light.addColorStop(0,palette.accent+'38');light.addColorStop(1,palette.accent+'00');
+      c.fillStyle=light;c.fillRect(0,0,W,820);
+      // Arena truss and rows of lamps above the broadcast graphics.
+      c.strokeStyle=palette.accent+'26';c.lineWidth=2;
+      for(const y of [30,53,76]){
+        c.beginPath();c.moveTo(0,y-54);c.quadraticCurveTo(520,y+93,W,y-54);c.stroke();
+      }
+      c.fillStyle='#e8f2ff5c';
+      for(let i=0;i<15;i++){
+        const x=46+i*71,y=70-(x-540)**2/6100;
+        c.fillRect(x,y,12,3);
+      }
+      // Project a full court into the bottom of the frame. The texture stays under the panels.
+      c.save();
+      c.beginPath();c.moveTo(328,1310);c.lineTo(752,1310);c.lineTo(1210,1920);c.lineTo(-130,1920);c.closePath();c.clip();
+      const floor=c.createLinearGradient(0,1310,0,1920);
+      floor.addColorStop(0,palette.accent+'03');floor.addColorStop(1,palette.accent+'22');
+      c.fillStyle=floor;c.fillRect(0,1310,W,610);
+      const texture=seed(league+'-parquet');
+      for(let y=1315,row=0;y<H;y+=14+row++*.92) {
+        const width=38+(y-1310)*.115;
+        for(let x=-width+(row%2)*width/2;x<W;x+=width){
+          c.fillStyle=texture()<.5?'#070b152b':'#ffffff0a';
+          c.fillRect(x,y,width-1,13+row*.92);
+        }
+      }
+      c.lineWidth=3;c.strokeStyle=palette.accent+'70';
+      c.beginPath();c.moveTo(328,1310);c.lineTo(752,1310);c.lineTo(1210,1920);c.lineTo(-130,1920);c.closePath();c.stroke();
+      c.beginPath();c.moveTo(113,1616);c.lineTo(967,1616);c.stroke();
+      c.beginPath();c.ellipse(540,1616,132,56,0,0,Math.PI*2);c.stroke();
+      c.beginPath();c.moveTo(390,1920);c.lineTo(424,1787);c.lineTo(656,1787);c.lineTo(690,1920);c.stroke();
+      c.beginPath();c.ellipse(540,1787,116,54,0,Math.PI,Math.PI*2);c.stroke();
+      c.restore();
+    }
     function draw(c,time) {
       c.save();
       c.scale(c.canvas.width/W,c.canvas.height/H);
-      const gradient=c.createLinearGradient(0,0,W,H);
-      gradient.addColorStop(0,palette.top);gradient.addColorStop(1,palette.bottom);
-      c.fillStyle=gradient;c.fillRect(0,0,W,H);
-      c.strokeStyle='#ffffff0c';c.lineWidth=3;
-      for(let i=0;i<4;i++){c.beginPath();c.arc(923,1680,202+i*85,Math.PI,2*Math.PI);c.stroke();}
+      if(backdrop)c.drawImage(backdrop,0,0);else paintArena(c);
       label(c,dateLabel,941,179,31,'#e1eaf2','right',420);
       if(round)label(c,round,941,211,25,'#bdd1e0','right',390);
       const brandY=round?228:208;
@@ -395,7 +444,13 @@
       label(c,mixed?tr('MAÇ GÜNÜ','GAME DAY'):palette.label,mixed?75:174,259,76,'#f7fafc','left',535);
       label(c,mixed?tr('BASKETBOL TAHMİNLERİ','BASKETBALL FORECASTS'):tr('SKOR TAHMİNLERİ','SCORE FORECASTS'),76,310,36,palette.accent);
       const state=stateAt(timing,time);
-      label(c,mode==='single'?clock(state,games[0]):state.ended?tr('MAÇ SONU','FINAL'):state.paused&&state.q===1?tr('DEVRE ARASI','HALFTIME'):state.q===4?'OT':'Q'+(state.q+1),75,372,40);
+      const clock=periodClock(state,leagues,lang);
+      if(clock.clocks){
+        label(c,clock.title,75,350,31);
+        clock.clocks.forEach(({league,time},i)=>{
+          label(c,themes[league].label+' '+time,75+i*135,382,25,themes[league].accent,'left',i?185:126);
+        });
+      }else label(c,clock.title,75,372,40,'#eaf3fb','left',324);
       const periods=timing.periods.length;
       const units=periods===5?4.5:4;
       const progress=state.q+(state.q>=4?.5:1)*state.part;
@@ -413,5 +468,5 @@
     }
     return {games,duration:timing.duration,draw,periods:timing.periods,cover:c=>draw(c,1)};
   }
-  return {scenario,timeline,stateAt,quarterBoard,makeShow,themes,roundLabel,matchDates,postCopy,foulRule};
+  return {scenario,timeline,stateAt,periodClock,quarterBoard,makeShow,themes,roundLabel,matchDates,postCopy,foulRule};
 });

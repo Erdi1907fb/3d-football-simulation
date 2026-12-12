@@ -1,3 +1,8 @@
+## [2026-12-12] Codex · V373 Basketbol salonu ve çoklu saat
+
+- Tek ligli çoklu maçlar kendi periyot saatini, karma maçlar NBA ve EuroLeague kalan sürelerini birlikte gösterir. Uzatma ortak beş dakikalık ölçek kullanır.
+- Önizleme ve MP4 salon desteğini, top sürme ve pota efektlerini aynı yerel ses hattından alır. Kayıtlar CC0 ve kaynakları ASSET-LICENSES dosyasında.
+
 ## [2026-12-12] Codex · V372 Basketbol çeyrek ve arma görünümü
 
 - Çeyrek tablosu devam eden çeyreğin şu an önde olan skorunu vurgular. Biten çeyrek kapanış skorunu, gelecek çeyrek kısa çizgiyi gösterir. Berabere skorlar vurgusuz kalır.

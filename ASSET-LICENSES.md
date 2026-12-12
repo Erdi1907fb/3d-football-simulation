@@ -295,3 +295,11 @@ Kaynak Ubisoft La Forge Animation Dataset. Kurulumda kullanılan özel koşu ve 
 ## Basketbol forma paletleri · V370
 
 - NBA renkleri ESPN takım kataloğundaki ana/alternatif renklere, EuroLeague paletleri kulüplerin kullanılan forma renklerine dayanır. Görünen renkler grafiğin arka planında okunacak şekilde aydınlatılabilir. Yeni forma görseli veya yayın grafiği kullanılmaz.
+
+## Basketbol salon sesi · V373
+
+Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi ayarlandı. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+- Salon desteği. Joedeshon, [basketball_crowd_noise_01.wav](https://freesound.org/people/joedeshon/sounds/264291/).
+- Top sürme. OBXJohn, [Dribbling basketball](https://freesound.org/people/OBXJohn/sounds/262507/).
+- Pota ve file. Hchehabi14, [Editedbasketball_mixdown](https://freesound.org/people/hchehabi14/sounds/786013/).

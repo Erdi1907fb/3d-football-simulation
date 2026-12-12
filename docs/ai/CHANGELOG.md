@@ -1,3 +1,8 @@
+## V373 · Basketbol salon sesi ve periyot sayacı
+
+- NBA, EuroLeague ve karma çoklu videolarda kalan süre.
+- Özgün parke ve salon arka planı, sayıyla yükselen salon desteği, top ve pota efektleri.
+
 ## V372 · Basketbol çeyrek skorları ve takım armaları
 
 - Çeyrek vurgusu canlı skor değiştikçe güncellenir ve çeyrek sonunda sabitlenir.

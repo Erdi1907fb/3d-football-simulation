@@ -2,6 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const V=window.Next90BasketballVideo;
+  const A=window.Next90BasketballAudio;
   const E=window.SekmeVideo;
   const words={
     back:['← Ana sayfa','← Home'],heading:['Basketbol tahmini','Basketball forecasts'],
@@ -13,7 +14,7 @@
     competition:['Turnuva','Competition'],preview:['Önizlemeyi hazırla','Prepare preview'],
     outHeading:['Video önizleme','Video preview'],play:['Oynat','Play'],pause:['Durdur','Pause'],
     videoLang:['Video dili','Video language'],quality:['Çözünürlük','Resolution'],
-    sound:['Periyot sesi','Period buzzer'],export:['MP4 hazırla','Prepare MP4'],cover:['PNG kapak','PNG cover'],
+    sound:['Salon ve saha sesi','Arena and court audio'],export:['MP4 hazırla','Prepare MP4'],cover:['PNG kapak','PNG cover'],
     cancel:['İptal','Cancel'],download:['Videoyu kaydet','Save video'],
     postTitle:['Video başlığı','Video title'],copyTitle:['Başlığı kopyala','Copy title'],
     postDescription:['Video açıklaması','Video description'],copyDescription:['Açıklamayı kopyala','Copy description']
@@ -24,7 +25,7 @@
   let catalog,logos={},rows=[],selected=new Set(),show=null,position=0,playing=false,was=0;
   let loading=false,controller=null,output=null,outputUrl=null,mediaReady=null,activeDate='';
   const dates=new Set();
-  let previewAudio=null,previewTrack=null,previewSource=null,animation=0;
+  let previewAudio=null,previewTrack=null,previewSource=null,previewSoundRevision=0,animation=0;
   const ctx=$('screen').getContext('2d');
   function message(id,value){$(id).textContent=value;}
   const heading=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
@@ -220,40 +221,24 @@
     });
     return mediaReady;
   }
-  function buzzerTrack(ac,target){
-    const sampleRate=22050,buffer=ac.createBuffer(1,Math.ceil(sampleRate*target.duration),sampleRate);
-    const samples=buffer.getChannelData(0);
-    function add(start,length,frequency,volume){
-      for(let n=0;n<sampleRate*length;n++){
-        const t=n/sampleRate,index=Math.floor(start*sampleRate)+n;
-        if(index>=samples.length)break;
-        const envelope=Math.min(1,t/.012,(length-t)/.07);
-        samples[index]+=volume*envelope*(Math.sin(2*Math.PI*frequency*t)+.25*Math.sin(4*Math.PI*frequency*t));
-      }
-    }
-    add(.04,.16,1860,.16);
-    target.periods.forEach((p,i)=>{
-      add(p.end,i===1||i===target.periods.length-1?.75:.45,325,.23);
-      if(i<target.periods.length-1)add(p.end+p.hold+.04,.14,1780,.15);
-    });
-    return buffer;
-  }
   function stopPreviewSound(){
+    previewSoundRevision++;
     if(previewSource){try{previewSource.stop();}catch{}previewSource.disconnect();previewSource=null;}
   }
-  function startPreviewSound(){
+  async function startPreviewSound(){
     stopPreviewSound();
     if(!$('sound').checked)return;
     const Audio=window.AudioContext||window.webkitAudioContext;
     if(!Audio)return;
+    const revision=previewSoundRevision;
     try{
       previewAudio??=new Audio();
       previewAudio.resume().catch(()=>{});
-      previewTrack??=buzzerTrack(previewAudio,show);
-      if(position>=previewTrack.duration)return;
+      const track=await(previewTrack??=A.makeTrack(previewAudio,show));
+      if(revision!==previewSoundRevision||!playing||position>=track.duration)return;
       previewSource=previewAudio.createBufferSource();
-      previewSource.buffer=previewTrack;previewSource.connect(previewAudio.destination);previewSource.start(0,position);
-    }catch{stopPreviewSound();}
+      previewSource.buffer=track;previewSource.connect(previewAudio.destination);previewSource.start(0,position);
+    }catch{if(revision===previewSoundRevision){previewTrack=null;stopPreviewSound();}}
   }
   function stopPreview(){
     playing=false;cancelAnimationFrame(animation);stopPreviewSound();
@@ -277,7 +262,7 @@
       output=await E.create({canvas,quality,orientation:'portrait',fps:60,speed:1,duration:target.duration,
         signal:controller.signal,downloadName:filename,withAudio,audioContext:ac,
         events:withAudio?[{type:'kickoff',elapsed:0,at:0,audioKey:'basketball',audioGain:1,audioDuration:target.duration}]:[],
-        audioBuffers:withAudio?{basketball:buzzerTrack(ac,target)}:{},
+        audioBuffers:withAudio?{basketball:await A.makeTrack(ac,target)}:{},
         draw:t=>target.draw(context,Math.min(t,target.duration)),isCut:()=>false,
         onProgress:p=>message('outputStatus',tr('Video hazırlanıyor · ','Preparing video · ')+Math.round(p*100)+'%')});
       outputUrl=E.resultUrl(output);$('download').href=outputUrl;$('download').download=filename.replace(/\.mp4$/,'.'+output.extension);$('download').hidden=false;

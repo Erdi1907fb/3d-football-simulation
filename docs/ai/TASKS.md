@@ -1,3 +1,5 @@
+- T-553 · done (V373) · codex · Çoklu basketbolda periyot sayacı, parke arka planı ve kayıtlı salon sesi.
+
 - T-552 · done (V372) · codex · Canlı çeyrek lideri vurgusu, basketbol takım armalarında görünür boyut eşitleme ve V369 üzerine birikimli V372 paketi.
 
 - T-551 · done (V371) · codex · Ortak yuvarlak avatar, görünür EuroLeague arması, basketbol skor ve faul göstergesi, teyitli fikstür saatiyle futbol hafta geçişi.
