@@ -1,3 +1,7 @@
+## V376 · 2026-12-12 · Codex
+
+NBA haftası New York pazartesi, EuroLeague tur ve aşama bazlı. Son kayıtlı maç önü tahmini, uzatma dahil video skoru ile karşılaştırılır. Eksikler isabet hesabına girmez. Takım başına ortalama mutlak hata raporlanır. Tam haftaların hataları 60 gün ölçekli üstel ağırlık ve küçük örneklem azaltmasıyla hücum, savunma ve saha tarafına dağıtılır. Ek düzeltme takım başına en çok üç sayıdır. Mevcut sezon formu ayrı güncellenir.
+
 ## V375 · 2026-12-12 · Codex
 
 V374 ortak 10 dakika gösterimi kaldırıldı. Periyot ilerlemesi ortak, NBA 720 ve EuroLeague 600 saniyeden başlar. Uzatma 300 saniyedir. Gizli cevap süresinde yorum çağrısı gösterilir. Kapanışta resimler atlanır ve cevap sesi çalınmaz.

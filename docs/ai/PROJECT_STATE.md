@@ -1,3 +1,7 @@
+## V376 · 2026-12-12 · Codex
+
+basketbol.html altındaki NBA ve EuroLeague karşılaştırmaları basketbol-api.php?reviews=1 ile okunur. Cron beş dakika arayla bb_window çağırır. Özel dizindeki bb-review-<yıl>-<lig>.json maç öncesi kayıtları, raporları ve düzeltmeleri saklar. Eski tahmin üretilmez.
+
 ## V375 · 2026-12-12 · Codex
 
 Quiz’de her bölümün soru düzenleyicisi cevap görünürlüğünü denetler. Karma basketbol videosunda her lig kendi saatini ve ilerleme çubuğunu gösterir. 1440p60 ve iki dil desteği korunur.

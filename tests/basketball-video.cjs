@@ -69,5 +69,5 @@ assert.equal(Video.roundLabel([{...nba,stage:'first-round',stageGame:2}],'en'),'
 const copy=Video.postCopy([nba,euro],'tr','mixed');
 assert.match(copy.title,/🏀/u);
 assert.match(copy.description,/NBA[\s\S]+EuroLeague/);
-assert.match(copy.description,/Kesin sonuç değildir/u);
+for(const lang of ["tr","en"])assert.doesNotMatch(Video.postCopy([nba,euro],lang,"mixed").description,/Veri kaynakları|Data sources|ESPN|18\+|\+18|Kesin sonuç değildir/i);
 console.log('Basketbol faul, serbest atış, dönem ve paylaşım kontrolleri geçti.');

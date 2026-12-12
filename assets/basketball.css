@@ -51,3 +51,14 @@ canvas{width:100%;display:block;aspect-ratio:9/16}
 .analysis-match small{color:var(--muted);line-height:1.6}
 .analysis-match ul{padding-left:18px;margin:7px 0}.analysis-match li{margin:3px 0;font-size:12px}
 @media(max-width:720px){.studio{grid-template-columns:1fr}.card{padding:15px}.top{gap:10px}main{padding-top:24px}.intro h1{line-height:1}}
+#reviews{margin:24px auto 60px;max-width:850px}
+#reviews button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+#reviews p,.bbGame small,.bbMetrics{color:var(--muted);font-size:13px}
+.bbMetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.bbMetrics div{display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);border-radius:10px;padding:12px 8px}
+.bbMetrics strong{display:block;color:var(--ink);font-size:clamp(17px,4vw,24px);margin-top:7px}
+.bbGame{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;gap:9px 12px;border-top:1px solid var(--edge);padding:15px 0;align-items:center;text-align:center}
+.bbGame span,.bbGame small:first-child{text-align:left;display:flex;align-items:center;gap:9px;overflow-wrap:anywhere}
+.bbGame img{width:28px;height:28px;object-fit:contain}
+.bbGame strong,.bbGame .hit{color:var(--accent)}
+.bbGame strong{font-size:20px}

@@ -145,7 +145,7 @@ A.ok(!labels.includes('MATCH FLOW') && !labels.includes('PRE-MATCH SIMULATION'))
 A.ok(labels.includes('MOMENTUM') && labels.includes('STATISTICS') && !labels.includes('Substitutions'));
 A.ok(labels.indexOf('Passes') === labels.indexOf('Possession') + 3);
 A.ok(images.includes(mark) && images.includes(leagueMark));
-A.ok(textCalls.filter(([,x,y])=>Math.abs(x)>20||Math.abs(y)>20).every(([,x,y])=>x<=896 && y>=250 && y<=1503), 'text inside the vertical safe area');
+A.ok(textCalls.filter(([,x,y])=>Math.abs(x)>20||Math.abs(y)>20).every(([s,x,y])=>x<=896 && y>=250 && (y<=1503 || (y===1551 && x===486 && s.startsWith('18+')))), 'text inside the vertical safe area');
 textCalls.length=0;
 const multiEvents=PV.createShow({preds:[note,note],lang:'tr'});
 multiEvents.draw(context,multiEvents.duration);

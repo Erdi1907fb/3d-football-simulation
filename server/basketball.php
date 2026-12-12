@@ -55,9 +55,11 @@ function bb_nba_rows(array $data):array {
         $kick=strtotime($c['date']??$e['date']??'')?:0;
         if (!$kick || !isset($side['home']['id'],$side['away']['id']) || !in_array((int)($e['season']['type']??0),[2,3],true) || empty($e['id'])) continue;
         $status=$c['status']['type']??$e['status']['type']??[];
-        if (in_array($status['name']??'',['STATUS_CANCELED','STATUS_CANCELLED','STATUS_POSTPONED'],true)) continue;
+        if (in_array($status['name']??'',['STATUS_CANCELED','STATUS_CANCELLED','STATUS_POSTPONED'],true)) {
+            $rows[$e['id']]=['id'=>(string)$e['id'],'kickoff'=>$kick,'inactive'=>true];continue;
+        }
         $row=['id'=>(string)$e['id'],'kickoff'=>$kick,'home'=>(string)$side['home']['id'],'away'=>(string)$side['away']['id'],
-            'neutral'=>!empty($c['neutralSite']),'stage'=>bb_nba_stage($e,$c)];
+            'inactive'=>false,'neutral'=>!empty($c['neutralSite']),'stage'=>bb_nba_stage($e,$c)];
         if ($game=bb_stage_game(implode(' ',array_column($c['notes']??[],'headline')))) $row['stageGame']=$game;
         if (!empty($e['week']['number'])) $row['week']=(int)$e['week']['number'];
         if (!empty($status['completed']) && is_numeric($side['home']['score']??null) && is_numeric($side['away']['score']??null)) {
@@ -149,7 +151,7 @@ function bb_data(array $cfg,string $league, DateTimeImmutable $now):array {
     foreach (glob($cfg['storage_dir']."/basketball-$pattern.json")?:[] as $path) $rows=bb_merge($rows,pp_read($path)['rows']??[]);
     $rows=bb_merge($rows,bb_refresh($cfg,$league,$now));
     $start=$now->setDate((int)$now->format('Y')-((int)$now->format('n')<7?1:0),7,1)->setTime(0,0)->getTimestamp();
-    return array_filter($rows,static fn($g)=>$g['kickoff']>=$start);
+    return array_filter($rows,static fn($g)=>empty($g['inactive'])&&$g['kickoff']>=$start);
 }
 function bb_merge(array $old,array $fresh):array {
     foreach ($fresh as $id=>$row) if (isset($row['score']) || !isset($old[$id]['score'])) $old[$id]=array_replace($old[$id]??[],$row);
@@ -322,12 +324,15 @@ function bb_window(array $cfg,DateTimeImmutable $now,?string $day=null):array {
     $catalog=bb_catalog();
     $end=$last->modify('+1 day')->getTimestamp();$start=$first->getTimestamp();
     $discipline=pp_read(__DIR__.'/../assets/basketball-fouls.json');
-    $rows=[];$notes=[];
+    $rows=[];$notes=[];$reviews=[];
     foreach (BB_LEAGUES as $lg) {
         $clubs=$catalog['teams'][$lg]??[];
         $fixtures=bb_data($cfg,$lg,$now);
         if ($lg==='nba' && $last->format('Ym')!==$now->format('Ym'))
             $fixtures=bb_merge($fixtures,bb_refresh($cfg,$lg,$now,$last));
+        if ($lg==='nba' && (int)$now->format('j')<=3)
+            $fixtures=bb_merge($fixtures,bb_refresh($cfg,$lg,$now,$now->modify('-4 days')));
+        $fixtures=array_filter($fixtures,static fn($g)=>empty($g['inactive']));
         $opener=null;$leagueZone=new DateTimeZone('America/New_York');
         if ($lg==='nba') foreach ($fixtures as $g) {
             $kick=(new DateTimeImmutable('@'.$g['kickoff']))->setTimezone($leagueZone);
@@ -363,10 +368,113 @@ function bb_window(array $cfg,DateTimeImmutable $now,?string $day=null):array {
             $g['day']=$kick->setTimezone($zone)->format('Y-m-d');
             $rows[]=$g+['league'=>$lg,'projection'=>$p,'listing'=>$lg==='nba'?'ESPN':'EuroLeague'];
         }
+        $reviews[$lg]=bb_review($cfg,$lg,$fixtures,$rows,$now);
         $notes[$lg]=['iddaa'=>$matched,'finalsUsed'=>count(array_filter($fixtures,static fn($g)=>isset($g['score'])&&$g['kickoff']<$now->getTimestamp())),
             'boxScores'=>count(array_intersect_key($advanced,$fixtures))];
     }
     usort($rows,static fn($a,$b)=>$a['kickoff']<=>$b['kickoff']?:strcmp($a['id'],$b['id']));
     return ['date'=>$day??$first->format('Y-m-d'),'days'=>array_values(array_unique(array_column($rows,'day'))),
-        'rows'=>$rows,'coverage'=>$notes,'iddaaAsOf'=>$idd['asOf']??null,'iddaaStale'=>$idd['stale']??true];
+        'rows'=>$rows,'reviews'=>$reviews,'coverage'=>$notes,'iddaaAsOf'=>$idd['asOf']??null,'iddaaStale'=>$idd['stale']??true];
+}
+
+// Match the video's deterministic overtime draw after eight quarter weights.
+function bb_video_score(string $lg,string $id,array $p):array {
+    $score=array_map(static fn($x)=>(int)round($x),$p['mean']);
+    if ($score[0]!==$score[1]) return $score;
+    $v=2166136261;
+    foreach(str_split($lg.'|'.$id.'|'.implode(',',$p['mean'])) as $ch)
+        $v=(($v^ord($ch))*16777619)&0xffffffff;
+    $random=static function() use (&$v):float {
+        $v=(1664525*$v+1013904223)&0xffffffff;
+        return $v/4294967296;
+    };
+    for($i=0;$i<8;$i++) $random();
+    $winner=$random()<$p['homeWin']/100?0:1;
+    $high=($lg==='nba'?11:9)+(int)($random()*4);
+    $score[$winner]+=$high;
+    $score[1-$winner]+=$high-1-(int)($random()*4);
+    return $score;
+}
+
+function bb_rounds(array $fixtures,string $lg,array $predictions,int $now):array {
+    $zone=new DateTimeZone($lg==='nba'?'America/New_York':'Europe/Istanbul');
+    $groups=[];
+    uasort($fixtures,static fn($a,$b)=>$a['kickoff']<=>$b['kickoff']);
+    foreach($fixtures as $g){
+        $date=(new DateTimeImmutable('@'.$g['kickoff']))->setTimezone($zone);
+        $key=$lg==='euroleague'&&!empty($g['round'])
+            ?($g['stage']??'regular').'-'.$g['round'].'-'.($g['stageGame']??0)
+            :$date->format('o-W');
+        $groups[$key]??=['start'=>$g['kickoff'],'monday'=>$date->modify('monday this week')->format('d.m.Y'),'round'=>$g['round']??null,'stage'=>$lg==='nba'?'regular':($g['stage']??'regular'),
+            'stageGame'=>$g['stageGame']??null,'total'=>0,'matches'=>[],'count'=>0,'correct'=>0,'exact'=>0,'error'=>0];
+        $r=&$groups[$key];
+        $r['total']++;
+        $score=$g['score']??null;
+        if($g['kickoff']>=$now||!$score||min($score)<25||$score[0]===$score[1])continue;
+        $saved=$predictions[$g['id']]??null;
+        $guess=$saved&&$saved['at']<$g['kickoff']&&$saved['home']===$g['home']&&$saved['away']===$g['away']?$saved['score']:null;
+        $r['matches'][]=['home'=>$g['home'],'away'=>$g['away'],'kickoff'=>$g['kickoff'],'actual'=>$score,'forecast'=>$guess];
+        if(!$guess)continue;
+        $r['count']++;
+        $r['correct']+=(int)(($guess[0]>$guess[1])===($score[0]>$score[1]));
+        $r['exact']+=(int)($guess===$score);
+        $r['error']+=abs($score[0]-$guess[0])+abs($score[1]-$guess[1]);
+    }
+    unset($r);
+    $latest=null;$bias=[];$archive=[];
+    foreach($groups as $key=>$r){
+        if(!$r['matches'])continue;
+        $r['complete']=count($r['matches'])===$r['total'];
+        $r['mae']=$r['count']?round($r['error']/(2*$r['count']),1):null;
+        $latest=$r;
+        if(!$r['complete']||!$r['count'])continue;
+        $archive[$key]=$r;
+        foreach($r['matches'] as $m){
+            if(!$m['forecast'])continue;
+            $weight=exp(-($now-$m['kickoff'])/(86400*60));
+            foreach(['home','away'] as $i=>$side){
+                $delta=max(-12,min(12,$m['actual'][$i]-$m['forecast'][$i]));
+                foreach(['side:'.$side,'attack:'.$m[$side],'defence:'.$m[$i?'home':'away']] as $k){
+                    $bias[$k]??=[0,0];$bias[$k][0]+=$weight*$delta;$bias[$k][1]+=$weight;
+                }
+            }
+        }
+    }
+    foreach($bias as $key=>[$sum,$weight])$bias[$key]=round($sum/($weight+5),4);
+    return [$latest,$archive,$bias];
+}
+
+function bb_adjust(array $p,array $g,array $bias):array {
+    if(!$bias)return $p;
+    foreach(['home','away'] as $i=>$side){
+        $delta=.15*($bias['side:'.$side]??0)+.24*($bias['attack:'.$g[$side]]??0)+.19*($bias['defence:'.$g[$i?'home':'away']]??0);
+        $p['mean'][$i]=round($p['mean'][$i]+max(-3,min(3,$delta)),1);
+    }
+    $p['homeWin']=round(100/(1+exp(($p['mean'][1]-$p['mean'][0])/8)),1);
+    return $p;
+}
+
+function bb_review(array $cfg,string $lg,array $fixtures,array &$rows,DateTimeImmutable $now):?array {
+    $year=(int)$now->format('Y')-(int)($now->format('n')<7);
+    $file=$cfg['storage_dir']."/bb-review-$year-$lg.json";
+    $lock=fopen($file.'.lock','c');
+    if(!$lock||!flock($lock,LOCK_EX))throw new RuntimeException('Review lock unavailable');
+    try{
+        $old=pp_read($file);
+        if(is_file($file)&&!isset($old['predictions']))throw new RuntimeException('Unreadable basketball archive');
+        $saved=$old['predictions']??[];
+        $ts=$now->getTimestamp();
+        if(($old['checked']??0)>$ts)return $old['latest']??null;
+        [$latest,$archive,$bias]=bb_rounds($fixtures,$lg,$saved,$ts);
+        foreach($rows as &$g){
+            if($g['league']!==$lg||!$g['projection'])continue;
+            $g['projection']=bb_adjust($g['projection'],$g,$bias);
+            $id=$g['id'];
+            if($ts>=min($g['kickoff'],$fixtures[$id]['kickoff']??PHP_INT_MAX)||isset($fixtures[$id]['score']))continue;
+            $saved[$id]=['at'=>$ts,'home'=>$g['home'],'away'=>$g['away'],'score'=>bb_video_score($lg,(string)$id,$g['projection'])];
+        }
+        unset($g);
+        pp_write($file,['checked'=>$ts,'predictions'=>$saved,'latest'=>$latest,'reports'=>$archive,'bias'=>$bias]);
+        return $latest;
+    }finally{fclose($lock);}
 }

@@ -205,32 +205,36 @@
       drawContain(ctx, icon, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
     }
 
+    function avatar(ctx,logo,right,y) {
+      ctx.save();ctx.beginPath();ctx.arc(right-34,y,34,0,Math.PI*2);ctx.clip();
+      drawContain(ctx,logo,right-68,y-34,68,68);ctx.restore();
+    }
     function header(ctx, t, cover) {
       const k = 1;
       ctx.save(); ctx.globalAlpha = k;
       // Date and brand share the right edge above the competition title.
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'right'; ctx.fillStyle = hexA('#ffffff', 0.8); ctx.font = font(32, '600');
-      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 520, 32, 22, '600'), 1020, 130);
+      ctx.fillText(fit(ctx, up(spec.dateLabel || '', lang), 355, 32, 22, '600'), 1020, 161);
       if (spec.roundLabel) {
         ctx.fillStyle = '#d1e3e4';
-        ctx.fillText(fit(ctx, spec.roundLabel, 520, 24, 18, '600'), 1020, 163);
+        ctx.fillText(fit(ctx, spec.roundLabel, 330, 26, 18, '600'), 1020, 197);
       }
-      const brandY = spec.roundLabel ? 198 : 169, logo = spec.logo?.width ? spec.logo : null;
-      if (logo) drawContain(ctx,logo,972,brandY-24,48,48);
-      ctx.fillStyle = '#fff'; ctx.font = font(29); ctx.fillText('next90sim', logo ? 960 : 1020, brandY);
+      const brandY = spec.roundLabel ? 254 : 231, logo = spec.logo?.width ? spec.logo : null;
+      if (logo) avatar(ctx,logo,1020,brandY);
+      ctx.fillStyle = '#fff'; ctx.font = font(35); ctx.fillText('next90sim', logo ? 939 : 1020, brandY);
       // Competition badge + title, italic and heavy
       const tx = leagueLogo ? 214 : 60;
       if (leagueLogo) { const kb = cover ? 1 : back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
       ctx.save(); ctx.translate(tx, 262); ctx.transform(1, 0, -0.14, 1, 0, 0);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      const tt = fit(ctx, up(title, lang), 1020 - tx, 104, 50);
+      const tt = fit(ctx, up(title, lang), 746 - tx, 104, 35);
       ctx.fillStyle = hexA(th.accent, 0.35); ctx.fillText(tt, 6, 6);
       ctx.fillStyle = '#fff'; ctx.fillText(tt, 0, 0);
       ctx.restore();
       // Subtitle (V326: no extra 'prediction' chip; the subtitle already says it)
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = font(36, '600'); ctx.fillStyle = th.accent;
-      const st = up(sub, lang); ctx.fillText(st, tx + 2, 308);
+      const st = up(sub, lang); ctx.fillText(st, tx + 2, 308, 740-tx);
       ctx.restore();
     }
 
@@ -536,11 +540,11 @@
       if (european) text('UEFA', tournamentX, 272, 24, '#d9e9fd');
       text(up(title.replace(/^UEFA\s+/i, ''), lang), tournamentX, european ? 309 : 294, 43, th.accent, 'left', 520);
       const logo = spec.logo?.width ? spec.logo : null;
-      text(up(spec.dateLabel || '', lang), right, 206, 29, '#e5edf8', 'right', 490);
-      if (spec.roundLabel) text(spec.roundLabel, right, 238, 23, '#d1e3e4', 'right', 390);
-      const brandY=spec.roundLabel?282:252;
-      if (logo) drawContain(ctx, logo, right - 48, brandY - 24, 48, 48);
-      text('next90sim', right - (logo ? 60 : 0), brandY, 28, '#ffffff', 'right', 150);
+      if(spec.dateLabel) text(up(spec.dateLabel || '', lang), right, 231, 29, '#e5edf8', 'right', 490);
+      if (spec.roundLabel) text(spec.roundLabel, right, 263, 23, '#d1e3e4', 'right', 390);
+      const brandY=spec.roundLabel?312:296;
+      if (logo) avatar(ctx,logo,right,brandY);
+      text('next90sim', right - (logo ? 82 : 0), brandY, 34, '#ffffff', 'right', 150);
       if (spec.subtitle) text(spec.subtitle, tournamentX, 337, 19, '#dce9f6', 'left', 520);
 
       panel(358, 507);

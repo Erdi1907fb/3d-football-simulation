@@ -1,3 +1,7 @@
+## V376 · 2026-12-12 · Codex
+
+NBA ve EuroLeague haftalık karşılaştırma, kapanan haftalardan takım ve lig düzeltmesi, açıklama sadeleştirme ve futbol ile basketbol videolarında büyük yuvarlak logo.
+
 ## V375 · 2026-12-12 · Codex
 
 Soru akışında bölümün tüm cevaplarını veya tek tek seçilenleri yorumlara bırakma. Karma basketbolda ayrı başlıklar ve geri sayımlar. V370 ve üzeri için birikimli PHP.

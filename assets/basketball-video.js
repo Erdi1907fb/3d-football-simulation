@@ -231,10 +231,7 @@
     }
     const intro=tr?'🏀 Maç öncesi tahmin senaryosu. Model takım formunu, hücum ve savunma verilerini, saha avantajını ve mevcut maç verilerini değerlendirir.':
       '🏀 A pre-game forecast based on team form, offensive and defensive data, home-court advantage and available matchup data.';
-    const sourceNames=[...(matches.some(g=>g.listing==='İddaa')?['İddaa']:[]),
-      ...new Set(matches.map(g=>g.league==='nba'?'ESPN':'EuroLeague'))];
-    return {title,description:[matchDates(matches,lang,day),intro,list.join('\n'),(tr?'📊 Veri kaynakları · ':'📊 Data sources · ')+sourceNames.join(' / '),
-      tr?'+18 · İstatistiksel tahmindir · Kesin sonuç değildir':'18+ · Statistical prediction · Not a result'].filter(Boolean).join('\n\n')};
+    return {title,description:[matchDates(matches,lang,day),intro,list.join('\n')].filter(Boolean).join('\n\n')};
   }
   function makeShow(matches,{lang='tr',day,mode='single',logos={}}={}) {
     const games=matches.map(scenario), timing=timeline(games);
@@ -484,13 +481,13 @@
       c.save();
       c.scale(c.canvas.width/W,c.canvas.height/H);
       if(backdrop)c.drawImage(backdrop,0,0);else paintArena(c);
-      label(c,dateLabel,941,179,31,'#e1eaf2','right',420);
-      if(round)label(c,round,941,211,25,'#bdd1e0','right',390);
-      const brandY=round?228:208;
-      logo(c,'brand',893,brandY-5,48);
-      label(c,'next90sim',881,brandY+26,28,'#f0f5fa','right');
+      label(c,dateLabel,941,204,32,'#e1eaf2','right',335);
+      if(round)label(c,round,941,237,26,'#bdd1e0','right',315);
+      const brandY=round?282:266;
+      c.save();c.beginPath();c.arc(907,brandY,34,0,Math.PI*2);c.clip();logo(c,'brand',873,brandY-34,68);c.restore();
+      label(c,'next90sim',858,brandY+12,34,'#f0f5fa','right');
       if(!mixed)badge(c,'league-'+league,76,189,80);
-      label(c,mixed?tr('MAÇ GÜNÜ','GAME DAY'):palette.label,mixed?75:174,259,76,'#f7fafc','left',535);
+      label(c,mixed?tr('MAÇ GÜNÜ','GAME DAY'):palette.label,mixed?75:174,259,76,'#f7fafc','left',424);
       label(c,mixed?tr('BASKETBOL TAHMİNLERİ','BASKETBALL FORECASTS'):tr('SKOR TAHMİNLERİ','SCORE FORECASTS'),76,310,36,palette.accent);
       const state=stateAt(timing,time);
       if(!mixed)drawClock(c,state,leagues[0],games,348,false);

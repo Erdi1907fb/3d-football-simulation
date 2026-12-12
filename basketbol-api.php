@@ -9,6 +9,12 @@ if (($_SERVER['REQUEST_METHOD']??'GET')!=='GET') {http_response_code(405);header
 try {
     $cfg=pp_config();
     $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Istanbul'));
+    if(isset($_GET['reviews'])){
+        $year=(int)$now->format('Y')-(int)($now->format('n')<7);
+        $reviews=[];
+        foreach(BB_LEAGUES as $lg)$reviews[$lg]=pp_read($cfg['storage_dir']."/bb-review-$year-$lg.json")['latest']??null;
+        echo json_encode(['reviews'=>$reviews],JSON_THROW_ON_ERROR);exit;
+    }
     $day=$_GET['date']??null;
     if ($day!==null && !is_string($day)) throw new InvalidArgumentException('DATE');
     echo json_encode(bb_window($cfg,$now,$day),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);

@@ -1,3 +1,7 @@
+## V376 · 2026-12-12 · Codex
+
+T-556. V370–V375 üzerinde PHP kuruldu, 630 dosya eşleşti. 390 ve 1000 px Chromium kurulum testleri ile telefon ve masaüstü indirme taklitleri geçti. Fiziksel iOS ve canlı Hostinger doğrulanmadı. Kurulumdan sonra cron ve iki ligin ilk canlı sonuçlarını kontrol edin.
+
 ## V375 · 2026-12-12 · Codex
 
 T-555. V370–V374 kurulumları yerelde denendi. Her birinde 630 dosya eşleşti. Kurucu, tarayıcı, indirme bütünlüğü, basketbol ve quiz kontrolleri geçti. Canlı kurulum kullanıcıda. V374 kapsam sınırları QUIZ-V374.md içinde.

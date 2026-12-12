@@ -37,6 +37,14 @@ try {
     if (($result['status']??'')!=='locked') {
         require_once __DIR__.'/server/basketball.php';
         $league=BB_LEAGUES[intdiv($clock->getTimestamp(),300)%count(BB_LEAGUES)];
+        try {
+            $stamp=$cfg['storage_dir'].'/bb-review-clock.json';
+            if($clock->getTimestamp()-(pp_read($stamp)['at']??0)>=300){
+                $window=bb_window($cfg,$clock);
+                $result['basketballReviews']=array_map(static fn($r)=>count($r['matches']??[]),$window['reviews']);
+                pp_write($stamp,['at'=>$clock->getTimestamp()]);
+            }
+        } catch(Throwable $e){$result['basketballReviewError']=$e->getMessage();}
         try {$result['basketballBox']=bb_warm_box($cfg,$league,$clock);}
         catch (Throwable $e) {$result['basketballBoxError']=$e->getMessage();}
     }

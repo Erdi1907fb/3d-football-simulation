@@ -185,6 +185,7 @@
       const r=await fetch('basketbol-api.php',{cache:'no-store'});
       if(!r.ok)throw Error('feed');
       const data=await r.json();
+      if(data.reviews){reviews=data.reviews;drawReviews()}
       activeDate=data.date;rows=data.rows;resetDays();loading=false;drawDays();drawFixtures();
     }catch{message('fixtureStatus',tr('Fikstür alınamadı. Maçları yeniden getirmeyi dene.','Could not load fixtures. Try loading games again.'));}
     finally{loading=false;$('load').disabled=false;}
@@ -307,13 +308,63 @@
     selected.clear();resetDays();invalidate();drawDays();drawFixtures();drawAnalysis();updateCopy();
   };
   $('videoLang').onchange=()=>{if(show)build();updateCopy();};
-  $('language').onclick=()=>{lang=lang==='tr'?'en':'tr';applyLang();if(catalog){drawDays();drawFixtures();drawAnalysis();updateCopy();}};
+  let reviews={},reviewLeague='nba',pending=false;
+  function drawReviews(){
+    const host=$('reviews');
+    host.replaceChildren(heading('h2',tr('Tahmin ve sonuçlar','Forecasts and results')));
+    const tabs=heading('div','');tabs.className='actions';host.append(tabs);
+    for(const lg of ['nba','euroleague']){
+      const button=heading('button',V.themes[lg].label);
+      button.setAttribute('aria-pressed',String(reviewLeague===lg));
+      button.onclick=()=>{reviewLeague=lg;drawReviews()};
+      tabs.append(button);
+    }
+    const r=reviews[reviewLeague];
+    if(!r){host.append(heading('p',pending?tr('Yükleniyor…','Loading…'):tr('Henüz maç sonucu yok.','No final scores yet.')));return}
+    const day=ts=>timeFormat({day:'numeric',month:'short'}).format(ts*1000);
+    const week=reviewLeague==='nba'?tr('Hafta','Week')+' · '+r.monday
+      :V.roundLabel([{...r,league:reviewLeague}],lang);
+    host.append(heading('h3',week+'  ·  '+r.matches.length+'/'+r.total+tr(' maç bitti',' final')));
+    const metrics=heading('div','');metrics.className='bbMetrics';
+    for(const [title,val] of [[tr('Kazanan doğru','Winner'),r.correct+'/'+r.count],[tr('Skor doğru','Exact score'),r.exact+'/'+r.count],[tr('Takım başına hata','Error per team'),r.mae==null?'—':r.mae.toLocaleString(lang)+' '+tr('sayı','pts')]]){
+      const el=heading('div',title);el.append(heading('strong',r.count?val:'—'));metrics.append(el);
+    }
+    host.append(metrics);
+    host.append(heading('p',tr('Son maç önü tahmini esas alınır. Tahmini olmayan maçlar hesaba katılmaz.','Uses the last pre-game forecast. Games without a forecast are excluded.')));
+    for(const m of r.matches){
+      const row=heading('article','');row.className='bbGame';
+      const f=m.forecast,a=m.actual;
+      const ok=f&&((f[0]>f[1])===(a[0]>a[1])),exact=ok&&f[0]===a[0]&&f[1]===a[1];
+      const verdict=!f?tr('Tahmin kaydı yok','No saved forecast'):exact?tr('Tam skor','Exact score'):ok?tr('Kazanan doğru','Correct winner'):tr('Kazanan farklı','Wrong winner');
+      const title=heading('small',day(m.kickoff)+' · '+verdict);if(ok)title.className='hit';
+      row.append(title,heading('small',tr('Tahmin','Forecast')),heading('small',tr('Sonuç','Final')));
+      [m.home,m.away].forEach((id,i)=>{
+        const club=catalog.teams[reviewLeague][id],name=heading('span',club?.name||id);
+        if(club?.logo){const im=new Image();im.alt='';im.src=club.logo;name.prepend(im)}
+        row.append(name,heading('b',f?f[i]:'—'),heading('strong',a[i]));
+      });
+      host.append(row);
+    }
+  }
+  async function refreshReviews(){
+    if(document.hidden||pending||!catalog)return;
+    pending=true;
+    try{
+      const res=await fetch('basketbol-api.php?reviews=1',{cache:'no-store'});
+      if(!res.ok)throw Error();
+      reviews=(await res.json()).reviews||{};pending=false;drawReviews();
+    }catch{ pending=false;drawReviews();$('reviews').append(heading('p',tr('Sonuçlar yenilenemedi.','Could not refresh results.'))) }
+    finally{pending=false}
+  }
+  $('language').onclick=()=>{lang=lang==='tr'?'en':'tr';applyLang();if(catalog){drawReviews();drawDays();drawFixtures();drawAnalysis();updateCopy();}};
   applyLang();$('videoLang').value=lang;
   (async()=>{
     try{
       const response=await fetch('assets/basketball-clubs.json?v=371');
       if(!response.ok)throw Error('clubs');
       catalog=await response.json();
+      refreshReviews();drawReviews();setInterval(refreshReviews,60000);
+      document.addEventListener('visibilitychange',refreshReviews);
       const links={brand:'assets/next90sim-avatar.svg'};
       for(const [league,teams]of Object.entries(catalog.teams))for(const [id,t]of Object.entries(teams))if(t.logo)links[league+'-'+id]=t.logo;
       for(const [league,t]of Object.entries(catalog.leagues))if(t.logo)links['league-'+league]=t.logo;
