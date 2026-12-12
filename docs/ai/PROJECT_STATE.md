@@ -1,3 +1,7 @@
+## V375 · 2026-12-12 · Codex
+
+Quiz’de her bölümün soru düzenleyicisi cevap görünürlüğünü denetler. Karma basketbol videosunda her lig kendi saatini ve ilerleme çubuğunu gösterir. 1440p60 ve iki dil desteği korunur.
+
 ## V374 · Football Quiz Studio
 
 Ana menüden quiz.html açılır. Tarayıcı dört gzip veri bölümünü, gerekirse bayrakları yükler. Çizim ve ses aynı zaman çizelgesini kullanır. SekmeVideo videoyu yerelde işler. Kaynak yenileme ve testler için QUIZ-V374.md dosyasına bakın.

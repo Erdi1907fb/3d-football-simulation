@@ -1,3 +1,7 @@
+## V375 · 2026-12-12 · Codex
+
+Soru akışında bölümün tüm cevaplarını veya tek tek seçilenleri yorumlara bırakma. Karma basketbolda ayrı başlıklar ve geri sayımlar. V370 ve üzeri için birikimli PHP.
+
 ## V374 · Football Quiz Studio ve ortak basketbol süresi
 
 Quiz arşivi, TR/EN video editörü, seri üretim, 1440p60, karma maçlarda tek periyot saati ve potalı parke. Kurulum V370–V373. Ayrıntılar QUIZ-V374.md içinde.

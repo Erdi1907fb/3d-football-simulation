@@ -11,6 +11,8 @@ function show(rows,o,images){
   return {start,answer,end,q,i};
  });
  const duration=cursor+o.outro;
+ const hidden=rows.filter(q=>q.hideAnswer).length;
+ const comment=t('Cevabını yorumlara yaz!','Leave your answer in the comments!');
  const surface=document.createElement('canvas');surface.width=1080;surface.height=1920;
  const b=surface.getContext('2d'),g=b.createRadialGradient(510,720,0,510,720,1150);
  g.addColorStop(0,shine);g.addColorStop(1,bg);b.fillStyle=g;b.fillRect(0,0,1080,1920);
@@ -91,11 +93,11 @@ function show(rows,o,images){
   }c.restore();
   if(!slot){
    const a=.85+.15*ease((end?time-cursor:time)*4*o.speed);
-   const hook=end?o.last||t('Skorunu yorumlara yaz!','Drop your score below!'):o.first||t(rows.length+' soruda kaç doğru?','Can you get '+rows.length+'/'+rows.length+'?');
+   const hook=end?o.last||(hidden>1?t('Cevaplarını yorumlara yaz!','Leave your answers in the comments!'):hidden?comment:t('Skorunu yorumlara yaz!','Drop your score below!')):o.first||t(rows.length+' soruda kaç doğru?','Can you get '+rows.length+'/'+rows.length+'?');
    label('FOOTBALL   /   QUIZ',496,499,48,accent);
    label(hook,496,747,95+a*11,'#fff',786,'center',3);
    label(end?(total?t('En yüksek puan  ·  ','Max score  ·  ')+total:'next90sim'):t('HAZIR MISIN?','READY?'),496,1107,50,accent);
-   const stream=end?rows.flatMap(q=>[...q.images,q.after]).filter(Boolean):[];
+   const stream=end&&!hidden?rows.flatMap(q=>[...q.images,q.after]).filter(Boolean):[];
    if(!stream.length)emblem('ball',496,1290,90*a);
    [...new Set(stream)].slice(0,4).forEach((s,i)=>image(s,250+i*164,1300,125*a));
    c.restore();return;
@@ -107,6 +109,12 @@ function show(rows,o,images){
   label(String(i+1).padStart(2,'0')+'   /   '+rows.length,98,381,39,accent,160,'left');
   label(QuizEngine.title(q.mode,o.lang),890,381,38,'#cce6e4',585,'right');
   label(q.text,496,501,63,'#fff',789,'center',3);
+  if(done&&q.hideAnswer){
+   emblem('ball',496,763,96);
+   label('#'+(i+1),496,943,48,accent);
+   label(comment,496,1118,74,'#fff',770,'center',3);
+   c.restore();return;
+  }
   const pics=q.images,rev=ease((time-answer)*5*o.speed);
   if(q.xi?.length===9&&!done){
    q.xi.forEach((n,i)=>{
@@ -140,7 +148,7 @@ function show(rows,o,images){
    if(q.mode==='puzzle'&&pics.length===1){
     const size=360;
     for(let j=0;j<9;j++){
-     const a=j%3,b=Math.floor(j/3),travel=1-ease(u*1.75-j*.08);
+     const a=j%3,b=Math.floor(j/3),travel=(q.hideAnswer ? .33 : 0)+1-ease(u*1.75-j*.08);
      c.save();c.translate(496+(a-1)*(size/3+95*travel),810+(b-1)*(size/3+40*travel));c.rotate(travel*(j%2?.6:-.6));
      c.beginPath();c.rect(-59,-59,118,118);c.clip();image(pics[0],(1-a)*120,(1-b)*120,size);c.restore();
     }
@@ -157,7 +165,7 @@ function show(rows,o,images){
     const size=390; c.save();c.translate(496,813);
     for(let a=0;a<5;a++)for(let j=0;j<5;j++){
      const x=(a-2.5)*78,y=(j-2.5)*78;
-     if(((a*5+j)*7%25)/28<=u){c.save();c.beginPath();c.rect(x,y,79,79);c.clip();image(pics[0],0,0,size);c.restore()}
+     if(((a*5+j)*7%25)/28<=(q.hideAnswer?u*.68:u)){c.save();c.beginPath();c.rect(x,y,79,79);c.clip();image(pics[0],0,0,size);c.restore()}
      else box(x+2,y+2,73,73,9,'#102533ed','#ffffff25');
     }c.restore();
    }else{
@@ -204,7 +212,7 @@ function show(rows,o,images){
    note(s.start,523,.35,.26*o.fx);
    for(let i=1;i<=3&&s.answer-i>s.start;i++)note(s.answer-i,850,.12,.18*o.fx);
    s.q.hints.forEach((_,i)=>{if(i&&(s.start+i*o.hintTime<s.answer))note(s.start+i*o.hintTime,660,.2,.12*o.fx)});
-   [659,830,988].forEach((hz,i)=>note(s.answer+i*.09,hz,.55,.27*o.fx))
+   if(!s.q.hideAnswer)[659,830,988].forEach((hz,i)=>note(s.answer+i*.09,hz,.55,.27*o.fx))
   });
   [523,659,784,1046].forEach((hz,i)=>note(cursor+i*.12,hz,.8,.23*o.fx));
   return b;

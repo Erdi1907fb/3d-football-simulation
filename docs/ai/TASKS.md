@@ -1,3 +1,4 @@
+- T-555 · done · codex · V375 Soru bazlı cevaplar ve lig saatleri. files: assets/quiz-ui.js, assets/quiz-video.js, assets/basketball-video.js, quiz.html, basketbol.html, tests/browser-quiz.cjs, tests/basketball-video.cjs.
 - T-554 · partial · codex · V374 Karma saat, saha ve Football Quiz Studio yayıma hazır. Eksik özel 3B ve seslendirme modları QUIZ-V374.md içinde. files: quiz*.html, assets/quiz*, assets/basketball-video.js, tools/quiz-data.py, tests/*quiz*.cjs.
 - T-553 · done (V373) · codex · Çoklu basketbolda periyot sayacı, parke arka planı ve kayıtlı salon sesi.
 

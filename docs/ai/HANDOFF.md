@@ -1,3 +1,7 @@
+## V375 · 2026-12-12 · Codex
+
+T-555. V370–V374 kurulumları yerelde denendi. Her birinde 630 dosya eşleşti. Kurucu, tarayıcı, indirme bütünlüğü, basketbol ve quiz kontrolleri geçti. Canlı kurulum kullanıcıda. V374 kapsam sınırları QUIZ-V374.md içinde.
+
 ## [2026-12-12] Codex · V374
 
 T-554. quiz.html, assets/quiz* ve tools/quiz-data.py. Karma basketbolda süre ortak 10 dakika ölçeğine çekildi. 132 test geçti. Beş PHP testi ctype, iconv ve mbstring yüklü PHP ile tekrarlandı. Kurucu V370–V373 dosyalarıyla denenip 630 özet doğrulandı. Üretim kurulumu kullanıcıda. Sınırlar ve lisanslar QUIZ-V374.md içinde.

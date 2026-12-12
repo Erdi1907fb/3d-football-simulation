@@ -5,9 +5,9 @@ const {foulRule:foul}=Video;
 const state={q:2,part:.5,paused:false,ended:false};
 assert.equal(Video.periodClock(state,['nba']).title,'Q3 · 6:00');
 assert.equal(Video.periodClock(state,['euroleague']).title,'Q3 · 5:00');
-assert.equal(Video.periodClock(state,['nba','euroleague']).title,'Q3 · 5:00  /  Ortak');
+assert.deepEqual(Video.periodClock(state,['nba','euroleague']).clocks,['Q3 · 6:00','Q3 · 5:00']);
 assert.equal(Video.periodClock({...state,q:1,paused:true},['nba','euroleague'],'en').title,'HALFTIME');
-assert.equal(Video.periodClock({...state,q:4},['nba','euroleague']).title,'UZ · 2:30');
+assert.equal(Video.periodClock({...state,q:4},['nba']).title,'UZ · 2:30');
 
 assert.equal(foul('nba',0,4,0).penalty,false);
 assert.equal(foul('nba',0,5,0).penalty,true);

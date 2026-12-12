@@ -1,3 +1,7 @@
+## V375 · 2026-12-12 · Codex
+
+V374 ortak 10 dakika gösterimi kaldırıldı. Periyot ilerlemesi ortak, NBA 720 ve EuroLeague 600 saniyeden başlar. Uzatma 300 saniyedir. Gizli cevap süresinde yorum çağrısı gösterilir. Kapanışta resimler atlanır ve cevap sesi çalınmaz.
+
 ## V374 · Zaman ve veri kapsamı
 
 Karma basketbol ortak ilerlemeyi 10 dakika üzerinden gösterir. Tek ligde NBA 12, EuroLeague 10 dakika ve uzatma 5 dakika kalır. Quiz, tarihsel anlık görüntülerden üretim yapar. Canlı futbol analizi ve özel depolamaya yazmaz. CC BY-SA veri türevleri kaynak ve lisans metniyle birlikte dağıtılır.

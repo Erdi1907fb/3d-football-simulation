@@ -128,7 +128,7 @@ async function preview(time=0){
  const gen=++serial;stop();clearFile();current=null;
  const rows=sets[idx];if(!rows?.length){ctx.clearRect(0,0,540,960);status(t('Yeni bir soru ekle.','Add another question.'));return}
  const o=options();o.ep+=idx;
- const wanted=new Set(['assets/next90sim-avatar.svg',...rows.flatMap(q=>q.images.concat(q.after)).filter(Boolean)]);
+ const wanted=new Set(['assets/next90sim-avatar.svg',...rows.flatMap(q=>q.images.concat(q.hideAnswer?[]:q.after)).filter(Boolean)]);
  for(const key of cache.keys())if(!wanted.has(key))cache.delete(key);
  if([...wanted].some(k=>k.startsWith('@')))flags??=await get('flags');
  await document.fonts.load('700 50px "Barlow Condensed"');
@@ -161,8 +161,13 @@ function make(){
 function download(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function recent(){$('recent').textContent=history.slice(-3).flatMap(h=>h.items.map(q=>q.text)).join(' • ')}
 function edit(){
- const rows=sets[idx];$('edit').innerHTML='<h2>02　'+t('Soru akışı','Storyboard')+'</h2>'+select('episode',t('Bölüm','Episode'),Object.fromEntries(sets.map((s,i)=>[i,'EP '+(i+options().ep)+' · '+s.length])))+
- rows.map((q,j)=>fold((j+1)+'. '+esc(q.text)+' · '+esc(q.answer),
+ const rows=sets[idx],hidden=rows.flatMap((q,i)=>q.hideAnswer?['#'+(i+1)]:[]);
+ const summary=(q,j)=>(j+1)+'. '+q.text+' · '+(q.hideAnswer?t('Yorumlara bırak','Comments'):q.answer);
+ $('edit').innerHTML='<h2>02　'+t('Soru akışı','Storyboard')+'</h2>'+select('episode',t('Bölüm','Episode'),Object.fromEntries(sets.map((s,i)=>[i,'EP '+(i+options().ep)+' · '+s.length])))+
+ '<p>'+t('Yorumlara bırakılan sorular','Questions for the comments')+' · '+hidden.length+' / '+rows.length+'</p>'+
+ grid(button('showAll',t('Tüm cevapları göster','Show all answers'))+button('hideAll',t('Tümünü yorumlara bırak','Hide all answers')))+
+ rows.map((q,j)=>fold(esc(summary(q,j)),
+ select('visibility'+j,t('Videoda cevap','Answer in video'),{show:t('Göster','Show'),hide:t('Gizle ve yorumlarda sor','Hide and ask in the comments')})+
  '<small>'+esc([Q.title(q.mode,en?'en':'tr'),levels[q.level],q.date,q.season||'',q.stars!=null?'★ '+q.stars:''].filter(Boolean).join(' · '))+'</small><p>'+
  [...q.images,q.after].filter(Boolean).map(u=>u.startsWith('@')?esc(u):'<img alt="" src="'+esc(u)+'">').join(' ')+' <a target="_blank" rel="noopener" href="'+esc(q.source)+'">'+t('Kaynak ↗','Source ↗')+'</a></p>'+
  input('text'+j,t('Soru','Question'),q.text)+input('answer'+j,t('Cevap','Answer'),q.answer)+input('options'+j,t('Tüm seçenekler · | ile ayır','All choices · separate with |'),q.options.join('|'))+
@@ -171,12 +176,21 @@ function edit(){
  '<div class="actions">'+[['check',t('Kontrol','Check')],['jump','▶'],['up','↑'],['down','↓'],['swap','↻'],['fav',fav.includes(q.id)?'★':'☆'],['ban',t('Engelle','Block')],['remove','✕']].map(([a,b])=>button(a+j,b)).join('')+'</div>')).join('')+
  button('plus',t('+ Yeni soru','+ Another'))+button('manual',t('+ Elle ekle','+ Custom'))+
  '<p>'+t('Düzenlenen metinleri ve görsellerin yayın haklarını kontrol et. Verilerde kaynak hataları olabilir.','Check edited prompts and image rights before posting. Sources may contain errors.')+'</p>'+
- fold(t('Paylaşım metni','Post copy'),['tr','en'].map(l=>'<textarea readonly>'+esc((l==='tr'?'⚽ Futbol testi · Kaç doğru yaptın?':'⚽ Football quiz · What’s your score?')+' EP '+(idx+options().ep)+'\n'+[...new Set(rows.map(q=>Q.title(q.mode,l)))].join(' • ')+'\n#FootballQuiz #next90sim #Shorts\n'+[...new Set(rows.map(q=>q.source))].join(' ')+'\nOpenFootballBase, Wikipedia contributors, © 2023 Joshua C. Fjelstul, Ph.D. · Adapted data CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/')+'</textarea>').join(''));
+ fold(t('Paylaşım metni','Post copy'),['tr','en'].map(l=>'<textarea readonly>'+esc((l==='tr'?'⚽ Futbol testi · Kaç doğru yaptın?':'⚽ Football quiz · What’s your score?')+' EP '+(idx+options().ep)+'\n'+(hidden.length?hidden.join(' ')+(l==='tr'?' · Yanıtını yorumlara yaz!':' · Answer in the comments!')+'\n':'')+[...new Set(rows.map(q=>Q.title(q.mode,l)))].join(' • ')+'\n#FootballQuiz #next90sim #Shorts\n'+[...new Set(rows.map(q=>q.source))].join(' ')+'\nOpenFootballBase, Wikipedia contributors, © 2023 Joshua C. Fjelstul, Ph.D. · Adapted data CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/')+'</textarea>').join(''));
  $('episode').value=idx;$('episode').onchange=e=>{idx=+e.target.value;edit();refresh()};
+ function visibility(j,hide){
+  const at=current?.slots[j]?.answer??0;
+  if(j==null)rows.forEach(q=>q.hideAnswer=hide);else rows[j].hideAnswer=hide;
+  edit();
+  if(j!=null)$('visibility'+j).closest('details').open=true;
+  refresh(at);
+ }
+ $('showAll').onclick=()=>visibility(null,false);
+ $('hideAll').onclick=()=>visibility(null,true);
  function add(j){
   const q=engine.generate({...options(),count:1},block(),Date.now(),bank)[0];
   if(!q)return status(t('Yeni soru kalmadı.','No more questions.'));
-  rows[j]=q;edit();refresh()
+  q.hideAnswer=!!rows[j]?.hideAnswer;rows[j]=q;edit();refresh()
  }
  $('plus').onclick=()=>add(rows.length);
  $('manual').onclick=()=>{
@@ -184,11 +198,13 @@ function edit(){
   if(text&&answer&&/^https?:\/\//i.test(source)){rows.push({text,answer,truth:answer,id:'custom:'+text,mode:'custom',source,images:[],options:[],hints:[],comps:[],date:new Date().toISOString().slice(0,10)});edit();refresh()}
  };
  rows.forEach((q,j)=>{
+  $('visibility'+j).value=q.hideAnswer?'hide':'show';
+  $('visibility'+j).onchange=e=>visibility(j,e.target.value==='hide');
   for(const k of ['text','answer','options','hints','detail','seconds'])$(k+j).onchange=e=>{
    const v=e.target.value.trim();
    q[k]=['options','hints'].includes(k)?v.split('|').map(a=>a.trim()).filter(Boolean):k==='seconds'?Math.max(2,Math.min(20,+v)):v;
    if(k==='answer'&&q.mode==='custom')q.truth=v;
-   e.target.closest('details').querySelector('summary').textContent=(j+1)+'. '+q.text+' · '+q.answer;
+   e.target.closest('details').querySelector('summary').textContent=summary(q,j);
    refresh(current?.slots[j].start||0)
   };
   $('image'+j).onchange=e=>{const f=e.target.files[0];if(!f||!['image/png','image/webp','image/jpeg'].includes(f.type))return;

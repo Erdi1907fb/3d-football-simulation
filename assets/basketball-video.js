@@ -149,11 +149,10 @@
     const period=state.q===4?(tr?'UZ':'OT'):'Q'+(state.q+1);
     const time=league=>{
       const seconds=state.q===4?300:league==='nba'?720:600;
-      const left=Math.ceil(seconds*(1-state.part));
+      const left=Math.ceil(seconds*(1-state.part)-1e-9);
       return Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     };
-    if(leagues.length>1&&state.q<4)
-      return {title:period+' · '+time('euroleague')+(tr?'  /  Ortak':'  /  Sync')};
+    if(leagues.length>1)return {title:period,clocks:leagues.map(lg=>period+' · '+time(lg))};
     return {title:period+' · '+time(leagues[0])};
   }
   function quarterBoard(game,at,events) {
@@ -362,16 +361,36 @@
       }
       items.forEach((t,i)=>label(c,t.code,112,1370+i*58,32,colors[i]));
     }
+    function drawClock(c,state,lg,fixtures,y,compact){
+      const periods=fixtures.some(g=>g.table[0].length>4)?5:4;
+      const local=state.q>=periods?{q:periods-1,part:1,ended:true}:state;
+      const clock=periodClock(local,[lg],lang);
+      const units=periods===5?4.5:4;
+      const progress=local.q+(local.q>=4?.5:1)*local.part;
+      const x=compact?390:414,w=compact?533:528;
+      label(c,clock.title,compact?94:75,y+24,compact?35:40,'#eaf3fb','left',compact?278:324);
+      c.fillStyle='#ffffff24';c.fillRect(x,y,w,10);
+      c.fillStyle=themes[lg].accent;c.fillRect(x,y,w*progress/units,10);
+      for(let i=0;i<periods;i++){
+        const left=x+i*w/units;
+        if(i>0){c.fillStyle='#c9dce4';c.fillRect(left-1,y-6,2,23);}
+        label(c,i===4?tr('UZ','OT'):'Q'+(i+1),left+5,y+35,20,local.q===i?'#fff':'#91a8bc');
+      }
+    }
     function drawGroup(c,state) {
-      const headerH=mixed?46:0;
-      const rowH=Math.min(221,Math.floor((1090-groups.length*headerH)/games.length));
-      let y=419+Math.min(105,Math.floor((1090-rowH*games.length-groups.length*headerH)/4));
+      const headerH=mixed?111:0,gap=30;
+      const available=(mixed?1172:1090)-groups.length*headerH-gap*(groups.length-1);
+      const rowH=Math.min(221,Math.floor(available/games.length));
+      let y=(mixed?337:419)+Math.min(105,Math.floor((available-rowH*games.length)/4));
       for(const {league:lg,fixtures,round} of groups){
        if(mixed){
-        c.fillStyle='#243c49';c.fillRect(75,y,867,37);
-        badge(c,'league-'+lg,86,y+4,29);
-        label(c,themes[lg].label,124,y+27,27,'#f2f7fa');
-        label(c,round,924,y+26,23,'#c6d6e5','right',410);
+        if(lg!==groups[0].league)y+=gap;
+        c.fillStyle='#142431';c.fillRect(75,y,867,headerH-6);
+        c.fillStyle='#243c49';c.fillRect(75,y,867,48);
+        badge(c,'league-'+lg,93,y+5,38);
+        label(c,themes[lg].label,145,y+35,32,'#f2f7fa','left',350);
+        label(c,round,923,y+33,25,'#dce6ef','right',410);
+        drawClock(c,state,lg,fixtures,y+61,true);
         y+=headerH;
        }
        for(const g of fixtures){
@@ -474,19 +493,7 @@
       label(c,mixed?tr('MAÇ GÜNÜ','GAME DAY'):palette.label,mixed?75:174,259,76,'#f7fafc','left',535);
       label(c,mixed?tr('BASKETBOL TAHMİNLERİ','BASKETBALL FORECASTS'):tr('SKOR TAHMİNLERİ','SCORE FORECASTS'),76,310,36,palette.accent);
       const state=stateAt(timing,time);
-      const clock=periodClock(state,leagues,lang);
-      label(c,clock.title,75,372,40,'#eaf3fb','left',324);
-      const periods=timing.periods.length;
-      const units=periods===5?4.5:4;
-      const progress=state.q+(state.q>=4?.5:1)*state.part;
-      const barX=414,barW=528;
-      c.fillStyle='#ffffff24';c.fillRect(barX,348,barW,10);
-      c.fillStyle=palette.accent;c.fillRect(barX,348,barW*progress/units,10);
-      for(let i=0;i<periods;i++){
-        const x=barX+i*barW/units;
-        if(i>0){c.fillStyle='#c9dce4';c.fillRect(x-1,342,2,23);}
-        label(c,i===4?'OT':'Q'+(i+1),x+5,384,20,state.q===i?'#fff':'#91a8bc');
-      }
+      if(!mixed)drawClock(c,state,leagues[0],games,348,false);
       if(mode==='single')drawSingle(c,games[0],state);else drawGroup(c,state);
       label(c,tr('+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR','18+ · STATISTICAL PREDICTION · NOT A RESULT'),510,1564,26,'#c2d0d9','center',855);
       c.restore();
