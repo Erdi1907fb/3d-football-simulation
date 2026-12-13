@@ -1,3 +1,7 @@
+## V378 · 2026-12-13 · Codex
+
+assets/predict-ui.js ortak replay ve kadroları hazır tutar. Kullanıcı skor değiştirirse orijinal maç kaydını değiştirmeden hedef skoru yeni 11-11 senaryosuna verir. Bitmiş maçlar salt okunur kalır.
+
 ## V377 · 2026-12-13 · Codex
 
 V377 geç gol aralığı assets/predict-video.js içinde, sevinç sesinin yumuşak bitişi assets/predict-audio.js içinde. Testler tests/late-goal-audio.cjs ve tests/v323-results-predict.cjs.

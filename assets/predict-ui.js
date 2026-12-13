@@ -22,7 +22,7 @@
     fixtureOrder: ['Videoda fikstür sırasını kullan', 'Use fixture order in the video'],
     selectAll: ['İlk 10’u seç', 'Select first 10'], selectNone: ['Temizle', 'Clear'], build: ['Analiz et ve tahminleri hazırla', 'Analyse and predict'],
     step3: ['3 · Tahminler', '3 · Predictions'], empty: ['Maç seçip analiz et.', 'Pick matches and analyse.'],
-    editNote: ['Altı lig ve üç UEFA kupasında skor ve maç olayları 11-11 analizinden alınır.', 'Scores and events in the six leagues and three UEFA competitions come from the 11v11 analysis.'],
+    editNote: ['Skora dokunarak değiştir. Video senaryosu maç verileriyle yeniden hazırlanır. Kayıtlı tahmin değişmez.', 'Tap a score to rebuild the video using match data. The saved prediction stays unchanged.'],
     disclaimer: ['Tahmin, iddaa bülteninin oranları (marj çıkarılmış 1/X/2 ve gol çizgileri) ile iddaa istatistiklerinin (puan durumu, son maçlar, aralarındaki maçlar) birleşimidir. Momentum grafiği bu tahmine göre çizilen bir senaryodur; gerçek maç verisi değildir. +18', 'Predictions combine the iddaa prices (margin-free 1/X/2 and goal lines) with iddaa statistics (table, recent results, head-to-head). The momentum chart is a scenario drawn from that prediction, not live data. 18+'],
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
@@ -375,7 +375,7 @@
     return hits.length === 1 ? hits[0] : null;
   }
 
-  async function syncReplayPredictions(predictions, odds) {
+  async function syncReplayPredictions(predictions, odds, override=null) {
     if (!predictions.some(p => competitionId(p.match) || p.match.stats?.forecast?.id)) return predictions;
     let bulletin, preparation = Promise.resolve();
     async function resolveReplay(match) {
@@ -456,14 +456,22 @@
         const { match } = prediction, forecast = match.stats?.forecast;
         if (!forecast?.id && !competitionId(match)) return prediction;
         try {
-          const { replay, lineups } = await resolveReplay(match);
+          const source = override ? prediction.replaySource : await resolveReplay(match);
+          const {lineups}=source;
+          // Keep the published replay immutable. The goal ledger belongs to its original score.
+          const replay=override?{...source.replay,targetScore:override,goalLedger:undefined}:source.replay;
           const teams = window.SekmeCatalog.pair(replay.home || replay.fixture.home, replay.away || replay.fixture.away);
           const story = await renderStory(token,replay,teams,lineups);
+          if(override){
+            const actual=P.scoreAt(story,story.endMinute||90);
+            if(actual.some((n,i)=>n!==override[i]))throw Error('score-mismatch');
+          }
           story.momentum = P.predictionMomentum(match, replay.expectedGoals, story);
+          if(override)return {...prediction,score:override,story,edited:true,original:prediction};
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
             expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
           const p = P.predict({ ...match, round:replay.fixture?.videoRound, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
-          return { ...p, replaySynced:true };
+          return { ...p, replaySynced:true, replaySource:source };
         } catch (e) { return { ...prediction, replayFailure:e.message }; }
       }));
     } finally { resetWorker(); }
@@ -532,7 +540,9 @@
     finally { building = false; prepareVideo(); count(); }
   };
 
+  let edits=Promise.resolve();
   function renderPreds() {
+    preds=preds.map(p=>p.pending?{...p,pending:false}:p);
     const box = $('prPreds'); box.textContent = '';
     preds.forEach((p, i) => {
       const d = document.createElement('div'); d.className = 'pred';
@@ -554,14 +564,64 @@
       const top = document.createElement('div'); top.className = 'top';
       const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
       const sc = document.createElement('div'); sc.className = 'sc';
-      const mk = side => { const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 9; inp.value = p.score[side]; inp.setAttribute('aria-label', side ? p.match.away : p.match.home);
-        inp.readOnly = Boolean(competitionId(p.match));
-        inp.onchange = () => { if (inp.readOnly) { inp.value = p.score[side]; return; } const v = Math.max(0, Math.min(9, Math.round(Number(inp.value) || 0))); inp.value = v; const s = p.score.slice(); s[side] = v; preds[i] = Object.assign({}, p, { score: s, story: P.timeline(p.match, s[0], s[1], p.info.lh, p.info.la, p.match.stats?.insight), edited: true }); renderPreds(); prepareVideo(); };
-        return inp; };
-      const dash = document.createElement('span'); dash.textContent = '–'; dash.style.margin = '0';
-      sc.append(mk(0), dash, mk(1)); top.append(b, sc);
-      const sm = document.createElement('small'); sm.textContent = P.reason(p, en ? 'en' : 'tr') + (p.edited ? tr(' · skor elle değiştirildi', ' · score edited') : '');
-      d.append(top, sm);
+      const original=p.original||p;
+      let active=p,revision=0,timer;
+      const sm=document.createElement('small'), reset=document.createElement('button');
+      reset.type='button';
+      reset.textContent=tr('Tahmine dön','Restore forecast')+' · '+original.score.join('–');
+      const reason=()=>P.reason(original,en?'en':'tr')+(active.edited?tr(' · Video skoru değiştirildi',' · Custom video score'):'');
+      sm.textContent=reason();reset.hidden=!active.edited;
+      const inputs=[0,1].map(side=>{
+        const input=document.createElement('input');
+        input.type='text';input.inputMode='numeric';input.pattern='[0-9]';input.autocomplete='off';
+        input.enterKeyHint='done';input.value=p.score[side];
+        input.setAttribute('aria-label',side?p.match.away:p.match.home);
+        input.onfocus=()=>input.select();
+        input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+        input.oninput=()=>{
+          const digits=input.value.replace(/[^0-9]/g,'');
+          input.value=digits.slice(-1);
+          changeScore();
+        };
+        input.onblur=()=>{if(!input.value){input.value=active.score[side];changeScore()}};
+        return input;
+      });
+      const dash=document.createElement('span');dash.textContent='–';
+      sc.append(inputs[0],dash,inputs[1]);top.append(b,sc);d.append(top,sm,reset);
+      reset.onclick=()=>{inputs.forEach((el,k)=>el.value=original.score[k]);changeScore()};
+      function changeScore(){
+        const job=++revision;
+        clearTimeout(timer);
+        const current=()=>job===revision&&d.isConnected&&preds[i]===active;
+        if(!current())return;
+        clearExport();
+        active={...active,pending:true};preds[i]=active;
+        reset.hidden=false;prepareVideo();
+        if(inputs.some(el=>el.value==='')){sm.textContent=tr('Skoru gir.','Enter the score.');return}
+        const score=inputs.map(el=>Number(el.value));
+        function commit(next){
+          if(!current())return;
+          active=next;preds[i]=next;reset.hidden=!next.edited;
+          sm.textContent=reason();clock=0;prepareVideo();
+        }
+        if(score.every((n,k)=>n===original.score[k]))return commit(original);
+        sm.textContent=tr('Senaryo hazırlanıyor…','Rebuilding scenario…');
+        timer=setTimeout(()=>{
+          edits=edits.then(async()=>{
+            if(!current())return;
+            const {match,info}=original;
+            const next=original.replaySource
+              ? (await syncReplayPredictions([original],{},score))[0]
+              : {...original,score,original,edited:true,story:P.timeline(match,...score,info.lh,info.la,match.stats?.insight)};
+            if(!next.edited||next.replayFailure)throw Error('scenario');
+            commit(next);
+          }).catch(()=>{
+            if(!current())return;
+            inputs.forEach((el,k)=>el.value=original.score[k]);commit(original);
+            sm.textContent=tr('Senaryo kurulamadı. İlk tahmine dönüldü.','Scenario unavailable. Original forecast restored.');
+          });
+        },380);
+      }
       if (p.story.lineups) {
         const lineup = document.createElement('details'), summary = document.createElement('summary');
         summary.textContent = tr('11-11 ile ortak ilk 11’ler', 'Starting XIs shared with 11v11');
@@ -656,7 +716,7 @@
     return [h, a].map(color => '#' + color.toString(16).padStart(6, '0'));
   }
   function spec(lang) {
-    if (building || !preds.length || preds.some(p => competitionId(p.match) && !p.replaySynced)) return null;
+    if (building || !preds.length || preds.some(p => p.pending || (competitionId(p.match) && !p.replaySynced))) return null;
     const layout = $('prLayout').value;
     const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
@@ -694,6 +754,7 @@
     for (const id of ['prFixtureOrder','prMixLeagues','prMixOrder']) $(id).disabled = disabled;
   }
   function prepareVideo() {
+    $('prPreds').inert=busy;
     const s = spec($('prLang').value);
     video = s ? PV.createShow(s) : null;
     clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);

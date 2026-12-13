@@ -423,7 +423,7 @@
 
   const competitions = [
     ['tr.1', 'tsl', 'Trendyol Süper Lig', 'Trendyol Süper Lig', /^(?:Türkiye |Trendyol |Turkish )?Süper Lig(?:i)?$/i],
-    ['en.1', 'epl', 'Premier Lig', 'Premier League', /^(?:İngiltere |English )?Premier Li(?:gi?|eague)$/i],
+    ['en.1', 'epl', 'Premier Lig', 'Premier League', /^(?:İngiltere |English )?Premier L(?:igi?|eague)$/i],
     ['es.1', 'liga', 'La Liga', 'La Liga', /^(?:İspanya |Spanish )?La\s?Liga$/i],
     ['de.1', 'bl', 'Bundesliga', 'Bundesliga', /^(?:Almanya |German )?Bundesliga$/i],
     ['it.1', 'seriea', 'Serie A', 'Serie A', /^(?:İtalya |Italian )?Serie A$/i],

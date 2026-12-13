@@ -1,3 +1,7 @@
+## V378 · 2026-12-13 · Codex
+
+Skor Tahmini 90 Dakika ekranında dokunmatik skor girişi, otomatik video senaryosu ve Tahmine dön düğmesi. İngilizce Premier League adı karma modda eşleştirilir.
+
 ## V377 · 2026-12-13 · Codex
 
 Futbol tahmin ve bitmiş maç videolarında devre ve maç sonu düdükleri geç golün sevinç sesini bekler. Tekli, çoklu ve karma düzenlerde önizleme ve dışa aktarım aynı çizelgeyi kullanır.

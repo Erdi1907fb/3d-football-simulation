@@ -1,3 +1,7 @@
+## V378 · 2026-12-13 · Codex
+
+Video skoru düzenlemesi tahmin arşivine yazılmaz. İlk kaydın gol sırası yalnız orijinal skora aittir. Kişisel senaryo yeniden oluşurken dışa aktarım kilitlenir. Eski ve gecikmiş yanıtlar uygulanmaz.
+
 ## V377 · 2026-12-13 · Codex
 
 Devre başına en geç gol esas alınır. Düdük için gerçek zamanda en az 1,65 saniye bırakılır. Sevinç sesi 120 ms önce sıfıra iner. Oyun saati devre sonunu aşmaz. Aynı anda birden fazla maçta gol olursa bekleme süreleri toplanmaz.

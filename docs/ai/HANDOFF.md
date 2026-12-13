@@ -1,3 +1,7 @@
+## V378 · 2026-12-13 · Codex
+
+T-558. V370–V377 tabanları üzerinde PHP kurulumundan sonra 630 dosya eşleşti. Mobil ve masaüstü tarayıcı kurulumları geçti. Fiziksel iOS ve canlı Hostinger kurulumu kullanıcıda. tests/browser-score-edit.cjs yerel HTTP sunucusunda test fikstürü ve gerçek 11-11 motorunu kullanır.
+
 ## V377 · 2026-12-13 · Codex
 
 T-557. V370–V376 üzerinde 630 dosya eşleşti. Mobil ve masaüstü Chromium kurulumları, 18 zamanlama senaryosu, gerçek kayıtlarla OfflineAudioContext örneği geçti. Üretim kurulumunu kullanıcı yapar. V376 ve sonraki teslimlerde özel indirme sayfası, tarayıcıda üretilen kod ve kurulum bağlantısı kullanılır. ZIP veya Drive kullanılmaz.
