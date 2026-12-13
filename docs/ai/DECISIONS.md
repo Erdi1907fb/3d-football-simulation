@@ -1,3 +1,7 @@
+## V379 · 2026-12-13 · Codex
+
+Dışa aktarım başında her dil için maç dizisini sabitle ve düzenlenen skorları gol akışıyla karşılaştır. Senaryo hatasında özgün tahmine sessiz dönüşü engelle.
+
 ## V378 · 2026-12-13 · Codex
 
 Video skoru düzenlemesi tahmin arşivine yazılmaz. İlk kaydın gol sırası yalnız orijinal skora aittir. Kişisel senaryo yeniden oluşurken dışa aktarım kilitlenir. Eski ve gecikmiş yanıtlar uygulanmaz.

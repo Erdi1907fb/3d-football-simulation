@@ -542,6 +542,7 @@
 
   let edits=Promise.resolve();
   function renderPreds() {
+    clearExport();
     preds=preds.map(p=>p.pending?{...p,pending:false}:p);
     const box = $('prPreds'); box.textContent = '';
     preds.forEach((p, i) => {
@@ -617,8 +618,7 @@
             commit(next);
           }).catch(()=>{
             if(!current())return;
-            inputs.forEach((el,k)=>el.value=original.score[k]);commit(original);
-            sm.textContent=tr('Senaryo kurulamadı. İlk tahmine dönüldü.','Scenario unavailable. Original forecast restored.');
+            sm.textContent=tr('Senaryo kurulamadı. Skoru tekrar gir veya tahmine dön.','Scenario unavailable. Re-enter the score or restore the forecast.');
           });
         },380);
       }
@@ -755,18 +755,21 @@
   }
   function prepareVideo() {
     $('prPreds').inert=busy;
+    const locked = busy || building || preds.some(p=>p.pending);
+    for (const id of ['prMatches','prDays','prComp','prAll','prNone','prLoad','prBuild']) $(id).inert=locked;
+    for (const id of ['prLang','prSpeed','prTitle','prSub','prAudio','prSoftware']) $(id).inert=busy;
     const s = spec($('prLang').value);
     video = s ? PV.createShow(s) : null;
     clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = $('prCover').disabled = !ok;
-    $('prLayout').disabled = busy || building;
+    $('prLayout').disabled = locked;
     $('prFramingControl').hidden = isSingle();
     $('prFraming').disabled = busy;
     $('prMomentumWidthControl').hidden = isSingle();
     $('prMomentumWidth').disabled = busy;
     $('prTitleControl').hidden = isMixed();
-    setOrderDisabled(busy || building);
+    setOrderDisabled(locked);
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();
@@ -798,8 +801,8 @@
     video.draw(ctx, clock);
     $('prSeek').value = String(Math.round(clock / video.duration * 1000));
   }
-  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = $('prMomentumWidth').onchange = prepareVideo;
-  $('prTitle').oninput = $('prSub').oninput = () => { if (video) prepareVideo(); };
+  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = $('prMomentumWidth').onchange = () => {clearExport(); prepareVideo()};
+  $('prTitle').oninput = $('prSub').oninput = () => { clearExport(); if (video) prepareVideo(); };
 
   // ---- sound
   let ac = null, voice = null, trackFor = null, trackJob = null, whistles = null;
@@ -840,7 +843,8 @@
 
   function videoName(s, v) {
     const day = istDay(s.preds[0].match.kickoff);
-    return 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + s.lang + (s.safeFraming ? '-reels' : '') + (v.speed > 1 ? '-' + v.speed + 'x' : '') + '.mp4';
+    const scores = s.preds.some(p=>p.edited) ? '-' + s.preds.map(p=>p.score.join('-')).join('_') : '';
+    return 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + s.lang + (s.safeFraming ? '-reels' : '') + (v.speed > 1 ? '-' + v.speed + 'x' : '') + scores + '.mp4';
   }
   function portraitSize(quality) {
     return SekmeVideo.size ? SekmeVideo.size(quality, 'portrait') : { width: 1080, height: 1920 };
@@ -873,8 +877,7 @@
   };
 
   // ---- export (1080p or 1440p from the shared resolution picker, 60 FPS)
-  async function render(lang, onProgress) {
-    const s = spec(lang); if (!s) return null;
+  async function render(s, onProgress) {
     await fontsReady;
     const v = PV.createShow(s);
     const q = SekmeVideo.quality(), sz = portraitSize(q);
@@ -896,13 +899,27 @@
   }
   async function exportLangs(langs) {
     if (busy || !video) return;
+    const snapshots = langs.map(spec);
+    if (snapshots.some(s => !s)) return;
+    for (const s of snapshots) {
+      s.preds = s.preds.slice();
+      for (const p of s.preds) {
+        if (!p.edited) continue;
+        const actual = P.scoreAt(p.story, p.story.endMinute || 90);
+        if (actual.some((n,i) => n !== p.score[i])) {
+          clearExport();
+          status(tr('Skor ve gol akışı uyuşmuyor. Skoru tekrar gir.', 'Score and goals differ. Re-enter the score.'));
+          return;
+        }
+      }
+    }
     busy = true; playing = false; controller = new AbortController(); $('prCancel').hidden = false; prepareVideo();
     clearExport();
     try {
       for (let i = 0; i < langs.length; i++) {
-        const lang = langs[i], postSpec = spec(lang);
+        const lang = langs[i], postSpec = snapshots[i];
         const makeCopy = shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: dateLabel(shareLang, postSpec.preds) });
-        const { r, name, cover } = await render(lang, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
+        const { r, name, cover } = await render(postSpec, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
         const u = SekmeVideo.resultUrl(r); outs.push({url:u, result:r});
         const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         if (langs.length === 1) {

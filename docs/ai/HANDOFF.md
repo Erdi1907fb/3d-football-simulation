@@ -1,3 +1,7 @@
+## V379 · 2026-12-13 · Codex
+
+MP4_DIR tanımlıysa tests/browser-score-edit.cjs üç düzende MP4 indirip ffmpeg ile son bölümden kare çıkarır. Mobil Chromium testi fiziksel iOS paylaşımını kapsamıyor.
+
 ## V378 · 2026-12-13 · Codex
 
 T-558. V370–V377 tabanları üzerinde PHP kurulumundan sonra 630 dosya eşleşti. Mobil ve masaüstü tarayıcı kurulumları geçti. Fiziksel iOS ve canlı Hostinger kurulumu kullanıcıda. tests/browser-score-edit.cjs yerel HTTP sunucusunda test fikstürü ve gerçek 11-11 motorunu kullanır.

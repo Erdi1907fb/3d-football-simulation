@@ -1,3 +1,4 @@
+- T-559 · done · codex · V379 MP4 skor doğrulaması. files: assets/predict-ui.js, tahmin.html, tests/browser-score-edit.cjs.
 - T-558 · done · codex · V378 Mobil skor ve video senaryosu. files: assets/predict-ui.js, assets/predict-engine.js, tahmin.html, tests/browser-score-edit.cjs.
 - T-557 · done · codex · V377 Son gol ve düdük zamanlaması. files: assets/predict-video.js, assets/predict-audio.js, tahmin.html, tests/late-goal-audio.cjs.
 - T-556 · done · codex · V376 Basketbol haftalık raporları ve video üst bilgisi. files: server/basketball.php, cron.php, basketbol-api.php, basketbol.html, assets/basketball*, assets/predict-video.js, tahmin.html, tests/basketball*.

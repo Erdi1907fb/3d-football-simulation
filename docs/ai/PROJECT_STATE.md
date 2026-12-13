@@ -1,3 +1,7 @@
+## V379 · 2026-12-13 · Codex
+
+V370–378 üzerinden V379 kurulumunda 630 dosya doğrulandı. Test fikstüründe üç düzende indirilen MP4 karelerinde 3-0 görüldü.
+
 ## V378 · 2026-12-13 · Codex
 
 assets/predict-ui.js ortak replay ve kadroları hazır tutar. Kullanıcı skor değiştirirse orijinal maç kaydını değiştirmeden hedef skoru yeni 11-11 senaryosuna verir. Bitmiş maçlar salt okunur kalır.

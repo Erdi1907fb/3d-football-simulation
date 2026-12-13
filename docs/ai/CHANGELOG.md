@@ -1,3 +1,7 @@
+## V379 · 2026-12-13 · Codex
+
+Özel skorlar MP4 adına ekleniyor. Skor, sıralama veya düzen değişince eski indirme kapatılıyor.
+
 ## V378 · 2026-12-13 · Codex
 
 Skor Tahmini 90 Dakika ekranında dokunmatik skor girişi, otomatik video senaryosu ve Tahmine dön düğmesi. İngilizce Premier League adı karma modda eşleştirilir.
