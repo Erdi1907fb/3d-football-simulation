@@ -26,6 +26,7 @@
       g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(0.0001, dur);
       src.connect(fl); fl.connect(g); g.connect(master); src.start(0);
     }
+    const stops=(spec.cues||[]).filter(c=>c.kind==='whistleHalf'||c.kind==='whistleFull').map(c=>c.t);
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
@@ -33,10 +34,15 @@
         if (!spec.goal) continue;
         const src = ctx.createBufferSource(); src.buffer = spec.goal;
         const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2600; fl.Q.value = 0.5;
-        const g = ctx.createGain(), end = Math.min(dur, c.t + Math.min(3.4, spec.goal.duration));
-        g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(LEVEL.goal, c.t + 0.35);
-        g.gain.setValueAtTime(LEVEL.goal, Math.max(c.t + 0.4, end - 1.4)); g.gain.linearRampToValueAtTime(0.0001, end);
-        src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end + 0.05);
+        const nextStop=Math.min(Infinity,...stops.filter(t=>t>c.t));
+        const end=Math.min(dur,c.t+3.4,c.t+spec.goal.duration,nextStop-.12);
+        if(end<=c.t)continue;
+        const span=end-c.t,g=ctx.createGain();
+        g.gain.setValueAtTime(0,c.t);
+        g.gain.linearRampToValueAtTime(LEVEL.goal,c.t+Math.min(.35,span*.25));
+        g.gain.setValueAtTime(LEVEL.goal,end-Math.min(1.4,span*.42));
+        g.gain.linearRampToValueAtTime(0,end);
+        src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
         if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }

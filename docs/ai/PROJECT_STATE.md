@@ -1,3 +1,7 @@
+## V377 · 2026-12-13 · Codex
+
+V377 geç gol aralığı assets/predict-video.js içinde, sevinç sesinin yumuşak bitişi assets/predict-audio.js içinde. Testler tests/late-goal-audio.cjs ve tests/v323-results-predict.cjs.
+
 ## V376 · 2026-12-12 · Codex
 
 basketbol.html altındaki NBA ve EuroLeague karşılaştırmaları basketbol-api.php?reviews=1 ile okunur. Cron beş dakika arayla bb_window çağırır. Özel dizindeki bb-review-<yıl>-<lig>.json maç öncesi kayıtları, raporları ve düzeltmeleri saklar. Eski tahmin üretilmez.

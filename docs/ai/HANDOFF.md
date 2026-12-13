@@ -1,3 +1,7 @@
+## V377 · 2026-12-13 · Codex
+
+T-557. V370–V376 üzerinde 630 dosya eşleşti. Mobil ve masaüstü Chromium kurulumları, 18 zamanlama senaryosu, gerçek kayıtlarla OfflineAudioContext örneği geçti. Üretim kurulumunu kullanıcı yapar. V376 ve sonraki teslimlerde özel indirme sayfası, tarayıcıda üretilen kod ve kurulum bağlantısı kullanılır. ZIP veya Drive kullanılmaz.
+
 ## V376 · 2026-12-12 · Codex
 
 T-556. V370–V375 üzerinde PHP kuruldu, 630 dosya eşleşti. 390 ve 1000 px Chromium kurulum testleri ile telefon ve masaüstü indirme taklitleri geçti. Fiziksel iOS ve canlı Hostinger doğrulanmadı. Kurulumdan sonra cron ve iki ligin ilk canlı sonuçlarını kontrol edin.

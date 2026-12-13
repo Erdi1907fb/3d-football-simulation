@@ -65,7 +65,7 @@ A.equal(P.theme('UEFA Şampiyonlar Ligi').key, 'ucl'); A.equal(P.theme('AFC Asya
 A.equal(P.theme('UEFA Avrupa Ligi').key, 'uel'); A.equal(P.theme('UEFA Konferans Ligi').key, 'uecl'); A.equal(P.theme('Türkiye Süper Lig').key, 'tsl');
 const pv = PV.createShow({ preds: preds.concat(preds).slice(0, 10), lang: 'en', crests: {} });
 A.ok(Math.abs(pv.duration - (0.4 + 45 + 2.4 + 2.6)) < 1e-6, '1x: kick-off at once, 90 minutes in 45 s, 2.4 s break, 2.6 s full time (~50 s)');
-const pv2 = PV.createShow({ preds, lang: 'tr', crests: {}, speed: 2 });
+const pv2 = PV.createShow({ preds:preds.map(p=>({...p,story:{...p.story,goals:[]}})), lang: 'tr', crests: {}, speed: 2 });
 A.ok(Math.abs(pv2.sections.game[1] - pv2.sections.game[0] - (45 / 2 + 1.2)) < 1e-6 && pv2.speed === 2, '2x halves the match time');
 A.ok(PV.createShow({ preds, speed: 3 }).sections.halfTime.reduce((a, b) => b - a) >= 1.1 - 1e-9, 'break stays longer than the whistle at 3x');
 // Whistles: kick-off, half time (two blows), second-half kick-off, full time (three blows), from the site's recordings
@@ -122,9 +122,9 @@ const note = { match: { id: 'single-schedule', home, away, league: { name: 'UEFA
       { min: 80, side: 1, type: 'sub', count: 3 }] } };
 const mark = { width: 640, height: 640 }, leagueMark = { width: 640, height: 640 };
 const paint = PV.createShow({ layout:'single', preds:[note], lang:'en', logo:mark, leagueLogo:leagueMark });
-A.ok(Math.abs(paint.duration - 50.4) < 1e-7);
 A.deepEqual(paint.cues.filter(c => c.kind.startsWith('whistle')).map(c => c.kind), ['whistleStart','whistleHalf','whistleStart','whistleFull']);
 const [first, second] = paint.addedTime;
+A.ok(Math.abs(paint.duration - (50.4+1.65-first*45/(90+first+second))) < 1e-7);
 A.ok(first && second);
 A.match(paint.matchClock(paint.sections.halfTime[0] - .03), /^45\+/);
 A.match(paint.matchClock(paint.sections.ft[0] - .03), /^90\+/);

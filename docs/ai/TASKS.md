@@ -1,3 +1,4 @@
+- T-557 · done · codex · V377 Son gol ve düdük zamanlaması. files: assets/predict-video.js, assets/predict-audio.js, tahmin.html, tests/late-goal-audio.cjs.
 - T-556 · done · codex · V376 Basketbol haftalık raporları ve video üst bilgisi. files: server/basketball.php, cron.php, basketbol-api.php, basketbol.html, assets/basketball*, assets/predict-video.js, tahmin.html, tests/basketball*.
 - T-555 · done · codex · V375 Soru bazlı cevaplar ve lig saatleri. files: assets/quiz-ui.js, assets/quiz-video.js, assets/basketball-video.js, quiz.html, basketbol.html, tests/browser-quiz.cjs, tests/basketball-video.cjs.
 - T-554 · partial · codex · V374 Karma saat, saha ve Football Quiz Studio yayıma hazır. Eksik özel 3B ve seslendirme modları QUIZ-V374.md içinde. files: quiz*.html, assets/quiz*, assets/basketball-video.js, tools/quiz-data.py, tests/*quiz*.cjs.

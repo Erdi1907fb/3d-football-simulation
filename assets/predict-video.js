@@ -100,14 +100,21 @@
     }
     const minuteDuration = D / (90 + addedFirst + addedSecond);
     const tGame = T_INTRO / SP, tReg1 = tGame + 45 * minuteDuration;
-    const tHT = tReg1 + addedFirst * minuteDuration;
+    // Use the latest goal across all visible rows. Real seconds are independent of playback speed.
+    const goalTicks=preds.flatMap(p=>p.story.goals.map(tick));
+    function closePeriod(start,from,to,added=0) {
+      const end=start+(to-from+added)*minuteDuration;
+      const last=Math.max(-Infinity,...goalTicks.filter(m=>m>from&&m<=to));
+      return Math.max(end,start+(last-from)*minuteDuration+1.65);
+    }
+    const tHT = closePeriod(tGame,0,split,finished?0:addedFirst);
     const tH2 = tHT + Math.max(1.1, T_HT / SP), tReg2 = tH2 + 45 * minuteDuration;
-    const tRegEnd = tReg2 + addedSecond * minuteDuration;
-    const tExtra = extra ? tRegEnd + 1.65/SP : tRegEnd;
-    const tExtraHalf = tExtra + (extra ? (15+extraFirst)*minuteDuration : 0);
-    const tExtraSecond = tExtraHalf + (extra ? 1.1/SP : 0);
-    const tPlayEnd = extra ? tExtraSecond + (15+extraSecond)*minuteDuration : tRegEnd;
-    const tPens = tPlayEnd + (hasShootout ? 1.3/SP : 0);
+    const tRegEnd = closePeriod(tH2,split,regulationEnd,finished||sharedEnd?0:addedSecond);
+    const tExtra = extra ? tRegEnd + Math.max(1.5,1.65/SP) : tRegEnd;
+    const tExtraHalf = extra ? closePeriod(tExtra,regulationEnd,extraSplit) : tExtra;
+    const tExtraSecond = tExtraHalf + (extra ? Math.max(1,1.1/SP) : 0);
+    const tPlayEnd = extra ? closePeriod(tExtraSecond,extraSplit,lastMinute) : tRegEnd;
+    const tPens = tPlayEnd + (hasShootout ? 1.5 : 0);
     const kickPace = Math.max(.42,.8/SP);
     const tFT = tPens + shootout.length*kickPace;
     const duration = tFT + Math.max(1.7,T_FT/SP);
@@ -116,7 +123,7 @@
       if (t < tH2) return split;
       if (t < tRegEnd) return clamp(split+(t-tH2)/minuteDuration,split,regulationEnd);
       if (!extra || t < tExtra) return regulationEnd;
-      if (t < tExtraHalf) return regulationEnd+(t-tExtra)/minuteDuration;
+      if (t < tExtraHalf) return Math.min(extraSplit,regulationEnd+(t-tExtra)/minuteDuration);
       if (t < tExtraSecond) return extraSplit;
       return clamp(extraSplit+(t-tExtraSecond)/minuteDuration,extraSplit,lastMinute);
     };
@@ -129,7 +136,7 @@
       const firstAdded = addedFirst && t >= tReg1 && t < tHT;
       const secondAdded = addedSecond && t >= tReg2 && t < tRegEnd;
       let prefix = firstAdded ? '45+' : secondAdded ? '90+' : '';
-      let elapsed = firstAdded ? (t-tReg1)/minuteDuration : secondAdded ? (t-tReg2)/minuteDuration : (finished&&t>=tH2?m-addedFirst:m);
+      let elapsed = firstAdded ? Math.min(addedFirst,(t-tReg1)/minuteDuration) : secondAdded ? Math.min(addedSecond,(t-tReg2)/minuteDuration) : (finished&&t>=tH2?m-addedFirst:m);
       if (extra && t >= tExtra) {
         const secondHalf = t >= tExtraSecond;
         const progress = m - (secondHalf ? extraSplit : regulationEnd);

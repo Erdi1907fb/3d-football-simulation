@@ -1,3 +1,7 @@
+## V377 · 2026-12-13 · Codex
+
+Devre başına en geç gol esas alınır. Düdük için gerçek zamanda en az 1,65 saniye bırakılır. Sevinç sesi 120 ms önce sıfıra iner. Oyun saati devre sonunu aşmaz. Aynı anda birden fazla maçta gol olursa bekleme süreleri toplanmaz.
+
 ## V376 · 2026-12-12 · Codex
 
 NBA haftası New York pazartesi, EuroLeague tur ve aşama bazlı. Son kayıtlı maç önü tahmini, uzatma dahil video skoru ile karşılaştırılır. Eksikler isabet hesabına girmez. Takım başına ortalama mutlak hata raporlanır. Tam haftaların hataları 60 gün ölçekli üstel ağırlık ve küçük örneklem azaltmasıyla hücum, savunma ve saha tarafına dağıtılır. Ek düzeltme takım başına en çok üç sayıdır. Mevcut sezon formu ayrı güncellenir.
