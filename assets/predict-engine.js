@@ -432,6 +432,14 @@
     ['uel', 'uel', 'UEFA Avrupa Ligi', 'UEFA Europa League', /^(?:UEFA )?(?:Avrupa Ligi|Europa League)$/i],
     ['uecl', 'uecl', 'UEFA Konferans Ligi', 'UEFA Conference League', /^(?:UEFA )?(?:(?:Avrupa )?Konferans Ligi|(?:Europa )?Conference League)$/i]
   ].map(([id, themeKey, tr, en, pattern]) => ({ id, tr, en, pattern, theme: THEMES.find(t => t.key === themeKey) }));
+  for (const [id,c] of Object.entries((typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{}))) {
+    const labels = [c.tr,c.en,...c.aliases].map(n=>n.toLocaleLowerCase('tr-TR'));
+    const pattern = {test:n=>labels.includes(String(n).trim().toLocaleLowerCase('tr-TR'))};
+    const theme={key:id,logo:c.logo,re:pattern,tr:c.tr.toLocaleUpperCase('tr-TR'),en:c.en.toUpperCase(),
+      bg:[c.dark,'#080e19'],accent:c.accent,accent2:'#fff',home:c.accent,away:'#edf3ff',streak:[c.accent,'#fff',c.accent]};
+    THEMES.unshift(theme);
+    competitions.push({id,tr:c.tr,en:c.en,theme,pattern,cup:true});
+  }
   function competitionFor(league) {
     const name = String(league?.name || '').trim();
     return competitions.find(c => c.id === league?.id || c.pattern.test(name));

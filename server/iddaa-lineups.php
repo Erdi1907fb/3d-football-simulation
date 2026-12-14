@@ -91,6 +91,7 @@ function idl_team_same(string $a, string $b): bool {
 
 /* iddaa event id of a fixture: same kick-off (±10 min), both clubs the same, exactly one candidate. */
 function idl_event(array $m, array $cfg, DateTimeImmutable $now, ?callable $fetcher = null): ?int {
+    if(($m['source']['name']??'')==='iddaa'&&!empty($m['source']['eventId']))return (int)$m['source']['eventId'];
     $kick = strtotime((string)($m['kickoff'] ?? '')); if (!$kick) return null;
     $p = 'events?st=1&type=0&version=0';
     $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact', $fetcher)[$p] ?? null;
@@ -118,7 +119,7 @@ function idl_compact(string $p, array $d): ?array {
                 'x' => is_numeric($r['px'] ?? null) ? (float)$r['px'] : null, 'y' => is_numeric($r['py'] ?? null) ? (float)$r['py'] : null,
                 'j' => is_numeric($r['j'] ?? null) ? (int)$r['j'] : null, 'r' => (bool)($r['r'] ?? false), 'i' => (bool)($r['i'] ?? false), 's' => (bool)($r['s'] ?? false)];
         }
-        return ['n' => (string)($t['n'] ?? ''), 'f' => (string)($t['f'] ?? ''), 'm' => (string)($t['m'] ?? ''), 'p' => $rows];
+        return ['logo'=>ca_logo($t['lu']??''),'n' => (string)($t['n'] ?? ''), 'f' => (string)($t['f'] ?? ''), 'm' => (string)($t['m'] ?? ''), 'p' => $rows];
     };
     $h = $team($d['h'] ?? null); $a = $team($d['a'] ?? null);
     if (!$h && !$a) return null;
@@ -353,6 +354,14 @@ function pp_iddaa_enrich(array $m, array $teams, array $cfg, DateTimeImmutable $
         $ttl = $kick && $kick - $now->getTimestamp() < 10800 ? 120 : 900;
         $doc = idd_get_many([$p], $cfg, $now, $ttl, 'idl_compact', $fetcher)[$p] ?? null;
         if (!$doc) { pp_lineup_trace('iddaa', 'no-lineup'); return $teams; }
+        if(!$fetcher && function_exists('dc_logos')){
+            $x=['league'=>['name'=>$m['competition']??'']];
+            foreach(['home'=>'h','away'=>'a'] as $side=>$k){
+                $raw=$doc['data'][$k]??[];
+                $x[$side]=['name'=>$raw['n']??'','logo'=>$raw['logo']??''];
+            }
+            try{dc_logos($cfg,[$event=>$x]);}catch(Throwable $e){error_log('Cup lineup logos unavailable');}
+        }
         $probable = (bool)$doc['data']['pl'];
         foreach (['home' => 'h', 'away' => 'a'] as $side => $k) {
             $i = $side === 'home' ? 0 : 1; $raw = $doc['data'][$k] ?? null; if (!$raw) continue;

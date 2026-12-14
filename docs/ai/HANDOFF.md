@@ -1,3 +1,7 @@
+## V380 · 2026-12-14 · Codex
+
+T-560. V370–379 kopyalarının her birinde kurulum sonrası 648 dosya eşleşti. tests/v380-cups.php, v323-league-identity, v323-results-predict ve v326-predict-events geçti. 14 Aralık bülteninden 11 kupa karşılaşması, beş kadro çifti ve on arma ile yerel deneme yapıldı. Chromium tekli, çoklu, karma ve Zaragoza–Barcelona 5v5 hazırlığı denendi. Her kupa için dışa aktarım ve fiziksel telefon test edilmedi. Hostinger kurulumunu kullanıcı yapar.
+
 ## V379 · 2026-12-13 · Codex
 
 MP4_DIR tanımlıysa tests/browser-score-edit.cjs üç düzende MP4 indirip ffmpeg ile son bölümden kare çıkarır. Mobil Chromium testi fiziksel iOS paylaşımını kapsamıyor.

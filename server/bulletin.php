@@ -5,7 +5,7 @@ function s3_team(array $t):array{return array_intersect_key($t,array_flip(['id',
 function s3_fixture(array $m,array $state):array{return ['id'=>$m['id'],'date'=>$m['date'],'kickoff'=>$m['kickoff']??null,'competition'=>$m['competition'],'competitionId'=>$m['competitionId'],'home'=>s3_team($m['home']),'away'=>s3_team($m['away']),'neutral'=>$m['neutral']??false,'timeConfirmed'=>$m['timeConfirmed']??false,'predictionAvailable'=>isset($state['predictions'][$m['id']]),'forecastStatus'=>isset($state['predictions'][$m['id']])?'ready':(!empty($m['result'])?'unavailable-after-kickoff':'preparing'),'result'=>$m['result']??null,'comparison'=>!empty($m['result'])&&isset($state['predictions'][$m['id']])?s3_comparison($state['predictions'][$m['id']],$m['result']):null,'source'=>array_intersect_key($m['source']??[],array_flip(['name','fetchedAt','cached']))];}
 function s3_bulletin(array $state,array $cfg,DateTimeImmutable $now):array {
  $dates=s3_window($now);[$today,$tomorrow]=$dates;$matches=[];$big=[];
- foreach($state['matches']??[]as$m){if(!in_array($m['source']['name']??'',['ESPN','TFF','BSD'],true)||pp_big_cancelled($m))continue;if(in_array($m['date'],array_slice($dates,0,pp_publication_days($m)+1),true))$matches[]=s3_fixture($m,$state);$info=pp_big_match_info($m);if($info&&in_array($m['date'],array_slice($dates,0,6),true)&&pp_in_publication_window($m,$now)&&empty($m['result'])&&pp_fixture_status($m,$now)==='scheduled')$big[]=array_merge(s3_fixture($m,$state),['bigMatch'=>$info,'releaseAt'=>pp_release_time($m)]);}
+ foreach($state['matches']??[]as$m){if(!in_array($m['source']['name']??'',['ESPN','TFF','BSD','iddaa'],true)||pp_big_cancelled($m))continue;if(in_array($m['date'],array_slice($dates,0,pp_publication_days($m)+1),true))$matches[]=s3_fixture($m,$state);$info=pp_big_match_info($m);if($info&&in_array($m['date'],array_slice($dates,0,6),true)&&pp_in_publication_window($m,$now)&&empty($m['result'])&&pp_fixture_status($m,$now)==='scheduled')$big[]=array_merge(s3_fixture($m,$state),['bigMatch'=>$info,'releaseAt'=>pp_release_time($m)]);}
  usort($big,fn($a,$b)=>strcmp($a['kickoff']??($a['date'].'T23:59'),$b['kickoff']??($b['date'].'T23:59')));
  usort($matches,fn($a,$b)=>strcmp($a['kickoff']??($a['date'].'T23:59'),$b['kickoff']??($b['date'].'T23:59')));
  return ['serverNow'=>$now->format(DATE_ATOM),'today'=>$today,'tomorrow'=>$tomorrow,'dates'=>$dates,'windowEnd'=>end($dates),'aheadDays'=>7,'pendingForecasts'=>pp_pending_forecasts($state,$now),'timezone'=>'Europe/Istanbul','generatedAt'=>$state['generatedAt']??null,'matches'=>$matches,'bigMatches'=>$big,'bigMatchAheadDays'=>5,'coverage'=>pp_public_health($state,$cfg,$now)['liveCoverage']??[],'todayReport'=>s3_report($state,$now,$today),'pollAfterSeconds'=>300];
@@ -19,7 +19,7 @@ function s3_replay(array $state,string $id,DateTimeImmutable $now):?array {
 }
 function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutable $now, ?callable $snapshot = null): ?array {
     $replay = s3_replay($state,$id,$now);
-    if (!$replay || !in_array($replay['fixture']['competitionId'],FR_COMPETITIONS,true)) return null;
+    if (!$replay || (!in_array($replay['fixture']['competitionId'],FR_COMPETITIONS,true) && !isset(dc_cups()[$replay['fixture']['competitionId']]))) return null;
     $replay['fixture']['videoRound'] = fr_video_round($state['matches'][$id] ?? [],$cfg['storage_dir'])
         ?? fr_video_round($state['predictions'][$id] ?? [],$cfg['storage_dir']);
     $fixture = array_replace($state['predictions'][$id] ?? [],$state['matches'][$id] ?? []);

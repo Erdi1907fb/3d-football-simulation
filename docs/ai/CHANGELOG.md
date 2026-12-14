@@ -1,3 +1,7 @@
+## V380 · 2026-12-14 · Codex
+
+Kupa şablonları, ortak maç kadroları, logo arşivi ve PNG indirme eklendi. TFF yarı final eşleşmeleri için https://www.tff.org/default.aspx?pageID=267&ftxtID=52116 esas alındı. Turkcell Süper Kupa için önceki kupa amblemi kullanılıyor.
+
 ## V379 · 2026-12-13 · Codex
 
 Özel skorlar MP4 adına ekleniyor. Skor, sıralama veya düzen değişince eski indirme kapatılıyor.

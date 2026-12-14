@@ -24,11 +24,12 @@
   /* brand names keep their own spelling in capitals (PREMIER, ENILIVE), so each competition carries both */
   const upper = (s, lang) => String(s || '').toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR');
   /* key -> { key, name, upper, accent, dark, logo (white mark for the dark scoreboards) } or null */
+  for(const [key,c] of Object.entries((typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{}))) T[key]={...c,upTr:c.tr.toLocaleUpperCase('tr-TR'),upEn:c.en.toUpperCase()};
   function theme(key, lang) {
     const t = typeof key === 'string' && Object.prototype.hasOwnProperty.call(T, key) ? T[key] : null;
     if (!t) return null;
     const name = lang === 'en' ? t.en : t.tr;
-    return { key, name, upper: lang === 'en' ? t.upEn : t.upTr, accent: t.accent, dark: t.dark, logo: 'assets/competitions/broadcast/' + key + '-light.png?v=126' };
+    return { key, name, upper: lang === 'en' ? t.upEn : t.upTr, accent: t.accent, dark: t.dark, logo: t.logo || 'assets/competitions/broadcast/' + key + '-light.png?v=126' };
   }
   /* theme from the page URL (?theme=..), or null for the plain studio */
   function fromLocation(search, lang) { try { return theme(new URLSearchParams(search).get('theme'), lang); } catch { return null; } }
@@ -55,7 +56,7 @@
   function iconSet(th, onload) {
     if (onload) waiting.push(onload);
     const done = () => { for (const f of waiting.splice(0)) try { f(); } catch {} };
-    if (!icons[th.key]) icons[th.key] = { light: load(th, done), dark: load({ logo: 'assets/competitions/broadcast/' + th.key + '-dark.png?v=126' }, done) };
+    if (!icons[th.key]) icons[th.key] = { light: load(th, done), dark: load({ logo: T[th.key]?.logo || 'assets/competitions/broadcast/' + th.key + '-dark.png?v=126' }, done) };
     return icons[th.key];
   }
   function boardHeight(th, w) { return w / 940 * (th && th.key === 'en.1' ? 132 : th && /^(tr|es|it|de|fr)\.1$/.test(th.key) ? 96 : 91); }

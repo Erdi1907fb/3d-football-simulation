@@ -160,7 +160,13 @@ function pp_players_preferred_complete(array $teams,int $kick,DateTimeImmutable 
 function pp_players_snapshot(array $m,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):array{
  pp_lineup_trace('__reset');
  foreach(['home','away']as$side)if(empty($m[$side]['espnId'])){$club=pp_club_entry($m[$side]);if($club)$m[$side]['espnId']=$club['espnId'];}
- $none=['version'=>1,'status'=>'unavailable','teams'=>[null,null],'asOf'=>$now->format(DATE_ATOM)];if(!pp_players_enabled($m))return array_merge($none,['status'=>'legacy']);$id=(string)($m['id']??'');$code=pp_players_code($m);$cfg['_lineup_deadline']=microtime(true)+min(20,(int)($cfg['players_max_seconds']??20));if(!preg_match('/^[a-f0-9]{24}$/',$id)||!$code)return $none;
+ $none=['version'=>1,'status'=>'unavailable','teams'=>[null,null],'asOf'=>$now->format(DATE_ATOM)];if(!pp_players_enabled($m))return array_merge($none,['status'=>'legacy']);$id=(string)($m['id']??'');if((function_exists('dc_cups')&&isset(dc_cups()[$m['competitionId']??'']))){
+     $roster=pp_club_complete($none,$m,$cfg,$now);
+     $roster['teams']=pp_iddaa_enrich($m,$roster['teams'],$cfg,$now,$fetcher);
+     if(count(array_filter($roster['teams'],fn($t)=>count($t['players']??[])===11))===2)$roster['status']='ready';
+     return $roster;
+ }
+ $code=pp_players_code($m);$cfg['_lineup_deadline']=microtime(true)+min(20,(int)($cfg['players_max_seconds']??20));if(!preg_match('/^[a-f0-9]{24}$/',$id)||!$code)return $none;
  $file=$cfg['storage_dir'].'/players-match-'.$id.'.json';$cached=pp_read($file);$hadCached=!empty($cached);$cached=pp_club_complete(pp_source_fixture_fallback($cached?:$none,$m),$m,$cfg,$now);$cached['version']=$cached['version']??0;$cached['selectionVersion']=$cached['selectionVersion']??0;
 
  // Starter identities may arrive late. They do not rewrite the analysis/score;

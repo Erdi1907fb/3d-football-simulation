@@ -41,6 +41,7 @@ function fr_video_week(array $match): ?int {
 
 function fr_video_round(array $match, string $storageDir): ?string {
     $competition = $match['competitionId'] ?? '';
+    if ($competition==='tr.super' && in_array($match['round']??'', ['semi-final','final'],true))return $match['round'];
     if (!in_array($competition, FR_COMPETITIONS, true)) return null;
     $raw = trim((string)($match['round'] ?? ''));
     $stage = $match['reviewStage'] ?? fr_stage($raw,false) ?? $match['videoStage'] ?? null;
@@ -79,6 +80,7 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
     $round = fr_video_round($fixture,$cfg['storage_dir']);
     if (!$round) return null;
     $policy = $cfg['video_knockout_rules'][$competition][$round] ?? null;
+    if ($competition==='tr.super' && in_array($round,['semi-final','final'],true)) $policy=['format'=>'single','decider'=>'extra-time'];
     if (in_array($competition,FR_EUROPE,true)) {
         if ($round === 'final') $policy = ['format'=>'single','decider'=>'extra-time'];
         elseif (preg_match('/^(playoff|round-of-16|quarter-final|semi-final)-leg-2$/D',$round))

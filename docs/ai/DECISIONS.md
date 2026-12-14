@@ -1,3 +1,7 @@
+## V380 · 2026-12-14 · Codex
+
+Bülten armaları için bilinen İddaa PNG adreslerini kullan. Eksik logoları tekrar dene. Dinamik logoları sürüm paketinden ayrı tut. Türkiye Süper Kupası yarı final ve finali tek maç uzatma kuralını kullanır. Bilinmeyen finalistleri üretme.
+
 ## V379 · 2026-12-13 · Codex
 
 Dışa aktarım başında her dil için maç dizisini sabitle ve düzenlenen skorları gol akışıyla karşılaştır. Senaryo hatasında özgün tahmine sessiz dönüşü engelle.

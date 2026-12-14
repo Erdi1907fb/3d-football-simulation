@@ -20,7 +20,8 @@
     world: ['Dünya Kupası', 'FIFA World Cup'],
   };
   const norm = n => String(n).toLocaleLowerCase('tr-TR').replace(/^(uefa|fifa)\s+/, '');
-  function competitionKey(fixture) {
+  for(const [id,c] of Object.entries((typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{})))competitionNames[id]=[c.tr,c.en,...c.aliases];
+function competitionKey(fixture) {
     const name = typeof fixture === 'string' ? fixture : (fixture && fixture.competition) || '', id = typeof fixture === 'object' ? fixture && fixture.competitionId : fixture;
     return id && competitionNames[id] ? id : Object.keys(competitionNames).find(k => competitionNames[k].some(n => norm(n) === norm(name.trim()))) || null;
   }

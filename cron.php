@@ -27,6 +27,8 @@ try {
     } catch (Throwable $e) {
         $result['finishedMatches']=['status'=>'retry','message'=>$e->getMessage()];
     }
+    try { $result['crestLibrary']=dc_warm($cfg,$clock); }
+    catch(Throwable $e){ $result['crestLibrary']=['status'=>'retry','message'=>$e->getMessage()]; }
     // Warm a bounded number of player snapshots without extending visitor refresh work.
     if(($result['status']??'')!=='locked')pp_players_warm($cfg,new DateTimeImmutable('now',new DateTimeZone($cfg['timezone'])));
     if(($result['status']??'')!=='locked')pp_write($cfg['storage_dir'].'/scheduler.json',[

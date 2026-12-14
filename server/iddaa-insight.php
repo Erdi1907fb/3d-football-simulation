@@ -599,6 +599,9 @@ function iq_insights(array $cfg, array $ids, DateTimeImmutable $now, ?callable $
         $x = iq_build($id, $P, $event, $now->getTimestamp());
         if ($x) $out[(string)$id] = $x;
     }
+    if (!$fetcher && function_exists('dc_logos')) {
+        try { dc_logos($cfg,$out); } catch(Throwable $e){ error_log('Logo queue: '.$e->getMessage()); }
+    }
     return $out;
 }
 
@@ -747,7 +750,7 @@ function iq_published_forecast(array $cfg, string $home, string $away, int $kick
 function iq_shared_event_fixture(array $state, array $event, string $competition): ?array {
     $listed = [];
     foreach ($state['matches'] ?? [] as $fixture) {
-        if (in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD'], true)) $listed[] = $fixture;
+        if (in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD','iddaa'], true)) $listed[] = $fixture;
     }
     foreach ([$listed,array_values($state['predictions']??[])] as $pool) {
         $hits = [];
@@ -775,7 +778,8 @@ function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now,
     foreach ($list['data'] ?? [] as $e) {
         $eventId = (int)$e['i'];
         if (!isset($want[$eventId])) continue;
-        $competition = fr_competition((string)($leagues[(string)$e['ci']]['n']??''));
+        $label = (string)($leagues[(string)$e['ci']]['n']??'');
+        $competition = fr_competition($label) ?? dc_key($label);
         if ($competition) {
             $fixture = iq_shared_event_fixture($state,$e,$competition);
             if (!$fixture) continue;

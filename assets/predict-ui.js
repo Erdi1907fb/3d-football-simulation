@@ -89,6 +89,7 @@
   const isSingle = () => $('prLayout').value === 'single';
   const isMixed = () => $('prLayout').value === 'mixed';
   const competitionId = m => P.competitionFor(m.league)?.id;
+  const requiresReplay = m => competitionId(m) && (!P.competitionFor(m.league)?.cup || m.stats?.sharedFixture || m.stats?.forecast?.id);
   const competitionName = c => tr(c.tr, c.en);
   let mixedLeagues = [];
   const clubName = (name, lang) => window.SekmeCatalog?.localName?.(name, lang) || name;
@@ -376,7 +377,7 @@
   }
 
   async function syncReplayPredictions(predictions, odds, override=null) {
-    if (!predictions.some(p => competitionId(p.match) || p.match.stats?.forecast?.id)) return predictions;
+    if (!predictions.some(p => requiresReplay(p.match) || p.match.stats?.forecast?.id)) return predictions;
     let bulletin, preparation = Promise.resolve();
     async function resolveReplay(match) {
       const forecast = match.stats?.forecast;
@@ -405,7 +406,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=365');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=380');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -454,7 +455,7 @@
     try {
       return await Promise.all(predictions.map(async (prediction, token) => {
         const { match } = prediction, forecast = match.stats?.forecast;
-        if (!forecast?.id && !competitionId(match)) return prediction;
+        if (!forecast?.id && !requiresReplay(match)) return prediction;
         try {
           const source = override ? prediction.replaySource : await resolveReplay(match);
           const {lineups}=source;
@@ -506,14 +507,14 @@
         return;
       }
       const prices = odds.events || {};
-      const forecasts = ms.map(m => P.predict({ ...m, stats:stats[String(m.id)] || null }, prices[String(m.id)], competitionId(m) ? null : undefined));
+      const forecasts = ms.map(m => P.predict({ ...m, stats:stats[String(m.id)] || null }, prices[String(m.id)], requiresReplay({...m,stats:stats[String(m.id)]}) ? null : undefined));
       status(tr('11-11 maç olayları eşleştiriliyor…', 'Matching the 11v11 replay events…'));
       const synced = await syncReplayPredictions(forecasts,prices);
       if (selectionMode === 'mixed' && selection.join(',') !== orderedMatches(picked).map(m => m.id).join(',')) {
         status(tr('Maç seçimi değişti. Tahminleri yeniden hazırla.', 'Match selection changed. Analyse again.'));
         return;
       }
-      const awaiting = synced.filter(p => competitionId(p.match) && !p.replaySynced);
+      const awaiting = synced.filter(p => requiresReplay(p.match) && !p.replaySynced);
       if (awaiting.length) {
         preds = [];
         renderPreds();
@@ -659,6 +660,7 @@
     });
   }
   async function loadCrests() {
+    const archive=await window.Next90CrestLibrary?.list()||[];
     const Cat = window.SekmeCatalog, Match = window.Next90ClubMatch;
     const jobs = [];
     for (const p of preds) for (const side of ['home', 'away']) {
@@ -668,7 +670,9 @@
       const src = team && Cat.logo(team);
       const browse = p.match.stats?.insight?.[side]?.logo;
       const remote = /^https:\/\/smart-images\.iddaa\.com\//.test(browse || '') ? browse : '';
-      jobs.push(Promise.all([loadImage(src), loadImage(remote)]).then(images => {
+      jobs.push(Promise.all([loadImage(src),window.Next90CrestLibrary
+        ? Next90CrestLibrary.load(archive,name,p.match.league?.name,remote,loadImage)
+        : loadImage(remote)]).then(images => {
         const best = images.filter(Boolean).sort((a, b) => Math.min(b.naturalWidth, b.naturalHeight) - Math.min(a.naturalWidth, a.naturalHeight))[0];
         if (best) crests[name] = best;
       }));
@@ -688,7 +692,9 @@
     const theme = competition?.theme || P.theme(p.match.league?.name);
     const remote = preds.filter(row => row.match.league?.id === p.match.league?.id)
       .map(row => row.match.stats?.league?.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || '')) || '';
-    leagueLogos[key] = (theme.logo && await loadImage(theme.logo + '?v=340')) || await loadImage(remote);
+    leagueLogos[key] = (theme.logo && await loadImage(theme.logo + '?v=340')) || await (window.Next90CrestLibrary
+      ? Next90CrestLibrary.load(await Next90CrestLibrary.list(),p.match.league?.name,'',remote,loadImage,'league')
+      : loadImage(remote));
   }
   function dateLabel(lang, matches = preds) {
     const ds = [...new Set(matches.map(p => istDay(p.match.kickoff)))].sort();
@@ -716,7 +722,7 @@
     return [h, a].map(color => '#' + color.toString(16).padStart(6, '0'));
   }
   function spec(lang) {
-    if (building || !preds.length || preds.some(p => p.pending || (competitionId(p.match) && !p.replaySynced))) return null;
+    if (building || !preds.length || preds.some(p => p.pending || (requiresReplay(p.match) && !p.replaySynced))) return null;
     const layout = $('prLayout').value;
     const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
@@ -1061,7 +1067,7 @@
   let selectedCompetition = P.competitions.find(c => c.id === 'ucl');
   let request = 0, renderedReport = null;
   const reviewButtons = new Map();
-  for (const competition of P.competitions) {
+  for (const competition of P.competitions.filter(c=>!c.cup)) {
     const button = reviewEl('button', 'review-comp');
     button.type = 'button';
     button.append(reviewImage(competition.theme.logo, ''), reviewEl('span', '', competitionName(competition)));

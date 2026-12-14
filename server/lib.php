@@ -15,6 +15,7 @@ require_once __DIR__.'/national-ratings.php';
 require_once __DIR__.'/national-squads.php';
 require_once __DIR__.'/national-transfermarkt.php';
 require_once __DIR__.'/iddaa-insight.php';
+require_once __DIR__.'/cup-archive.php';
 
 function pp_build_version(): ?string {
     $path=__DIR__.'/../VERSION';
@@ -32,6 +33,7 @@ function pp_config(): array {
     $cfg['big_match_ahead_days'] = 5;
     $cfg['publication_policy'] = '3d-v357-shared-eight-day-window';
     $cfg['live_sources_enabled'] = true;
+    $cfg['domestic_cups'] = true;
     $cfg['mackolik_enabled'] = false;
     $cfg['source_hosts'] = array_values(array_unique(array_merge($cfg['source_hosts'],['site.api.espn.com','site.web.api.espn.com','www.tff.org','www.fotmob.com','en.wikipedia.org','www.transfermarkt.com'])));
     // V136: tests never touch the live data directory.
@@ -358,13 +360,14 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             }
             try{
                 $sourceUrl=$job['url'];
-                try{$doc=$fetch($sourceUrl);}
+                try{$doc=$job['format']==='cup-bulletin'?dc_schedule($cfg,$now,$fetcher):$fetch($sourceUrl);}
                 catch(RuntimeException $e){
                     if($job['format']!=='espn-month'||!preg_match('/\b(?:403|429|5\d\d)\b/',$e->getMessage()))throw $e;
                     $sourceUrl=pp_espn_scoreboard_alternate($sourceUrl);
                     $doc=$fetch($sourceUrl);
                 }
-                if($job['format']==='espn-month'){
+                if($job['format']==='cup-bulletin') $matches=$doc;
+                elseif($job['format']==='espn-month'){
                     $job['observedAt']=$now->format(DATE_ATOM);$matches=pp_espn_month($doc,array_replace($job,['url'=>$sourceUrl]));
                     if(!$matches)foreach($state['matches']??[]as$known)if($known['competitionId']===$job['league']&&substr(str_replace('-','',$known['date']),0,6)===$job['month'])throw new RuntimeException('Empty live month conflicts with known season fixtures; cache retained');
                 }
@@ -439,6 +442,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
     }finally{flock($lock,LOCK_UN);fclose($lock);}
 }
 function pp_history_ready(array $match,array $history,DateTimeImmutable $now):bool {
+    if(isset(dc_cups()[$match['competitionId']??'']))return true;
     // V131: national teams are always forecast (recent internationals + squad-strength prior in pp_forecast).
     if(in_array($match['competitionId']??'',['unl','intl'],true))return true;
     $n=0;foreach($history as$m){if(($m['competitionId']??'')!==$match['competitionId']||empty($m['result']))continue;$at=!empty($m['kickoff'])?(new DateTimeImmutable($m['kickoff']))->modify('+150 minutes'):new DateTimeImmutable($m['date'].'T23:59:59+03:00');if($at<$now&&++$n>=3)return true;}return false;

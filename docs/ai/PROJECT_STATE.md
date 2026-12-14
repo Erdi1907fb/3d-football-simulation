@@ -1,3 +1,7 @@
+## V380 · 2026-12-14 · Codex
+
+13 ulusal turnuva için assets/domestic-cups.json ortak kaynaktır. Cron dc_warm ile tur başına en fazla beş maç ve 16 PNG işler. Özel crest-library dizinini yedekle. logos.php kayıtlı kimlikleri sunar. Takım ve turnuva logoları kaynağın kapsamına bağlıdır.
+
 ## V379 · 2026-12-13 · Codex
 
 V370–378 üzerinden V379 kurulumunda 630 dosya doğrulandı. Test fikstüründe üç düzende indirilen MP4 karelerinde 3-0 görüldü.

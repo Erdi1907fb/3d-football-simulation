@@ -4,6 +4,7 @@
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>1-Math.pow(1-clamp(x),3),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const themes=Object.freeze({
  ...D.styles,
+ ...Object.fromEntries(Object.entries((typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{})).map(([key,c])=>[key,{...c,key,cup:true,name:c.en,light:'#ffffff',secondary:c.accent}])),
  concept:Object.freeze({key:'concept',name:'Concept Match',accent:'#7faaff',dark:'#111e31',light:'#f1f5fc',secondary:'#2459dd'}),
  ucl:Object.freeze({key:'ucl',name:'UEFA Champions League',accent:'#36a9ff',dark:'#041267',light:'#f9fbff',secondary:'#0e43df'}),
  'en.1':Object.freeze({key:'en.1',name:'Premier League',accent:'#05f5ac',dark:'#37003c',light:'#ffffff',secondary:'#e90052'}),
@@ -14,7 +15,7 @@ const themes=Object.freeze({
  intl:Object.freeze({key:'intl',name:'International Friendly',accent:'#e6b54a',dark:'#15181e',light:'#f7f5ee',secondary:'#ffffff',nations:true})
 });
 function themeFor(fixture){return themes[M.competitionKey(fixture)]||null;}
-function visualAssets(fixture){const t=themeFor(fixture);if(t?.key==='concept')return{competitionIconLight:'assets/concept/trophy.png?v=79',competitionIconDark:'assets/concept/trophy.png?v=79'};return t?{competitionIconLight:'assets/competitions/broadcast/'+t.key+'-light.png?v=126',competitionIconDark:'assets/competitions/broadcast/'+t.key+'-dark.png?v=126'}:{};}
+function visualAssets(fixture){const t=themeFor(fixture);if(t?.cup)return {competitionIconLight:t.logo,competitionIconDark:t.logo};if(t?.key==='concept')return{competitionIconLight:'assets/concept/trophy.png?v=79',competitionIconDark:'assets/concept/trophy.png?v=79'};return t?{competitionIconLight:'assets/competitions/broadcast/'+t.key+'-light.png?v=126',competitionIconDark:'assets/competitions/broadcast/'+t.key+'-dark.png?v=126'}:{};}
 function text(c,t,x,y,size,color='#fff',align='left',bold=true,max){c.fillStyle=color;c.font=`${bold?'bold ':''}${size}px Arial`;c.textAlign=align;c.textBaseline='middle';if(max)c.fillText(String(t),x,y,max);else c.fillText(String(t),x,y);}
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
 function round(c,x,y,w,h,r,color){c.fillStyle=color;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();}
@@ -33,7 +34,18 @@ function kitBarLayout(fixture){const t=themeFor(fixture),xs=t?.domestic?D.kitBar
 function live(c,w,h,state,images,t,helpers,lang){const L=frameLayout(w,h,state.fixture),{x,y,width,f}=L,teams=state.teams,A=String(state.score[0]),B=String(state.score[1]),time=state.clockLabel??M.clock(state.minute),d=t.dark,a=t.accent;
  c.save();c.translate(x,y);c.scale(f,f);c.shadowColor='#0005';c.shadowBlur=12;c.shadowOffsetY=4;rect(c,0,0,940,86,d);c.shadowBlur=0;c.shadowOffsetY=0;
  const names=sharedNames(c,teams,170,25,15);
- if(t.domestic){c.save();c.scale(940/970,940/970);D.live(c,t,state,images);c.restore(); }else if(['ucl','uel','uecl','unl','intl'].includes(t.key)){
+ if(t.cup){
+  const n=N.prepare(c,teams,196,26,16);
+  gradient(c,0,0,940,88,d,'#091220');
+  rect(c,8,84,924,4,a);
+  image(c,images[0],42,42,48);named(c,n,0,76,42,'#fff');
+  named(c,n,1,864,42,'#fff','right');image(c,images[1],898,42,48);
+  round(c,282,10,66,64,10,'#fff');icon(c,images,315,42,54,true);
+  text(c,A,386,43,41,'#fff','center',true,62);
+  round(c,425,19,138,48,8,a);text(c,time,494,43,26,'#080f18','center',true,128);
+  text(c,B,601,43,41,'#fff','center',true,62);
+  rect(c,646,18,4,50,a);
+ }else if(t.domestic){c.save();c.scale(940/970,940/970);D.live(c,t,state,images);c.restore(); }else if(['ucl','uel','uecl','unl','intl'].includes(t.key)){
   const ucl=t.key==='ucl',nat=!!t.nations,n=N.prepare(c,teams,221,26,18),clockInk=ucl?'#06157b':t.key==='unl'?'#061a45':t.key==='intl'?'#15181e':'#101511',scoreInk=ucl?'#071b83':t.key==='unl'?'#071a4a':t.key==='intl'?'#15181e':'#101511',scoreFill=ucl||nat?'#f8fbff':a;
   if(ucl)gradient(c,0,0,940,88,'#092294','#040c47');else if(t.key==='unl'){gradient(c,0,0,940,88,'#0c2a6e','#040e2b');pattern(c,198,0,742,88,t,.22);}else if(t.key==='intl'){gradient(c,0,0,940,88,'#232832','#0d1015');pattern(c,198,0,742,88,t,.16);}else round(c,0,0,940,88,t.key==='uecl'?12:0,d);
   rect(c,0,0,78,88,d);icon(c,images,39,44,52);rect(c,78,0,120,88,ucl?'#f8fbff':a);text(c,time,138,44,29,clockInk,'center',true,112);

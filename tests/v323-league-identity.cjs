@@ -11,7 +11,8 @@ for (const k of keys) for (const lang of ['tr', 'en']) {
   const t = LI.theme(k, lang);
   A.equal(t.name, B.competitionName({ competitionId: k }, lang), k + ' ' + lang + ' name');
   A.equal(t.accent, B.themes[k].accent, k + ' accent'); A.equal(t.dark, B.themes[k].dark, k + ' dark');
-  A.ok(fs.existsSync(root + '/assets/competitions/broadcast/' + k + '-light.png') && fs.existsSync(root + '/assets/competitions/broadcast/' + k + '-dark.png'), k + ' logos');
+  const icons=B.visualAssets({competitionId:k});
+  for(const icon of [icons.competitionIconLight,icons.competitionIconDark,t.logo]) A.ok(fs.existsSync(root+'/'+icon.split('?')[0]),k+' logos');
 }
 A.equal(LI.theme('tr.1', 'tr').upper, 'TRENDYOL SÜPER LİG'); A.equal(LI.theme('tr.1', 'en').upper, 'TRENDYOL SUPER LIG');
 A.equal(LI.theme('ucl', 'tr').upper, 'UEFA ŞAMPİYONLAR LİGİ'); A.equal(LI.theme('ucl', 'en').upper, 'UEFA CHAMPIONS LEAGUE');
@@ -19,13 +20,13 @@ A.equal(LI.theme('concept', 'tr'), null); A.equal(LI.theme('next90', 'tr'), null
 A.equal(LI.fromLocation('?theme=uel&lang=en', 'en').name, 'UEFA Europa League'); A.equal(LI.fromLocation('?home=1', 'tr'), null);
 A.equal(LI.label(LI.theme('en.1', 'tr'), 'PENALTILAR'), 'PREMIER LİG · PENALTILAR'); A.equal(LI.label(null, 'PENALTIES'), 'PENALTIES');
 // lite SekmeMatch (car football page) == match.js for the scoreboard helpers
-const g = {}; g.globalThis = g; vm.createContext(g); vm.runInContext(read('assets/broadcast-lite.js'), g);
+const g = {}; g.globalThis = g; vm.createContext(g); vm.runInContext(read('assets/domestic-cups.js'),g); vm.runInContext(read('assets/broadcast-lite.js'), g);
 for (const k of [...keys, 'concept', 'world']) for (const lang of ['tr', 'en']) A.equal(g.SekmeMatch.competitionName({ competitionId: k }, lang), M.competitionName({ competitionId: k }, lang));
 for (const n of ['Süper Lig', 'Premier League', 'UEFA Champions League', 'Champions League', 'x']) A.equal(g.SekmeMatch.competitionKey(n), M.competitionKey(n), n);
 for (const m of [0, 3.5, 44.99, 90, 92.2]) A.equal(g.SekmeMatch.clock(m), M.clock(m));
 // the lite stack draws the league scoreboard
 const h = {}; h.globalThis = h; h.window = h; vm.createContext(h);
-for (const f of ['broadcast-lite', 'scoreboard-names', 'domestic-broadcast', 'broadcast', 'league-identity']) vm.runInContext(read('assets/' + f + '.js'), h);
+for (const f of ['domestic-cups','broadcast-lite', 'scoreboard-names', 'domestic-broadcast', 'broadcast', 'league-identity']) vm.runInContext(read('assets/' + f + '.js'), h);
 A.ok(h.SekmeBroadcast.competitionLive && h.Next90LeagueIdentity.board);
 A.ok(/st\.clockLabel\?\?M\.clock\(st\.minute\)/.test(read('assets/domestic-broadcast.js')), 'domestic boards take a mode clock cell');
 // every weekly mode page loads the helper before its UI, and the UI reads the league

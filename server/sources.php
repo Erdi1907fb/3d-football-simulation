@@ -78,6 +78,9 @@ function pp_source_jobs(array $cfg, DateTimeImmutable $now): array {
         }
     }
     if($cfg['normalized_feed_url'])$jobs['authorized']=['key'=>'authorized','url'=>$cfg['normalized_feed_url'],'format'=>'authorized','current'=>true,'interval'=>(int)$cfg['refresh_seconds']];
+    if(!empty($cfg['domestic_cups'])) $jobs['live/domestic-cups']=[
+        'key'=>'live/domestic-cups','current'=>true,'format'=>'cup-bulletin','league'=>'domestic-cups',
+        'url'=>'https://www.iddaa.com/','interval'=>600,'meta'=>['name'=>'Ulusal kupalar']];
     return pp_live_jobs($cfg,$now)+$jobs;
 }
 function pp_result_watch(array $job,array $state,DateTimeImmutable $now):bool {

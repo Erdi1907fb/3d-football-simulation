@@ -12,7 +12,7 @@
   'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'match.js?v=362'
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=380', 'match.js?v=380'
 ];
   let loading;
   function loadInPage() {
