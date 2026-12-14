@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl'];
+function fr_supported(string $id):bool{return in_array($id,FR_COMPETITIONS,true)||isset(DC_FEEDS[$id]);}
 const FR_EUROPE = ['ucl','uel','uecl'];
 const FR_NEUTRAL = ['home'=>0.0,'away'=>0.0,'pressure'=>0.0,'rest'=>0.0,'schedule'=>0.0,'club'=>0.0];
 
@@ -41,7 +42,10 @@ function fr_video_week(array $match): ?int {
 
 function fr_video_round(array $match, string $storageDir): ?string {
     $competition = $match['competitionId'] ?? '';
-    if ($competition==='tr.super' && in_array($match['round']??'', ['semi-final','final'],true))return $match['round'];
+    if(isset(DC_FEEDS[$competition])){
+        $map=pp_read("$storageDir/cup-stages-$competition.json");
+        return $map[$match['id']??'']??(($match['round']??'')?:null);
+    }
     if (!in_array($competition, FR_COMPETITIONS, true)) return null;
     $raw = trim((string)($match['round'] ?? ''));
     $stage = $match['reviewStage'] ?? fr_stage($raw,false) ?? $match['videoStage'] ?? null;
@@ -80,7 +84,17 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
     $round = fr_video_round($fixture,$cfg['storage_dir']);
     if (!$round) return null;
     $policy = $cfg['video_knockout_rules'][$competition][$round] ?? null;
-    if ($competition==='tr.super' && in_array($round,['semi-final','final'],true)) $policy=['format'=>'single','decider'=>'extra-time'];
+    if(isset(DC_FEEDS[$competition])&&!$policy&&!str_ends_with($round,'-leg-1')&&!str_starts_with($round,'group-')){
+        $decider=match($competition){
+            'en.shield','fr.super','de.super','it.super'=>'penalties',
+            'fr.cup','en.efl'=>$round==='final'||str_ends_with($round,'-leg-2')?'extra-time':'penalties',
+            'it.cup'=>$round==='final'||str_ends_with($round,'-leg-2')?'extra-time':'penalties',
+            'tr.super','en.fa','de.cup','es.super','es.cup'=>'extra-time',
+            'tr.cup'=>in_array($round,['quarter-final','semi-final','final'],true)?'extra-time':null,
+            default=>null
+        };
+        if($decider)$policy=['format'=>str_ends_with($round,'-leg-2')?'second-leg':'single','decider'=>$decider];
+    }
     if (in_array($competition,FR_EUROPE,true)) {
         if ($round === 'final') $policy = ['format'=>'single','decider'=>'extra-time'];
         elseif (preg_match('/^(playoff|round-of-16|quarter-final|semi-final)-leg-2$/D',$round))
@@ -107,7 +121,7 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
         $review = pp_read($cfg['storage_dir'].'/forecast-review-'.$competition.'.json');
         if (($review['season'] ?? '') === ($fixture['season'] ?? null)) {
             foreach ($review['rounds'][$firstRound]['matches'] ?? [] as $previous) {
-                if (empty($previous['kickoff']) || $previous['kickoff'] + 9000 > $cutoff || $cutoff - $previous['kickoff'] > 35*86400
+                if (empty($previous['kickoff']) || $previous['kickoff'] + 9000 > $cutoff || $cutoff - $previous['kickoff'] > (isset(DC_FEEDS[$competition])?90:35)*86400
                     || !idl_team_same($previous['home'],$fixture['away']['name']) || !idl_team_same($previous['away'],$fixture['home']['name'])
                     || !($score = fr_score($previous['result']['score'] ?? null))) continue;
                 $scores[$score['home'].':'.$score['away']] = [$score['away'],$score['home']];
@@ -121,11 +135,15 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
 
 function fr_context(array $m,array $history,DateTimeImmutable $now): array {
     $comp=$m['competitionId']; $kick=strtotime($m['kickoff']??'');
-    if (!$kick || !in_array($comp,FR_COMPETITIONS,true)) return [];
+    if (!$kick || !fr_supported($comp)) return [];
     $cup=in_array($comp,['ucl','uel','uecl'],true);
     $round=(int)($m['seasonRound']??$m['weeklyRound']??0);
     if (!$round && preg_match('/^(?:matchday|week|round)\s+(\d+)$/i', trim($m['round']??''),$match)) $round=(int)$match[1];
     $stage=$m['reviewStage']??($cup?fr_stage($m['round']??''):null);
+    if(isset(DC_FEEDS[$comp])){
+        [$label,$leg]=array_pad(explode('-leg-',($m['round']??'')?:'knockout',2),2,null);
+        $stage=['stage'=>$label,'leg'=>$leg?(int)$leg:null];
+    }
     $tables=$m['analysis']['iddaa']['tables']??[];
     $context=['round'=>$round?:null,'stage'=>$stage['stage']??($cup?'unverified':'league'),'leg'=>$stage['leg']??null];
     $previous=['home'=>null,'away'=>null]; $next=$previous; $aggregate=null;
@@ -192,7 +210,10 @@ function fr_recent_review_rows(array $rounds, int $cutoff, ?string $competition 
 
 function fr_global_review_rows(string $dir, int $cutoff): array {
     static $records = [];
-    if (!isset($records[$dir])) foreach (FR_COMPETITIONS as $competition) {
+    $epoch=$GLOBALS['fr_epoch'][$dir]??0;
+    static $loaded=[];
+    if(($loaded[$dir]??-1)!==$epoch){unset($records[$dir]);$loaded[$dir]=$epoch;}
+    if (!isset($records[$dir])) foreach (array_merge(FR_COMPETITIONS,defined('DC_FEEDS')?array_keys(DC_FEEDS):[]) as $competition) {
         $records[$dir][$competition] = pp_read("$dir/forecast-review-$competition.json")['rounds'] ?? [];
     }
     $all = [];
@@ -215,9 +236,19 @@ function fr_club_features(array $match, array $overall, array $scoped, bool $exp
                     : (($same[$club][$away] ??= idl_team_same($club,$away)) ? 'away' : null);
                 if (!$venue) continue;
                 $other = $venue === 'home' ? 'away' : 'home';
-                $n++;
+                $weight=1.0;
+                $src=$row['competitionId']??'';
+                if($scope==='overall' && $src!==($match['competitionId']??'') && (isset(DC_FEEDS[$src])||isset(DC_FEEDS[$match['competitionId']??'']))){
+                    // One-off cup games and rotated squads are weaker evidence outside that tournament.
+                    $super=str_ends_with($src,'.super')||$src==='en.shield';
+                    $weight=isset(DC_FEEDS[$src]) ? ($super ? .35 : .55) : .75;
+                    $age=max(0,(strtotime($match['kickoff']??'')-($row['kickoff']??0))/86400);
+                    $weight*=pow(.5,$age/120);
+                }
+                $n+=$weight;
                 $attack = max(-2,min(2,$row['result']['score'][$venue]-$row['prediction']['base'][$venue]));
                 $defence = max(-2,min(2,$row['result']['score'][$other]-$row['prediction']['base'][$other]));
+                $attack*=$weight;$defence*=$weight;
                 $scored += $attack;
                 $allowed += $defence;
                 if ($explain && $scope === 'overall' && isset($row['competitionId'])) {
@@ -324,6 +355,7 @@ function fr_model(string $dir,string $comp,string $family):array {
 }
 
 function fr_learning_phase(string $competition, string $stage): string {
+    if(isset(DC_FEEDS[$competition]))return explode('-leg-',$stage?:'knockout',2)[0];
     if (!in_array($competition,['ucl','uel','uecl'],true)) return 'league';
     return in_array($stage,['playoff','round-of-16','quarter-final','semi-final','final','knockout'],true) ? $stage : 'league-phase';
 }
@@ -390,17 +422,19 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
     static $byPhase = [], $crossByTime = [];
     $comp = $match['competitionId'];
     $phase = fr_learning_phase($comp,$stage);
-    $evidence = $byPhase[$dir][$cutoff][$comp][$phase] ??= fr_early_evidence($dir,$comp,$phase,$cutoff);
-    $cross = $crossByTime[$dir][$cutoff] ??= fr_global_review_rows($dir,$cutoff);
+    $epoch=$GLOBALS['fr_epoch'][$dir]??0;
+    $evidence = $byPhase[$dir][$epoch][$cutoff][$comp][$phase] ??= fr_early_evidence($dir,$comp,$phase,$cutoff);
+    $cross = $crossByTime[$dir][$epoch][$cutoff] ??= fr_global_review_rows($dir,$cutoff);
     $local = fr_club_features($match,$cross,$evidence['clubs'],true);
     $club = ['home'=>.09*$local['clubHome'],'away'=>.09*$local['clubAway']];
+    $squad=function_exists('dc_value_factor')?dc_value_factor($dir,$match,$cutoff):null;
     $rates = [];
     foreach ($club as $side=>$value) {
         $log = $evidence['confidence']*max(-.06,min(.06,$evidence['competitionLog'][$side]+$value));
-        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log)));
+        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+($side==='home'?1:-1)*($squad['log']??0))));
     }
     return ['rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
-        'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
+        'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'squadEvidence'=>$squad,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
 }
 
 function fr_early_assessment(array $rows): array {
@@ -423,7 +457,7 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     $comp=$match['competitionId']??'';
     $kick=strtotime($match['kickoff']??'');
     $cut=$now->getTimestamp();
-    if (!in_array($comp,FR_COMPETITIONS,true) || !$kick || $kick <= $cut ||
+    if (!fr_supported($comp) || !$kick || $kick <= $cut ||
         !empty($p['result']) || !empty($match['result']) || pp_forecast_protected($p) ||
         !isset($p['seed'],$p['expectedGoals']['home'],$p['expectedGoals']['away'])) return $p;
 
@@ -431,7 +465,7 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     $review=$p['forecastReview']??[];
     $baseline=$review['early']['baseline']??$p['expectedGoals'];
     $context=$review['context']??[];
-    $stage=$match['reviewStage']['stage']??$context['stage']??fr_stage($match['round']??'')['stage']??'';
+    $stage=($match['reviewStage']['stage']??(isset(DC_FEEDS[$comp])?(($match['round']??'')?:null):null))??$context['stage']??fr_stage($match['round']??'')['stage']??'';
     if (isset($review['base'],$context['features'],$p['quality']['modelVersion'])) {
         $model=fr_model($dir,$comp,$p['quality']['modelVersion']);
         if ($model) {
@@ -445,7 +479,7 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
         }
     }
     $early=fr_early_adjustment($dir,$match,$stage,$cut,$baseline);
-    if ($early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
+    if (!empty($early['squadEvidence']) || $early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
     $rates=$early['rates'];
     if (max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9) return $p;
 
@@ -781,17 +815,9 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
                 'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'earlyAssessment'=>fr_early_assessment($rows),'matches'=>$rows];
         }
         if ($keys) {
-            uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);
-            $families=[];
-            foreach ($review['rounds'] as $key=>$round) foreach ($round['matches'] as $r) if ($r['prediction']) $families[$r['prediction']['family']][$key][]=$r;
-            foreach ($families as $family=>$groups) {
-                $hash=hash('sha256',json_encode(array_map(fn($rows)=>array_map(fn($r)=>[$r['prediction'], $r['result']['score']],$rows),$groups),JSON_THROW_ON_ERROR));
-                if (($review['decision'][$family]['dataset']??'')===$hash) continue;
-                $candidate=fr_fit($groups,$review['models'][$family]??[]);
-                $review['decision'][$family]=$candidate+['dataset'=>$hash,'evaluatedAt'=>$now->format(DATE_ATOM)];
-                if ($candidate['status']==='promoted') $review['models'][$family]=['weights'=>$candidate['weights'],'version'=>substr($hash,0,12),'activatedAt'=>$now->format(DATE_ATOM)];
-            }
+            fr_train_closed($review,$now);
             pp_write($file,$review);
+            $GLOBALS['fr_epoch'][$dir]=($GLOBALS['fr_epoch'][$dir]??0)+1;
         }
         return ['status'=>$keys?'reviewed':'current','competition'=>$comp,'closedRounds'=>count($review['rounds']),'reviewedRounds'=>$keys,'decisions'=>$review['decision']??[]];
     } finally {flock($lock,LOCK_UN);fclose($lock);}
@@ -822,7 +848,7 @@ function fr_store_studio(array $cfg,array $body,DateTimeImmutable $now,?callable
             $fixtures[$date]=array_column($day['matches']??[], null,'id');
         }
         $fixture=$fixtures[$date][$row['id']]??null;
-        if (!$fixture||strtotime($fixture['kickoff'])!==$kick||!($comp=fr_competition($fixture['league']['name']??''))) continue;
+        if (!$fixture||strtotime($fixture['kickoff'])!==$kick||!($comp=fr_competition($fixture['league']['name']??'')??dc_key($fixture['league']['name']??''))) continue;
         $value=['kind'=>$kind,'id'=>$row['id'],'competition'=>$comp,'kickoff'=>$kick,'savedAt'=>$now->format(DATE_ATOM)];
         if ($kind==='90-minute') {
             if (!($score=fr_score($row['score']??null))) continue;
@@ -894,7 +920,7 @@ function fr_studio_read(string $path):array {
 /** Optional maintenance. Preserve every record, with its timestamps, in a smaller private archive. */
 function fr_compact_studio(array $cfg,DateTimeImmutable $now):int {
     $dir=$cfg['storage_dir'];$reviewed=[];
-    foreach (FR_COMPETITIONS as $comp) foreach (pp_read("$dir/forecast-review-$comp.json")['rounds']??[] as $round)
+    foreach (array_merge(FR_COMPETITIONS,defined('DC_FEEDS')?array_keys(DC_FEEDS):[]) as $comp) foreach (pp_read("$dir/forecast-review-$comp.json")['rounds']??[] as $round)
         foreach ($round['matches'] as $m) if (!empty($m['result']['eventId'])) $reviewed[(int)$m['result']['eventId']]=true;
     $count=0;
     foreach (glob("$dir/forecast-studio-*.json")?:[] as $path) {
@@ -943,4 +969,17 @@ function fr_studio_metrics(array $rows,string $dir):array {
         }
     }
     return ['90-minute'=>$score,'coupon'=>$coupon];
+}
+
+function fr_train_closed(array &$review,DateTimeImmutable $now):void {
+    uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);
+    $families=[];
+    foreach ($review['rounds'] as $key=>$round) foreach ($round['matches'] as $r) if ($r['prediction']) $families[$r['prediction']['family']][$key][]=$r;
+    foreach ($families as $family=>$groups) {
+        $hash=hash('sha256',json_encode(array_map(fn($rows)=>array_map(fn($r)=>[$r['prediction'], $r['result']['score']],$rows),$groups),JSON_THROW_ON_ERROR));
+        if (($review['decision'][$family]['dataset']??'')===$hash) continue;
+        $candidate=fr_fit($groups,$review['models'][$family]??[]);
+        $review['decision'][$family]=$candidate+['dataset'=>$hash,'evaluatedAt'=>$now->format(DATE_ATOM)];
+        if ($candidate['status']==='promoted') $review['models'][$family]=['weights'=>$candidate['weights'],'version'=>substr($hash,0,12),'activatedAt'=>$now->format(DATE_ATOM)];
+    }
 }

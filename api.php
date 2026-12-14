@@ -36,10 +36,10 @@ try{
     }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
         header('Cache-Control: public, max-age=30');
         $id=$_GET['competition']??'ucl';
-        if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
+        if(!is_string($id)||!fr_supported($id))throw new InvalidArgumentException('Unknown competition');
         require_once __DIR__.'/server/live-review.php';
         $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
-        $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'latest'=>lr_latest($cfg,$id,$data,$now)];
+        $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'latest'=>isset(DC_FEEDS[$id])?dc_latest($data):lr_latest($cfg,$id,$data,$now)];
     }else{
         header('Cache-Control: public, max-age=30');if($method!=='GET'){http_response_code(405);header('Allow: GET');echo '{"error":"read_only"}';exit;}
         $cached=pp_read_compact($cfg,$action,$now,is_string($_GET['id']??null)?$_GET['id']:null);if($cached!==null){$out=$cached;}else{
@@ -50,13 +50,14 @@ try{
         elseif($action==='report')$out=s3_report($state,$now);
         elseif($action==='forecast-review'){
             $id=$_GET['competition']??'ucl';
-            if(!in_array($id,FR_COMPETITIONS,true))throw new InvalidArgumentException('Unknown competition');
+            if(!is_string($id)||!fr_supported($id))throw new InvalidArgumentException('Unknown competition');
             $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
             $rows=array_merge(...array_column($data['rounds']??[],'matches'));
             $clubReports=fr_team_reports(fr_global_review_rows($cfg['storage_dir'],$now->getTimestamp()+1));
             $teamCompetitionReports=fr_team_reports(fr_recent_review_rows($data['rounds']??[],$now->getTimestamp()+1));
             $early=[];
-            foreach (in_array($id,['ucl','uel','uecl'],true)?['league-phase','knockout']:['league'] as $phase) {
+            $phases=isset(DC_FEEDS[$id])?array_unique(array_map(fn($key)=>fr_learning_phase($id,$key),array_keys($data['rounds']??[]))):(in_array($id,['ucl','uel','uecl'],true)?['league-phase','knockout']:['league']);
+            foreach ($phases as $phase) {
                 $early[$phase]=fr_early_evidence($cfg['storage_dir'],$id,$phase,$now->getTimestamp());
                 unset($early[$phase]['clubs']);
             }

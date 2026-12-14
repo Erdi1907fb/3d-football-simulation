@@ -16,6 +16,7 @@ require_once __DIR__.'/national-squads.php';
 require_once __DIR__.'/national-transfermarkt.php';
 require_once __DIR__.'/iddaa-insight.php';
 require_once __DIR__.'/cup-archive.php';
+require_once __DIR__.'/cup-review.php';
 
 function pp_build_version(): ?string {
     $path=__DIR__.'/../VERSION';
@@ -314,8 +315,8 @@ function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $n
         $state=pp_read($file);
         if (isset($state['predictions'][$id])) return $state;
         $fixture=$state['matches'][$id]??(pp_schedule_seed_apply($state,$now)['matches'][$id]??null);
-        if (!$fixture || !in_array($fixture['competitionId'],FR_COMPETITIONS,true) ||
-            !in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD'],true) || !pp_forecast_eligible($fixture,$now)) return null;
+        if (!$fixture || !fr_supported($fixture['competitionId']) ||
+            !in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD','iddaa'],true) || !pp_forecast_eligible($fixture,$now)) return null;
         $state['matches'][$id]=$fixture;
         $history=array_values($state['matches']);
         // Reuse cached evidence and the scheduled forecast builder. Provider refresh remains with cron.
@@ -394,6 +395,13 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         }}
         $all=pp_overlay_live($all,$sources,$jobs,$checks);
         $all=pp_shared_fixture_retain($all,$state);
+        $stageMaps=[];
+        foreach($all as $id=>$fixture){
+            $comp=$fixture['competitionId'];
+            if(!isset(DC_FEEDS[$comp]))continue;
+            $stageMaps[$comp]??=pp_read($cfg['storage_dir']."/cup-stages-$comp.json");
+            if($r=$stageMaps[$comp][$id]??null)$all[$id]['round']=$r;
+        }
         $seeded=pp_big_seed_apply(['matches'=>$all,'predictions'=>$state['predictions']??[]],$now);$all=$seeded['matches'];$history=array_values($all);$predictions=$seeded['predictions'];$rank=[];
         foreach($history as $m)if($m['result']&&$m['date']<$bulletinDay)foreach(['home','away']as$side){$id=$m[$side]['id'];$other=$side==='home'?'away':'home';$rank[$m['competitionId']][$id]=($rank[$m['competitionId']][$id]??0)+($m['result'][$side]>$m['result'][$other]?3:($m['result'][$side]===$m['result'][$other]?1:0));}
         foreach($rank as &$r)arsort($r);unset($r);$limit=(new DateTimeImmutable($bulletinDay))->modify('+'.(int)$cfg['publish_ahead_days'].' days')->format('Y-m-d');usort($history,fn($a,$b)=>strcmp($a['date'].($a['kickoff']??''),$b['date'].($b['kickoff']??'')));$dayCount=[];foreach($predictions as$p)$dayCount[$p['date']]=($dayCount[$p['date']]??0)+1;
@@ -456,7 +464,7 @@ function pp_forecast_eligible(array $m,DateTimeImmutable $now):bool {
     return true;
 }
 function pp_pending_forecasts(array $state,DateTimeImmutable $now):int {
-    $count=0;foreach($state['matches']??[]as$m)if(!isset($state['predictions'][$m['id']])&&in_array($m['source']['name']??'',['ESPN','TFF','BSD'],true)&&pp_forecast_eligible($m,$now))$count++;return $count;
+    $count=0;foreach($state['matches']??[]as$m)if(!isset($state['predictions'][$m['id']])&&in_array($m['source']['name']??'',['ESPN','TFF','BSD','iddaa'],true)&&pp_forecast_eligible($m,$now))$count++;return $count;
 }
 function pp_publication_needed(array $state,array $cfg,DateTimeImmutable $now):bool {
     return ($state['publicationPolicy']??'')!==$cfg['publication_policy'] || ($state['publicationDay']??substr($state['generatedAt']??'',0,10))!==pp_bulletin_day($now);

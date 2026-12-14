@@ -48,6 +48,7 @@ function pp_shared_fixture_team(array $team):string{
  static $map=null;$map??=pp_read(__DIR__.'/../assets/seasons/team-map.json');$name=trim((string)($team['name']??''));$canonical=pp_club_key($team);return (string)($map[$name]??$map[$canonical]??$canonical);
 }
 function pp_shared_fixture_same(array $a,array $b):bool{
+ if(isset(DC_FEEDS[$a['competitionId']??''])&&!empty($a['source']['eventId'])&&!empty($b['source']['eventId'])&&$a['source']['eventId']!=$b['source']['eventId'])return false;
  if(!empty($a['date'])&&!empty($b['date'])&&abs(strtotime($a['date'])-strtotime($b['date']))>21*86400)return false;
  if(in_array($a['competitionId']??'',['ucl','uel','uecl'],true)){
   if(!empty($a['espnEventId'])&&!empty($b['espnEventId'])&&(string)$a['espnEventId']!==(string)$b['espnEventId'])return false;

@@ -20,6 +20,10 @@ try {
     $result['buildVersion']=pp_build_version();
     require_once __DIR__.'/server/season-data.php';require_once __DIR__.'/server/week-forecast.php';
     $clock=new DateTimeImmutable('now',new DateTimeZone($cfg['timezone']));
+    if(($result['status']??'')!=='locked'){
+        try{$result['cupReview']=dc_tick($cfg,$clock);}catch(Throwable $e){$result['cupReviewError']=$e->getMessage();}
+        try{$result['squadEvidence']=dc_warm_values($cfg,$clock);}catch(Throwable $e){$result['squadEvidenceError']=$e->getMessage();}
+    }
     try{$season=ss_get($competition,$cfg,$clock);try{$result['forecastReview']=fr_review($cfg,$competition,$season,$clock);}catch(Throwable $e){$result['forecastReviewError']=$e->getMessage();}$result['weeklyCompetition']=$competition;$weeklyStarted=microtime(true);for($weeklyStep=0;$weeklyStep<3;$weeklyStep++){$result['weekly']=sw_prepare($cfg,$competition,$clock);if(($result['weekly']['status']??'')!=='prepared'||($result['weekly']['remaining']??0)===0||microtime(true)-$weeklyStarted>=10)break;}}catch(Throwable $e){$result['weeklyUpdateError']=$e->getMessage();}
     require_once __DIR__.'/server/finished-matches.php';
     try {

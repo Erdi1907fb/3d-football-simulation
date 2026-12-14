@@ -1,3 +1,4 @@
+- T-561 · done · codex · V381 Kupa öğrenme, kadro girdileri ve maç oyunları. files: server/cup-review.php, server/forecast-review.php, cron.php, api.php, assets/cup-rosters.js, assets/*-ui.js, tests/v381-review.php.
 - T-560 · done · codex · V380 Kupa kimlikleri ve logo arşivi. files: assets/domestic-cups.*, assets/crest-library.js, assets/competitions, assets/predict-*, assets/broadcast*, server/cup-archive.php, logos.php, cron.php, tests/v380-cups.php.
 - T-559 · done · codex · V379 MP4 skor doğrulaması. files: assets/predict-ui.js, tahmin.html, tests/browser-score-edit.cjs.
 - T-558 · done · codex · V378 Mobil skor ve video senaryosu. files: assets/predict-ui.js, assets/predict-engine.js, tahmin.html, tests/browser-score-edit.cjs.

@@ -1,3 +1,7 @@
+## V381 · 2026-12-14 · Codex
+
+server/cup-review.php ile 13 kupa fikstürü cron tarafından sırayla kontrol edilir. forecast-review-*.json içinde partial ilk sonuçtan itibaren görünür. Yalnızca rounds öğrenmeye girer. Kadro değerleri squad-values-*.json içinde özel tutulur. API forecast-review ve skor ekranında toplam 22 turnuva seçilir.
+
 ## V380 · 2026-12-14 · Codex
 
 13 ulusal turnuva için assets/domestic-cups.json ortak kaynaktır. Cron dc_warm ile tur başına en fazla beş maç ve 16 PNG işler. Özel crest-library dizinini yedekle. logos.php kayıtlı kimlikleri sunar. Takım ve turnuva logoları kaynağın kapsamına bağlıdır.

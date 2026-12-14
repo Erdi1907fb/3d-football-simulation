@@ -150,6 +150,12 @@
     const week = /^week-(\d+)$/.exec(round);
     if (week) return local(week[1] + '. Hafta', 'Matchweek ' + week[1]);
     const [stage, leg] = round.split('-leg-');
+    const numbered=/^(round-of|round|group)-(\d+)$/.exec(stage);
+    if(numbered){
+      const n=numbered[2];
+      return numbered[1]==='group'?local('Grup · '+n+'. maç','Group · Matchday '+n):numbered[1]==='round-of'?local('Son '+n,'Round of '+n):local(n+'. Tur','Round '+n);
+    }
+    if(stage==='preliminary')return local('Ön eleme','Preliminary round');
     const title = stageNames[stage];
     if (!title) return '';
     return local(...title) + (leg && stage !== 'final' ? ' · ' + local(leg + '. maç', 'Leg ' + leg) : '');
@@ -1067,7 +1073,7 @@
   let selectedCompetition = P.competitions.find(c => c.id === 'ucl');
   let request = 0, renderedReport = null;
   const reviewButtons = new Map();
-  for (const competition of P.competitions.filter(c=>!c.cup)) {
+  for (const competition of P.competitions) {
     const button = reviewEl('button', 'review-comp');
     button.type = 'button';
     button.append(reviewImage(competition.theme.logo, ''), reviewEl('span', '', competitionName(competition)));

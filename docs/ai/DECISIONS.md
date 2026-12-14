@@ -1,3 +1,7 @@
+## V381 · 2026-12-14 · Codex
+
+Turnuva dışı takım kanıtı için kupa 0,55, süper kupa 0,35, lig veya Avrupa maçından kupaya 0,75 başlangıç ağırlığı. 120 gün yarılanma. Kadro değeri en fazla 0,018 ve puan 0,006 log gol katsayısı. İki tarafta da en az 14 değer ve %70 kapsama gerekir. Bu başlangıç parametreleri ileri tarihli sonuçlarla izlenmeli. Manuel video skorları kalibrasyon verisi olmaz.
+
 ## V380 · 2026-12-14 · Codex
 
 Bülten armaları için bilinen İddaa PNG adreslerini kullan. Eksik logoları tekrar dene. Dinamik logoları sürüm paketinden ayrı tut. Türkiye Süper Kupası yarı final ve finali tek maç uzatma kuralını kullanır. Bilinmeyen finalistleri üretme.

@@ -1,3 +1,7 @@
+## V381 · 2026-12-14 · Codex
+
+T-561. V379 ve V380 üzerine kurulum sonrası 650 dosya eşleşti. tests/v381-review.php, v380-cups, forecast-review, live-review, v323-results, v326-iddaa-insight, v323-league-identity, v323-results-predict, v326-predict-events geçti. 14 Aralık kayıtlarında 11/11 kupa eşleşmesi ve iki gerçek kadro değeri okundu. Chromium’da Zaragoza–Barcelona için sekiz ek oyunun hazırlığı denendi. Her video dışa aktarılmadı. Bazı portreler bulunamadı. Fiziksel telefon ve canlı Hostinger kurulumu denenmedi.
+
 ## V380 · 2026-12-14 · Codex
 
 T-560. V370–379 kopyalarının her birinde kurulum sonrası 648 dosya eşleşti. tests/v380-cups.php, v323-league-identity, v323-results-predict ve v326-predict-events geçti. 14 Aralık bülteninden 11 kupa karşılaşması, beş kadro çifti ve on arma ile yerel deneme yapıldı. Chromium tekli, çoklu, karma ve Zaragoza–Barcelona 5v5 hazırlığı denendi. Her kupa için dışa aktarım ve fiziksel telefon test edilmedi. Hostinger kurulumunu kullanıcı yapar.
