@@ -5,7 +5,8 @@ const touch=(pressure,turn,w=1)=>Motion.runningTouch(runner,anchor,.64,pressure,
 assert.deepEqual(touch(0,0,0),anchor);
 assert(touch(0,0).z>touch(1,0).z && touch(0,0).z>touch(0,3).z);
 assert(touch(0,0).z<1);
-const m=Match.create(47),c=m.chances.find(c=>c.finish==='header');
+// V383: the early delivery in seed 47 now stays low. Seed 19 has an aerial cross.
+const m=Match.create(19),c=m.chances.find(c=>c.finish==='header');
 assert(c);
 const sample=t=>m.sample(c.start+c.pre+t);
 const contact=sample(Match.SHOT);

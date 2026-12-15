@@ -1,3 +1,7 @@
+## V383 · 2026-12-15 · Codex
+
+11v11 top taşıma ve savunma için player-motion, match, football-intent ve possession-engine. Ortak yürüyüş için athlete-motion. Penaltı, 5v5 ve araba futbolu ayarları kendi motorlarında. tests/v383-turns.cjs iki yöndeki dönüş, üç hızda ayak basışı ve 5v5 yaklaşmayı denetler.
+
 ## V382 · 2026-12-15 · Codex
 
 11v11 analiz maçlarında match.js, serbest oyunda possession-engine.js adım ve baskı verisini player-motion.js üzerinden kullanır. scene.js yeni hareketleri oyuncu alanlarıyla etkinleştirir.

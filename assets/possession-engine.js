@@ -85,7 +85,8 @@ function simulate(c,initial,foot,attempt){
   const front=nearest&&relative(nearest,dir),blocked=front&&gap(me,front)<3.2&&front.x>me.x-.5;// V188: shield only against a goal-side presser; with an open front the carrier drives on.
   if(pressure>.2&&blocked)opts.push({type:'shield',weight:.2+(1-beat)*pressure});
   if(free){if(sq.d<32&&Math.abs(me.z)<24&&sq.angle>.2)opts.push({type:'shot',weight:.25+sq.xg*18*(sq.blockers?.55:1)+(sq.d>16&&sq.d<28&&!sq.blockers?.9*(profile.traits?.shooting??.6):0)});}else if(me.x>27&&Math.abs(me.z)<23)opts.push({type:'shot',weight:.65+(me.x-27)/11});
-  const opportunity=Intelligence.finishingOpportunity(me,{x:52.5,z:0,width:7.32},opponents);if(free&&opportunity.clear&&opportunity.empty&&ball.y<.5&&gap(p,ball)<.85){shoot(p,t,null,pressure);return;}const viable=opportunity.clear?opts.filter(o=>o.type==='shot'||o.type==='pass'&&o.friend.x*dir>me.x+1&&Math.abs(o.friend.z)<3):opts;const selected=E.choose((viable.length?viable:opts).map(o=>({...o,creative:o.type==='through'?.9:o.type==='loft'?.4:0,utility:Math.log(Math.max(.0001,o.weight))})),profile.traits||E.character(p,profile),decisionRng,{pressure,fatigue:p.fatigue||0});nextDecision=t+((c.liveGeometry?.42:.35)+rng()*(c.liveGeometry?.75:.55))*(c.ai.tactics[p.team].style?.patience||1)*(free&&sq.d<20?.45:1);/* V267: decisive in the box */
+  const opportunity=Intelligence.finishingOpportunity(me,{x:52.5,z:0,width:7.32},opponents);if(free&&!p.keeper&&ball.y<.5&&gap(p,ball)<.85&&
+    (opportunity.clear&&opportunity.empty||sq.d<11.5&&sq.angle>.52&&!sq.blockers&&me.x>41)){shoot(p,t,null,pressure);return;}const viable=opportunity.clear?opts.filter(o=>o.type==='shot'||o.type==='pass'&&o.friend.x*dir>me.x+1&&Math.abs(o.friend.z)<3):opts;const selected=E.choose((viable.length?viable:opts).map(o=>({...o,creative:o.type==='through'?.9:o.type==='loft'?.4:0,utility:Math.log(Math.max(.0001,o.weight))})),profile.traits||E.character(p,profile),decisionRng,{pressure,fatigue:p.fatigue||0});nextDecision=t+((c.liveGeometry?.42:.35)+rng()*(c.liveGeometry?.75:.55))*(c.ai.tactics[p.team].style?.patience||1)*(free&&sq.d<20?.45:1);/* V267: decisive in the box */
   if(['pass','loft','cross','through'].includes(selected.type)){const f=selected.friend,target=selected.aim||Intent.lead(p,f,c.liveGeometry?14:18);release(p,target,t,selected.type,f.id);return;}
   if(selected.type==='shot'){
    // Extra chances may fail, rebound or turn into a counter; new goals are
@@ -108,7 +109,7 @@ function simulate(c,initial,foot,attempt){
    else if(kind==='intercept'){const cut=ahead[0],mate=players.filter(o=>o.team===p.team&&o.id!==p.id&&!o.keeper&&!o.dismissed).sort((a,b)=>gap(a,cut)-gap(b,cut))[0];release(p,{x:cut.x+(p.x-cut.x)*.08,z:cut.z+(p.z-cut.z)*.08},t,'pass',mate?.id??cut.id);}
    else{const near=rivals.sort((a,b)=>gap(a,p)-gap(b,p))[0],dx=near.x-ball.x,dz=near.z-ball.z,d=Math.hypot(dx,dz)||1,v=Math.min(6.5,2.2+d*.55),off=Math.min(1.05,d*.5);loose={...ball,x:ball.x+dx/d*off,z:ball.z+dz/d*off,vx:dx/d*v,vy:.25,vz:dz/d*v};ball={x:loose.x,y:ball.y,z:loose.z};/* the touch runs away from him: he cannot simply take it back */owner=null;control=null;action('heavyTouch',t,{actor:p.id,x:ball.x,z:ball.z});}}
   if(owner!=null&&!readyFinish&&!restartPlan&&t>=nextDecision)decide(players[owner],t);
-  if(tick%12===0||!world){const side=owner!=null?players[owner].team:flight?.team??lastPossession,dir=direction(side),ps=players.map(p=>relative(p,dir)),b={...relative(ball,dir),vx:loose?.vx||0,vz:loose?.vz||0},att=ps.filter(p=>p.team===side),def=ps.filter(p=>p.team!==side),phase=OF.phase(false,-b.x,t-turnoverAt,.5,c.ai.tactics[1-side].press);
+  if(tick%12===0||!world||owner!=null&&world.side!==players[owner].team){const side=owner!=null?players[owner].team:flight?.team??lastPossession,dir=direction(side),ps=players.map(p=>relative(p,dir)),b={...relative(ball,dir),vx:loose?.vx||0,vz:loose?.vz||0},att=ps.filter(p=>p.team===side),def=ps.filter(p=>p.team!==side),phase=OF.phase(false,-b.x,t-turnoverAt,.5,c.ai.tactics[1-side].press);
    world={oeOffsets:{},network:c.ai.openEngine?OE.supportNetwork(ps,side):null,side,dir,ps,b,attackers:att,defenders:def,plan:OF.defensivePlan(def,att,b,profiles,phase,previousPrimary,{press:c.ai.tactics[1-side].press})};world.collective=Collective.targets(players,ball,side,dir,profiles,c.ai.tactics,world.plan.primary,owner,{time:t,turnoverAt,flight,lastPass:giveAndGo});previousPrimary=world.plan.primary;
   }
   const sprint=new Set();const goals=players.map(p=>{const profile=profiles[p.id],role=profile.role,dir=world.dir,canon=relative(p,dir),isAttack=p.team===world.side,home=relative(initial[p.id],dir),b=world.b;let q;
@@ -118,8 +119,10 @@ function simulate(c,initial,foot,attempt){
    if(owner===p.id){
     const forward=direction(p.team);
     q=readyFinish?{x:p.x,z:p.z}:carryAim||{x:p.x+forward*2,z:p.z};
-    if(free&&p.x*forward>45&&Math.min(Math.abs(p.z),Math.abs(q.z))<14){
-     q={...q,x:Math.min(q.x*forward,47.5)*forward};
+    if(free&&p.x*forward>42&&Math.min(Math.abs(p.z),Math.abs(q.z))<14){
+     const stop=clamp((p.vx*forward)**2/18,0,2.5);
+     q={...q,x:Math.min(q.x*forward,46.7-stop)*forward};
+     if(!p.keeper&&p.x*forward>44&&Math.abs(p.z)<10)nextDecision=Math.min(nextDecision,t+.14);
      // Recover a playable angle before cutting across the face of goal.
      if(p.x*forward>49&&Math.abs(p.z)>9)q.z=p.z;
     }
@@ -143,14 +146,27 @@ function simulate(c,initial,foot,attempt){
    if(free&&!isAttack&&!p.keeper&&owner!=null&&!(duty&&['primary','cover'].includes(duty.mode))&&['CB','LB','RB','DM','CM'].includes(role)&&world.b.x>0&&canon.x<world.b.x+1.5){const x=Math.min(49,world.b.x+(52.5-world.b.x)*.42),z=world.b.z*.5+home.z*.25;q={x:x*dir,z:z*dir};sprint.add(p.id);}
    /* V317 counter: once the ball is won back, the striker and the wide forwards break forward at once */
    if(!free&&lossPlan?.done&&isAttack&&p.team===c.team&&!p.keeper&&owner!==p.id&&flight?.receiver!==p.id&&t-turnoverAt<7&&(p.id===c.team*11+(c.finisher??9)||['ST','CF','LW','RW','AM','LM','RM'].includes(role))){const striker=p.id===c.team*11+(c.finisher??9),x=Math.min(striker?38:32,Math.max(canon.x+6,world.b.x+(striker?12:7))),z=striker?clamp(canon.z*.45,-9,9):clamp(canon.z,-26,26);q={x:x*dir,z:z*dir};sprint.add(p.id);}
+   // Close the inside lane before challenging. The cover stays deeper,
+   // and tracks lateral runs instead of following the first defender.
+   if(dutyLocked&&(duty.mode==='primary'||duty.mode==='cover')&&!restartPlan){
+    const runner=old[owner],dist=gap(p,runner),cover=duty.mode==='cover';
+    const along=clamp((runner.vx||0)*dir,0,7),looseTouch=clamp((gap(runner,ball)-.55)/.42,0,1);
+    const depth=cover?3.6+.20*along:clamp(.72+.14*along-.54*looseTouch,.33,1.65);
+    const anticipate=cover?.24:clamp(.09+dist*.023,.10,.32);
+    const lane=clamp(runner.z/8,-1,1)*(cover?2.15:.36);
+    const follow=clamp((16-dist)/9,0,1);
+    q={x:lerp(q.x,clamp(runner.x*dir+depth,-50,50.4)*dir,follow),
+       z:lerp(q.z,runner.z+(runner.vz||0)*anticipate-lane,follow)};
+   }
    return{x:clamp(q.x,-50.5,51.5),z:clamp(q.z,-32.8,32.8)};
   });
   for(const p of players){if(p.dismissed)continue;E.workload(p,profiles[p.id].traits||E.character(p,profiles[p.id]),DT);const o=old[p.id],profile=profiles[p.id],q=goals[p.id],urgent=owner===p.id||flight?.receiver===p.id,shape=Steering.support(c,o,q,ball,world.side,world.dir),/* V171 tempo: only players involved in the phase sprint; the rest hold shape at a jog, and a dribbler is slower than a free runner */chasing=owner==null&&!flight&&gap(o,ball)<14,pressing=world.plan.primary===p.id||world.plan.cover===p.id,away=gap(o,ball),adrift=gap(o,q),effort=p.keeper||flight?.receiver===p.id||chasing||pressing||sprint.has(p.id)?1:owner===p.id?(()=>{const near=players.reduce((m,e)=>e.team!==p.team&&!e.keeper&&!e.dismissed?Math.min(m,gap(o,e)):m,99);return .80+.20*clamp((near-3)/5,0,1);})():Math.max(clamp(1.10-away/40,.50,1),adrift>13?.84:adrift>7?.68:0),desired=p.keeper||urgent?OF.arrive(o,q,profile.pace*effort,owner===p.id?.55:1.0):Steering.desired(o,shape,{...profile,pace:profile.pace*effort},old,false);
    for(const other of old){if(other.id===p.id||other.dismissed)continue;const d=gap(o,other);if(d<.92&&d>.001){desired.x+=(o.x-other.x)/d*(.92-d)*6;desired.z+=(o.z-other.z)/d*(.92-d)*6;}}
    const planned=Steering.avoid(o,old,desired),v=Motion.velocity(o,planned,profile,.9,DT);p.x=clamp(p.x+v.x*DT,-51,51.8);p.z=clamp(p.z+v.z*DT,-33.3,33.3);p.vx=v.x;p.vz=v.z;p.speed=Math.hypot(v.x,v.z);p.travel+=p.speed*DT;
    if(free){
-    p.gaitSteps=(o.gaitSteps||0)+p.speed*DT/clamp(.42+.2*p.speed,.6,2.1);
     p.accel=clamp((p.speed-(o.speed||0))/DT,-9,9);
+    const stride=clamp(.42+.2*p.speed,.6,2.1)*(1-.18*clamp(Math.abs(p.accel)/4,0,1)*clamp(p.speed/1.5,0,1));
+    p.gaitSteps=(o.gaitSteps||0)+p.speed*DT/stride;
    }
    p.imbalance=(p.imbalance||0)*Math.exp(-DT*4);p.bodyLean=Motion.turnLean(p,o,DT);p.heading=Intent.facing(p,ball,p.team===world.side,owner,DT);
    if(free){const d=p.heading-o.heading;p.turnRate=.8*(o.turnRate||0)+.2*clamp(Math.atan2(Math.sin(d),Math.cos(d))/DT,-4,4);}

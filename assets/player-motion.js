@@ -14,8 +14,11 @@ function runningTouch(p,anchor,steps,pressure,turn,weight){
  const phase=steps*.5-Math.floor(steps*.5),room=(1-.78*pressure)*(1-.55*Math.min(1,Math.abs(turn)/3));
  // Short push, longer roll back into reach. Smooth at each end of stride.
  const u=phase<.32?phase/.32:(1-phase)/.68,pulse=u*u*(3-2*u);
- const reach=.31+run*(.08+room*.60*pulse),side=.072*Math.cos(Math.PI*steps)*(p.id%2?1:-1);
- const x=f*.66+.34*p.vx/speed,z=g*.66+.34*p.vz/speed,w=weight*Math.min(1,forward/1.6);
+ // Keep the ball on the inside of a cut. Ease the push down as the hips
+ // turn away from the velocity vector, including across the +/- pi seam.
+ const cut=Math.tanh(turn*.47),alignment=clamp(forward/speed,0,1);
+ const reach=.29+run*(.09+room*.60*pulse)*alignment,side=.072*Math.cos(Math.PI*steps)*(p.id%2?1:-1)+.115*cut*run;
+ const blend=.34-.21*Math.abs(cut),x=f+(p.vx/speed-f)*blend,z=g+(p.vz/speed-g)*blend,w=weight*Math.min(1,forward/1.6);
  return{x:anchor.x+w*(p.x+x*reach+g*side-anchor.x),z:anchor.z+w*(p.z+z*reach-f*side-anchor.z),y:anchor.y};
 }
 function ballAtFoot(p){const speed=Math.hypot(p.vx||0,p.vz||0),moving=clamp(speed/5,0,1),cycle=((p.travel||0)/1.85)%1,release=.5-.5*Math.cos(cycle*Math.PI*2),reach=.28+moving*(.12+.38*release)*(1-.64*clamp(p.carryPressure||0,0,1)),heading=p.heading||0,foot=Math.sin(cycle*Math.PI*2+(p.id||0)*Math.PI)*(.045+moving*.025);return{x:p.x+Math.sin(heading)*reach+Math.cos(heading)*foot,z:p.z+Math.cos(heading)*reach-Math.sin(heading)*foot,y:.11};}

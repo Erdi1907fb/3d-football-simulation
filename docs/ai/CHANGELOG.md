@@ -1,3 +1,7 @@
+## V383 · 2026-12-15 · Codex
+
+11v11 dönüşte ayak basışı ve top kontrolü, baskı ve kademe, serbest oyunda erken şut kararı. 5v5 yaklaşma mesafesi, penaltıda koşu temposu ve kaleci yüklenmesi, araba futbolunda el freni, pas ve kutlama başlangıcı değişti.
+
 ## V382 · 2026-12-15 · Codex
 
 11v11 taşıyıcının hız, dönüş ve baskıya göre topa dokunması, geniş orta kavisi, kafa vuruşu ve kaleci hazırlığı güncellendi.

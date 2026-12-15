@@ -1,3 +1,7 @@
+## V383 · 2026-12-15 · Codex
+
+T-563. Ayak basış anında erişim sınırı aşılınca kilit yeniden kurulmaz. Yük kademeli aktarılır. 5v5 savunma hedefi yalnız iki takımlı düzende devreye girer. 11v11 serbest oyunda açık koridorda erken şut değerlendirilir. Yayınlanmış skor defteri, görüntü oranı ve kamera kodu korunur.
+
 ## V382 · 2026-12-15 · Codex
 
 runningTouch yalnız 11v11 akışlarında çağrılır. Pas, şut ve alım temaslarına yaklaşınca ek mesafe söner. Ortak ballAtFoot, video kodlayıcısı ve kamera ayarları korunur.

@@ -358,6 +358,7 @@ dosyalardır.
 - Teslim: doğrudan indirilen tek PHP dosyası, özel kurulum kodu dosyası, sitenin `/next90-update-v<sürüm>.php` adresi ve kısa kurulum adımları. Main push'u Hostinger kurulmuş gibi raporlama. Kodu/raporu aynı commit ile devam eden diğer ajana bırak.
 
 ## Dosya ve video teslimi (kalıcı kullanıcı tercihi)
+- V382 tesliminde kullanıcı doğruladı. PHP, kod ve TXT için sohbet bağlantısında doğrudan /workspace/V<sürüm>/dosya biçimini kullan. sandbox: ön eki kullanma. Kurulum sayfasını yalnız kullanıcıya ilet.
 
 - Kurulum dosyası, video ve diğer çıktılarda sohbet mesajındaki bağlantıya tıklanınca doğrudan dosya indirmesi başlasın. Dosya adını ve uzantısını koru.
 - Teslimden önce bağlantının doğru dosyayı döndürdüğünü ve tarayıcının onu indirme olarak açtığını doğrula. Özel dosyaları yetkili indirme mekanizmasıyla teslim et.
