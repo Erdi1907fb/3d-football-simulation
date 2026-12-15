@@ -395,7 +395,15 @@ function ballAt(c,frames,t){
  let ball,owner=null,kick=null;
  const plan=possessionPlan(c),actor=(id,time)=>frame(time)[(id<11?idx:((1-c.team)*11))+id%11];
  if(plan&&plan.length===0&&c.proceduralOwner!=null&&t<SHOT){ball=foot(actors[c.proceduralOwner],t);owner=c.proceduralOwner;}
- else if(plan?.length&&t<SHOT){let held=plan[0][0];for(const [from,to,start,end,arc=0.1]of plan){if(t<start){ball=foot(actor(held,t),t);owner=actor(held,t).id;kick=c.transitionOrigin?.touch&&from>=11?null:{id:actor(from,start).id,at:start};break;}if(t<end){const receiver=actor(to,end),dest=arc>1&&end===SHOT&&['header','volley','halfVolley'].includes(c.finish)?point(receiver.x,receiver.z,c.finish==='volley'?.8:c.finish==='halfVolley'?.40:2.02):foot(receiver,end);ball=passFlight(foot(actor(from,start),start),dest,(t-start)/(end-start),arc,0,end-start);kick=c.transitionOrigin?.touch&&from>=11?null:{id:actor(from,start).id,at:start};break;}held=to;}if(!ball){ball=foot(actor(held,t),t);owner=actor(held,t).id;kick={id:idx+Players.index(c,9),at:SHOT};}}
+ else if(plan?.length&&t<SHOT){let held=plan[0][0];for(const [from,to,start,end,arc=0.1]of plan){if(t<start){ball=foot(actor(held,t),t);owner=actor(held,t).id;kick=c.transitionOrigin?.touch&&from>=11?null:{id:actor(from,start).id,at:start};break;}if(t<end){const receiver=actor(to,end),dest=arc>1&&end===SHOT&&['header','volley','halfVolley'].includes(c.finish)?point(receiver.x,receiver.z,c.finish==='volley'?.8:c.finish==='halfVolley'?.40:2.02):foot(receiver,end);const origin=foot(actor(from,start),start),span=end-start,u=(t-start)/span;
+  ball=passFlight(origin,dest,u,arc,0,span);
+  // Inswing toward the goal on wide deliveries, perpendicular to the pass.
+  // Both the foot and head contact points stay locked.
+  if(isCross&&arc>1&&end===SHOT&&span>.5){
+   const dx=dest.x-origin.x,dz=dest.z-origin.z,d=Math.hypot(dx,dz);
+   if(d>6){const bend=Math.sin(Math.PI*u)*Math.min(.95,.038*d,.52*span*span)*Math.sign(-dz)/d;
+    ball.x-=dz*bend;ball.z+=dx*bend;}
+  }kick=c.transitionOrigin?.touch&&from>=11?null:{id:actor(from,start).id,at:start};break;}held=to;}if(!ball){ball=foot(actor(held,t),t);owner=actor(held,t).id;kick={id:idx+Players.index(c,9),at:SHOT};}}
  else if(dead){ball=point(c.pattern==='penalty'?41.5:31.5,c.pattern==='penalty'?0:5);owner=idx+Players.index(c,9);kick={id:idx+Players.index(c,9),at:SHOT};}
  else if(c.pattern==='corner'){
   if(t<1){ball=point(52,33.5);owner=idx+Players.index(c,7);}else{const end=at(9,SHOT);ball=passFlight(point(52,33.5),point(end.x,end.z,c.finish==='volley'?.8:c.finish==='halfVolley'?.40:2.02),(t-1)/(SHOT-1),3.2);}kick={id:idx+Players.index(c,7),at:1};
@@ -414,6 +422,17 @@ function ballAt(c,frames,t){
   else if(outcome==='save'){ball=point(49.9-3.8*(1-Math.exp(-2.5*age)),c.target+Math.sign(c.target||1)*3*(1-Math.exp(-2.5*age)),bounceHeight(target.y,1,age));}
   else if(outcome==='post'){ball=point(52.5-6.5*(1-Math.exp(-2.1*age)),c.target-Math.sign(c.target)*1.7*(1-Math.exp(-age*2)),bounceHeight(target.y,1.4,age));}
   else{ball=point(52.82+5*(1-Math.exp(-2*age)),c.target,bounceHeight(target.y,.4,age));}}
+ // Only in live possession. Keep the solver's exact contact before a kick
+ // and after a reception, including the published replay's first frame.
+ if(owner!=null&&!dead&&c.physicalPlay&&t<SHOT&&c.pattern!=='corner'&&!actors[owner].keeper){
+  const carrier=actors[owner],motion=groundMotion(frames,t,owner);
+  let since=t,until=(kick?.at??SHOT)-t,nearest=4;
+  if(plan)for(const pass of plan){if(pass[3]<=t)since=Math.min(since,t-pass[3]);}
+  else if(t>=1.5)since=t-(c.pattern==='switch'?2.1:1.5);
+  for(const q of actors)if(q.team!==carrier.team&&!c.dismissed?.includes(q.id))nearest=Math.min(nearest,distance(carrier,q));
+  const weight=smooth(since/.20)*smooth(until/.24);
+  ball=PlayerMotion.runningTouch(carrier,ball,motion.steps,clamp((4-nearest)/3),motion.turnRate,weight);
+ }
  return{ball,kick,owner};
 }
 // Follow a rebound until somebody owns it or a real clearance crosses the touchline.
@@ -652,9 +671,15 @@ function build(seed=0,options={}){
    p.askPassWeight=p.askPass?smooth((.7-(next[2]-physicsTime))/.18)*smooth((next[2]-physicsTime)/.18):0;
    const scanPass=own&&['DM','CM','AM'].includes(c.ai?.profiles[p.id]?.role)?receipts.find(pass=>pass[1]===p.id%11&&physicsTime>pass[3]-.65&&physicsTime<pass[3]-.25):null;p.scan=scanPass?Math.sin((physicsTime-scanPass[3]+.65)/.4*Math.PI)**2*.42*(p.id%2?1:-1):0;
    p.missed=own&&p.id%11===Players.index(c,9)&&['wide','post','save'].includes(c.result)&&physicsTime>IMPACT+.22&&!c.followUpGoal&&!c.retain&&!replaying?Math.sin(clamp((physicsTime-IMPACT-.22)/1.8)*Math.PI):0;
+   if(!preIncident&&!reviewing&&!celebrating&&!halftime&&!p.fall&&!p.tackle){
+    if(p.headingBall){p.headingAge=p.headerAge=physicsTime-SHOT;const u=(p.headerAge+.34)/.56;p.jump=.312*4*u*(1-u);}
+    if(p.keeperSet&&!p.dive)p.setLoad=smooth((physicsTime-SHOT+.34)/.26)*smooth((SHOT+.16-physicsTime)/.18);
+    if(visualMotion&&b.owner===p.id&&!p.keeper&&!p.kicking&&!p.receiving&&!p.headingBall&&!['corner','freeKick','penalty'].includes(c.pattern)&&physicsTime<SHOT)
+     p.carryBalance=clamp(visualMotion.speed/5)*Math.sin(Math.PI*visualMotion.steps);
+   }
    if(p.keeper&&p.saveStyle==='foot')p.saveReach=0;
    p.organize=p.keeper&&!own&&['corner','freeKick'].includes(c.pattern)&&physicsTime<.7;p.organizeWeight=p.organize?smooth(physicsTime/.15)*smooth((.7-physicsTime)/.22):0;
-   if(!preIncident&&!reviewing&&!celebrating&&!halftime&&!p.keeper&&!p.kicking&&!p.receiving&&(physicsTime>SHOT+.3||b.owner!==p.id)&&!p.headingBall&&!p.fall&&!p.tackle&&!(r&&physicsTime>resolutionStart(c))){const motion=visualMotion||groundMotion(c.frames,physicsTime,p.id);p.speed=motion.speed;p.turnRate=motion.turnRate||0;p.accel=motion.accel||0;if(Number.isFinite(motion.steps))p.gaitSteps=motion.steps;p.gait=motion.travel*2*Math.PI/2.15;p.moving=p.speed>.25;}
+   if(!preIncident&&!reviewing&&!celebrating&&!halftime&&!p.keeper&&!p.kicking&&!p.receiving&&!p.headingBall&&!p.fall&&!p.tackle&&!(r&&physicsTime>resolutionStart(c))){const motion=visualMotion||groundMotion(c.frames,physicsTime,p.id);p.speed=motion.speed;p.turnRate=(motion.turnRate||0)*flank;p.accel=motion.accel||0;if(Number.isFinite(motion.steps))p.gaitSteps=motion.steps;p.gait=motion.travel*2*Math.PI/2.15;p.moving=p.speed>.25;}
    const near=canonical.reduce((d,q)=>q.id===p.id||q.dismissed?d:Math.min(d,distance(q,canonical[p.id])),Infinity);p.balance=!p.keeper&&!p.fall&&!p.kicking?.045*smooth((.94-near)/.22)*smooth((p.speed-1)/1.5):0;
   }if(celebrating)for(const p of players){for(const key of ['kicking','headingBall','receiving','pressing','keeperSet','wallSet','askPass','organize','disappointed'])p[key]=false;for(const key of ['kickPhase','blocking','wallJump','aerialContest','jump','fall','tackle','dive','saveReach','push','balance','missed','bodyLean'])p[key]=0;}if(c.pullIncident&&!preIncident&&!celebrating){const f=c.pullIncident,a=players[f.actor],v=players[f.victim];a.push=0;a.tackle=0;a.shirtPull=smooth((physicsTime-f.start)/(f.grip-f.start))*(1-smooth((physicsTime-2.70)/(f.release-2.70)));a.foulVictimId=f.victim;v.fall=smooth((physicsTime-f.at)/.52);v.fallAge=Math.max(0,physicsTime-f.at);v.fallDirection='backward';v.shirtTug=a.shirtPull;if(v.fall){v.kicking=false;v.receiving=false;v.gait=0;v.moving=false;}}
   players=players.map(p=>Players.decorate(p,c.lineups||lineups));settleContact(players,c,physicsTime,preIncident,incidentAge,transform);const pregame=Pregame.at(time,introAt,PLAYBACK_RATE,preMatchPlan);let kickoff=null;if(KICKOFF){const second=chances.find(a=>a.halfTimeStart!==undefined),start2=second?second.halfTimeStart+END_HOLD+HALF_HOLD:Infinity,half=time>=OPEN&&time<OPEN+KICKOFF?1:time>=start2&&time<start2+KICKOFF?2:0;if(half)kickoff=Players.kickoff(lineups,half,time-(half===1?OPEN:start2),openingTeam);}if(kickoff)players=kickoff.players;if(pregame){players=Players.kickoff(lineups,1,0,openingTeam).players;if(pregame.ceremony)for(const team of[0,1]){const side=team?1:-1,group=players.filter(p=>p.team===team).sort((a,b)=>Number(b.isCaptain)-Number(a.isCaptain)||Number(b.keeper)-Number(a.keeper)||a.id-b.id);group.forEach((p,i)=>{p.x=side*(4.4+i*1.8);p.z=13.8;p.heading=0;p.speed=0;p.moving=false;p.kicking=false;p.receiving=false;p.ceremony=true;});}}const offsideStopped=!!c.offsideIncident&&liveLocal>=c.offsideIncident.stopAt;if(offsideStopped&&!ruleReplaying){for(const p of players){p.kicking=false;p.headingBall=false;p.speed=0;p.moving=false;}}

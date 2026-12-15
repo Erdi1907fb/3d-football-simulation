@@ -1,3 +1,7 @@
+## V382 · 2026-12-15 · Codex
+
+runningTouch yalnız 11v11 akışlarında çağrılır. Pas, şut ve alım temaslarına yaklaşınca ek mesafe söner. Ortak ballAtFoot, video kodlayıcısı ve kamera ayarları korunur.
+
 ## V381 · 2026-12-14 · Codex
 
 Turnuva dışı takım kanıtı için kupa 0,55, süper kupa 0,35, lig veya Avrupa maçından kupaya 0,75 başlangıç ağırlığı. 120 gün yarılanma. Kadro değeri en fazla 0,018 ve puan 0,006 log gol katsayısı. İki tarafta da en az 14 değer ve %70 kapsama gerekir. Bu başlangıç parametreleri ileri tarihli sonuçlarla izlenmeli. Manuel video skorları kalibrasyon verisi olmaz.

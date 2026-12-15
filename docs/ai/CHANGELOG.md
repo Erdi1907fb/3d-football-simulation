@@ -1,3 +1,7 @@
+## V382 · 2026-12-15 · Codex
+
+11v11 taşıyıcının hız, dönüş ve baskıya göre topa dokunması, geniş orta kavisi, kafa vuruşu ve kaleci hazırlığı güncellendi.
+
 ## V381 · 2026-12-14 · Codex
 
 Yerel kupalarda tur ve ayak raporları, takım ve turnuva geri bildirimi, sınırlı FotMob kadro etkisi ve maç içi sekiz ek oyunda dinamik kadrolar. Geç yüklenen logo hazır oyunu sıfırlamaz.

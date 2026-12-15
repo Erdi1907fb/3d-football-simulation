@@ -1,3 +1,7 @@
+## V382 · 2026-12-15 · Codex
+
+T-562. V379–381 kurulumlarında 650 dosya eşleşti. eleven-touch, engine-test, free-football, free-football-realism, v335-match-flow, actual-video-timeline, contact-motion, futsal-five, crossbar-shootout ve audio-export geçti. Chromium yazılım WebGL ile 47 tohumlu maç kareleri ve bu karelerle sessiz 18 kare 1080×1920 60 FPS MP4 denendi. Tam maç dışa aktarımı, fiziksel telefon ve tüm test paketi denenmedi. Diğer oyunların fiziği ayrı aşamalar.
+
 ## V381 · 2026-12-14 · Codex
 
 T-561. V379 ve V380 üzerine kurulum sonrası 650 dosya eşleşti. tests/v381-review.php, v380-cups, forecast-review, live-review, v323-results, v326-iddaa-insight, v323-league-identity, v323-results-predict, v326-predict-events geçti. 14 Aralık kayıtlarında 11/11 kupa eşleşmesi ve iki gerçek kadro değeri okundu. Chromium’da Zaragoza–Barcelona için sekiz ek oyunun hazırlığı denendi. Her video dışa aktarılmadı. Bazı portreler bulunamadı. Fiziksel telefon ve canlı Hostinger kurulumu denenmedi.

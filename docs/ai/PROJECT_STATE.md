@@ -1,3 +1,7 @@
+## V382 · 2026-12-15 · Codex
+
+11v11 analiz maçlarında match.js, serbest oyunda possession-engine.js adım ve baskı verisini player-motion.js üzerinden kullanır. scene.js yeni hareketleri oyuncu alanlarıyla etkinleştirir.
+
 ## V381 · 2026-12-14 · Codex
 
 server/cup-review.php ile 13 kupa fikstürü cron tarafından sırayla kontrol edilir. forecast-review-*.json içinde partial ilk sonuçtan itibaren görünür. Yalnızca rounds öğrenmeye girer. Kadro değerleri squad-values-*.json içinde özel tutulur. API forecast-review ve skor ekranında toplam 22 turnuva seçilir.

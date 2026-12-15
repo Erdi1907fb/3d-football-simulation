@@ -5,11 +5,24 @@ function velocity(p,desired,profile,energy,dt){const vx=p.vx||0,vz=p.vz||0,speed
  const base=(profile?.acceleration||8.5)*energy;if(speed<.2){const d=Math.hypot(x-vx,z-vz),k=d?Math.min(1,base*dt/d):0;return{x:vx+(x-vx)*k,z:vz+(z-vz)*k};}
  const nx=vx/speed,nz=vz/speed,forward=(x-vx)*nx+(z-vz)*nz,side=-(x-vx)*nz+(z-vz)*nx,accel=base*(1-.28*clamp(speed/Math.max(1,pace),0,1)),brake=base*1.22,lateral=base*(.70-.22*clamp(speed/Math.max(1,pace),0,1)),a=clamp(forward,-brake*dt,accel*dt),b=clamp(side,-lateral*dt,lateral*dt);let ax=nx*a-nz*b,az=nz*a+nx*b;
  const max=base*1.22*dt,n=Math.hypot(ax,az);if(n>max){ax*=max/n;az*=max/n;}const out={x:vx+ax,z:vz+az},v=Math.hypot(out.x,out.z);if(v>pace){out.x*=pace/v;out.z*=pace/v;}return out;}
+// Optional dribble between fixed receive and release contacts. Phase comes
+// from distance travelled, so seeks and slow motion need no mutable clock.
+function runningTouch(p,anchor,steps,pressure,turn,weight){
+ const speed=Math.hypot(p.vx,p.vz),h=p.heading,f=Math.sin(h),g=Math.cos(h);
+ const forward=f*p.vx+g*p.vz,run=clamp(forward/6,0,1);
+ if(!run||!weight)return anchor;
+ const phase=steps*.5-Math.floor(steps*.5),room=(1-.78*pressure)*(1-.55*Math.min(1,Math.abs(turn)/3));
+ // Short push, longer roll back into reach. Smooth at each end of stride.
+ const u=phase<.32?phase/.32:(1-phase)/.68,pulse=u*u*(3-2*u);
+ const reach=.31+run*(.08+room*.60*pulse),side=.072*Math.cos(Math.PI*steps)*(p.id%2?1:-1);
+ const x=f*.66+.34*p.vx/speed,z=g*.66+.34*p.vz/speed,w=weight*Math.min(1,forward/1.6);
+ return{x:anchor.x+w*(p.x+x*reach+g*side-anchor.x),z:anchor.z+w*(p.z+z*reach-f*side-anchor.z),y:anchor.y};
+}
 function ballAtFoot(p){const speed=Math.hypot(p.vx||0,p.vz||0),moving=clamp(speed/5,0,1),cycle=((p.travel||0)/1.85)%1,release=.5-.5*Math.cos(cycle*Math.PI*2),reach=.28+moving*(.12+.38*release)*(1-.64*clamp(p.carryPressure||0,0,1)),heading=p.heading||0,foot=Math.sin(cycle*Math.PI*2+(p.id||0)*Math.PI)*(.045+moving*.025);return{x:p.x+Math.sin(heading)*reach+Math.cos(heading)*foot,z:p.z+Math.cos(heading)*reach-Math.sin(heading)*foot,y:.11};}
 function turnLean(p,prior,dt=.08){const speed=Math.hypot(p.vx||0,p.vz||0);if(speed<.5||!prior)return 0;const ax=(p.vx-prior.vx)/dt,az=(p.vz-prior.vz)/dt;return clamp((p.vx*az-p.vz*ax)/Math.max(.5,speed)/9.81,-.18,.18);}
 // Capsule-width positional constraint supplements predictive steering only
 // after integration. Bounded correction prevents overlapping bodies without
 // teleporting the carrier or moving the authoritative ball.
 function resolveBodies(players,dt=1/60){let contacts=0;const max=.045*(dt*60);for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];if(a.dismissed||b.dismissed)continue;let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=.56)continue;if(d<1e-5){const q=(a.id+1)*2.399963;dx=Math.cos(q)*.0001;dz=Math.sin(q)*.0001;d=.0001;}const nx=dx/d,nz=dz/d,push=Math.min(max,(.56-Math.min(d,.56))*.5);a.x-=nx*push;a.z-=nz*push;b.x+=nx*push;b.z+=nz*push;const relative=((a.vx||0)-(b.vx||0))*nx+((a.vz||0)-(b.vz||0))*nz;if(relative>0){a.imbalance=clamp((a.imbalance||0)+relative*.04*(1-(a.traits?.balance??.6)*.5),0,.5);b.imbalance=clamp((b.imbalance||0)+relative*.04*(1-(b.traits?.balance??.6)*.5),0,.5);a.vx-=nx*relative*.18;a.vz-=nz*relative*.18;b.vx+=nx*relative*.18;b.vz+=nz*relative*.18;}a.speed=Math.hypot(a.vx||0,a.vz||0);b.speed=Math.hypot(b.vx||0,b.vz||0);contacts++;}return contacts;}
-return{resolveBodies,velocity,ballAtFoot,turnLean,version:'capsule-and-athletic-touch-v104'};
+return{runningTouch,resolveBodies,velocity,ballAtFoot,turnLean,version:'capsule-and-athletic-touch-v104'};
 });
