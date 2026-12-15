@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict'),P=require('../assets/possession-engine');
+const teams=[{attack:86,defense:83},{attack:73,defense:70}];
+const bias=P.attackContext(teams,{home:2.5,away:.65});
+assert(bias[0]>0&&bias[1]<0);
+assert.deepEqual(bias,P.attackContext(teams,null,['2.5',.65]));
+assert.deepEqual(P.attackContext([],{}),[0,0]);
+assert.deepEqual(P.attackContext([], {home:'',away:-1}),[0,0]);
+assert(P.attackContext([],{home:0})[0]<0);
+assert(Math.abs(P.attackContext(teams,{home:100})[0])<=.21);
+const weigh=(edge,pressure,blockers,dir=1)=>{
+ const actions=[{type:'shot',weight:1},{type:'carry',weight:1},{type:'pass',risk:.1,friend:{x:39*dir,z:3*dir},weight:1}];
+ P.attackOptions(actions,{x:37,z:12},dir,{finishing:.78,passing:.72},{angle:.47,d:19,blockers},pressure,edge);
+ return actions.map(a=>a.weight);
+};
+const open=weigh(bias[0],0,0),other=weigh(bias[1],0,0),marked=weigh(bias[0],1,2);
+assert(open[0]>other[0]&&open[2]>other[2]);
+assert(marked[0]<open[0]&&marked[2]>open[2]&&marked[1]<open[1]);
+assert.deepEqual(open,weigh(bias[0],0,0,-1));
+console.log('PASS', {bias,open,marked});

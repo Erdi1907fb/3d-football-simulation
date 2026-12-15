@@ -1,3 +1,7 @@
+## V384 · Codex
+
+Serbest 11v11 için free-football.js maç bağlamını aktarır. possession-engine.js içinde attackOptions sadece serbest oyundaki saha oyuncuları için çağrılır. Kayıtlı skor akışı korunur.
+
 ## V383 · 2026-12-15 · Codex
 
 11v11 top taşıma ve savunma için player-motion, match, football-intent ve possession-engine. Ortak yürüyüş için athlete-motion. Penaltı, 5v5 ve araba futbolu ayarları kendi motorlarında. tests/v383-turns.cjs iki yöndeki dönüş, üç hızda ayak basışı ve 5v5 yaklaşmayı denetler.

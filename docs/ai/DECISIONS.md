@@ -1,3 +1,7 @@
+## V384 · Codex
+
+T-564. Maç öncesi xG varsa takım gücü etkisi azaltılır. Bağlam katsayısı en fazla ±0,21. Bu başlangıç ayarıdır. Hedef skoru serbest oyun kararlarına sokma.
+
 ## V383 · 2026-12-15 · Codex
 
 T-563. Ayak basış anında erişim sınırı aşılınca kilit yeniden kurulmaz. Yük kademeli aktarılır. 5v5 savunma hedefi yalnız iki takımlı düzende devreye girer. 11v11 serbest oyunda açık koridorda erken şut değerlendirilir. Yayınlanmış skor defteri, görüntü oranı ve kamera kodu korunur.

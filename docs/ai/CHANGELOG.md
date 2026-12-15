@@ -1,3 +1,7 @@
+## V384 · Codex
+
+Serbest 11v11 hücum tercihleri maç öncesi xG, takım gücü, pas güvenliği, savunma baskısı ve şut açısıyla güncellendi.
+
 ## V383 · 2026-12-15 · Codex
 
 11v11 dönüşte ayak basışı ve top kontrolü, baskı ve kademe, serbest oyunda erken şut kararı. 5v5 yaklaşma mesafesi, penaltıda koşu temposu ve kaleci yüklenmesi, araba futbolunda el freni, pas ve kutlama başlangıcı değişti.

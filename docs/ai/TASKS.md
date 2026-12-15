@@ -1,3 +1,4 @@
+- T-564 · done · Codex · V384 Veriye göre serbest hücum ve kayıtlı skor koruması. files: assets/free-football.js, assets/possession-engine.js.
 - T-563 · done · Codex · V383 top sürme, dönüş, savunma, 5v5, penaltı ve araba futbolu. files: assets/{athlete-motion,football-intent,player-motion,match,possession-engine,japon-tactics,japon-engine,penalty-engine,carball-engine}.js, tests/v383-turns.cjs.
 - T-562 · done · codex · V382 11v11 koşu, top kontrolü ve hava hareketleri.
 - T-561 · done · codex · V381 Kupa öğrenme, kadro girdileri ve maç oyunları. files: server/cup-review.php, server/forecast-review.php, cron.php, api.php, assets/cup-rosters.js, assets/*-ui.js, tests/v381-review.php.

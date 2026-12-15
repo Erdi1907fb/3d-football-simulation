@@ -1,3 +1,7 @@
+## V384 · Codex
+
+T-564. v384-attack, free-football, free-football-realism, eleven-touch, v335-match-flow ve actual-video-timeline geçti. 6 kısa serbest denemede 7 şut ve 3 gol. Kayıtlı 1–3 maçında 13.228 kare kontrol edildi. V379–383 yerel kurulumları, 650 dosya ve tarayıcı indirme testleri geçti. Canlı kurulum ve fiziksel cihaz testi yapılmadı.
+
 ## V383 · 2026-12-15 · Codex
 
 T-563. engine-test (18 maç, 54 korunan gol, 500 seri) ve japon-camera geçti. V379–382 üzerinde kurulum, 650 dosya ve geri alma doğrulandı. tests/v383-turns.cjs, eleven-touch (yeni hava topu örneği 19), actual-video-timeline, v335-match-flow, movement-passing, free-football-realism, penalty, futsal-five, carball, carball-recovery, v318-carball, carball-aerial, carball-camera ve touchline-safe geçti. Önceki örnek 47 yeni kararda yerden bitiyor. Serbest moddaki altı kısa senaryoda 6 şut ve 1 gol var. Daha büyük örneklemde hücum üretimini izle. WebGL kareleri ve bu karelerden 18 kare sessiz MP4 test edildi. Tam dışa aktarım, fiziksel cihaz ve tüm test paketi denenmedi. Referanslar kullanıcı Reels Dg5FnNtC95g, AnshChoudhary/Football-Tracking 08fd33_4, Boobalamurugan/FootBallAi trim ve ArmanShaik08/Football_Analysis_using_YOLOv11 15sec_input_720p. Videolar pakete eklenmedi.

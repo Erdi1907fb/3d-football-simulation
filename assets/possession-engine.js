@@ -4,6 +4,38 @@
  * Published scoring events remain the responsibility of the terminal solver. */
 (function(r,f){if(typeof module==='object'&&module.exports)module.exports=f(require('./open-football-adapter.js'),require('./football-physics.js'),require('./player-motion.js'),require('./openengine-adapter.js'),require('./formation-coordinator.js'),require('./steering.js'),require('./collective-play.js'),require('./football-intent.js'),require('./football-intelligence.js'));else r.Next90Possession=f(r.Next90OpenFootball,r.SekmeFootballPhysics,r.SekmePlayerMotion,r.Next90OpenEngine,r.Next90Formation,r.Next90Steering,r.Next90Collective,r.Next90FootballIntent,r.Next90Intelligence);})(typeof globalThis!=='undefined'?globalThis:this,function(OF,Physics,Motion,OE,Formation,Steering,Collective,Intent,Intelligence){'use strict';
 const DT=1/60,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),lerp=(a,b,u)=>a+(b-a)*u;
+// Bounded preference in log-utility space. Inputs missing on either side
+// are neutral. Fixture xG already reflects much of team quality.
+function attackContext(teams,model,fixture){
+ const number=x=>typeof x==='number'||typeof x==='string'&&x.trim()?Number(x):NaN;
+ return [0,1].map(i=>{
+  const read=src=>number(Array.isArray(src)?src[i]:src?.[i?'away':'home']);
+  const xg=[read(model),read(fixture)].find(x=>Number.isFinite(x)&&x>=0);
+  const a=teams?.[i],b=teams?.[1-i],attack=number(a?.attack??a?.strength),defence=number(b?.defense??b?.strength);
+  const edge=attack>0&&attack<=100&&defence>0&&defence<=100?clamp((attack-defence)/24,-1,1):0;
+  return xg==null?.12*edge:.16*Math.tanh((xg-1.35)/1.2)+.05*edge;
+ });
+}
+function attackOptions(opts,me,dir,profile,sq,pressure,bias){
+ const skill=clamp(profile.finishing??profile.traits?.shooting??.55,0,1);
+ const passing=clamp(profile.passing??.55,0,1),crowded=clamp(pressure,0,1);
+ const lane=clamp((sq.angle-.20)/.32,0,1)/(1+sq.blockers);
+ for(const o of opts){
+  if(o.type==='shot'){
+   const range=clamp((29-sq.d)/12,0,1);
+   o.weight*=Math.exp(bias+.36*(skill-.55)+.34*range*lane-.18*crowded-.19*Math.min(2,sq.blockers));
+  }else if(o.friend&&!o.friend.keeper){
+   const receiver=relative(o.friend,dir),gain=clamp((receiver.x-me.x)/10,-1,1);
+   const inside=clamp((Math.abs(me.z)-Math.abs(receiver.z))/9,0,1);
+   const cutback=me.x>35&&receiver.x>32&&Math.abs(receiver.z)<11;
+   const safe=1-clamp(o.risk??.35,0,1);
+   const progress=cutback?Math.max(gain,inside):Math.max(0,gain);
+   o.weight*=Math.exp(safe*progress*(.23+bias+.25*(passing-.5))+(cutback?.32*inside:0)+crowded*(safe-.5)*.40);
+  }else if(o.type==='carry'){
+   o.weight*=Math.exp(-.35*crowded-.24*lane*clamp((23-sq.d)/10,0,1));
+  }
+ }
+}
 function random(seed){let x=seed>>>0;return()=>{x+=0x6d2b79f5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 const relative=(p,dir)=>({...p,x:p.x*dir,z:p.z*dir,vx:(p.vx||0)*dir,vz:(p.vz||0)*dir});
 function choose(r,items){const sum=items.reduce((n,a)=>n+a.weight,0);let pick=r()*sum;for(const a of items){pick-=a.weight;if(pick<=0)return a;}return items.at(-1);}
@@ -85,6 +117,7 @@ function simulate(c,initial,foot,attempt){
   const front=nearest&&relative(nearest,dir),blocked=front&&gap(me,front)<3.2&&front.x>me.x-.5;// V188: shield only against a goal-side presser; with an open front the carrier drives on.
   if(pressure>.2&&blocked)opts.push({type:'shield',weight:.2+(1-beat)*pressure});
   if(free){if(sq.d<32&&Math.abs(me.z)<24&&sq.angle>.2)opts.push({type:'shot',weight:.25+sq.xg*18*(sq.blockers?.55:1)+(sq.d>16&&sq.d<28&&!sq.blockers?.9*(profile.traits?.shooting??.6):0)});}else if(me.x>27&&Math.abs(me.z)<23)opts.push({type:'shot',weight:.65+(me.x-27)/11});
+  if(free&&!p.keeper)attackOptions(opts,me,dir,profile,sq,pressure,c.attackBias?.[p.team]??0);
   const opportunity=Intelligence.finishingOpportunity(me,{x:52.5,z:0,width:7.32},opponents);if(free&&!p.keeper&&ball.y<.5&&gap(p,ball)<.85&&
     (opportunity.clear&&opportunity.empty||sq.d<11.5&&sq.angle>.52&&!sq.blockers&&me.x>41)){shoot(p,t,null,pressure);return;}const viable=opportunity.clear?opts.filter(o=>o.type==='shot'||o.type==='pass'&&o.friend.x*dir>me.x+1&&Math.abs(o.friend.z)<3):opts;const selected=E.choose((viable.length?viable:opts).map(o=>({...o,creative:o.type==='through'?.9:o.type==='loft'?.4:0,utility:Math.log(Math.max(.0001,o.weight))})),profile.traits||E.character(p,profile),decisionRng,{pressure,fatigue:p.fatigue||0});nextDecision=t+((c.liveGeometry?.42:.35)+rng()*(c.liveGeometry?.75:.55))*(c.ai.tactics[p.team].style?.patience||1)*(free&&sq.d<20?.45:1);/* V267: decisive in the box */
   if(['pass','loft','cross','through'].includes(selected.type)){const f=selected.friend,target=selected.aim||Intent.lead(p,f,c.liveGeometry?14:18);release(p,target,t,selected.type,f.id);return;}
@@ -225,5 +258,5 @@ function create(c,initial,foot){
  }return null;
 }
 function createFree(c,initial,foot){const run=simulate({...c,simulationMode:'free'},initial,foot,0);if(!run)throw Error('Free simulation failed');run.sample=time=>{const index=clamp(Math.floor(time/DT),0,run.frames.length-1);return run.frames[index];};return run;}
-return{create,createFree,version:'receive-support-facing-v105'};
+return{create,createFree,attackContext,attackOptions,version:'receive-support-facing-v105'};
 });
