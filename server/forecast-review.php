@@ -428,12 +428,20 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
     $local = fr_club_features($match,$cross,$evidence['clubs'],true);
     $club = ['home'=>.09*$local['clubHome'],'away'=>.09*$local['clubAway']];
     $squad=function_exists('dc_value_factor')?dc_value_factor($dir,$match,$cutoff):null;
+    $level=dc_level_adjustment($match,$cutoff);
     $rates = [];
     foreach ($club as $side=>$value) {
         $log = $evidence['confidence']*max(-.06,min(.06,$evidence['competitionLog'][$side]+$value));
-        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+($side==='home'?1:-1)*($squad['log']??0))));
+        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+($side==='home'?1:-1)*(($squad['log']??0)+($level['logHome']??0)))));
     }
-    return ['rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
+    if ($level) {
+        // Redistribute goal share without inventing extra goals solely from division labels.
+        $total=array_sum($baseline);
+        $scale=$total/array_sum($rates);
+        $rates['home']=max(.2,$total-4.5,min(4.5,$total-.2,$rates['home']*$scale));
+        $rates['away']=$total-$rates['home'];
+    }
+    return ($level?['divisionEvidence'=>$level]:[])+['rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
         'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'squadEvidence'=>$squad,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
 }
 
@@ -478,19 +486,29 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
             $p['forecastReview']['version']=$model['version']??null;
         }
     }
-    $early=fr_early_adjustment($dir,$match,$stage,$cut,$baseline);
-    if (!empty($early['squadEvidence']) || $early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
+    $evidence=$match;
+    $evidence['analysis']=$p['analysis']??$match['analysis']??[];
+    $evidence['quality']=$p['quality']??[];
+    $early=fr_early_adjustment($dir,$evidence,$stage,$cut,$baseline);
+    if (!empty($early['divisionEvidence']) || !empty($early['squadEvidence']) || $early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
     $rates=$early['rates'];
-    if (max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9) return $p;
+    $unchanged=max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9;
+    if ($unchanged && (($p['scoreSelection']['policy']??'')!==PP_SCENARIO_POLICY_V2 ||
+        isset($p['scoreSelection']['supportCheck']))) return $p;
 
-    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed']);
+    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null);
+    if ($unchanged && $scenario['score']===($p['publishedScore']??null)) {
+        $p['scoreSelection']=$scenario['selection'];
+        return $p;
+    }
+    $p['previousPublishedScore']=$p['publishedScore']??null;
     $p=array_replace($p,pp_distribution($rates['home'],$rates['away']));
     $p['expectedGoals']=$rates;
     $p['publishedScore']=$scenario['score'];
     $p['scoreSelection']=$scenario['selection'];
     $p['revisedAt']=$now->format(DATE_ATOM);
     $p['revision']=(int)($p['revision']??0)+1;
-    $p['revisionReason']='closed-round-adjustment';
+    $p['revisionReason']=$unchanged?'scenario-support':(isset($early['divisionEvidence'])?'division-adjustment':'closed-round-adjustment');
     return $p;
 }
 

@@ -1,3 +1,4 @@
+- T-565 · done · Codex · V385 kupa tahminleri. files: server/cup-review.php, server/lib.php, server/forecast-review.php, tests/v385.php.
 - T-564 · done · Codex · V384 Veriye göre serbest hücum ve kayıtlı skor koruması. files: assets/free-football.js, assets/possession-engine.js.
 - T-563 · done · Codex · V383 top sürme, dönüş, savunma, 5v5, penaltı ve araba futbolu. files: assets/{athlete-motion,football-intent,player-motion,match,possession-engine,japon-tactics,japon-engine,penalty-engine,carball-engine}.js, tests/v383-turns.cjs.
 - T-562 · done · codex · V382 11v11 koşu, top kontrolü ve hava hareketleri.

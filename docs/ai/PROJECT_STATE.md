@@ -1,3 +1,7 @@
+## V385 · Codex
+
+V385 ortak tahminde yerel kupa seviye farkı ve düşük olasılıklı fark kontrolünü uygular. Yeni kurulum V379–V384 kaynaklarından 650 dosyayla doğrulandı.
+
 ## V384 · Codex
 
 Serbest 11v11 için free-football.js maç bağlamını aktarır. possession-engine.js içinde attackOptions sadece serbest oyundaki saha oyuncuları için çağrılır. Kayıtlı skor akışı korunur.

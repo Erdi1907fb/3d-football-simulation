@@ -1,3 +1,7 @@
+## V385 · Codex
+
+İki güncel lig kaydı eşleşmeden seviye atanmaz. Seviye başına 0,28 log düzeltmesi 0,82 ile sınırlı ve piyasa ağırlığıyla azalıyor. Toplam gol beklentisi korunur. Bunlar başlangıç katsayılarıdır. Gelecek turlarda geriye dönük sınama gerekir.
+
 ## V384 · Codex
 
 T-564. Maç öncesi xG varsa takım gücü etkisi azaltılır. Bağlam katsayısı en fazla ±0,21. Bu başlangıç ayarıdır. Hedef skoru serbest oyun kararlarına sokma.

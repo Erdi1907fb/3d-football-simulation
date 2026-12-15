@@ -1,3 +1,7 @@
+## V385 · Codex
+
+Kurulum sonrası cron yenilemesini bekle. Başlamamış maçlarda forecastReview.early.divisionEvidence ve scoreSelection.supportCheck alanlarını kontrol et. V385 testleri için php tests/v385.php çalıştır.
+
 ## V384 · Codex
 
 T-564. v384-attack, free-football, free-football-realism, eleven-touch, v335-match-flow ve actual-video-timeline geçti. 6 kısa serbest denemede 7 şut ve 3 gol. Kayıtlı 1–3 maçında 13.228 kare kontrol edildi. V379–383 yerel kurulumları, 650 dosya ve tarayıcı indirme testleri geçti. Canlı kurulum ve fiziksel cihaz testi yapılmadı.

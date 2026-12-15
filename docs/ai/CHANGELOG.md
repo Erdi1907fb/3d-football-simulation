@@ -1,3 +1,7 @@
+## V385 · Codex
+
+Kupa maçlarında iki takımın son lig kayıtlarına göre gol payı ayarlanır. İki veya daha fazla farkla sürpriz seçildiğinde taraf ve skor olasılıkları birlikte denetlenir. Başlamış karşılaşmalar korunur.
+
 ## V384 · Codex
 
 Serbest 11v11 hücum tercihleri maç öncesi xG, takım gücü, pas güvenliği, savunma baskısı ve şut açısıyla güncellendi.

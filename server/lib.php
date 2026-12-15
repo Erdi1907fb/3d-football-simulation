@@ -147,7 +147,7 @@ function pp_distribution(float $h, float $a): array {
 // V267: likelihood-weighted scenario. Scores are still drawn from the Poisson model (no cap), but the weights are
 // sharpened (p^2) so the published scenario sits where the model's mass is; an upset or a big score stays possible.
 const PP_SCENARIO_POLICY_V2='data-weighted-scenario-v2';
-function pp_scenario_score_v2(float $h,float $a,int $seed):array {
+function pp_scenario_score_v2(float $h,float $a,int $seed,?array $level=null):array {
  // Two stages: the result (home/draw/away) is drawn from the model's outcome probabilities sharpened toward the data
  // (p^1.8: the stronger side usually wins, upsets keep a real share), then the exact score inside that result is drawn
  // with likelihood-sharpened weights (p^2). Nothing is capped; a lopsided model can still produce a big score.
@@ -156,7 +156,22 @@ function pp_scenario_score_v2(float $h,float $a,int $seed):array {
  $draw=fn(string $k)=>(hexdec(substr(hash('sha256','score-scenario-v268|'.$seed.'|'.$k),0,8))+.5)/4294967296;
  $w=array_map(fn($p)=>$p**1.8,$out);$t=array_sum($w);$u=$draw('result')*$t;$result='home';foreach($w as$o=>$x){$u-=$x;if($u<=0){$result=$o;break;}}
  $list=$cells[$result];usort($list,fn($x,$y)=>$y[2]<=>$x[2]?:$x[0]<=>$y[0]?:$x[1]<=>$y[1]);$t=0.;foreach($list as$c)$t+=$c[2]**2;$u=$draw('score')*$t;$pick=$list[0];foreach($list as$c){$u-=$c[2]**2;if($u<=0){$pick=$c;break;}}
- return ['score'=>['home'=>$pick[0],'away'=>$pick[1]],'selection'=>['policy'=>PP_SCENARIO_POLICY_V2,'probability'=>$pick[2],'resultProbability'=>$out[$result],'forcedHighScores'=>false,'note'=>'Data-weighted scenario: the result follows the model probabilities (sharpened toward the stronger side, upsets possible), the score is drawn inside it; not capped.']];
+ // Allow competitive upsets. Reconsider a multi-goal upset only when both
+ // the outcome and exact score have poor support relative to the alternative.
+ $check='retained';
+ if($level && (!$level['marketWeight'] || $pick[2]<.5*$list[0][2])){
+     $pick=$list[0];
+     $check='division-conditional-mode';
+ }
+ $leading=$out['home']>$out['away']?'home':'away';
+ if($result!=='draw' && $result!==$leading && abs($pick[0]-$pick[1])>=2 &&
+    $out[$result] < .65*$out[$leading] && $pick[2] < .50*max($ph)*max($pa)/$sum){
+     $result=array_search(max($out),$out,true);
+     $pick=$cells[$result][0];
+     foreach($cells[$result] as $cell)if($cell[2]>$pick[2])$pick=$cell;
+     $check='low-support-margin';
+ }
+ return ['score'=>['home'=>$pick[0],'away'=>$pick[1]],'selection'=>['policy'=>PP_SCENARIO_POLICY_V2,'supportCheck'=>$check,'probability'=>$pick[2],'resultProbability'=>$out[$result],'forcedHighScores'=>false,'note'=>'Data-weighted scenario: the result follows the model probabilities (sharpened toward the stronger side, upsets possible), the score is drawn inside it; not capped.']];
 }
 // V267: an unplayed forecast published under the old uniform scenario draw is re-drawn once with the
 // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
@@ -254,7 +269,7 @@ function pp_forecast(array $match, array $history, DateTimeImmutable $now, array
         $base=['home'=>$h,'away'=>$a];
         $review=['forecastReview'=>['base'=>$base,'context'=>$context,'version'=>$model['version']??null]];
         if ($model) { $rates=fr_rates($base,$context['features'],$model['weights']);$h=$rates['home'];$a=$rates['away']; }
-        $early=fr_early_adjustment($cfg['storage_dir'],$match,$context['stage'],$cutoff,['home'=>$h,'away'=>$a]);
+        $early=fr_early_adjustment($cfg['storage_dir'],array_replace($match,['quality'=>['inputs'=>$inputs]]),$context['stage'],$cutoff,['home'=>$h,'away'=>$a]);
         $review['forecastReview']['early']=$early;
         ['home'=>$h,'away'=>$a]=$early['rates'];
     }
@@ -299,7 +314,9 @@ function pp_is_featured(array $match, array $rank, array $cfg): bool {
 }
 function pp_build_prediction(array $m,array $history,DateTimeImmutable $now,array $cfg=[]):array{
 $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home']=array_merge($prediction['home'],$prediction['teamProfiles']['home']);$prediction['away']=array_merge($prediction['away'],$prediction['teamProfiles']['away']);unset($prediction['teamProfiles']);
-            $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')((float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);return $prediction;
+            $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$args=[(float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']];
+            if($v2)$args[]=$prediction['forecastReview']['early']['divisionEvidence']??null;
+            $scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')(...$args);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);return $prediction;
 }
 /** Prepare one verified fixture under the same lock used by the scheduled publisher. */
 function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $now): ?array {

@@ -287,3 +287,55 @@ function dc_warm_values(array $cfg,DateTimeImmutable $now,?callable $fetcher=nul
     $checks[$id]=$ts+(strtotime($p['kickoff'])-$ts<10800?1800:21600);pp_write($path,$checks);
     return ['status'=>'ready','fixture'=>$id];
 }
+
+/** Resolve domestic levels from dated league games only. Never infer relegation
+ * or a low level from a missing club, badge, price or empty history. */
+function dc_level(array $book,string $country,int $cut):?array {
+    $levels=[
+        'tr'=>['super lig|trendyol super lig','1 lig|tff 1 lig|trendyol 1 lig','2 lig|tff 2 lig','3 lig|tff 3 lig'],
+        'en'=>['premier league|premier lig','championship|efl championship','league one|efl league one|lig 1|1 lig','league two|efl league two|lig 2|2 lig','national league'],
+        'es'=>['laliga|la liga|primera division','segunda division|laliga 2|laliga2|laliga hypermotion','primera federacion|primera rfef','segunda federacion|segunda rfef','tercera federacion|tercera rfef'],
+        'de'=>['bundesliga','2 bundesliga|bundesliga 2','3 liga','regionalliga','oberliga'],
+        'it'=>['serie a','serie b','serie c','serie d'],
+        'fr'=>['ligue 1','ligue 2','national|championnat national','national 2','national 3']
+    ];
+    $prefix=['tr'=>'turkiye','en'=>'ingiltere','es'=>'ispanya','de'=>'almanya','it'=>'italya','fr'=>'fransa'];
+    if(!isset($levels[$country]))return null;
+    $samples=[];
+    foreach($book['competitions']??[] as $group){
+        if(($group['kind']??'other')!=='other')continue;
+        $name=str_replace("\u{0307}",'',iq_fold($group['name']??''));
+        $name=trim(preg_replace('/[^a-z0-9]+/',' ',$name));
+        $name=preg_replace('/^'.$prefix[$country].' /','',$name);
+        $name=preg_replace('/ (?:group|grup|grupo|girone) [a-z0-9]+$/','',$name);
+        foreach($levels[$country] as $i=>$labels){
+            if(!in_array($name,explode('|',$labels),true) && !($i===0 && ($group['key']??'')===$country.'.1'))continue;
+            foreach($group['matches']??[] as $game){
+                $at=(int)($game['t']??0);
+                if($at>0 && $at>$cut-120*86400 && $at<=$cut-3*3600)$samples[$at]=$i+1;
+            }
+        }
+    }
+    krsort($samples);
+    $recent=array_slice($samples,0,8);
+    if(count($recent)<2 || $recent[0]!==$recent[1])return null;
+    return ['tier'=>$recent[0],'games'=>count(array_keys($recent,$recent[0],true))];
+}
+
+function dc_level_adjustment(array $match,int $cut):?array {
+    $id=$match['competitionId']??'';
+    if(!isset(DC_FEEDS[$id]))return null;
+    $books=$match['analysis']['iddaa']['notebooks']??[];
+    foreach(['home','away'] as $side){
+        $level[$side]=dc_level($books[$side]??[],substr($id,0,2),$cut);
+        if(!$level[$side])return null;
+    }
+    $gap=$level['away']['tier']-$level['home']['tier'];
+    if(!$gap)return null;
+    // A prior on the log rate ratio. Prices already reflect divisions.
+    $weight=$match['quality']['inputs']['marketWeight']??null;
+    if($weight===null)$weight=isset($match['authorizedInputs']['marketOdds']) && pp_market_valid($match['authorizedInputs']['marketOdds'])?.65:0;
+    $coverage=min(1,min($level['home']['games'],$level['away']['games'])/5);
+    $shift=max(-.82,min(.82,.28*$gap))*(.5+.5*$coverage)*(1-min(1,max(0,$weight)))**2;
+    return $level+['logHome'=>$shift,'marketWeight'=>$weight];
+}
