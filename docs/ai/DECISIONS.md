@@ -1,3 +1,7 @@
+## V390 · Codex
+
+Kapanışta görsellerin benzersizliğine göre eleme yapılmaz. Her sorunun sırası korunur. Çok sayfalı kapanışlarda sayfa başına en az üç saniye ayrılır.
+
 ## V389 · Codex
 
 Dosya numarası toplu dışa aktarma için korunur. Puan görünürlüğü mevcut score=none değerini kullanır.

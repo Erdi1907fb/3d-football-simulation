@@ -1,3 +1,7 @@
+## V390 · Codex
+
+Quiz kapanışındaki dört görsel sınırı kaldırıldı. Uzun cevaplar beşli listeye, diğerleri en çok onlu sayfalara yerleşir.
+
 ## V389 · Codex
 
 Quiz bölüm etiketi ekrandan ve paylaşım metninden kaldırıldı. Puanları gizle seçimi şablon değiştirirken korunuyor.

@@ -1,3 +1,7 @@
+## V390 · Codex
+
+V390 kurucusu V385–V389 için hazırlandı. tests/v390-answers.cjs kapanışı sınar. ARTIFACT_DIR ile MP4 örneği üretir.
+
 ## V389 · Codex
 
 V389 kurucusu V387 ve V388 üzerinde denendi. 668 dosya eşleşti. tests/v388-outro.cjs puan seçimini de kontrol eder.

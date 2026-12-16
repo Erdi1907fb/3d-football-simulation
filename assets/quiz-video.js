@@ -34,7 +34,11 @@ function show(rows,o,images){
   return {start,answer,end,q,i};
  });
  const closingCard=closing(o,rows.length);
- const duration=cursor+o.outro;
+ const list=rows.some(q=>!q.hideAnswer&&q.answer.length>25);
+ const perPage=list?5:10;
+ const pages=Math.max(1,Math.ceil(rows.length/perPage));
+ const pageSeconds=pages>1?Math.max(3,o.outro):o.outro;
+ const duration=cursor+(o.outro?pages*pageSeconds:0);
  const hidden=rows.filter(q=>q.hideAnswer).length;
  const comment=t('Cevabını yorumlara yaz!','Leave your answer in the comments!');
  const surface=document.createElement('canvas');surface.width=1080;surface.height=1920;
@@ -122,7 +126,7 @@ function show(rows,o,images){
     font(size);parts=[''];
     for(const word of s.split(' ')){
      const last=parts.length-1,a=(parts[last]+' '+word).trim();
-     if(lines>1&&parts[last]&&c.measureText(a).width>width)parts.push(word);else parts[last]=a;
+     if(lines>1&&(size>25||parts.length<lines)&&parts[last]&&c.measureText(a).width>width)parts.push(word);else parts[last]=a;
     }
     if(parts.length<=lines)break;
     size-=3;
@@ -165,25 +169,40 @@ function show(rows,o,images){
   image('assets/next90sim-avatar.svg',854,245,72);c.restore();
   c.font='700 38px "Barlow Condensed",sans-serif';c.fillStyle='#fff';
   c.textBaseline='middle';c.textAlign='right';c.fillText('next90sim',803,245,180);
-  if(end&&closingCard){
-   const elapsed=time-cursor,enter=ease(elapsed/.35);
-   c.save();c.translate(0,30*(1-enter));
-   box(98,412,796,924,44,'#04131fea','#ffffff38');
-   label(t('FUTBOL TESTİ','FOOTBALL QUIZ'),496,516,36,accent,676);
-   box(412,580,168,6,3,accent);
-   label(closingCard.question,496,807,84,'#fff',674,'center',4);
-   box(151,1098,690,118,59,accent);
-   // Draw a comment bubble without relying on a device emoji font.
-   c.save();c.translate(230,1154);c.fillStyle='#061523';
-   c.beginPath();c.roundRect(-25,-19,50,36,11);c.fill();
-   c.beginPath();c.moveTo(-13,12);c.lineTo(-15,27);c.lineTo(2,13);c.fill();
-   c.fillStyle=accent;
-   for(const x of [-12,0,12]){c.beginPath();c.arc(x,0,3,0,7);c.fill()}
-   c.restore();
-   label(closingCard.cta,528,1156,46,'#061523',527);
+  if(end&&o.outro){
+   const page=Math.min(pages-1,Math.floor((time-cursor)/pageSeconds));
+   const first=page*perPage,items=rows.slice(first,first+perPage),two=items.length>5;
+   const hook=closingCard?.question||o.last||(hidden>1?t('Cevaplarını yorumlara yaz!','Leave your answers in the comments!'):hidden?comment:noScore?t('Kaçını bildin?','How many did you get right?'):t('Skorunu yorumlara yaz!','Drop your score below!'));
    const count=rows.length+(en?(rows.length===1?' QUESTION':' QUESTIONS'):' SORU');
-   label(count+(total?'   /   '+t('EN YÜKSEK PUAN ','MAX SCORE ')+total:''),496,1280,30,'#bfd1da',656);
-   c.restore();c.restore();return;
+   const meta=count+(total?'   /   '+t('EN YÜKSEK PUAN ','MAX SCORE ')+total:'');
+   c.translate(0,24*(1-ease((time-cursor)/.3)));
+   box(98,346,796,1148,44,'#04131fea','#ffffff38');
+   label(t('FUTBOL TESTİ','FOOTBALL QUIZ')+'   /   '+meta,496,425,31,accent,705);
+   label(hook,496,626,76,'#fff',700,'center',4);
+   box(130,820,732,2,1,'#ffffff32');
+   label(t('CEVAPLAR','ANSWERS')+(pages>1?'   ·   '+(page+1)+' / '+pages:''),496,871,33,accent);
+   const columns=two?5:Math.min(5,items.length),step=Math.min(205,748/columns);
+   items.forEach((q,k)=>{
+    const row=Math.floor(k/columns),n=Math.min(columns,items.length-row*columns);
+    const x=496+(k%columns-(n-1)/2)*step,y=two?908+row*210:953;
+    const key=q.hideAnswer?null:q.after||(['badge','puzzle','memory','kit','face','flag'].includes(q.mode)?q.images[0]:null);
+    const art=key&&images.has(key);
+    if(list){
+     const mid=1115+(k-(items.length-1)/2)*84;
+     box(132,mid-39,728,78,15,'#ffffff0e','#ffffff16');
+     label(String(first+k+1).padStart(2,'0'),171,mid,28,accent,50);
+     if(art)image(key,239,mid,62);
+     label(q.hideAnswer?'?':q.answer,art?285:215,mid,33,'#fff',art?555:625,'left',2);
+     return;
+    }
+    box(x-step/2+5,y,step-10,two?200:302,18,'#ffffff0e','#ffffff16');
+    label(String(first+k+1).padStart(2,'0'),x,y+24,28,accent);
+    if(art)image(key,x,y+(two?88:132),two?86:Math.min(step-24,158));
+    label(q.hideAnswer?'?':q.answer,x,y+(art?(two?164:245):(two?115:163)),q.hideAnswer?66:two?29:36,'#fff',step-22,'center',art?(two?2:3):4);
+   });
+   box(158,1358,676,90,45,accent);
+   label(closingCard?.cta||t('Yorumlara yazın!','Tell us in the comments!'),496,1402,43,'#061523',617);
+   c.restore();return;
   }
   c.save();c.translate(496,748);
   for(let j=0;j<3;j++){
@@ -197,9 +216,7 @@ function show(rows,o,images){
    label('FOOTBALL   /   QUIZ',496,499,48,accent);
    label(hook,496,747,95+a*11,'#fff',786,'center',3);
    label(end?(noScore?(hidden?t('FUTBOL TESTİ','FOOTBALL QUIZ'):t('Yorumlara yaz!','Tell us below!')):total?t('En yüksek puan  ·  ','Max score  ·  ')+total:'next90sim'):t('HAZIR MISIN?','READY?'),496,1107,50,accent);
-   const stream=end&&!hidden?rows.flatMap(q=>[...q.images,q.after]).filter(Boolean):[];
-   if(!stream.length)emblem('ball',496,1290,90*a);
-   [...new Set(stream)].slice(0,4).forEach((s,i)=>image(s,250+i*164,1300,125*a));
+   emblem('ball',496,1290,90*a);
    c.restore();return;
   }
   const {q,i,start,answer}=slot,elapsed=time-start,u=clamp(elapsed/(answer-start)),done=time>=answer,appear=ease(elapsed*5*o.speed);

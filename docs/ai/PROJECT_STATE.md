@@ -1,3 +1,7 @@
+## V390 · Codex
+
+Quiz Studio açık cevapları soru sırasıyla klasik ve etkileşimli kapanışlarda gösterir. Gizli cevaplar soru işaretidir.
+
 ## V389 · Codex
 
 Quiz videolarında bölüm etiketi yok. Ana panelde Puanları gizle seçeneği mevcut.

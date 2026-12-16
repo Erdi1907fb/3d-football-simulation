@@ -78,7 +78,8 @@ $('panel').innerHTML='<h2>01　'+t('Yarışma','Quiz')+'</h2>'+select('preset',t
  missed:t('Hangilerini bilemediniz?','Which ones did you miss?'),
  remembered:t('Neleri bildiniz?','Which ones did you know?')})+
  grid(select('wording',t('Metin uzunluğu','Question length'),{short:t('Kısa','Short'),medium:t('Orta','Medium'),long:t('Ayrıntılı','Detailed')})+
- number('outro',t('Kapanış · sn','Outro · s'),2,0,10,.5))+
+ number('outro',t('Kapanış · sn/sayfa','Outro · s/page'),2,0,10,.5))+
+ '<p>'+t('Her sayfada en fazla 10 cevap. Birden fazla sayfada süre en az 3 sn. Gizlenen cevaplar ? olarak kalır.','Up to 10 answers per page. Multiple pages get at least 3 seconds each. Hidden answers stay marked with ?.')+'</p>'+
  input('last',t('Özel kapanış metni','Custom closing text'))+
  '<p class="accent" id="endingCopy" aria-live="polite"></p>'+button('seeEnding',t('Kapanışı önizle','Preview outro')))+
  fold(t('Şablon ve geçmiş','Templates and history'),input('custom',t('Yeni şablon adı','Preset name'))+button('save',t('Şablonu kaydet','Save template'))+
