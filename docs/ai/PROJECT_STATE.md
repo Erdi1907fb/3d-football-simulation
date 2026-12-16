@@ -1,3 +1,7 @@
+## V387 · Codex
+
+Arma havuzu 1.764 kayıt. V387 puansız videolarda zorluk etiketi ve tüm Quiz sahnelerinde sağ üstte next90sim gösterir.
+
 ## V386 · Codex
 
 Quiz Studio 60 tür ve dört seviyeyi destekler. Arma havuzu 1.871 görsel, forma havuzu 349 iç saha, deplasman ve alternatif forma içerir.

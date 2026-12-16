@@ -1,3 +1,4 @@
+- T-567 · done · Codex · V387 arma denetimi, puansız yarışma, marka ve zorluk. files: assets/quiz*, tests/v387*.
 - T-566 · done · Codex · V386 quiz, zorluk ve görsel ipuçları. files: assets/quiz*, quiz.html.
 - T-565 · done · Codex · V385 kupa tahminleri. files: server/cup-review.php, server/lib.php, server/forecast-review.php, tests/v385.php.
 - T-564 · done · Codex · V384 Veriye göre serbest hücum ve kayıtlı skor koruması. files: assets/free-football.js, assets/possession-engine.js.

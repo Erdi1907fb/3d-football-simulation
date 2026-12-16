@@ -1,3 +1,7 @@
+## V387 · Codex
+
+Génesis PN, Juticalpa FC ve Olancho FC için ESPN Honduras armaları eklendi. Şüpheli görseller, tekrarlar ve milli bayraklar arma modlarından ayrıldı. Quiz görsel önbellek sürümü güncellendi.
+
 ## V386 · Codex
 
 Arma, bulmaca, hafıza ve forma şablonları eklendi. Görsel sorularda sabit veya 2–10 aşamalı bulanıklık ve mozaik seçilebilir. Rennes ve Paderborn için özel maske eklendi.

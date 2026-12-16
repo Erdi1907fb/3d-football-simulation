@@ -20,7 +20,7 @@ function studio(d,p,w,m,crests={},shirts=Object.entries(d.kits).map(([n,path])=>
  for(const [name,[league]] of Object.entries(crests)){
   if(!d.logos[name]){d.logos[name]='~'+name;d.catalogLeagues[name]=league}
  }
- const geo=Object.keys(d.geo),badges=Object.keys(d.logos),byId=new Map(p.map(x=>[x.id,x]));
+ const geo=Object.keys(d.geo),badges=Object.keys(d.logos).filter(name=>d.catalogLeagues[name]!=='Millî / National'),byId=new Map(p.map(x=>[x.id,x]));
  const flags={...Object.fromEntries(geo.map(k=>[d.geo[k][0],k])),Turkey:'tr','Republic of Ireland':'ie','Ivory Coast':'ci','Czech Republic':'cz','South Korea':'kr','DR Congo':'cd'};
  const crestIndex=new Map(badges.map(n=>[clean(n),d.logos[n]]));
  const icon=n=>d.logos[n]||crestIndex.get(clean(n))||(flags[n]?'@'+flags[n]:'');
@@ -193,16 +193,35 @@ function studio(d,p,w,m,crests={},shirts=Object.entries(d.kits).map(([n,path])=>
  for(const row of w){add(row[2],15);add(row[3],15)}
  for(const player of p)if(player.stars>=55)for(const club of new Set(player.path.map(x=>x[1])))add(club,player.stars/45);
  const fame=name=>Math.log1p(visibility.get(clean(name))||0);
+ // Estimate recognition for a football audience. Use explicit reference
+ // clubs to anchor each end, not a mandatory percentage per level.
+ const clubSet=s=>new Set(s.split('|').map(clean));
+ const icons=clubSet('Real Madrid|FC Barcelona|Atlético de Madrid|Liverpool|Arsenal|Manchester City|Manchester United|Chelsea|Tottenham Hotspur|Bayern München|Borussia Dortmund|Juventus|AC Milan|Inter|Roma|Napoli|Paris Saint-Germain|Galatasaray|Fenerbahçe|Beşiktaş|Trabzonspor|Ajax|Porto|Benfica|Sporting CP|Celtic|Boca Juniors|River Plate|Inter Miami CF|Al Nassr|Al Hilal|PSV Eindhoven|Feyenoord|Bayer Leverkusen|Sevilla FC|Olympique de Marseille|AS Monaco|Leicester City|Aston Villa|Newcastle United|Cr Flamengo|Santos FC');
+ const known=clubSet('Rangers FC|Club Brugge|RSC Anderlecht|Atalanta|Eintracht Frankfurt|RB Leipzig|Lazio|Athletic Club|Real Betis|Valencia CF|Villarreal CF|Olympique Lyonnais|LOSC|West Ham United|Leeds United|Everton|Brighton|Real Sociedad|Olympiacos|Panathinaikos|AEK Athens|Salzburg|Crvena Zvezda|Shakhtar Donetsk|Dinamo Kyiv|GNK Dinamo Zagreb|AZ Alkmaar|SC Braga|Corinthians|SC Corinthians Paulista|Se Palmeiras|Fluminense FC|Sao Paulo FC|La Galaxy|New York Red Bulls|Vissel Kobe|Urawa Red Diamonds|Al Ahly|Al Ittihad|Besiktas|Stade Rennais');
+ const international=new Map();
+ for(const [competition,date,h,a] of m){
+  if(!/^UEFA-(CL|EL|ECL)$/.test(competition))continue;
+  for(const name of [h,a]){
+   const k=clean(name);
+   international.set(k,(international.get(k)||0)+(competition==='UEFA-CL'?2:1)*(parseInt(date)>=2014?1:.35));
+  }
+ }
+ function badgeLevel(name){
+  const k=clean(name),league=d.catalogLeagues[name]||'';
+  if(icons.has(k))return 0;
+  if(known.has(k))return 1;
+  const continental=international.get(k)||0;
+  const major=/^(eng2|ger2|fra2|esp2|ita2|bra|arg|mex|usa|por|ned|bel|sco|gre|jpn|ksa|aut|den|sui|rus|ukr|chn|kor|swe|nor|cze|pol|cro|srb)$/;
+  const evidence=fame(name);
+  if(continental>=30 || (d.kits[name]&&evidence>=5.5))return 1;
+  if(d.kits[name]||continental>=3||evidence>=3.8||major.test(league)||!d.logos[name].startsWith('~'))return 2;
+  return 3;
+ }
  function familiarity(mode,v){
   const [,year,nation,,x]=meta(mode,v);
   const age=Number.isFinite(+year)&&year>1800?Math.max(0,2026-year):0;
   if(x)return x.stars+(x.a?4:0)+(x.titles.length?2:0)+Math.min(3,x.g/50||0);
   if(mode==='kit')return fame(v[0])+({home:5,away:1,third:-1})[v[1]];
-  if(map[mode]===badges){
-   const league=d.catalogLeagues[v]||'';
-   const exposure=/^(eng|ger|fra|esp|ita)2$|^(bra|arg|mex|usa|por|ned|bel)$/.test(league)?1.5:/[234]$/.test(league)?-1:0;
-   return fame(v)+(d.kits[v]?2:0)+(!d.logos[v]?.startsWith('~')?1:exposure);
-  }
   if(mode==='rule')return v[4]??({45:10,11:8,2:8,7:5,7.32:3,2.44:2,9.15:1}[v[2]]||0);
   if(mode==='flag'||map[mode]===d.teams)return fame(nation)+(byNation[nation]?.length||0)/100;
   if(mode==='stadium'||mode==='geo')return fame(v[1])+fame(d.geo[v[2]?.toLowerCase()]?.[0])*.15+(v[4]?1:0);
@@ -216,13 +235,16 @@ function studio(d,p,w,m,crests={},shirts=Object.entries(d.kits).map(([n,path])=>
  function grades(mode){
   if(levels.has(mode))return levels.get(mode);
   const data=map[mode]||p,ranked=[],result=new Uint8Array(data.length);
+  if(data===badges){
+   data.forEach((name,i)=>result[i]=badgeLevel(name));
+   levels.set(mode,result);return result;
+  }
   for(let i=0;i<data.length;i++)if(eligible(mode,data[i],i))ranked.push([i,familiarity(mode,data[i])]);
   // Seeded tie breaks avoid assigning entire countries to one level by file order.
   const jitter=random(386);
   for(const row of ranked)row[1]+=jitter()*.001;
   ranked.sort((a,b)=>b[1]-a[1]);
-  // Reserve the opening round for genuinely familiar clubs.
-  const cuts=data===badges?[.04,.20,.53]:[.25,.50,.75];
+  const cuts=[.25,.50,.75];
   ranked.forEach(([i],j)=>result[i]=cuts.reduce((k,cut)=>k+(j>=ranked.length*cut),0));
   levels.set(mode,result);return result
  }
@@ -438,7 +460,7 @@ function studio(d,p,w,m,crests={},shirts=Object.entries(d.kits).map(([n,path])=>
   }
   const hintImages=['career','connect'].includes(mode)?hints.map(s=>icon(s.split(' · ').pop())):[];
   const template=map[mode]===stats?[mode,v.stage,v.metric].join('/'):mode;
-  const q={index:i,seed,template,mode,id,category:category[mode],subject,answer,truth:answer,options,text,images:images.filter(Boolean),after:after||'',xi,hintImages,hints:hints.filter(Boolean),detail,source:images.some(u=>u?.startsWith('~'))?'https://github.com/football-logos/football-crests':source===0?'https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/'+d.version:links[source],date:d.date,season:year,comps:cs,stars:x?.stars,preference};
+  const q={index:i,seed,template,mode,id,category:category[mode],subject,answer,truth:answer,options,text,images:images.filter(Boolean),after:after||'',xi,hintImages,hints:hints.filter(Boolean),detail,source:map[mode]===badges&&crests[v]?.[2]?'https://a.espncdn.com/i/teamlogos/soccer/500/'+crests[v][2]+'.png':images.some(u=>u?.startsWith('~'))?'https://github.com/football-logos/football-crests':source===0?'https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/'+d.version:links[source],date:d.date,season:year,comps:cs,stars:x?.stars,preference};
   return valid(q)?q:null;
  }
  function generate(o={},skip=[],seed=1,bank=pool(o)){

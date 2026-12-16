@@ -17,7 +17,7 @@ console.log(Object.keys(bank).length,'modes');
 const packs=Array.from({length:16},(_,i)=>get('crest-'+i));
 for(const [name,[,i]] of Object.entries(data[4]))assert.equal(Buffer.from(packs[i][name],'base64').toString('ascii',8,12),'WEBP');
 assert.equal(Object.keys(bank).length,60);
-assert.equal(bank.badge.flat().length,1871);
+assert.equal(bank.badge.flat().length,1764);
 assert.equal(bank.kit.flat().length,349);
 for(const [name,type,path] of data[5])assert(require('fs').existsSync(path),name+' '+type);
 for(const mode of ['badge','puzzle','memory','kit']){

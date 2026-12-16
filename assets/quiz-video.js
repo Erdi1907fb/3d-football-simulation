@@ -24,7 +24,8 @@ function show(rows,o,images){
   for(let j=0;j<22;j++){b.fillStyle='#ffffff05';b.fillRect(j*100-35,0,47,1920)}
   for(let x=12;x<1080;x+=27)for(let y=7;y<1920;y+=27){b.fillStyle='#ffffff12';b.fillRect(x,y,2,2)}
  }
- const points=i=>rows[i].preference?0:o.score==='million'?2**Math.min(20,i)*100:o.score==='double'&&i===rows.length-1?200:100;
+ const noScore=o.score==='none';
+ const points=i=>noScore||rows[i].preference?0:o.score==='million'?2**Math.min(20,i)*100:o.score==='double'&&i===rows.length-1?200:100;
  const total=rows.reduce((a,q,i)=>a+(q.preference?0:points(i)),0);
  // Small cached clue textures shared by preview and export. Downsample before
  // the optional effect so switching it off never restores badge lettering.
@@ -135,12 +136,12 @@ function show(rows,o,images){
    }
    c.restore()
   }
-  const right=o.brand==='right';
-  if(o.brand!=='off'){
-   image('assets/next90sim-avatar.svg',right?858:129,247,66);
-   label(o.handle,right?810:178,247,36,'#fff',420,right?'right':'left');
-  }
-  label('EP. '+String(o.ep).padStart(2,'0'),right?98:890,247,34,accent,175,right?'left':'right');
+  // Shared safe area for intro, play, answers and outro, including legacy presets.
+  label('EP. '+String(o.ep).padStart(2,'0'),98,245,34,accent,175,'left');
+  c.save();c.beginPath();c.arc(854,245,36,0,Math.PI*2);c.clip();
+  image('assets/next90sim-avatar.svg',854,245,72);c.restore();
+  c.font='700 38px "Barlow Condensed",sans-serif';c.fillStyle='#fff';
+  c.textBaseline='middle';c.textAlign='right';c.fillText('next90sim',803,245,180);
   c.save();c.translate(496,748);
   for(let j=0;j<3;j++){
    c.rotate((j===1?-1:1)*time*.22*o.speed+j*1.35);
@@ -149,10 +150,10 @@ function show(rows,o,images){
   }c.restore();
   if(!slot){
    const a=.85+.15*ease((end?time-cursor:time)*4*o.speed);
-   const hook=end?o.last||(hidden>1?t('Cevaplarını yorumlara yaz!','Leave your answers in the comments!'):hidden?comment:t('Skorunu yorumlara yaz!','Drop your score below!')):o.first||t(rows.length+' soruda kaç doğru?','Can you get '+rows.length+'/'+rows.length+'?');
+   const hook=end?o.last||(hidden>1?t('Cevaplarını yorumlara yaz!','Leave your answers in the comments!'):hidden?comment:noScore?t('Kaçını bildin?','How many did you get right?'):t('Skorunu yorumlara yaz!','Drop your score below!')):o.first||t(rows.length+' soruda kaç doğru?','Can you get '+rows.length+'/'+rows.length+'?');
    label('FOOTBALL   /   QUIZ',496,499,48,accent);
    label(hook,496,747,95+a*11,'#fff',786,'center',3);
-   label(end?(total?t('En yüksek puan  ·  ','Max score  ·  ')+total:'next90sim'):t('HAZIR MISIN?','READY?'),496,1107,50,accent);
+   label(end?(noScore?(hidden?t('FUTBOL TESTİ','FOOTBALL QUIZ'):t('Yorumlara yaz!','Tell us below!')):total?t('En yüksek puan  ·  ','Max score  ·  ')+total:'next90sim'):t('HAZIR MISIN?','READY?'),496,1107,50,accent);
    const stream=end&&!hidden?rows.flatMap(q=>[...q.images,q.after]).filter(Boolean):[];
    if(!stream.length)emblem('ball',496,1290,90*a);
    [...new Set(stream)].slice(0,4).forEach((s,i)=>image(s,250+i*164,1300,125*a));
@@ -163,7 +164,7 @@ function show(rows,o,images){
   c.translate(0,22*(1-appear));
   box(98,316,796,9,4,'#ffffff30');box(98,316,796*((i+u)/rows.length),9,4,accent);
   label(String(i+1).padStart(2,'0')+'   /   '+rows.length,98,381,39,accent,160,'left');
-  label(QuizEngine.title(q.mode,o.lang),890,381,38,'#cce6e4',585,'right');
+  label(noScore&&q.mode==='points'?t('İpuçlarından tanı','Guess from clues'):QuizEngine.title(q.mode,o.lang),890,381,38,'#cce6e4',585,'right');
   label(q.text,496,501,63,'#fff',789,'center',3);
   if(done&&q.hideAnswer){
    emblem('ball',496,763,96);
@@ -246,8 +247,9 @@ function show(rows,o,images){
    label(a,x+wide/2+21,y+55,40,win?bg:done?'#8995a6':'#fff',wide-81,'center',2);
   });
   if(!q.options.length)label(done?t('CEVAP','REVEAL'):t('TAHMİNİN?','YOUR GUESS?'),496,1210,49,color);
-  const worth=q.mode==='points'?Math.max(20,100-20*Math.floor(u*5)):points(i);
-  label(q.preference?t('SEN SEÇ','YOUR PICK'):worth+' '+t('PUAN','PTS'),98,1407,42,accent,340,'left');
+  const worth=!noScore&&q.mode==='points'?Math.max(20,100-20*Math.floor(u*5)):points(i);
+  const levelText=[t('KOLAY','EASY'),t('ORTA','MEDIUM'),t('ZOR','HARD'),t('ÇOK ZOR','EXPERT')][q.level]||t('FUTBOL TESTİ','FOOTBALL QUIZ');
+  label(noScore?levelText:q.preference?t('SEN SEÇ','YOUR PICK'):worth+' '+t('PUAN','PTS'),98,1407,42,accent,340,'left');
   label(done?'✓':o.countdown?Math.ceil(answer-time)+' s':'',890,1407,52,color,175,'right');
   box(98,1460,796,16,8,'#ffffff36');if(!done)box(98,1460,796*(1-u),16,8,accent);
   c.restore();

@@ -15,7 +15,7 @@ const fav=read('fav'),ban=read('ban'),history=read('history'),saved=read('templa
 document.documentElement.lang=en?'en':'tr';$('language').href=en?'?lang=tr':'?lang=en';$('language').textContent=en?'TR':'EN';
 $('lead').textContent=t('Konu seç, soruları düzenle ve dikey videonu hazırla.','Choose a topic, edit the questions and export a vertical video.');
 async function get(name){
- const r=await fetch('assets/quiz/'+name+'.json?v=374');if(!r.ok)throw Error(name+' · '+r.status);
+ const r=await fetch('assets/quiz/'+name+'.json?v=387');if(!r.ok)throw Error(name+' · '+r.status);
  const bytes=Uint8Array.from(atob(await r.json()),v=>v.charCodeAt(0));
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
 }
@@ -47,7 +47,7 @@ const modeLabels=Object.fromEntries(Object.keys(Q.modes).map(k=>[k,Q.title(k,en?
 const comp=Object.fromEntries(engine.contests.map(k=>[k,(!en&&Q.compTR[k])||d.comp[k]]).sort((a,b)=>a[1].localeCompare(b[1])));
 $('panel').innerHTML='<h2>01　'+t('Yarışma','Quiz')+'</h2>'+select('preset',t('Şablon','Preset'),Object.keys(presets))+
  grid(number('count',t('Soru','Questions'),5,1,30)+number('batch',t('Video adedi','Videos'),1,1,20)+select('lang',t('Video dili','Language'),{tr:'Türkçe',en:'English'})+select('format',t('Biçim','Format'),{abc:t('Seçenekli','Choice'),open:t('Açık uçlu','Open'),bool:t('Doğru / Yanlış','True / False')})+
- select('difficulty',t('Zorluk','Difficulty'),levels)+select('score',t('Puan','Scoring'),{normal:'100',double:t('Final ×2','Final ×2'),million:'Millionaire'}))+
+ select('difficulty',t('Zorluk','Difficulty'),levels)+select('score',t('Puan','Scoring'),{normal:'100',double:t('Final ×2','Final ×2'),million:'Millionaire',none:t('Puansız','Nothing')}))+
  grid(select('visual',t('Görsel efekt','Picture effect'),{blur:t('Bulanık','Blur'),mosaic:t('Mozaik','Mosaic'),plain:t('Efektsiz','None')})+
  select('unveil',t('Görsel açılışı','Reveal'),{steps:t('Adım adım','In steps'),fixed:t('Sabit','Fixed')})+
  number('steps',t('Adım sayısı','Steps'),5,2,10)+select('strength',t('Efekt yoğunluğu','Intensity'),{auto:t('Zorluğa göre','By difficulty'),light:t('Hafif','Light'),strong:t('Yoğun','Strong')}))+
@@ -66,9 +66,9 @@ $('panel').innerHTML='<h2>01　'+t('Yarışma','Quiz')+'</h2>'+select('preset',t
  number('intro','Intro · s',1.5,0,8,.5)+number('outro','Outro · s',2,0,8,.5)+number('sec',t('Soru · sn','Question · s'),6,2,20,.5)+number('reveal',t('Cevap · sn','Answer · s'),2,1,8,.5)+
  number('hintTime',t('İpucu · sn','Hint · s'),1,.2,6,.1)+number('speed',t('Animasyon ×','Animation ×'),1,.5,3,.25)+
  select('back',t('Zemin','Background'),{pitch:t('Saha','Pitch'),plain:t('Sade','Plain')})+select('font',t('Yazı tipi','Font'),['Barlow Condensed','Arial','Georgia'])+
- select('brand',t('Logo','Brand'),{left:t('Sol','Left'),right:t('Sağ','Right'),off:t('Gizle','Hide')})+select('timer',t('Sayaç','Countdown'),{yes:t('Açık','On'),no:t('Kapalı','Off')})+
+ select('timer',t('Sayaç','Countdown'),{yes:t('Açık','On'),no:t('Kapalı','Off')})+
  number('music',t('Müzik %','Music %'),28,0,100)+number('fx',t('Efekt %','Effects %'),65,0,100))+
- input('handle',t('Kullanıcı adı','Handle'),'next90sim')+input('first',t('Giriş metni','Opening'))+input('last',t('Kapanış','Closing')))+
+ input('first',t('Giriş metni','Opening'))+input('last',t('Kapanış','Closing')))+
  fold(t('Şablon ve geçmiş','Templates and history'),input('custom',t('Yeni şablon adı','Preset name'))+button('save',t('Şablonu kaydet','Save template'))+
  select('limit',t('Tekrar engeli · son video','Exclude previous videos'),['30','10','100','500','0'])+select('book',t('Havuz','Pool'),{all:t('Tümü','All'),fav:t('Favoriler','Favorites')})+
  button('history',t('Geçmişi indir','Download history'))+button('unban',t('Kara listeyi temizle','Reset blacklist'))+'<div id="recent"></div>')+

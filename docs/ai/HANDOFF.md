@@ -1,3 +1,7 @@
+## V387 · Codex
+
+V379–386 kurulumlarında 668 dosya doğrulandı. node tests/v387-quiz.cjs çalıştır. Yeni armaları görsel olarak inceleyip tools/quiz-audit/approved.json listesine kulüp adı ve SHA-256 ile ekle.
+
 ## V386 · Codex
 
 V379–V385 kurulumlarından 668 dosya doğrulandı. node tests/v386-quiz.cjs dört seviyeyi ve ek görsel paketlerini sınar. Arma yazılarının görünürlüğü yeni veri eklenince ayrıca kontrol edilmeli.

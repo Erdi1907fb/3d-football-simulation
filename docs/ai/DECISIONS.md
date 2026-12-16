@@ -1,3 +1,7 @@
+## V387 · Codex
+
+Arma seviyeleri sabit yüzdelere bağlı değil. Tanınırlık için örnek kulüpler, kupa ve maç geçmişi ile uluslararası karşılaşmalar kullanılır. ESPN takım numaraları 131282, 17939 ve 21583. Üretici sadece kontrol edilmiş dosya özetlerini kabul eder.
+
 ## V386 · Codex
 
 Seviyeler filtre öncesi her tür içinde tanınırlık, sezon ve soru özelliklerine göre sıralanır. Ölçülmüş doğru cevap oranı değildir. Ek armalar football-logos/football-crests 888c1d3 kaynağından 16 pakette gerektiğinde yüklenir. Marka hakları kulüplere aittir.
