@@ -15,7 +15,11 @@ function valid(q){
  return !!(q&&q.id&&q.text.trim()&&q.answer.trim()&&q.source&&q.answer===q.truth&&
  (!q.options.length||q.options.includes(q.answer)&&new Set(q.options.map(s=>s.toLowerCase().trim())).size===q.options.length&&q.options.every(s=>s.trim())));
 }
-function studio(d,p,w,m){
+function studio(d,p,w,m,crests={},shirts=Object.entries(d.kits).map(([n,path])=>[n,"home",path])){
+ d={...d,logos:{...d.logos},catalogLeagues:{...d.catalogLeagues}};
+ for(const [name,[league]] of Object.entries(crests)){
+  if(!d.logos[name]){d.logos[name]='~'+name;d.catalogLeagues[name]=league}
+ }
  const geo=Object.keys(d.geo),badges=Object.keys(d.logos),byId=new Map(p.map(x=>[x.id,x]));
  const flags={...Object.fromEntries(geo.map(k=>[d.geo[k][0],k])),Turkey:'tr','Republic of Ireland':'ie','Ivory Coast':'ci','Czech Republic':'cz','South Korea':'kr','DR Congo':'cd'};
  const crestIndex=new Map(badges.map(n=>[clean(n),d.logos[n]]));
@@ -105,8 +109,20 @@ function studio(d,p,w,m){
  ['Bir oyuncu aynı maçta kaç sarı kartla atılır?','How many cautions dismiss a player?',2,12],
  ['Penaltıda rakipler toptan en az kaç metre uzakta durur?','Minimum distance of opponents from the penalty mark in metres?',9.15,14],
  ['Standart maçta bir takım sahada en fazla kaç kişi olabilir?','Maximum players per team on the field?',11,3],
- ['Kale yüksekliği kaç metredir?','How high is a goal in metres?',2.44,1]];
- const map={fifa:d.teams,confed:d.teams,cap:d.teams,kit:Object.keys(d.kits),scorer:d.scorers,wcCount:stats,record:stats,wcDuel:stats,mystery:squads,hidden:squads,missing:squads,team:squads,links:squads,odd:squads,goal:goals,cup:d.hosts,host:d.hosts,
+ ['Kale yüksekliği kaç metredir?','How high is a goal in metres?',2.44,1],
+ ['Köşe yayı yarıçapı kaç metre?','Corner arc radius in metres?',1,1,3],
+ ['Çizgilerin azami genişliği kaç cm?','Maximum line width in cm?',12,1,1],
+ ['Uluslararası maçta minimum saha uzunluğu kaç metre?','Minimum international pitch length in metres?',100,1,2],
+ ['Uluslararası maçta maksimum saha genişliği kaç metre?','Maximum international pitch width in metres?',75,1,1],
+ ['Topun minimum çevresi kaç cm?','Minimum ball circumference in cm?',68,2,2],
+ ['Maç başında topun azami ağırlığı kaç gram?','Maximum ball weight at kick-off in grams?',450,2,2],
+ ['Kale alanı kaç metre derinliğinde?','Goal area depth in metres?',5.5,1,5],
+ ['Ceza alanı kaç metre derinliğinde?','Penalty area depth in metres?',16.5,1,6],
+ ['Seri penaltılarda ilk turda takım başına en fazla kaç vuruş yapılır?','Maximum initial shootout kicks per side?',5,10,9],
+ ['Köşe bayrağının minimum yüksekliği kaç metre?','Minimum corner flagpost height in metres?',1.5,1,1],
+ ['Taçta rakip en az kaç metre uzakta durmalı?','Minimum distance from a throw-in in metres?',2,15,4],
+ ['Uzatmanın bir devresi en fazla kaç dakika?','Maximum length of one extra-time period in minutes?',15,7,9]];
+ const map={fifa:d.teams,confed:d.teams,cap:d.teams,kit:shirts,scorer:d.scorers,wcCount:stats,record:stats,wcDuel:stats,mystery:squads,hidden:squads,missing:squads,team:squads,links:squads,odd:squads,goal:goals,cup:d.hosts,host:d.hosts,
  flag:geo,badge:badges,puzzle:badges,memory:badges,geo:d.clubs,stadium:d.clubs,coach:d.coaches,
  higher:scorers,number:scorers,more:medals,rank:scorers,award:d.awards,champ:d.titles,timeline:d.titles,
  score:m,match:m,ref:m,finalist:first,rule:rules};
@@ -166,6 +182,50 @@ function studio(d,p,w,m){
    default:return true;
   }
  }
+ // Rank against the complete eligible pool, before filters. A narrow search
+ // must not turn an obscure team into the easiest question.
+ const visibility=new Map(),levels=new Map();
+ const add=(name,n)=>{const k=clean(name);visibility.set(k,(visibility.get(k)||0)+n)};
+ for(const [comp,y,name] of d.titles)add(name,(/UEFA-CL|WORLD_CUP|EURO$/.test(comp)?45:4)*(y>=2000?2:1));
+ for(const [comp,date,h,a] of m){
+  const w=(comp==='UEFA-CL'?6:1)*(parseInt(date)>=2010?2:1);add(h,w);add(a,w)
+ }
+ for(const row of w){add(row[2],15);add(row[3],15)}
+ for(const player of p)if(player.stars>=55)for(const club of new Set(player.path.map(x=>x[1])))add(club,player.stars/45);
+ const fame=name=>Math.log1p(visibility.get(clean(name))||0);
+ function familiarity(mode,v){
+  const [,year,nation,,x]=meta(mode,v);
+  const age=Number.isFinite(+year)&&year>1800?Math.max(0,2026-year):0;
+  if(x)return x.stars+(x.a?4:0)+(x.titles.length?2:0)+Math.min(3,x.g/50||0);
+  if(mode==='kit')return fame(v[0])+({home:5,away:1,third:-1})[v[1]];
+  if(map[mode]===badges){
+   const league=d.catalogLeagues[v]||'';
+   const exposure=/^(eng|ger|fra|esp|ita)2$|^(bra|arg|mex|usa|por|ned|bel)$/.test(league)?1.5:/[234]$/.test(league)?-1:0;
+   return fame(v)+(d.kits[v]?2:0)+(!d.logos[v]?.startsWith('~')?1:exposure);
+  }
+  if(mode==='rule')return v[4]??({45:10,11:8,2:8,7:5,7.32:3,2.44:2,9.15:1}[v[2]]||0);
+  if(mode==='flag'||map[mode]===d.teams)return fame(nation)+(byNation[nation]?.length||0)/100;
+  if(mode==='stadium'||mode==='geo')return fame(v[1])+fame(d.geo[v[2]?.toLowerCase()]?.[0])*.15+(v[4]?1:0);
+  if(mode==='coach')return fame(v[2].split(' (')[0])+fame(v[1])-age/18;
+  if(map[mode]===m||mode==='finalist')return fame(v[2])+fame(v[3])+(v[0]==='UEFA-CL'?3:0)+(/, Final$/.test(v[6])?4:0)-age/12;
+  if(map[mode]===stats)return fame(nation)+4/(1+v.ix)-age/15;
+  if(map[mode]===scorers||mode==='more')return v.g+fame(v.n);
+  if(map[mode]===squads||mode==='goal')return fame(nation)-age/10;
+  return fame(v[2])+fame(v[1])-age/10+(/^(WORLD_CUP|UEFA-CL|EURO)$/.test(v[0])?4:0)
+ }
+ function grades(mode){
+  if(levels.has(mode))return levels.get(mode);
+  const data=map[mode]||p,ranked=[],result=new Uint8Array(data.length);
+  for(let i=0;i<data.length;i++)if(eligible(mode,data[i],i))ranked.push([i,familiarity(mode,data[i])]);
+  // Seeded tie breaks avoid assigning entire countries to one level by file order.
+  const jitter=random(386);
+  for(const row of ranked)row[1]+=jitter()*.001;
+  ranked.sort((a,b)=>b[1]-a[1]);
+  // Reserve the opening round for genuinely familiar clubs.
+  const cuts=data===badges?[.04,.20,.53]:[.25,.50,.75];
+  ranked.forEach(([i],j)=>result[i]=cuts.reduce((k,cut)=>k+(j>=ranked.length*cut),0));
+  levels.set(mode,result);return result
+ }
  function pool(o={}){
   const bank={},list=o.modes?.length?o.modes:Object.keys(modes),and=o.and;
   const matches=(arr,values)=>!arr?.length||(and?arr.every(v=>values.includes(v)):arr.some(v=>values.includes(v)));
@@ -173,7 +233,7 @@ function studio(d,p,w,m){
   for(const mode of list){
    if(mode==='cap'&&o.now>Date.parse(d.date)+90*86400000)continue;
    if(!modes[mode]||o.categories?.length&&!o.categories.includes(category[mode]))continue;
-   const data=map[mode]||p,bins=[[],[],[]];bank[mode]=bins;
+   const data=map[mode]||p,bins=[[],[],[],[]],grade=grades(mode);bank[mode]=bins;
    for(let i=0;i<data.length;i++){
     const v=data[i];if(!eligible(mode,v,i))continue;
     const [cs,year,nation,flag,x]=meta(mode,v);
@@ -184,7 +244,7 @@ function studio(d,p,w,m){
      const name=clean(x?x.n+' '+x.path.map(a=>a[1]).join(' '):v.list?v.list[v.ix][0]:JSON.stringify(v));
      if(!(and?search.every(s=>name.includes(s)):search.some(s=>name.includes(s))))continue;
     }
-    const level=x?x.stars>=75?0:x.stars>=40?1:2:mode==='rule'?0:year&&year<1985?2:mode==='champ'||mode==='flag'?0:i%2+1;
+    const level=grade[i];
     bins[level].push(i);
    }
   }
@@ -197,7 +257,7 @@ function studio(d,p,w,m){
   const cn=c=>!en&&compTR[c]||d.comp[c];
   let id=mode+':'+i,subject=id,text='',answer='',other=[],hints=[],detail='',images=[],after='',xi,source=0,preference=false;
   const names=p.slice(0,120).map(a=>a.n),nations=Object.keys(byNation);
-  const nums=n=>[1,-1,2,-2,4,6,8,10].map(j=>Number(n)+j).filter(j=>j>=0).map(String);
+  const nums=n=>[1,-1,2,-2,4,6,8,10].map(j=>+(Number(n)+j).toFixed(2)).filter(j=>j>=0).map(String);
   const money=v=>v[5]+' '+Number((v[6]/1e6).toFixed(3))+' M';
   const who=t('Bu futbolcu kim?','Who is this player?');
   const clubs=x?.path.map(a=>a[1]);
@@ -287,10 +347,14 @@ function studio(d,p,w,m){
     text=name+' · '+t('Hangi konfederasyon?','Which confederation?');answer=v[2];other=d.teams.map(a=>a[2]);images=[after];after='';
    }
   }else if(mode==='kit'){
-   source=4;text=t('2026/27 · Bu forma hangi takımın?','2026/27 · Name the home kit');answer=v;images=[d.kits[v]];other=badgePeers(v);after=icon(v);id='kit:'+v;
+   const [club,type,path]=v;
+   source=4;text='2026/27 · '+({home:t('İç saha','Home'),away:t('Deplasman','Away'),third:t('Alternatif','Third')})[type]+t(' · Hangi takım?',' · Which club?');
+   answer=club;images=[path];other=badgePeers(club);after=icon(club);
+   id='kit:'+club+(type==='home'?'':':'+type);subject='club:'+club;
   }else if(map[mode]===badges||mode==='flag'){
    const is=mode==='flag';source=is?2:4;answer=is?d.geo[v][0]:v;text=is?t('Hangi bayrak?','Which flag?'):t('Bu arma kimin?','Name the team');
    images=[is?'@'+v:icon(v)];other=is?geo.filter(f=>d.geo[f][1]===d.geo[v][1]||d.geo[v][1]==='Antarctica').map(f=>d.geo[f][0]):badgePeers(v);id=(is?'flag:':'badge:')+v;
+   if(!is)subject='club:'+v;
    if(mode==='memory'){text=t('İlk arma hangisiydi?','Which badge came first?');const a=shuffle(badges.filter(n=>n!==v),r).slice(0,3);images.push(...a.map(icon));other=a}
   }else if(mode==='geo'||mode==='stadium'){
    const stadium=mode==='stadium';text=v[1]+' · '+(stadium?v[4]+' · '+t('Hangi şehir?','Which city?'):t('Hangi ülke?','Which country?'));
@@ -348,10 +412,14 @@ function studio(d,p,w,m){
   answer=String(answer).trim();
   const different=new Set([clean(answer)]);
   const distract=shuffle(uniq(other).map(String).filter(a=>a.length<44&&a.trim()&&!different.has(clean(a))&&different.add(clean(a))),r);
+  if(grades(mode)[i]>=2 && !['odd','real','rank','memory'].includes(mode)){
+   const distance=a=>Number.isFinite(+answer)&&Number.isFinite(+a)?Math.abs(+answer- +a):Math.abs(a.length-answer.length);
+   distract.sort((a,b)=>distance(a)-distance(b));
+  }
   let options=[];
   if(!preference&&!['rank','bingo','grid'].includes(mode)){
    if(mode==='real'||o.format==='bool'&&!['odd','height','wcDuel','more','higher','order','expensive'].includes(mode)){
-    if(!distract.length)return null;const yes=r<.5;
+    if(!distract.length)return null;const yes=r()<.5;
     text+='  •  '+(yes?answer:distract[0]);detail=answer;options=[t('Doğru','True'),t('Yanlış','False')];answer=options[+!yes];after='';
    }else if(o.format!=='open'||['height','wcDuel','higher','more','order','expensive','odd'].includes(mode)){
     if(!distract.length)return null;
@@ -370,7 +438,7 @@ function studio(d,p,w,m){
   }
   const hintImages=['career','connect'].includes(mode)?hints.map(s=>icon(s.split(' · ').pop())):[];
   const template=map[mode]===stats?[mode,v.stage,v.metric].join('/'):mode;
-  const q={index:i,seed,template,mode,id,category:category[mode],subject,answer,truth:answer,options,text,images:images.filter(Boolean),after:after||'',xi,hintImages,hints:hints.filter(Boolean),detail,source:source===0?'https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/'+d.version:links[source],date:d.date,season:year,comps:cs,stars:x?.stars,preference};
+  const q={index:i,seed,template,mode,id,category:category[mode],subject,answer,truth:answer,options,text,images:images.filter(Boolean),after:after||'',xi,hintImages,hints:hints.filter(Boolean),detail,source:images.some(u=>u?.startsWith('~'))?'https://github.com/football-logos/football-crests':source===0?'https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/'+d.version:links[source],date:d.date,season:year,comps:cs,stars:x?.stars,preference};
   return valid(q)?q:null;
  }
  function generate(o={},skip=[],seed=1,bank=pool(o)){
@@ -378,13 +446,14 @@ function studio(d,p,w,m){
   const buckets=Object.entries(bank).map(([mode,bins])=>({mode,bins:bins.map(a=>shuffle(a,r))}));
   const weights=o.weights||{},quota=o.quota||{};
   for(let j=0;j<n;j++){
-   const a=r()*100,level=o.difficulty==='progressive'?Math.min(2,Math.floor(j*3/n)):o.difficulty>=0?+o.difficulty:a<(o.easy??40)?0:a<100-(o.hard??15)?1:2;
+   const a=r()*100,level=o.difficulty==='progressive'?(n===1?0:Math.round(3*j/(n-1))):o.difficulty>=0?+o.difficulty:a<(o.easy??40)?0:a<100-(o.hard??15)?1:r()<.5?2:3;
    let found;
    const targets=Object.entries(quota).find(([k,v])=>out.filter(q=>q.mode===k).length<v);
    const order=buckets.map(b=>[b,b.mode===targets?.[0]?-1:-Math.log(r())/(weights[b.mode]??1)]).sort((a,b)=>a[1]-b[1]);
-   for(const [b] of order){
-    if(weights[b.mode]===0)continue;
-    for(const l of (o.difficulty>=0?[level]:uniq([level,1,0,2]))){
+   const priority=o.difficulty>=0?[level]:[0,1,2,3].sort((a,b)=>Math.abs(a-level)-Math.abs(b-level));
+   for(const l of priority){
+    for(const [b] of order){
+     if(weights[b.mode]===0)continue;
      const bin=b.bins[l];
      while(bin.length){
       const i=bin.pop(),q=question(b.mode,i,o,Math.floor(r()*4294967295));
@@ -398,6 +467,7 @@ function studio(d,p,w,m){
    if(!found)break;
    out.push(found);
   }
+  if(o.difficulty==='progressive')out.sort((a,b)=>a.level-b.level);
   return out;
  }
  return {translate,metrics,stages,pool,generate,question,category,contests,groups,nations:Object.keys(byNation).sort()};

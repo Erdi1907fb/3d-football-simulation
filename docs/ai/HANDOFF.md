@@ -1,3 +1,7 @@
+## V386 · Codex
+
+V379–V385 kurulumlarından 668 dosya doğrulandı. node tests/v386-quiz.cjs dört seviyeyi ve ek görsel paketlerini sınar. Arma yazılarının görünürlüğü yeni veri eklenince ayrıca kontrol edilmeli.
+
 ## V385 · Codex
 
 Kurulum sonrası cron yenilemesini bekle. Başlamamış maçlarda forecastReview.early.divisionEvidence ve scoreSelection.supportCheck alanlarını kontrol et. V385 testleri için php tests/v385.php çalıştır.

@@ -21,22 +21,37 @@ async function get(name){
 }
 try{
 if(!window.DecompressionStream)throw Error(t('Safari veya Chrome’u güncelle.','Please update Safari or Chrome.'));
-const [d,p,w,m]=await Promise.all(['facts','players','world','matches'].map(get)),engine=Q.studio(d,p,w,m);
+const [d,p,w,m,crests,shirts]=await Promise.all(['facts','players','world','matches','crests','shirts'].map(get)),engine=Q.studio(d,p,w,m,crests,shirts);
+const blocks=new Map();
+async function asset(key){
+ if(!key.startsWith('~'))return key;
+ const name=key.slice(1),block=crests[name][1];
+ if(!blocks.has(block))blocks.set(block,get('crest-'+block).catch(e=>{blocks.delete(block);throw e}));
+ return 'data:image/webp;base64,'+(await blocks.get(block))[name];
+}
 const presets={
- 'Viral Quick Quiz':{modes:['face','flag','badge'],sec:4},'Football Legends':{tags:['Legend'],modes:['career','dna','face']},
+ 'Viral Quick Quiz':{modes:['face','flag','badge'],sec:4},[t('Armayı tanı','Guess the Badge')]:{modes:['badge'],difficulty:'progressive',count:10},
+ [t('Arma bulmacası','Badge Puzzle')]:{modes:['puzzle'],difficulty:'progressive',count:10},
+ [t('Formayı tanı','Guess the Kit')]:{modes:['kit'],difficulty:'progressive',count:10},
+ [t('Arma hafızası','Badge Memory')]:{modes:['memory'],difficulty:'progressive',count:10},
+ 'Football Legends':{tags:['Legend'],modes:['career','dna','face']},
  'World Cup Special':{comps:['WORLD_CUP'],categories:['International','Honours']},'Champions League Special':{comps:['UEFA-CL']},
  'European Football':{areas:['Europe']},'South American Football':{areas:['South America']},'National Teams Challenge':{modes:['nation','flag','hidden']},
  'Transfer Special':{categories:['Transfers']},'Premier League Quiz':{comps:['ENG-PL'],categories:['History','Honours']},
  'Süper Lig Quiz':{comps:['TUR-SL'],categories:['History','Honours']},'Hard Football Challenge':{difficulty:'2'},'Mixed Football':{},
  'Guess the Player Marathon':{modes:['face','points','dna','career'],count:10},'Football Millionaire':{score:'million',difficulty:'progressive',count:10},
  'Football Eliminator':{difficulty:'progressive',last:t('Hangi soruya kadar geldin?','How far did you get?')},...saved};
-const levels={balanced:t('Dengeli','Balanced'),progressive:t('Giderek zorlaşan','Progressive'),0:t('Kolay','Easy'),1:t('Orta','Medium'),2:t('Zor','Hard')};
+const levels={balanced:t('Dengeli','Balanced'),progressive:t('Giderek zorlaşan','Progressive'),0:t('Kolay','Easy'),1:t('Orta','Medium'),2:t('Zor','Hard'),3:t('Çok zor','Expert')};
 const localized=(keys,tr)=>Object.fromEntries(keys.map((k,i)=>[k,en?k:tr[i]||k]));
 const modeLabels=Object.fromEntries(Object.keys(Q.modes).map(k=>[k,Q.title(k,en?'en':'tr')]));
 const comp=Object.fromEntries(engine.contests.map(k=>[k,(!en&&Q.compTR[k])||d.comp[k]]).sort((a,b)=>a[1].localeCompare(b[1])));
 $('panel').innerHTML='<h2>01　'+t('Yarışma','Quiz')+'</h2>'+select('preset',t('Şablon','Preset'),Object.keys(presets))+
  grid(number('count',t('Soru','Questions'),5,1,30)+number('batch',t('Video adedi','Videos'),1,1,20)+select('lang',t('Video dili','Language'),{tr:'Türkçe',en:'English'})+select('format',t('Biçim','Format'),{abc:t('Seçenekli','Choice'),open:t('Açık uçlu','Open'),bool:t('Doğru / Yanlış','True / False')})+
  select('difficulty',t('Zorluk','Difficulty'),levels)+select('score',t('Puan','Scoring'),{normal:'100',double:t('Final ×2','Final ×2'),million:'Millionaire'}))+
+ grid(select('visual',t('Görsel efekt','Picture effect'),{blur:t('Bulanık','Blur'),mosaic:t('Mozaik','Mosaic'),plain:t('Efektsiz','None')})+
+ select('unveil',t('Görsel açılışı','Reveal'),{steps:t('Adım adım','In steps'),fixed:t('Sabit','Fixed')})+
+ number('steps',t('Adım sayısı','Steps'),5,2,10)+select('strength',t('Efekt yoğunluğu','Intensity'),{auto:t('Zorluğa göre','By difficulty'),light:t('Hafif','Light'),strong:t('Yoğun','Strong')}))+
+ '<small>'+t('Soru sırasında arma ve forma yazıları gizlenir. Orijinal görsel cevapta gösterilir.','Club lettering is obscured during play. Originals appear on reveal.')+'</small>'+
  fold(t('Mekanizmalar ve filtreler','Modes and filters'),'<p>'+t('Boş seçim tümünü kapsar. Aynı grupta birden çok seçim yapabilirsin.','Leave empty for all. Select multiple entries per group.')+'</p>'+
  select('modes',t('Yarışma türü','Mode'),modeLabels,true)+grid(select('categories',t('Konu','Topic'),localized(Object.keys(engine.groups),['Futbolcular','Takımlar','Tarih','Milli takımlar','Transferler','Ödüller','İstatistik','Kurallar']),true)+select('comps',t('Lig ve kupa','Competitions'),comp,true)+
  select('nations',t('Ülke / milli takım','Country / team'),localized(engine.nations,engine.nations.map(engine.translate)),true)+select('areas',t('Kıta','Continent'),localized(['Africa','Asia','Europe','North America','South America','Oceania','Antarctica'],['Afrika','Asya','Avrupa','Kuzey Amerika','Güney Amerika','Okyanusya','Antarktika']),true)+select('positions',t('Mevki','Position'),localized(['GK','DF','MF','FW'],['Kaleci','Defans','Orta saha','Forvet']),true)+select('tags',t('Profil','Profile'),localized(['Legend','U23','Champion','Award','Portrait','2025/26'],['Efsane','2004 ve sonrası','Milli kupa kazananı','Ödül sahibi','Portreli','2025/26 kadrosu']),true)+
@@ -44,7 +59,7 @@ $('panel').innerHTML='<h2>01　'+t('Yarışma','Quiz')+'</h2>'+select('preset',t
  fold(t('Dünya Kupası istatistikleri','World Cup statistics'),grid(select('metrics',t('Ölçüt','Metric'),engine.metrics.map(a=>a[+en]).reduce((a,v,i)=>({...a,[i]:v}),{}),true)+select('stage',t('Aşama','Stage'),engine.stages.map(a=>a[+en]).reduce((a,v,i)=>({...a,[i]:v}),{}),true)))+
  input('search',t('Oyuncu, takım veya şehir · virgülle ayır','Player, club or city · comma separated'))+
  select('logic',t('Lig, ülke, profil ve ad grupları içinde','Within league, country, profile and name groups'),{or:t('VEYA','OR'),and:t('VE','AND')})+
- grid(number('easy',t('Kolay %','Easy %'),40,0,100)+number('hard',t('Zor %','Hard %'),15,0,100)+number('choices',t('Seçenek','Options'),4,2,4)+number('hints',t('İpucu','Hints'),5,0,6))+
+ grid(number('easy',t('Kolay %','Easy %'),40,0,100)+number('hard',t('Zor + çok zor %','Hard + expert %'),15,0,100)+number('choices',t('Seçenek','Options'),4,2,4)+number('hints',t('İpucu','Hints'),5,0,6))+
  '<div id="weights"></div>'+button('reset',t('Filtreleri temizle','Clear filters')))+
  fold(t('Görüntü, süre ve ses','Picture, timing and sound'),select('theme',t('Tema','Theme'),Object.keys(V.themes))+grid(
  select('quality',t('Çözünürlük','Resolution'),{720:'720p',1080:'1080p',1440:'1440p'})+select('fps','FPS',{30:'30 FPS',60:'60 FPS'})+number('bitrate','Mbps',12,3,50)+number('ep',t('İlk bölüm','Start episode'),1,1,9999)+
@@ -70,7 +85,7 @@ function browse(){
  function add(title,lines,img='',search=''){
   if(count++>=12)return;
   const article=document.createElement('article');
-  if(img){const el=document.createElement('img');el.loading='lazy';el.src=img;article.append(el)}
+  if(img){const el=document.createElement('img');el.loading='lazy';asset(img).then(src=>el.src=src).catch(()=>el.remove());article.append(el)}
   const name=document.createElement('b');name.textContent=title;article.append(name);
   const info=document.createElement('p');info.textContent=lines.filter(Boolean).join(' · ');article.append(info);
   if(search){
@@ -85,6 +100,7 @@ function browse(){
   if([x.n,x.nat,display(x.nat),x.id,...x.path.map(a=>a[1])].some(match))
    add(x.n,[display(x.nat),x.pos,x.b,x.h?x.h+' cm':'',x.c!=null?x.c+t(' milli maç',' caps'):'',x.g!=null?x.g+t(' gol',' goals'):'',x.path.map(a=>a[0]+' '+a[1]).join(' → '),x.id],x.img,x.n)
  }
+ if(type==='clubs')for(const name of Object.keys(crests))if(match(name))add(name,[crests[name][0].toUpperCase()],'~'+name,name);
  if(type==='clubs')for(const [qid,n,f,city,ground,y] of d.clubs)if([n,city,ground,qid].some(match))add(n,[city,ground,y,qid],d.logos[n],n);
  if(type==='teams')for(const [n,code,conf,caps,goals,stadium] of d.teams)if([n,code,conf,display(n)].some(match))add(display(n),[code,conf,caps?t('Milli maç · ','Caps · ')+caps:'',goals?t('Gol · ','Goals · ')+goals:'',stadium,d.date]);
  if(type==='matches'){
@@ -118,7 +134,8 @@ let bank,sets=[],idx=0,current,position=0,ac,node,frame,serial=0,busy=false,outp
 const screen=$('screen'),ctx=screen.getContext('2d'),cache=new Map;
 function capacity(){
  bank=engine.pool(options());
- const n=Object.values(bank).flat().reduce((s,a)=>s+a.length,0);
+ const bins=Object.values(bank),lv=+$('difficulty').value;
+ const n=bins.reduce((sum,b)=>sum+(Number.isInteger(lv)?b[lv].length:b.reduce((s,a)=>s+a.length,0)),0);
  $('capacity').textContent=t('Yaklaşık aday sayısı · ','Approximate candidates · ')+n.toLocaleString()+t('  /  Son kontrol seçimde yapılır.','  /  Validated on selection.');
 }
 function stop(){cancelAnimationFrame(frame);frame=0;node?.stop();node=null;$('play').textContent='▶'}
@@ -128,13 +145,13 @@ async function preview(time=0){
  const gen=++serial;stop();clearFile();current=null;
  const rows=sets[idx];if(!rows?.length){ctx.clearRect(0,0,540,960);status(t('Yeni bir soru ekle.','Add another question.'));return}
  const o=options();o.ep+=idx;
- const wanted=new Set(['assets/next90sim-avatar.svg',...rows.flatMap(q=>q.images.concat(q.hideAnswer?[]:q.after)).filter(Boolean)]);
+ const wanted=new Set(['assets/next90sim-avatar.svg',...rows.flatMap(q=>q.images.concat(q.hintImages||[],q.hideAnswer?[]:q.after)).filter(Boolean)]);
  for(const key of cache.keys())if(!wanted.has(key))cache.delete(key);
  if([...wanted].some(k=>k.startsWith('@')))flags??=await get('flags');
  await document.fonts.load('700 50px "Barlow Condensed"');
  await Promise.all([...wanted].map(async key=>{
   if(cache.has(key))return;
-  const img=new Image();img.src=key.startsWith('@')?flags[key.slice(1)]:key;
+  const img=new Image();img.src=key.startsWith('@')?flags[key.slice(1)]:await asset(key);
   try{await img.decode()}catch{throw Error(t('Görsel açılamadı · ','Image unavailable · ')+key)}
   if(gen===serial)cache.set(key,img);
  }));
@@ -169,7 +186,7 @@ function edit(){
  rows.map((q,j)=>fold(esc(summary(q,j)),
  select('visibility'+j,t('Videoda cevap','Answer in video'),{show:t('Göster','Show'),hide:t('Gizle ve yorumlarda sor','Hide and ask in the comments')})+
  '<small>'+esc([Q.title(q.mode,en?'en':'tr'),levels[q.level],q.date,q.season||'',q.stars!=null?'★ '+q.stars:''].filter(Boolean).join(' · '))+'</small><p>'+
- [...q.images,q.after].filter(Boolean).map(u=>u.startsWith('@')?esc(u):'<img alt="" src="'+esc(u)+'">').join(' ')+' <a target="_blank" rel="noopener" href="'+esc(q.source)+'">'+t('Kaynak ↗','Source ↗')+'</a></p>'+
+ [...q.images,q.after].filter(Boolean).map(u=>u.startsWith('~')?esc(u.slice(1)):u.startsWith('@')?esc(u):'<img alt="" src="'+esc(u)+'">').join(' ')+' <a target="_blank" rel="noopener" href="'+esc(q.source)+'">'+t('Kaynak ↗','Source ↗')+'</a></p>'+
  input('text'+j,t('Soru','Question'),q.text)+input('answer'+j,t('Cevap','Answer'),q.answer)+input('options'+j,t('Tüm seçenekler · | ile ayır','All choices · separate with |'),q.options.join('|'))+
  input('hints'+j,t('İpuçları · |','Hints · |'),q.hints.join('|'))+input('detail'+j,t('Açıklama','Explanation'),q.detail)+number('seconds'+j,t('Süre','Seconds'),q.seconds||options().sec,2,20,.5)+
  input('image'+j,t('Görseli değiştir','Replace image'),'','file','accept="image/png,image/jpeg,image/webp"')+

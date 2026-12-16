@@ -26,6 +26,62 @@ function show(rows,o,images){
  }
  const points=i=>rows[i].preference?0:o.score==='million'?2**Math.min(20,i)*100:o.score==='double'&&i===rows.length-1?200:100;
  const total=rows.reduce((a,q,i)=>a+(q.preference?0:points(i)),0);
+ // Small cached clue textures shared by preview and export. Downsample before
+ // the optional effect so switching it off never restores badge lettering.
+ const clues=new Map;
+ function clue(url,q,u){
+  const src=images.get(url);
+  if(!src)return;
+  const shirt=q.mode==='kit',badge=['badge','puzzle','memory'].includes(q.mode)||url.startsWith('~')||url.startsWith('assets/logos/');
+  const tier=o.strength==='light'?0:o.strength==='strong'?3:q.level??1;
+  const count=Math.max(2,Math.min(10,Math.round(o.steps||5)));
+  const phase=o.unveil==='fixed'?0:Math.min(count-1,Math.floor(u*count))/(count-1);
+  const key=[url,shirt,badge,tier,phase].join('|');
+  if(clues.has(key))return clues.get(key);
+  const canvas=n=>{const el=document.createElement('canvas');el.width=el.height=n;return el};
+  const raw=canvas(384),g=raw.getContext('2d'),w=src.width,h=src.height;
+  if(shirt&&url.startsWith('assets/kits/')){
+   g.drawImage(src,.36*w,.54*h,.25*w,.37*h,0,0,384,384);
+   g.drawImage(src,.346*w,.5*h,.27*w,.48*h,89,0,206,384);
+  }else{
+   const scale=384/Math.max(w,h);
+   g.drawImage(src,(384-w*scale)/2,(384-h*scale)/2,w*scale,h*scale);
+  }
+  // Broad word marks in the original two assets need explicit removal.
+  if(url.endsWith('/stade-rennais.png')){
+   // Inpaint the lower inscription from each half, preserving the gold border.
+   const band=g.getImageData(0,209,384,80),px=band.data;
+   for(let i=0;i<px.length;i+=4){
+    const x=i/4%384;
+    if(!px[i+3]||x<53||x>331)continue;
+    if(x<192){px[i]=px[i+1]=px[i+2]=0}
+    else{px[i]=222;px[i+1]=38;px[i+2]=32}
+   }
+   g.putImageData(band,0,209)
+  }
+  if(url.endsWith('/sc-paderborn.png')){
+   g.clearRect(0,149,384,50);
+   g.beginPath();g.arc(192,192,121,0,Math.PI*2);g.clip();
+   g.fillStyle='#fff';g.fillRect(0,149,384,50);
+   g.strokeStyle='#0161a8';g.lineWidth=5;g.stroke()
+  }
+  const masked=/\/(?:stade-rennais|sc-paderborn)\.png$/.test(url);
+  const max=masked?384:shirt?14:badge?18:384;
+  const min=(o.unveil==='fixed'?14:10)-tier*2;
+  const size=o.visual==='plain'?max:Math.round(min*Math.pow(Math.max(1,max/min),phase));
+  const tile=canvas(size),ctx=tile.getContext('2d');
+  ctx.imageSmoothingQuality='high';ctx.drawImage(raw,0,0,size,size);
+  // Use the alpha boundary for a crisp silhouette without bringing lettering back.
+  if(badge&&!masked&&o.visual!=='mosaic'&&phase>=.75&&/\/(?:galatasaray|fenerbahce|besiktas|trabzonspor)\.png$/.test(url)){
+   const contour=canvas(384),cc=contour.getContext('2d');
+   cc.drawImage(tile,0,0,384,384);
+   cc.globalCompositeOperation='destination-in';cc.drawImage(raw,0,0);
+   if(clues.size>100)clues.delete(clues.keys().next().value);
+   clues.set(key,contour);return contour;
+  }
+  if(clues.size>100)clues.delete(clues.keys().next().value);
+  clues.set(key,tile);return tile
+ }
  function draw(c,time){
   c.save();c.scale(c.canvas.width/1080,c.canvas.height/1920);c.drawImage(surface,0,0);
   const slot=slots.find(s=>time>=s.start&&time<s.end),end=time>=cursor;
@@ -145,36 +201,35 @@ function show(rows,o,images){
     hints=q.hints.length>count?[...q.hints.slice(0,count-1),q.hints.at(-1)]:q.hints;
    }
    const shown=q.mode==='rank'?hints.length:Math.min(hints.length,1+Math.floor(elapsed/Math.min(o.hintTime,(answer-start)/Math.max(1,hints.length))));
+   const drawClue=(url,x,y,size,progress=u)=>{
+    const im=clue(url,q,progress);if(!im)return;
+    c.save();c.imageSmoothingEnabled=o.visual!=='mosaic';
+    c.drawImage(im,x-size/2,y-size/2,size,size);c.restore();
+   };
    if(q.mode==='puzzle'&&pics.length===1){
     const size=360;
     for(let j=0;j<9;j++){
      const a=j%3,b=Math.floor(j/3),travel=(q.hideAnswer ? .33 : 0)+1-ease(u*1.75-j*.08);
      c.save();c.translate(496+(a-1)*(size/3+95*travel),810+(b-1)*(size/3+40*travel));c.rotate(travel*(j%2?.6:-.6));
-     c.beginPath();c.rect(-59,-59,118,118);c.clip();image(pics[0],(1-a)*120,(1-b)*120,size);c.restore();
+     c.beginPath();c.rect(-59,-59,118,118);c.clip();drawClue(pics[0],(1-a)*120,(1-b)*120,size);c.restore();
     }
-   }else if(q.mode==='kit'&&pics[0]?.startsWith('assets/kits/')){
-    const im=images.get(pics[0]);
+   }else if(q.mode==='kit'&&pics.length){
+
     c.save();c.translate(496,827);c.scale(.9+.1*appear,.9+.1*appear);
     c.beginPath();c.moveTo(-99,-190);c.lineTo(-47,-209);c.quadraticCurveTo(0,-160,47,-209);c.lineTo(99,-190);
     c.lineTo(188,-112);c.lineTo(140,-55);c.lineTo(99,-89);c.lineTo(106,187);c.lineTo(-106,187);c.lineTo(-99,-89);c.lineTo(-140,-55);c.lineTo(-188,-112);c.closePath();c.clip();
-    c.drawImage(im,.36*im.width,.54*im.height,.25*im.width,.37*im.height,-200,-217,400,414);
-    c.drawImage(im,.346*im.width,.50*im.height,.27*im.width,.48*im.height,-107,-207,214,401);c.restore()
+    drawClue(pics[0],0,-8,414);c.restore()
    }else if(q.mode==='memory'){
-    if(u<.64)image(pics[Math.floor(u/.16)],496,816,300);else label('?',496,805,170,accent);
+    if(u<.64)drawClue(pics[Math.floor(u/.16)],496,816,300,(u%.16)/.16);else label('?',496,805,170,accent);
    }else if(pics.length&&['face','badge','flag','puzzle'].includes(q.mode)){
-    const size=390; c.save();c.translate(496,813);
-    for(let a=0;a<5;a++)for(let j=0;j<5;j++){
-     const x=(a-2.5)*78,y=(j-2.5)*78;
-     if(((a*5+j)*7%25)/28<=(q.hideAnswer?u*.68:u)){c.save();c.beginPath();c.rect(x,y,79,79);c.clip();image(pics[0],0,0,size);c.restore()}
-     else box(x+2,y+2,73,73,9,'#102533ed','#ffffff25');
-    }c.restore();
+    drawClue(pics[0],496,813,390);
    }else{
-    if(pics.length&&!['career','connect'].includes(q.mode))pics.slice(0,2).forEach((im,j)=>image(im,496+(j-(Math.min(2,pics.length)-1)/2)*290,hints.length?686:801,(hints.length?136:267)*appear));
+    if(pics.length&&!['career','connect'].includes(q.mode))pics.slice(0,2).forEach((im,j)=>drawClue(im,496+(j-(Math.min(2,pics.length)-1)/2)*290,hints.length?686:801,(hints.length?136:267)*appear));
     const show=hints.slice(Math.max(0,shown-(pics.length?3:5)),shown);
     show.forEach((s,j)=>{
      const y=824+(j-(show.length-1)/2)*82+(pics.length?50:0);
      box(174,y-35,644,70,17,'#04151dbd','#ffffff25');
-     if(['career','connect'].includes(q.mode))image(q.hintImages?.[q.hints.indexOf(s)]||dLogo(s.split(' · ').pop()),218,y,49);
+     if(['career','connect'].includes(q.mode))drawClue(q.hintImages?.[q.hints.indexOf(s)]||dLogo(s.split(' · ').pop()),218,y,49);
      label(s,496,y,42,j===show.length-1?accent:'#fff',525)
     });
     if(!show.length&&!pics.length){

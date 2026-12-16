@@ -1,3 +1,7 @@
+## V386 · Codex
+
+Seviyeler filtre öncesi her tür içinde tanınırlık, sezon ve soru özelliklerine göre sıralanır. Ölçülmüş doğru cevap oranı değildir. Ek armalar football-logos/football-crests 888c1d3 kaynağından 16 pakette gerektiğinde yüklenir. Marka hakları kulüplere aittir.
+
 ## V385 · Codex
 
 İki güncel lig kaydı eşleşmeden seviye atanmaz. Seviye başına 0,28 log düzeltmesi 0,82 ile sınırlı ve piyasa ağırlığıyla azalıyor. Toplam gol beklentisi korunur. Bunlar başlangıç katsayılarıdır. Gelecek turlarda geriye dönük sınama gerekir.

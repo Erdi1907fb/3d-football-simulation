@@ -1,3 +1,7 @@
+## V386 · Codex
+
+Quiz Studio 60 tür ve dört seviyeyi destekler. Arma havuzu 1.871 görsel, forma havuzu 349 iç saha, deplasman ve alternatif forma içerir.
+
 ## V385 · Codex
 
 V385 ortak tahminde yerel kupa seviye farkı ve düşük olasılıklı fark kontrolünü uygular. Yeni kurulum V379–V384 kaynaklarından 650 dosyayla doğrulandı.

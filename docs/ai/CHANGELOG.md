@@ -1,3 +1,7 @@
+## V386 · Codex
+
+Arma, bulmaca, hafıza ve forma şablonları eklendi. Görsel sorularda sabit veya 2–10 aşamalı bulanıklık ve mozaik seçilebilir. Rennes ve Paderborn için özel maske eklendi.
+
 ## V385 · Codex
 
 Kupa maçlarında iki takımın son lig kayıtlarına göre gol payı ayarlanır. İki veya daha fazla farkla sürpriz seçildiğinde taraf ve skor olasılıkları birlikte denetlenir. Başlamış karşılaşmalar korunur.
