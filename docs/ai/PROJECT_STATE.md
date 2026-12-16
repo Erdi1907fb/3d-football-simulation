@@ -1,3 +1,7 @@
+## V389 · Codex
+
+Quiz videolarında bölüm etiketi yok. Ana panelde Puanları gizle seçeneği mevcut.
+
 ## V388 · Codex
 
 Quiz Studio tüm modlarda dört kapanış sorusunu üç uzunlukta sunar. Türkçe ve İngilizce metinler soru sayısına uyarlanır.

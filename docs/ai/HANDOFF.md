@@ -1,3 +1,7 @@
+## V389 · Codex
+
+V389 kurucusu V387 ve V388 üzerinde denendi. 668 dosya eşleşti. tests/v388-outro.cjs puan seçimini de kontrol eder.
+
 ## V388 · Codex
 
 V379–V387 üzerinden V388 kurulumu 668 dosyayla doğrulandı. Kapanış testi için tests/v388-outro.cjs çalıştırın.

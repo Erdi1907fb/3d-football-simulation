@@ -161,7 +161,6 @@ function show(rows,o,images){
    c.restore()
   }
   // Shared safe area for intro, play, answers and outro, including legacy presets.
-  label('EP. '+String(o.ep).padStart(2,'0'),98,245,34,accent,175,'left');
   c.save();c.beginPath();c.arc(854,245,36,0,Math.PI*2);c.clip();
   image('assets/next90sim-avatar.svg',854,245,72);c.restore();
   c.font='700 38px "Barlow Condensed",sans-serif';c.fillStyle='#fff';

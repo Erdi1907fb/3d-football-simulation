@@ -1,3 +1,7 @@
+## V389 · Codex
+
+Dosya numarası toplu dışa aktarma için korunur. Puan görünürlüğü mevcut score=none değerini kullanır.
+
 ## V388 · Codex
 
 Klasik kapanış varsayılan kalır. Kapanışın süresini kullanıcı değiştirebilir. Sıfır saniye kapanışı kapatır.

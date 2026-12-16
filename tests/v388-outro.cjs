@@ -19,7 +19,10 @@ try{
  await p.locator('#panel summary').filter({hasText:'Video sonu'}).click();
  await p.selectOption('#prompt','correct');await p.selectOption('#wording','long');
  assert.equal(await p.inputValue('#outro'),'6');
- await p.selectOption('#score','none');await p.click('#hideAll');
+ await p.selectOption('#score','double');
+ await p.check('#hidePoints');assert.equal(await p.inputValue('#score'),'none');
+ await p.uncheck('#hidePoints');assert.equal(await p.inputValue('#score'),'double');
+ await p.check('#hidePoints');await p.click('#hideAll');
  await p.evaluate(()=>{
   const ctx=document.querySelector('#screen').getContext('2d'),write=ctx.fillText.bind(ctx);
   window.labels=[];ctx.fillText=(s,...args)=>{labels.push(s);write(s,...args)};
@@ -30,10 +33,14 @@ try{
   await p.waitForFunction(t=>window.labels.includes(t),V.closing({lang,prompt},5).cta);
   const [words,src]=await p.evaluate(()=>[window.labels,document.querySelector('#screen').toDataURL()]);
   assert(words.join(' ').includes(V.closing({lang,prompt,wording:'long'},5).question));
+  await p.evaluate(()=>{const seek=document.querySelector('#seek');seek.value=4;seek.dispatchEvent(new Event('input'))});
+  assert.doesNotMatch(await p.evaluate(()=>labels.join('|')),/EP\. |MAX SCORE|EN YÜKSEK PUAN|\d+ (PTS|PUAN)/i);
   if(process.env.ARTIFACT_DIR)fs.writeFileSync(process.env.ARTIFACT_DIR+'/quiz-'+lang+'.png',Buffer.from(src.split(',')[1],'base64'));
  }
  await p.selectOption('#preset',{label:'Armayı tanı'});
  assert.equal(await p.inputValue('#prompt'),'missed');
+ assert.equal(await p.inputValue('#score'),'none');
+ assert(await p.isChecked('#hidePoints'));
  await p.fill('#outro','0');await p.locator('#outro').blur();
  assert(await p.isDisabled('#seeEnding'));assert.deepEqual(errors,[]);
  console.log('PASS TR/EN 48 texts, mobile preview, hidden answers, no score, preset and zero duration');

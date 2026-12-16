@@ -1,3 +1,7 @@
+## V389 · Codex
+
+Quiz bölüm etiketi ekrandan ve paylaşım metninden kaldırıldı. Puanları gizle seçimi şablon değiştirirken korunuyor.
+
 ## V388 · Codex
 
 Video sonuna etkileşim sorusu, metin önizlemesi ve kapanışa atlama eklendi. Kısa, orta ve ayrıntılı metinlerde önerilen süreler 2,5 / 4 / 6 saniye.
