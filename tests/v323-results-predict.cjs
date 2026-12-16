@@ -64,13 +64,16 @@ A.ok(new Set(preds.map(p => p.score.join('-'))).size >= 2, 'not every match gets
 A.equal(P.theme('UEFA Şampiyonlar Ligi').key, 'ucl'); A.equal(P.theme('AFC Asya Şampiyonlar Ligi Batı').key, 'default');
 A.equal(P.theme('UEFA Avrupa Ligi').key, 'uel'); A.equal(P.theme('UEFA Konferans Ligi').key, 'uecl'); A.equal(P.theme('Türkiye Süper Lig').key, 'tsl');
 const pv = PV.createShow({ preds: preds.concat(preds).slice(0, 10), lang: 'en', crests: {} });
-A.ok(Math.abs(pv.duration - (0.4 + 45 + 2.4 + 2.6)) < 1e-6, '1x: kick-off at once, 90 minutes in 45 s, 2.4 s break, 2.6 s full time (~50 s)');
+// Keep the existing late goal celebration before either whistle.
+const held = [0,1].map(i=>Math.max(0,...preds.concat(preds).slice(0,10).flatMap(p=>p.story.goals)
+ .map(g=>g.tick??g.min).filter(m=>m>45*i&&m<=45*(i+1)).map(m=>1.65-(45*(i+1)-m)*.5)));
+A.ok(Math.abs(pv.duration - (0.4 + 45 + 2.4 + 2.6 + held[0] + held[1])) < 1e-6, '1x: kick-off at once, 90 minutes in 45 s, 2.4 s break, 2.6 s full time (~50 s)');
 const pv2 = PV.createShow({ preds:preds.map(p=>({...p,story:{...p.story,goals:[]}})), lang: 'tr', crests: {}, speed: 2 });
 A.ok(Math.abs(pv2.sections.game[1] - pv2.sections.game[0] - (45 / 2 + 1.2)) < 1e-6 && pv2.speed === 2, '2x halves the match time');
 A.ok(PV.createShow({ preds, speed: 3 }).sections.halfTime.reduce((a, b) => b - a) >= 1.1 - 1e-9, 'break stays longer than the whistle at 3x');
 // Whistles: kick-off, half time (two blows), second-half kick-off, full time (three blows), from the site's recordings
 A.deepEqual(pv.cues.filter(c => /^whistle/.test(c.kind)).map(c => c.kind), ['whistleStart', 'whistleHalf', 'whistleStart', 'whistleFull']);
-A.ok(Math.abs(pv.sections.halfTime[0] - (0.4 + 22.5)) < 1e-6 && Math.abs(pv.sections.halfTime[1] - pv.sections.halfTime[0] - 2.4) < 1e-6, 'clock waits at 45 for the break');
+A.ok(Math.abs(pv.sections.halfTime[0] - (0.4 + 22.5 + held[0])) < 1e-6 && Math.abs(pv.sections.halfTime[1] - pv.sections.halfTime[0] - 2.4) < 1e-6, 'clock waits at 45 for the break');
 A.ok(pv.cues.filter(c => c.kind === 'goal').every(c => c.t <= pv.sections.halfTime[0] + 1e-6 || c.t >= pv.sections.halfTime[1] - 1e-6), 'no goal during the break');
 for (const f of ['whistleStart', 'whistleHalf', 'whistleFull']) A.ok(fs.existsSync(root + '/assets/audio/' + f + '.mp3'));
 for (const t of P.THEMES) if (t.logo) A.ok(fs.existsSync(root + '/' + t.logo), t.logo);

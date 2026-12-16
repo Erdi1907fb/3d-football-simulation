@@ -115,9 +115,42 @@
     const tExtraSecond = tExtraHalf + (extra ? Math.max(1,1.1/SP) : 0);
     const tPlayEnd = extra ? closePeriod(tExtraSecond,extraSplit,lastMinute) : tRegEnd;
     const tPens = tPlayEnd + (hasShootout ? 1.5 : 0);
-    const kickPace = Math.max(.42,.8/SP);
+    const kickPace = Math.max(.85,1.15/SP);
     const tFT = tPens + shootout.length*kickPace;
-    const duration = tFT + Math.max(1.7,T_FT/SP);
+    const boardEnd=tFT+Math.max(1.7,T_FT/SP);
+    function finishInfo(p){
+      const after=p.story.post;
+      if(!after)return null;
+      const pens=after.shootout||[], hasPens=pens.length||after.shootoutScore?.length===2;
+      if(!after.extraTime&&!hasPens)return null;
+      const normal=P.scoreAt(p.story,p.story.endMinute||90);
+      const full=normal.map((n,i)=>n+(after.goals||[]).filter(g=>g.side===i).length);
+      const kicks=after.shootoutScore?.length===2?after.shootoutScore:[0,1].map(i=>pens.filter(k=>k.side===i&&k.scored).length);
+      const prior=p.replaySource?.replay?.fixture?.videoTie?.prior||[0,0];
+      const deciding=hasPens?kicks:full.map((v,i)=>v+prior[i]);
+      const winner=deciding[0]===deciding[1]?'':deciding[0]>deciding[1]?p.match.home:p.match.away;
+      const line=["90′  "+normal.join('–')];
+      if(after.extraTime)line.push("120′  "+full.join('–'));
+      if(hasPens)line.push((tr?'PEN.  ':'PENS  ')+kicks.join('–'));
+      return {winner,line:line.join('   ·   '),match:p.match};
+    }
+    const decisions=finished?[]:preds.map(finishInfo).filter(Boolean);
+    const duration=boardEnd+(single?0:Math.ceil(decisions.length/5)*4);
+    function decisionBoard(ctx,t){
+      const page=Math.min(Math.ceil(decisions.length/5)-1,Math.floor((t-boardEnd)/4));
+      const items=decisions.slice(page*5,page*5+5);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      function label(s,y,size,color){ctx.fillStyle=color;ctx.fillText(fit(ctx,s,824,size,22),W/2,y);}
+      label(tr?'ELEME SONUÇLARI':'KNOCKOUT RESULTS',354,59,'#ffffff');
+      items.forEach(({match,winner,line},i)=>{
+        const y=447+i*220;
+        rr(ctx,96,y,W-192,196,24);ctx.fillStyle='rgba(5,12,26,.82)';ctx.fill();
+        label(match.home+' – '+match.away,y+42,39,'#ffffff');
+        label(line,y+99,36,'#c3d2df');
+        if(winner)label((tr?'Kazanan  ·  ':'Winner  ·  ')+winner,y+154,37,th.accent);
+      });
+      label('next90sim',1610,31,'#ffffff');
+    }
     const minuteAt = t => {
       if (t < tHT) return clamp((t-tGame)/minuteDuration,0,split);
       if (t < tH2) return split;
@@ -560,7 +593,13 @@
         : extra && t >= tRegEnd && t < tExtra ? (tr ? 'UZATMALAR' : 'EXTRA TIME')
         : extra && t >= tExtraHalf && t < tExtraSecond ? (tr ? 'UZATMA DEVRE ARASI' : 'EXTRA TIME INTERVAL')
         : isBreak(t) ? (tr ? 'DEVRE ARASI' : 'HALF TIME') : matchClock(t);
-      text(state, mid, 399, 29, th.accent, 'center', w - 50);
+      const kick=hasShootout&&t>=tPens&&t<tFT?shootout[Math.floor((t-tPens)/kickPace)]:null;
+      const end=t>=tFT&&decisions[0];
+      const headline=end?end.line:state;
+      text(headline,mid,399,29,th.accent,'center',w-50);
+      if(kick?.player)text(kick.player,teamCentresX(kick.side),654,22,'#fff','center',290);
+      if(end?.winner)text((tr?'Kazanan  ·  ':'Winner  ·  ')+end.winner,mid,546,21,th.accent,'center',207);
+      function teamCentresX(side){return side?right-w*.22:x+w*.22;}
       const teamCentres = [x + w * .22, right - w * .22];
       for (const [side, name] of [m.home, m.away].entries()) {
         const xx = teamCentres[side], color = teamColors[side];
@@ -591,7 +630,7 @@
           }
         }
       }
-      const feedTop = penaltiesVisible ? 652 : 598;
+      const feedTop = penaltiesVisible ? 680 : 598;
       ctx.fillRect(mid,feedTop,1,836-feedTop);
       for (const [side, series] of feed.entries()) {
         const shown = series.filter(event => tick(event) <= minute + 1e-7);
@@ -683,6 +722,9 @@
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       background(ctx, t);
+      if(!single&&!cover&&decisions.length&&t>=boardEnd){
+        decisionBoard(ctx,t);ctx.restore();return;
+      }
       if (single) {
         singleDraw(ctx, t);
         if (!finished) footer(ctx, t, 1551);

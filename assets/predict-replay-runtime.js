@@ -13,7 +13,7 @@
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
   'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=380', 'match.js?v=391'
-].map(path => path.split('?')[0] + '?v=392');
+].map(path => path.split('?')[0] + '?v=393');
   // Only shootouts consume the 8 MB preferred-foot dictionary.
   function needsFeet(replay) {
     const prior=replay?.fixture?.videoTie?.prior, score=replay?.targetScore;
@@ -24,7 +24,7 @@
   async function loadInPage(replay) {
     if (needsFeet(replay)) await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='assets/preferred-foot.js?v=392';
+      script.src='assets/preferred-foot.js?v=393';
       script.onload=resolve;
       script.onerror=()=>{script.remove(); reject(Error('replay-engine-load'));};
       document.head.append(script);

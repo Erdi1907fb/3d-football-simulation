@@ -76,24 +76,18 @@
     const p1 = published?.home ?? C.gridP(grid, (h, a) => h > a);
     const px = published?.draw ?? C.gridP(grid, (h, a) => h === a);
     const p2 = published?.away ?? C.gridP(grid, (h, a) => h < a);
-    const top = Math.max(p1, p2);
-    const result = px >= top - 0.03 ? '0' : p1 >= p2 ? '1' : '2';
-    /* The three likeliest scores of that result (weighted toward the expected total), one chosen per match with its
-     * own seed so a slate does not read 2-1, 2-1, 2-1. */
-    const E = lh + la, cands = [];
-    for (let h = 0; h <= 6; h++) for (let a = 0; a <= 6; a++) {
-      const r = h > a ? '1' : h < a ? '2' : '0';
-      if (r === result) cands.push({ h, a, p: grid[h][a], w: grid[h][a] * Math.exp(-0.3 * Math.abs(h + a - E)) });
+    // Fallback fixtures use the complete joint distribution. A shared
+    // forecast always takes precedence over this deterministic sample.
+    let u = rng(hash('score|' + match.id + '|' + match.home))(), best={h:0,a:0,p:grid[0][0]};
+    sample: for(let h=0;h<grid.length;h++)for(let a=0;a<grid[h].length;a++){
+      const p=grid[h][a];
+      if((u-=p)<=0){best={h,a,p};break sample;}
     }
-    cands.sort((x, y) => y.w - x.w);
-    const pool = cands.slice(0, 3), tot = pool.reduce((v, c) => v + c.w * c.w, 0);
-    let u = rng(hash('score|' + match.id + '|' + match.home))() * tot, best = pool[0];
-    for (const c of pool) { u -= c.w * c.w; if (u <= 0) { best = c; break; } }
     if (fc && fc.score) { const h = +fc.score.home, a = +fc.score.away; best = { h, a, p: (grid[h] && grid[h][a]) || 0 }; }
     const st = match.stats || {};
     const info = {
       lh: Math.round(lh * 100) / 100, la: Math.round(la * 100) / 100, p1, px, p2, source,
-      over25: C.gridP(grid, (h, a) => h + a > 2.5), btts: C.gridP(grid, (h, a) => h > 0 && a > 0),
+      over25: published?.over25 ?? C.gridP(grid, (h, a) => h + a > 2.5), btts: published?.btts ?? C.gridP(grid, (h, a) => h > 0 && a > 0),
       formH: formOf(st.home && st.home.recent), formA: formOf(st.away && st.away.recent),
       rankH: st.home && st.home.table ? st.home.table.rank : null, rankA: st.away && st.away.table ? st.away.table.rank : null,
       ptsH: st.home && st.home.table ? st.home.table.pt : null, ptsA: st.away && st.away.table ? st.away.table.pt : null,
@@ -103,7 +97,7 @@
       scorers: iq ? [0, 1].map(s => ((iq[s ? 'away' : 'home'].squad || {}).topScorers || [])[0] || null) : [null, null],
     };
     const story = sharedStory === undefined ? timeline(match, best.h, best.a, lh, la, iq) : sharedStory;
-    const res = fc && fc.score ? (best.h > best.a ? '1' : best.h < best.a ? '2' : '0') : result;
+    const res = best.h > best.a ? '1' : best.h < best.a ? '2' : '0';
     return { match, score: [best.h, best.a], scoreP: best.p, result: res, info, story };
   }
 

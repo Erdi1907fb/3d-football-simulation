@@ -1,3 +1,7 @@
+## V393 · Codex
+
+Skor dağılımını sivriltme. Ek kalibrasyon eğitim ve sonraki zaman diliminde ayrı ayrı başarılı olmalı. 90 dakika skoru tur kararından ayrıdır.
+
 ## V392 · Codex
 
 Seri penaltılarda vuruş sırasını ve rastgele sayı akışını korumak için tercih edilen ayak verisini toplam eşitlik halinde yükle. Son sahnenin karelerini ve kutlama sürelerini sakla.

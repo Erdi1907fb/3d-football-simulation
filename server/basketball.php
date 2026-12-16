@@ -295,15 +295,23 @@ function bb_project(array $fixture,array $teams,string $league, array $market=[]
             $off=$other?max(-7,min(7,$other['scored']/$other['games']-$baseline)):0;
             $sum[0]+=$w*($for-.32*$def);$sum[1]+=$w*($against-.32*$off);$weights+=$w;
         }
+        $recent=array_filter($team['logs'],fn($entry)=>$entry[0]<$cut && $cut-$entry[0]<7*86400);
         $last=end($team['logs']);
         $rates[]=[($sum[0]+3*$baseline)/($weights+3),($sum[1]+3*$baseline)/($weights+3),($cut-$last[0])/86400];
         $stats[]=['played'=>$team['games'],'rank'=>$team['rank'],'wins'=>$team['wins'],'pf'=>round($team['scored']/$team['games'],1),
             'pa'=>round($team['allowed']/$team['games'],1),'metrics'=>$team['metrics'],'leaders'=>$team['leaders'],
-            'boxGames'=>$team['boxGames']??0,'rest'=>round(($cut-$last[0])/86400,1)];
+            'lastSevenDays'=>count($recent),'boxGames'=>$team['boxGames']??0,'rest'=>round(($cut-$last[0])/86400,1)];
     }
     $edge=empty($fixture['neutral'])?($league==='nba'?1.4:1.8):0;
     $edge+=max(-1.8,min(1.8,.8*(min(4,$rates[0][2])-min(4,$rates[1][2]))));
     $h=.54*$rates[0][0]+.46*$rates[1][1]+$edge;$a=.54*$rates[1][0]+.46*$rates[0][1]-$edge;
+    // A short turnaround already affects the edge. This separate capped
+    // term measures accumulated games beyond the normal weekly schedule.
+    foreach([0,1] as $i){
+        $load=max(0,$stats[$i]['lastSevenDays']-($league==='nba'?3:2));
+        $cost=min(1.2,.45*$load)*max(0,min(1,(4-$rates[$i][2])/2));
+        if($i===0)$h-=$cost;else $a-=$cost;
+    }
     $total=$h+$a;$margin=$h-$a;
     if (isset($market['total']) && abs($market['total']-$total)<28) $total=.80*$total+.20*$market['total'];
     if (isset($market['homeWin'])) $margin=.84*$margin+.16*max(-18,min(18,6.5*log($market['homeWin']/(1-$market['homeWin']))));
@@ -413,7 +421,7 @@ function bb_rounds(array $fixtures,string $lg,array $predictions,int $now):array
         if($g['kickoff']>=$now||!$score||min($score)<25||$score[0]===$score[1])continue;
         $saved=$predictions[$g['id']]??null;
         $guess=$saved&&$saved['at']<$g['kickoff']&&$saved['home']===$g['home']&&$saved['away']===$g['away']?$saved['score']:null;
-        $r['matches'][]=['home'=>$g['home'],'away'=>$g['away'],'kickoff'=>$g['kickoff'],'actual'=>$score,'forecast'=>$guess];
+        $r['matches'][]=['home'=>$g['home'],'away'=>$g['away'],'kickoff'=>$g['kickoff'],'actual'=>$score,'forecast'=>$guess,'mean'=>$guess?($saved['mean']??$guess):null];
         if(!$guess)continue;
         $r['count']++;
         $r['correct']+=(int)(($guess[0]>$guess[1])===($score[0]>$score[1]));
@@ -433,7 +441,7 @@ function bb_rounds(array $fixtures,string $lg,array $predictions,int $now):array
             if(!$m['forecast'])continue;
             $weight=exp(-($now-$m['kickoff'])/(86400*60));
             foreach(['home','away'] as $i=>$side){
-                $delta=max(-12,min(12,$m['actual'][$i]-$m['forecast'][$i]));
+                $delta=max(-12,min(12,$m['actual'][$i]-$m['mean'][$i]));
                 foreach(['side:'.$side,'attack:'.$m[$side],'defence:'.$m[$i?'home':'away']] as $k){
                     $bias[$k]??=[0,0];$bias[$k][0]+=$weight*$delta;$bias[$k][1]+=$weight;
                 }
@@ -471,7 +479,7 @@ function bb_review(array $cfg,string $lg,array $fixtures,array &$rows,DateTimeIm
             $g['projection']=bb_adjust($g['projection'],$g,$bias);
             $id=$g['id'];
             if($ts>=min($g['kickoff'],$fixtures[$id]['kickoff']??PHP_INT_MAX)||isset($fixtures[$id]['score']))continue;
-            $saved[$id]=['at'=>$ts,'home'=>$g['home'],'away'=>$g['away'],'score'=>bb_video_score($lg,(string)$id,$g['projection'])];
+            $saved[$id]=['at'=>$ts,'home'=>$g['home'],'away'=>$g['away'],'mean'=>$g['projection']['mean'],'score'=>bb_video_score($lg,(string)$id,$g['projection'])];
         }
         unset($g);
         pp_write($file,['checked'=>$ts,'predictions'=>$saved,'latest'=>$latest,'reports'=>$archive,'bias'=>$bias]);

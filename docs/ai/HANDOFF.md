@@ -1,3 +1,7 @@
+## V393 · Codex
+
+T-573. tests/v393.php ve tests/v393.cjs geçti. Mobil Chromium 90 dakika tek, çoklu ve karma MP4 geçti. Gerçek iPhone tam 3B video ve tüm ülkelerin sezon statüleri ayrıca doğrulanmalı.
+
 ## V392 · Codex
 
 V387–391 kurulumları 668 dosya ile doğrulandı. Chromium mobil görünümünde dokuz canlı kayıtla karma önizleme 52,05 sn. Worker kapalı tek maç denemesi geçti. Fiziksel iOS üzerinde hata yeniden üretilemedi. tests/v391.cjs ve tests/v392.cjs geçti.

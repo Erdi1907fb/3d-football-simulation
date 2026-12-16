@@ -5,7 +5,7 @@
  const GENERIC={GK:['GK'],GOA:['GK'],DEF:['CB','LB','RB','LWB','RWB'],MID:['DM','CM','AM','LM','RM'],FWD:['ST','LW','RW','CF'],ATT:['ST','LW','RW','CF'],FOR:['ST','LW','RW','CF']},roleSet=rs=>[...new Set((rs||[]).flatMap(r=>GENERIC[String(r).toUpperCase()]||[r]))];
  function prepare(lineups,chances,options,seed){
   if(!lineups)return[];const automatic=options.mode==='personal'||options.mode==='concept'||options.fixture?.date>='2026-10-24',explicit=Array.isArray(options.substitutions)?options.substitutions:null;if(!automatic&&!explicit)return[];
-  const live=lineups.map(t=>t?{...t,players:t.players.map(p=>({...p})),bench:(t.bench||[]).map(p=>({...p})),sidelineBench:(t.bench||[]).slice()}:null),plan=[],counts=[0,0],windows=[new Set(),new Set()],sent=new Set();
+  const live=lineups.map(t=>t?{...t,players:t.players.map(p=>({...p})),bench:(t.bench||[]).map(p=>({...p})),sidelineBench:(t.bench||[]).slice()}:null),plan=[],counts=[0,0],windows=[new Set(),new Set()],sent=new Set(options.initialDismissed||[]);
   for(const c of chances){const batch=[];
    const requests=explicit?explicit.filter(s=>!s.used&&s.minute<=c.minute):c.minute>=58&&c.minute<91&&plan.length<3?[{team:(seed+plan.length)%2,minute:c.minute}]:[];
    for(const request of requests){const team=Number(request.team),roster=live[team];if(!roster||counts[team]>=5||!roster.bench.length||windows[team].size>=3&&!windows[team].has(c.minute))continue;

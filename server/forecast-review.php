@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl'];
+require_once __DIR__.'/availability.php';
+require_once __DIR__.'/score-calibration.php';
 function fr_supported(string $id):bool{return in_array($id,FR_COMPETITIONS,true)||isset(DC_FEEDS[$id]);}
 const FR_EUROPE = ['ucl','uel','uecl'];
 const FR_NEUTRAL = ['home'=>0.0,'away'=>0.0,'pressure'=>0.0,'rest'=>0.0,'schedule'=>0.0,'club'=>0.0];
@@ -22,7 +24,7 @@ function fr_stage(string $round, bool $requireLeg = true): ?array {
     foreach ($patterns as $stage=>$pattern) {
         if (!preg_match('/\b(?:'.$pattern.')\b/', $v)) continue;
         if ($stage==='final') return ['stage'=>$stage,'leg'=>1,'count'=>1];
-        if (!preg_match('/\b(?:leg\s*([12])|([12])(?:st|nd)\s+leg|(?:first|second)\s+leg|hinspiel|rückspiel)\b/iu', $v, $m)) {
+        if (!preg_match('/\b(?:leg[- ]*([12])|([12])(?:st|nd)\s+leg|(?:first|second)\s+leg|hinspiel|rückspiel)\b/iu', $v, $m)) {
             return $requireLeg ? null : ['stage'=>$stage,'leg'=>null,'count'=>$counts[$stage]];
         }
         $leg = (int)(($m[1] ?? '') ?: ($m[2] ?? 0));
@@ -44,7 +46,9 @@ function fr_video_round(array $match, string $storageDir): ?string {
     $competition = $match['competitionId'] ?? '';
     if(isset(DC_FEEDS[$competition])){
         $map=pp_read("$storageDir/cup-stages-$competition.json");
-        return $map[$match['id']??'']??(($match['round']??'')?:null);
+        $raw=trim((string)($map[$match['id']??'']??$match['round']??''));
+        if(!$raw)return null;
+        return dc_round($raw)??strtolower($raw);
     }
     if (!in_array($competition, FR_COMPETITIONS, true)) return null;
     $raw = trim((string)($match['round'] ?? ''));
@@ -83,6 +87,10 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
     $competition = $fixture['competitionId'] ?? '';
     $round = fr_video_round($fixture,$cfg['storage_dir']);
     if (!$round) return null;
+    if(isset(DC_FEEDS[$competition]) && !isset($cfg['video_knockout_rules'][$competition][$round])
+        && !preg_match('/^(?:preliminary|round-(?:of-)?[0-9]+|quarter-final|semi-final|final)(?:-leg-[12])?$/D',$round))return null;
+    if (isset(DC_FEEDS[$competition]) && (str_contains(strtolower($round),'group') || str_starts_with($round,'week-'))) return null;
+    if ($round==='semi-final' && in_array($competition,['it.cup','en.efl','es.cup'],true)) return null;
     $policy = $cfg['video_knockout_rules'][$competition][$round] ?? null;
     if(isset(DC_FEEDS[$competition])&&!$policy&&!str_ends_with($round,'-leg-1')&&!str_starts_with($round,'group-')){
         $decider=match($competition){
@@ -90,7 +98,7 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
             'fr.cup','en.efl'=>$round==='final'||str_ends_with($round,'-leg-2')?'extra-time':'penalties',
             'it.cup'=>$round==='final'||str_ends_with($round,'-leg-2')?'extra-time':'penalties',
             'tr.super','en.fa','de.cup','es.super','es.cup'=>'extra-time',
-            'tr.cup'=>in_array($round,['quarter-final','semi-final','final'],true)?'extra-time':null,
+            'tr.cup'=>preg_match('/^(?:preliminary|round-|quarter-final|semi-final|final)/',$round)?'extra-time':null,
             default=>null
         };
         if($decider)$policy=['format'=>str_ends_with($round,'-leg-2')?'second-leg':'single','decider'=>$decider];
@@ -109,7 +117,7 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
         $scores = [];
         foreach ($matches as $previous) {
             $when = strtotime($previous['kickoff'] ?? '');
-            if (!$when || $when + 9000 > $cutoff || $cutoff - $when > 35*86400
+            if (!$when || $when + 9000 > $cutoff || $cutoff - $when > (isset(DC_FEEDS[$competition])?90:35)*86400
                 || ($previous['competitionId'] ?? '') !== $competition
                 || ($previous['season'] ?? null) !== ($fixture['season'] ?? null)
                 || !idl_team_same($previous['home']['name'] ?? '',$fixture['away']['name'])
@@ -130,7 +138,7 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
         if (count($scores) !== 1) return null;
         $prior = reset($scores);
     } elseif ($policy['format'] !== 'single') return null;
-    return ['decider'=>$policy['decider'],'prior'=>$prior];
+    return ['decider'=>$policy['decider'],'prior'=>$prior,'maxChanges'=>$policy['maxChanges']??(in_array($competition,FR_EUROPE,true)||$competition==='tr.cup'?6:5)];
 }
 
 function fr_context(array $m,array $history,DateTimeImmutable $now): array {
@@ -383,7 +391,7 @@ function fr_early_evidence(string $dir, string $comp, string $phase, int $cutoff
     $rounds = [...array_values($rounds), ...$archive[$dir][$comp]];
     usort($rounds, fn($a,$b)=>$b['completedAfter'] <=> $a['completedAfter']);
     $sum = ['home'=>0.0,'away'=>0.0];
-    $sample = 0; $weight = 0.0; $last = null; $clubs = []; $factors = []; $direction = 0.0; $draws = 0.0;
+    $sample = 0; $weight = 0.0; $last = null; $clubs = []; $factors = []; $direction = 0.0; $draws = 0.0; $examples=[];$shadowGain=0.;$shadowCount=0;
     foreach (array_slice($rounds,0,24) as $round) {
         $at = strtotime($round['evaluatedAt'] ?? '');
         if (!$at || $at > $cutoff || $round['completedAfter'] > $cutoff || $cutoff-$round['completedAfter'] > 730*86400) continue;
@@ -397,6 +405,16 @@ function fr_early_evidence(string $dir, string $comp, string $phase, int $cutoff
             $residual = ['home'=>$score['home']-$base['home'],'away'=>$score['away']-$base['away']];
             $surprise = ($p['probabilities'][$side] ?? 1.0) < .12 && max(abs($residual['home']),abs($residual['away'])) > 2;
             $recency = exp(-floor(($cutoff-$round['completedAfter'])/86400)/180);
+            if(min($base['home'],$base['away'])>0)
+                $examples[]=[(int)$score['home'],(int)$score['away'],$base['home'],$base['away'],$round['completedAfter'],$recency*$phaseWeight];
+            // Only evaluate a challenger that was frozen before this match.
+            $trial=$p['early']['calibration']['challenger']??null;
+            $rates=$p['early']['rates']??null;
+            if($trial && $rates && ($p['at']??PHP_INT_MAX)<($row['kickoff']??0) &&
+               ($trial['rho']||$trial['tempo']) && $phase===$roundPhase){
+                $shadowGain+=log(sc_factor($score['home'],$score['away'],$rates['home'],$rates['away'],$trial));
+                $shadowCount++;
+            }
             $w = $recency * $phaseWeight * ($surprise ? .4 : 1.0);
             foreach ($sum as $key=>&$value) $value += $w*max(-1.6,min(1.6,$residual[$key]));
             unset($value);
@@ -413,7 +431,10 @@ function fr_early_evidence(string $dir, string $comp, string $phase, int $cutoff
     $confidence = $factors && array_sum($factors)/count($factors) > .015 ? .5 : 1.0;
     $edge=max(-.012,min(.012,.07*$direction/($weight+16)));
     $total=max(-.008,min(.008,-.06*$draws/($weight+16)));
-    return ['sample'=>$sample,'through'=>$last,'confidence'=>$confidence,'clubs'=>$clubs,'competitionLog'=>[
+    $trial=sc_fit($examples);
+    $cal=['challenger'=>$trial,'verified'=>$shadowCount,'gain'=>round($shadowGain,5)];
+    if($shadowCount>=40 && $shadowGain>log(3.))$cal+=$trial;
+    return ['calibration'=>$cal,'sample'=>$sample,'through'=>$last,'confidence'=>$confidence,'clubs'=>$clubs,'competitionLog'=>[
         'home'=>max(-.045,min(.045,.16*$sum['home']/($weight+16)+$edge+$total)),
         'away'=>max(-.045,min(.045,.16*$sum['away']/($weight+16)-$edge+$total))]];
 }
@@ -558,10 +579,11 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
     $squad=function_exists('dc_value_factor')?dc_value_factor($dir,$match,$cutoff):null;
     $level=dc_level_adjustment($match,$cutoff);
     $play=fr_play_profile($dir,$match,$cutoff);
+    $availability=sc_availability($dir,$match,$cutoff,$play);
     $rates = [];
     foreach ($club as $side=>$value) {
         $log = $evidence['confidence']*max(-.06,min(.06,$evidence['competitionLog'][$side]+$value));
-        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+$play["log"][$side==="home"?0:1]+($side==='home'?1:-1)*(($squad['log']??0)+($level['logHome']??0)))));
+        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+($availability[$side==="home"?0:1]??0)+$play["log"][$side==="home"?0:1]+($side==='home'?1:-1)*(($squad['log']??0)+($level['logHome']??0)))));
     }
     if ($level) {
         // Redistribute goal share without inventing extra goals solely from division labels.
@@ -570,7 +592,7 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
         $rates['home']=max(.2,$total-4.5,min(4.5,$total-.2,$rates['home']*$scale));
         $rates['away']=$total-$rates['home'];
     }
-    return ($level?['divisionEvidence'=>$level]:[])+['play'=>$play,'rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
+    return ($level?['divisionEvidence'=>$level]:[])+['availabilityLog'=>$availability,'calibration'=>$evidence['calibration']??[],'play'=>$play,'rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
         'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'squadEvidence'=>$squad,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
 }
 
@@ -622,16 +644,18 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     if (isset($p['quality']['modelVersion']) || array_sum($early['play']['samples']) || !empty($early['divisionEvidence']) || !empty($early['squadEvidence']) || $early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
     $rates=$early['rates'];
     $unchanged=max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9;
-    if ($unchanged && (($p['scoreSelection']['policy']??'')!==PP_SCENARIO_POLICY_V2 ||
-        isset($p['scoreSelection']['supportCheck']))) return $p;
-
-    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null);
+    if($unchanged && empty($p['scoreSelection']['policy']))return $p;
+    $cal=$early['calibration']??[];
+    if ($unchanged && ($p['scoreSelection']['policy']??'')===PP_SCENARIO_POLICY_V2 &&
+        ($p['scoreSelection']['calibration']??[])==$cal) return $p;
+    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal);
+    $p=array_replace($p,pp_distribution($rates['home'],$rates['away'],$cal));
     if ($unchanged && $scenario['score']===($p['publishedScore']??null)) {
         $p['scoreSelection']=$scenario['selection'];
         return $p;
     }
     $p['previousPublishedScore']=$p['publishedScore']??null;
-    $p=array_replace($p,pp_distribution($rates['home'],$rates['away']));
+
     $p['expectedGoals']=$rates;
     $p['publishedScore']=$scenario['score'];
     $p['scoreSelection']=$scenario['selection'];

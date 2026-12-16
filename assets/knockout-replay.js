@@ -23,7 +23,9 @@
           penaltyRecord:record.penaltyRecord || source.penaltyRecord,
           penaltySaveRecord:record.penaltySaveRecord || source.penaltySaveRecord };
       });
-      return { ...snapshot, players:people, bench:[] };
+      const used=new Set([...people.map(p=>String(p.id)),...(match.substitutionPlan||[])
+        .filter(s=>s.team===side).flatMap(s=>[String(s.incoming.id),String(s.out.id)])]);
+      return { ...snapshot, players:people, bench:(snapshot.bench||[]).filter(p=>!used.has(String(p.id))) };
     });
   }
 
@@ -83,7 +85,13 @@
       const initialDismissed = teams.flatMap((t,side) => t.players.flatMap((p,i) => p.dismissed ? [side*11+i] : []));
       const payload = { ...options.lineups, teams:teams.map(t => ({...t,players:t.players.map(({dismissed,...p})=>p)})) };
       extended = build(base.seed ^ 0x28973c,{...options,extraPeriod:true,goalLedger:undefined,preMatchDuration:0,
-        fixture:{...options.fixture,videoTie:null},lineups:payload,substitutions:[],initialDismissed,
+        fixture:{...options.fixture,videoTie:null},lineups:payload,substitutions:teams.flatMap((t,team)=>{
+          const previous=(base.substitutionPlan||[]).filter(s=>s.team===team);
+          if(!t.bench.length||previous.length>=(tie.maxChanges||5))return [];
+          const eligible=t.players.filter((p,i)=>i&&!p.dismissed&&!previous.some(s=>s.slot===i));
+          const out=eligible.find(p=>t.bench.some(q=>q.roles?.some(r=>p.roles?.includes(r))));
+          return out?[{team,minute:45,outId:out.id}]:[];
+        }),initialDismissed,
         targetScore:projection.score,expectedGoals:projection.expectedGoals});
       endScore = pair(endScore,projection.score);
       extraEvents = extended.events.map(e => extraIncident(e,regulationEnd,startExtra,base.videoDuration));
@@ -112,7 +120,7 @@
     const finalStats = combinedStats(extended?.statsAtMinute(94,true));
     const stages = { regulationEnd,lastMinute,extraTime:!!extended,
       events:extraEvents.filter(e => ['goal','yellow','red','substitution'].includes(e.type)),
-      shootout:contest?.kicks.map(k => ({side:k.team,scored:k.outcome==='goal'})) || [] };
+      shootout:contest?.kicks.map(k => ({side:k.team,scored:k.outcome==='goal',player:k.shooter?.name||k.shooter?.playerName||''})) || [] };
     const localToVideo = t => t < startExtra ? base.toVideoTime(t) : extended && t < startPens ?
       startExtraVideo+extended.toVideoTime(t-startExtra) : startPensVideo+(t-startPens);
     const videoToLocal = t => t < startExtraVideo ? base.fromVideoTime(t) : extended && t < startPensVideo ?

@@ -1,3 +1,4 @@
+- T-573 · done · Codex · V393 kadro, mobil, skor ve eleme.
 - T-572 · done · Codex · V392 ortak video hazırlama.
 - T-571 · done · Codex · V391 maç istatistikleri ve Quiz paylaşım metinleri.
 - T-570 · done · Codex · V390 Quiz kapanışında sıralı cevaplar.

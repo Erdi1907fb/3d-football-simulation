@@ -1,3 +1,7 @@
+## V393 · Codex
+
+V392 tabanlı V393 kurucu 669 dosya doğruladı. Canlı kurulum kullanıcıda. Fiziksel iOS kontrolü açık.
+
 ## V392 · Codex
 
 90 Dakika artık geçmiş 3D karelerini bırakır. Ortak kaydın olayları, skorları ve istatistikleri aynı motordan gelir.

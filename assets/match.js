@@ -660,12 +660,14 @@ function fullClock(seed,options,events,frames,keys){
 }
 function scorerLineups(lineups,profile){
  if(!lineups||!profile?.scorers)return lineups;
- const clean=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').trim();
+ const clean=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ const keys=p=>[p.name,p.shortName,...(p.aliases||[])].filter(Boolean).map(clean);
  return lineups.map((team,i)=>{
   if(!team||!profile.scorers[i]?.length)return team;
   return {...team,players:team.players.map(p=>{
-   const name=clean(p.name),matches=profile.scorers[i].filter(s=>clean(s.name)===name);
-   if(!name||matches.length!==1||team.players.filter(a=>clean(a.name)===name).length!==1)return p;
+   const names=keys(p),matches=profile.scorers[i].filter(s=>names.includes(clean(s.name)));
+   const name=clean(matches[0]?.name);
+   if(!name||matches.length!==1||team.players.filter(a=>keys(a).includes(name)).length!==1)return p;
    const {goals,apps}=matches[0];
    const factor=1+Math.min(.24,.36*goals/(apps+6));
    return {...p,scoringWeight:(Number(p.scoringWeight)||1)*factor};

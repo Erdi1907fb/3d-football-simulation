@@ -1,3 +1,7 @@
+## V393 · Codex
+
+Kadro uygunluğu, mobil bellek, skor dağılımı, kupa kararları ve basketbol yükü güncellendi.
+
 ## V392 · Codex
 
 Ortak maç hazırlığında geçici Worker hatası için yeni Worker ile tekrar deneme, maç bazında sayfa yedeği, sürümlü betikler ve azaltılmış kare belleği.

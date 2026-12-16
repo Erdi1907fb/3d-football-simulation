@@ -25,3 +25,59 @@ function pp_availability_snapshot(array $snapshot,array $m):array{
  if($changed){$t['players']=$xi;$t['source']['availabilityRepair']=['source'=>'dated-report-or-provider-absence','asOf'=>$fixtureAbsences?$m['date']:($rules['asOf']??null),'excluded'=>array_keys($excluded)];$t['source']['status']='estimated-availability-repair';}$used=array_fill_keys(array_column($t['players'],'id'),true);$t['bench']=array_values(array_filter($t['bench']??[],fn($p)=>!isset($used[$p['id']])&&!isset($excluded[pp_public_name($p['name'])])));unset($t);
  }return $snapshot;
 }
+
+// Fixture-specific corrections never mutate a club roster or a past forecast.
+function pp_available_xi(array $snapshot,array $fixture):array {
+    foreach(['home','away'] as $i=>$side){
+        if(empty($snapshot['teams'][$i]['players']))continue;
+        $team=$snapshot['teams'][$i];
+        $out=$team['unavailable']??[];
+        if(($fixture['id']??'')==='fc3a714108f56a96ff5bb585' && $i===1 &&
+            (string)($fixture[$side]['espnId']??$team['teamId']??'')==='997' &&
+            !in_array('173896',array_column($out,'id'),true)){
+            $out[]=['name'=>'Mohamed Salah','id'=>'173896','iddaaName'=>'M.Salah','status'=>'injured','basis'=>'fixture-editor'];
+        }
+        if(!$out)continue;
+        // Prefer the source's announced XI over an old provisional absence.
+        if(($team['source']['status']??'')==='provider-lineup'){
+            $out=array_filter($out,static fn($a)=>!is_array($a)||($a['basis']??'')!=='fixture-editor');
+            $team['unavailable']=array_values($out);
+        }
+        $blocked=static function($p)use($out){
+            foreach($out as $a){
+                if(!is_array($a))continue;
+                if(!empty($a['id']) && (string)$a['id']===(string)($p['id']??''))return true;
+                foreach([$a['name']??'',$a['iddaaName']??''] as $n)
+                    if($n!=='' && in_array($n,[$p['name']??null,$p['shortName']??null],true))return true;
+            }
+            return false;
+        };
+        $team['unavailable']=$out;
+        $team['bench']=array_filter($team['bench']??[],fn($p)=>!$blocked($p));
+        foreach($team['players'] as $slot=>$p){
+            if(!$blocked($p))continue;
+            $best=null;$max=-INF;
+            $roles=$p['naturalRoles']??$p['roles']??[];
+            foreach($team['bench'] as $j=>$b){
+                if(empty($b['id'])||in_array($b['id'],array_column($team['players'],'id'),true))continue;
+                $r=$b['naturalRoles']??$b['roles']??[];
+                if(in_array('GK',$r,true)!==in_array('GK',$roles,true))continue;
+                $weight=3*count(array_intersect($roles,$r))+2*(int)in_array($p['position']??'',$r,true)+min(10,(float)($b['rating']??6))*.2;
+                if($weight>$max){$best=$j;$max=$weight;}
+            }
+            if($best===null){
+                // Do not abort unrelated fixtures if a stale source supplied no bench.
+                $team['source']['needsRosterRefresh']=true;
+                continue;
+            }
+            $b=$team['bench'][$best];unset($team['bench'][$best]);
+            foreach(['position','roles','slot','verticalLayout'] as $key)if(isset($p[$key]))$b[$key]=$p[$key];
+            if(!empty($p['captain']))$team['players'][$slot===0?1:0]['captain']=true;
+            $team['players'][$slot]=$b;
+            $team['source']['replacements'][]=['out'=>$p['name'],'in'=>$b['name'],'basis'=>'availability-role'];
+        }
+        $team['bench']=array_values($team['bench']);
+        $snapshot['teams'][$i]=$team;
+    }
+    return $snapshot;
+}

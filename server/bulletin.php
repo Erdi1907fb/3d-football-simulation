@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__."/availability.php";
 function s3_window(DateTimeImmutable $now):array {$today=$now->setTimezone(new DateTimeZone('Europe/Istanbul'))->format('Y-m-d');return array_map(fn($i)=>(new DateTimeImmutable($today,new DateTimeZone('Europe/Istanbul')))->modify('+'.$i.' days')->format('Y-m-d'),range(0,7));}
 function s3_team(array $t):array{return array_intersect_key($t,array_flip(['id','name','strength','attack','defense','espnId']));}
 function s3_fixture(array $m,array $state):array{return ['id'=>$m['id'],'date'=>$m['date'],'kickoff'=>$m['kickoff']??null,'competition'=>$m['competition'],'competitionId'=>$m['competitionId'],'home'=>s3_team($m['home']),'away'=>s3_team($m['away']),'neutral'=>$m['neutral']??false,'timeConfirmed'=>$m['timeConfirmed']??false,'predictionAvailable'=>isset($state['predictions'][$m['id']]),'forecastStatus'=>isset($state['predictions'][$m['id']])?'ready':(!empty($m['result'])?'unavailable-after-kickoff':'preparing'),'result'=>$m['result']??null,'comparison'=>!empty($m['result'])&&isset($state['predictions'][$m['id']])?s3_comparison($state['predictions'][$m['id']],$m['result']):null,'source'=>array_intersect_key($m['source']??[],array_flip(['name','fetchedAt','cached']))];}
@@ -13,7 +14,7 @@ function s3_bulletin(array $state,array $cfg,DateTimeImmutable $now):array {
 function s3_replay(array $state,string $id,DateTimeImmutable $now):?array {
  $p=$state['predictions'][$id]??null;if(!$p||!pp_released($p,$now))return null;
  $score=$p['publishedScore']??$p['mostLikelyScore']??null;if(!is_array($score)||!isset($score['home'],$score['away']))return null;
- $distribution=pp_distribution((float)$p['expectedGoals']['home'],(float)$p['expectedGoals']['away']);
+ $distribution=pp_distribution((float)$p['expectedGoals']['home'],(float)$p['expectedGoals']['away'],$p['scoreSelection']['calibration']??[]);
  return ['fixture'=>s3_fixture($p,$state),'seed'=>$p['seed'],'targetScore'=>[(int)$score['home'],(int)$score['away']],'expectedGoals'=>$p['expectedGoals'],'probabilities'=>$p['probabilities']??null,'home'=>$p['home'],'away'=>$p['away'],'goalProbabilities'=>array_intersect_key(array_replace(pp_distribution((float)$p['expectedGoals']['home'],(float)$p['expectedGoals']['away'])['probabilities'],$p['probabilities']??[]),array_flip(['over25','over35','over45','over55','btts'])),'scoreSelection'=>$p['scoreSelection']??($score==$distribution['mostLikelyScore']?$distribution['scoreSelection']:null),'outlook'=>s3_outlook($distribution),'quality'=>$p['quality']??null,'analysis'=>$p['analysis']??null,'publishedAt'=>$p['revisedAt']??$p['createdAt'],'mode'=>'official','animationProfile'=>$p['animationProfile']??'classic',
     'forecastLearning'=>$p['forecastReview']['early']??null];
 }
@@ -24,17 +25,21 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
         ?? fr_video_round($state['predictions'][$id] ?? [],$cfg['storage_dir']);
     $fixture = array_replace($state['predictions'][$id] ?? [],$state['matches'][$id] ?? []);
     $tie = fr_video_tie($fixture,$state['matches'] ?? [],$cfg,$now);
-    if ($tie && $tie['prior'][0] + $replay['targetScore'][0] === $tie['prior'][1] + $replay['targetScore'][1]) {
+    if ($tie) {
         require_once __DIR__.'/finished-matches.php';
         $tie['history'] = fm_shootout_history($cfg,$replay['fixture'], $now);
         $replay['fixture']['videoTie'] = $tie;
     }
     $file = $cfg['storage_dir'].'/shared-replay-'.$id.'.json';
+    $rosterFile=$cfg["storage_dir"]."/players-match-".$id.".json";
+    $rosterStamp=($now->getTimestamp()<strtotime($fixture["kickoff"]??"") && is_file($rosterFile))?hash_file("sha256",$rosterFile):"";
     $revision = hash('sha256',json_encode([
-        $replay['publishedAt'],$replay['seed'],$replay['targetScore'],$replay['expectedGoals'],
+        $rosterStamp,$replay['publishedAt'],$replay['seed'],$replay['targetScore'],$replay['expectedGoals'],
         $replay['animationProfile'],$replay['fixture']['kickoff'],$replay['fixture']['neutral'],
     ],JSON_THROW_ON_ERROR));
     $withLineups = static function(array $replay, array $lineups, string $revision): array {
+        $lineups=pp_available_xi($lineups,$replay["fixture"]);
+        $revision=hash("sha256",$revision.json_encode($lineups["teams"],JSON_THROW_ON_ERROR));
         if (isset($replay['fixture']['videoTie'])) {
             $evidence = pp_read(__DIR__.'/../assets/penalty-evidence.json')['players'] ?? [];
             $players = [];
