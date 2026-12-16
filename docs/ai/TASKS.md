@@ -1,3 +1,4 @@
+- T-571 · done · Codex · V391 maç istatistikleri ve Quiz paylaşım metinleri.
 - T-570 · done · Codex · V390 Quiz kapanışında sıralı cevaplar.
 - T-569 · done · Codex · V389 Quiz bölüm etiketi ve puan görünürlüğü.
 - T-568 · done · Codex · V388 çok dilli Quiz kapanış soruları. files: assets/quiz-*, quiz.html, tests/v388*.

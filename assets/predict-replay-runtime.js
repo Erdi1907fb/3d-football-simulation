@@ -12,7 +12,7 @@
   'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=380', 'match.js?v=380'
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=380', 'match.js?v=391'
 ];
   let loading;
   function loadInPage() {
@@ -79,7 +79,7 @@
       const possession = total ? Math.round(frame[0].possession * 100 / total) : 50;
       return frame.map((s, side) => ({
         possession: side ? 100 - possession : possession, passes:s.passes, shots:s.shots, onTarget:s.on,
-        corners:s.corners, offsides:s.offsides, yellow:s.yellow, red:s.red, expected:Math.round(s.xg * 100) / 100
+        fouls:s.fouls, saves:s.saves, accuracy:s.accuracy, corners:s.corners, offsides:s.offsides, yellow:s.yellow, red:s.red, expected:Math.round(s.xg * 100) / 100
       }));
     });
     const lineups = match.lineups.map(team => ({

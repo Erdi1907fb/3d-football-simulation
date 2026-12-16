@@ -1,3 +1,7 @@
+## V391 · Codex
+
+İstatistiklerin maç öncesi ortalama hatası ile video senaryosu ayrıldı. Haftalık ölçüm ve doğrulama sınırları V391-analysis.txt içinde. Elle değişen skorlar arşive eğitim örneği olarak eklenmez.
+
 ## V390 · Codex
 
 Kapanışta görsellerin benzersizliğine göre eleme yapılmaz. Her sorunun sırası korunur. Çok sayfalı kapanışlarda sayfa başına en az üç saniye ayrılır.

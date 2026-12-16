@@ -661,16 +661,18 @@
         ['yellow', 'Sarı kart', 'Yellow cards'],
         ['red', 'Kırmızı kart', 'Red cards']
       ];
+      for(const row of [['fouls','Faul','Fouls'],['saves','Kurtarış','Saves'],['accuracy','Pas isabeti','Pass accuracy']])
+        if(totals[whole].some(side=>Number.isFinite(side[row[0]]))) rows.push(row);
       for (const [i, [key, turkish, english]] of rows.entries()) {
-        const yy = 1182 + i * 35, a = totals[whole][0][key], b = totals[whole][1][key];
-        const format = v => v == null ? '—' : key === 'expected' ? v.toFixed(2) : String(v) + (key === 'possession' ? '%' : '');
-        text(format(a), left, yy, 25); text(format(b), right - 25, yy, 25, '#fff', 'right');
-        text(tr ? turkish : english, mid, yy, 25, '#d2ddec', 'center');
+        const yy = 1182 + i * (rows.length>9?305/(rows.length-1):35), a = totals[whole][0][key], b = totals[whole][1][key];
+        const format = v => v == null ? '—' : key === 'expected' ? v.toFixed(2) : String(v) + (['possession','accuracy'].includes(key) ? '%' : '');
+        const fs=rows.length>9?21:25; text(format(a), left, yy, fs); text(format(b), right - 25, yy, fs, '#fff', 'right');
+        text(tr ? turkish : english, mid, yy, fs, '#d2ddec', 'center');
         const frac = a + b ? a / (a + b) : 0;
-        rr(ctx, left, yy + 16, grid, 7, 3); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
+        rr(ctx, left, yy + 13, grid, 4, 3); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
         if (a + b) {
-          ctx.fillStyle = teamColors[0]; ctx.fillRect(left, yy + 16, grid * frac, 7);
-          ctx.fillStyle = teamColors[1]; ctx.fillRect(left + grid * frac, yy + 16, grid * (1 - frac), 7);
+          ctx.fillStyle = teamColors[0]; ctx.fillRect(left, yy + 13, grid * frac, 4);
+          ctx.fillStyle = teamColors[1]; ctx.fillRect(left + grid * frac, yy + 13, grid * (1 - frac), 4);
         }
       }
 

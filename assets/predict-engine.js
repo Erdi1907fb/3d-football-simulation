@@ -369,10 +369,15 @@
       const wide = missed.filter(e => !e.saved).length;
       const onTarget = clamp(Math.round(studioAverage(insight, key, 'onTarget', 3 + rate * 2) + random() * 2 - 1), knownOnTarget, Math.max(24, knownOnTarget));
       const shots = clamp(Math.round(studioAverage(insight, key, 'shots', 8 + rate * 4) + random() * 4 - 2), onTarget + wide, Math.max(45,onTarget + wide));
-      const corners = studioAverage(insight, key, 'corners', insight?.[key]?.cards?.cornersFor ?? (3 + rate));
+      const priorCorners = (side ? 4.4 : 5.3) + clamp((rate-1.35)*.75,-1.4,2);
+      const cardMean=(name,field)=>{
+        const c=insight?.[name]?.cards;
+        return Number.isFinite(c?.[field])?priorCorners+(c[field]-priorCorners)*clamp((c.matches||0)/8,0,1):priorCorners;
+      };
+      const corners=studioAverage(insight,key,'corners',.65*cardMean(key,'cornersFor')+.35*cardMean(sides[1-side],'cornersAgainst'));
       distribute(onTarget - knownOnTarget, side, 'onTarget', curve);
       distribute(shots - onTarget - wide, side, 'shots', curve);
-      distribute(clamp(Math.round(corners + random() * 2 - 1), 0, 18), side, 'corners', curve);
+      distribute(clamp(Math.round(corners + (random()+random()+random()-1.5)*3.5), 0, 18), side, 'corners', curve);
       distribute(clamp(Math.round(studioAverage(insight, key, 'offsides', 1.5) + random() * 3 - 1.5), 0, 12), side, 'offsides', curve);
       // Spread the match's predicted xG across its simulated shots. Neither the published xG nor the final score changes.
       const shotWeights = curve.map((possession, i) => {

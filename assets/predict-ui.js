@@ -412,7 +412,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=380');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=391');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -610,7 +610,7 @@
         function commit(next){
           if(!current())return;
           active=next;preds[i]=next;reset.hidden=!next.edited;
-          sm.textContent=reason();clock=0;prepareVideo();
+          sm.textContent=reason();redrawNumbers();clock=0;prepareVideo();
         }
         if(score.every((n,k)=>n===original.score[k]))return commit(original);
         sm.textContent=tr('Senaryo hazırlanıyor…','Rebuilding scenario…');
@@ -629,6 +629,41 @@
           });
         },380);
       }
+      const analysis=document.createElement('details');
+      function redrawNumbers(){
+        const title=document.createElement('summary');
+        title.textContent=tr('Maç istatistikleri · tahmin','Match statistics · projection');
+        analysis.replaceChildren(title);
+        const frame=P.singleStats(active).at(-1);
+        const table=document.createElement('table');
+        table.style.cssText='width:100%;text-align:center;font-variant-numeric:tabular-nums;table-layout:fixed;overflow-wrap:anywhere';
+        const line=(cells,header=false)=>{
+          const row=table.insertRow();
+          cells.forEach((value,index)=>{
+            const cell=document.createElement(header?'th':'td');
+            cell.textContent=value;cell.style.cssText='padding:5px 1px;border-bottom:1px solid #ffffff20;width:'+(index===1?'46%':'27%');
+            row.append(cell);
+          });
+        };
+        line([active.match.home,tr('90 dakika','90 minutes'),active.match.away],true);
+        for(const [k,a,b] of [['expected','Gol beklentisi','Expected goals'],['possession','Topa sahip olma','Possession'],['passes','Pas','Passes'],['accuracy','Pas isabeti','Pass accuracy'],['shots','Şut','Shots'],['onTarget','İsabetli şut','On target'],['corners','Korner','Corners'],['offsides','Ofsayt','Offsides'],['saves','Kurtarış','Saves'],['fouls','Faul','Fouls'],['yellow','Sarı kart','Yellow cards'],['red','Kırmızı kart','Red cards']]){
+          if(!frame.every(s=>Number.isFinite(s[k])))continue;
+          const value=s=>k==='expected'?s[k].toFixed(2):s[k]+(['accuracy','possession'].includes(k)?'%':'');
+          line([value(frame[0]),tr(a,b),value(frame[1])]);
+        }
+        analysis.append(table);
+        for(const goal of active.story.goals){
+          const item=document.createElement('p');
+          item.textContent=goal.min+'′ · '+(goal.side?active.match.away:active.match.home)+' · '+(goal.scorer||tr('Gol','Goal'))+(goal.kind==='penalty'?' (P)':goal.kind==='own-goal'?tr(' (KK)',' (OG)'):'');
+          analysis.append(item);
+        }
+        for(const ev of active.story.events.filter(e=>e.type==='penalty-miss')){
+          const item=document.createElement('p');
+          item.textContent=ev.min+'′ · '+(ev.side?active.match.away:active.match.home)+' · '+tr('Kaçan penaltı','Missed penalty')+' '+(ev.player||'');
+          analysis.append(item);
+        }
+      }
+      if(active.story){redrawNumbers();d.append(analysis)}
       if (p.story.lineups) {
         const lineup = document.createElement('details'), summary = document.createElement('summary');
         summary.textContent = tr('11-11 ile ortak ilk 11’ler', 'Starting XIs shared with 11v11');

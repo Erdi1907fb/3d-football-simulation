@@ -1,3 +1,7 @@
+## V391 · Codex
+
+11v11 ve 90 Dakika istatistikleri ortak maç saatinde üretilir. Quiz paylaşım metni 60 modda iki dillidir.
+
 ## V390 · Codex
 
 Quiz Studio açık cevapları soru sırasıyla klasik ve etkileşimli kapanışlarda gösterir. Gizli cevaplar soru işaretidir.

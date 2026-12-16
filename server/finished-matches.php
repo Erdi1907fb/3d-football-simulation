@@ -119,7 +119,7 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     }
 
     $keys = ['expected_goals'=>'expected','BallPossesion'=>'possession','passes'=>'passes','total_shots'=>'shots',
-        'ShotsOnTarget'=>'onTarget','corners'=>'corners','Offsides'=>'offsides','yellow_cards'=>'yellow','red_cards'=>'red'];
+        'ShotsOnTarget'=>'onTarget','corners'=>'corners','fouls'=>'fouls','Fouls'=>'fouls','Offsides'=>'offsides','yellow_cards'=>'yellow','red_cards'=>'red'];
     $stats = [[], []];
     foreach ($page['content']['stats']['Periods']['All']['stats'] ?? [] as $group) {
         foreach ($group['stats'] ?? [] as $stat) {
@@ -235,6 +235,28 @@ function fm_rounds(array $cfg, ?string $competition = null): array {
     return array_values($latest);
 }
 
+// Compare pre-kickoff statistical means, not manually edited video outputs.
+function fr_metric_review(array $round,array $report):array {
+    $samples=[];
+    if(empty($round['complete'])||($round['season']??null)!==($report['season']??null))return [];
+    foreach($report['rounds'][$round['round']]['matches']??[] as $row){
+        $prior=$row['prediction']??[];
+        $play=$prior['early']['play']['sides']??[];
+        if(!$play||empty($prior['at'])||$prior['at']>=$row['kickoff'])continue;
+        foreach($round['matches'] as $m){
+            if(!empty($m['story']['post'])||abs(strtotime($m['kickoff'])-$row['kickoff'])>7200||
+                !fm_same($m['home'],$row['home'])||!fm_same($m['away'],$row['away']))continue;
+            foreach([0,1] as $i)foreach($m['story']['finalStats'][$i]??[] as $key=>$actual){
+                if(!is_numeric($actual)||!isset($play[$i][$key]))continue;
+                $error=$actual-$play[$i][$key];
+                $a=&$samples[$key];$a=[($a[0]??0)+1,($a[1]??0)+$error,($a[2]??0)+abs($error)];unset($a);
+            }
+            break;
+        }
+    }
+    return array_map(fn($a)=>['count'=>$a[0],'bias'=>round($a[1]/$a[0],4),'mae'=>round($a[2]/$a[0],4)],$samples);
+}
+
 function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?callable $fetcher = null): array {
     $indexLeague = pp_public_leagues()[$competition] ?? null;
     if (!$indexLeague || !in_array($competition,FR_COMPETITIONS,true)) return ['status'=>'unsupported'];
@@ -293,10 +315,15 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
         $total = count($review['results']);
         $round['complete'] = $total > 0 && count($round['matches']) === $total;
         ksort($round['matches']);
-        if ($round['complete']) unset($round['attempts']);
+        if ($round['complete']) {
+            unset($round['attempts']);
+            $round['metricsAt']=$now->getTimestamp();
+            $round['metricReview']=fr_metric_review($round,$report);
+        }
         $cache['rounds'][$key] = $round;
         uasort($cache['rounds'],static fn($a,$b) => $b['completedAfter'] <=> $a['completedAfter']);
         pp_write($path,$cache);
+        if($round['complete'])$GLOBALS['fr_epoch'][$dir]=($GLOBALS['fr_epoch'][$dir]??0)+1;
         return ['status'=>$round['complete']?'published':'collecting','round'=>$review['round'],
             'matches'=>count($round['matches']),'expected'=>$total];
     } finally {

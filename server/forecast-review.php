@@ -418,6 +418,134 @@ function fr_early_evidence(string $dir, string $comp, string $phase, int $cutoff
         'away'=>max(-.045,min(.045,.16*$sum['away']/($weight+16)-$edge+$total))]];
 }
 
+// Priors: Football-Data 2024/25, complete statistical rows. Columns alternate home/away.
+function fr_play_profile(string $dir,array $match,int $cut):array {
+    $comp=$match['competitionId'];
+    $prior=[
+        'tr.1'=>[5.36,4.35,14.29,10.86,5.15,3.84,12.38,12.54,2.30,2.42,.08,.13],
+        'en.1'=>[5.43,4.87,13.75,12.17,4.83,4.27,10.79,11.28,1.91,2.14,.07,.07],
+        'es.1'=>[5.37,4.15,13.12,10.57,4.58,3.55,12.25,12.48,2.16,2.32,.10,.10],
+        'de.1'=>[5.45,4.19,14.20,11.60,5.02,4.22,10.47,10.95,1.82,2.04,.08,.10],
+        'it.1'=>[5.17,4.14,13.13,10.92,4.29,3.78,12.18,12.82,1.72,2.10,.09,.10],
+        'fr.1'=>[4.91,4.44,13.34,11.36,4.96,4.35,11.93,12.09,1.80,1.95,.10,.11],
+    ][$comp]??[5.25,4.4,13.6,11.3,4.8,4,11.7,12,2,2.2,.09,.10];
+    $fields=['corners'=>30,'shots'=>55,'onTarget'=>35,'fouls'=>55,'yellow'=>15,'red'=>5,'expected'=>10,'possession'=>90,'passes'=>1200,'offsides'=>20,'penalties'=>6,'missed'=>6];
+    $prior=array_merge($prior,[1.55,1.25,52,48,465,425,1.7,1.7,.15,.13,.035,.03]);
+    $cut=min($cut,strtotime($match['kickoff']??'')?:$cut);
+    static $cache=[],$bias=[];
+    $token=$dir.'|'.($GLOBALS['fr_epoch'][$dir]??0).'|'.$cut;
+    if (!isset($cache[$token])) {
+        $index=[];$seen=[];$bias=[];
+        $collect=static function($rounds)use(&$index,&$seen,$fields,&$bias,$cut){
+            foreach($rounds as $r){
+                if(empty($r['complete'])||empty($r['completedAfter'])||max($r['completedAfter'],$r['metricsAt']??0)>=$cut)continue;
+                $age=$cut-$r['completedAfter'];
+                if($age>365*86400)continue;
+                foreach($r['metricReview']??[] as $k=>$row){
+                    $w=$row['count']*pow(.5,floor($age/86400)/60);
+                    $a=&$bias[$r['competition']][$k];$a=[($a[0]??0)+$w*$row['bias'],($a[1]??0)+$w];unset($a);
+                }
+                foreach($r['matches']??[] as $m){
+                    $kick=strtotime($m['kickoff']??'');
+                    if(!$kick||!empty($m['story']['post'])||empty($m['id'])||isset($seen[$m['id']]))continue;
+                    $seen[$m['id']]=1;
+                    $stats=$m['story']['finalStats']??[];
+                    if(empty($stats[0])||empty($stats[1]))continue;
+                    foreach([0,1] as $i){
+                        foreach($stats[$i] as $k=>$v)if(!isset($fields[$k])||!is_numeric($v)||$v<0||$v>$fields[$k]||($k==='possession'&&$v<10)||($k==='passes'&&$v<60))unset($stats[$i][$k]);
+                        if(isset($m['story']['goals'],$m['story']['events'])){
+                            $miss=count(array_filter($m['story']['events'],fn($e)=>($e['side']??null)===$i&&($e['type']??'')==='penalty-miss'));
+                            $stats[$i]['missed']=$miss;
+                            $stats[$i]['penalties']=$miss+count(array_filter($m['story']['goals'],fn($g)=>($g['side']??null)===$i&&($g['kind']??'')==='penalty'));
+                        }
+                    }
+                    foreach(['home','away'] as $i=>$key){
+                        $name=pp_public_name($m[$key]??'');
+                        if($name!=='')$index[$name][]=[$kick,$r['completedAfter'],$r['competition'],$i,$stats[$i],$stats[1-$i]];
+                    }
+                }
+            }
+        };
+        foreach(FR_COMPETITIONS as $code)$collect(pp_read("$dir/finished-$code.json")['rounds']??[]);
+        // Use only reviewed fixtures for the bundled starter round. The private archive takes precedence.
+        if(is_file("$dir/forecast-review-ucl.json")){
+            $review=pp_read("$dir/forecast-review-ucl.json");
+            foreach(pp_read(__DIR__.'/../assets/finished-matches-initial.json')['rounds']??[] as $r){
+                $closed=$review['rounds'][$r['round']]??null;
+                if($closed&&($review['season']??null)===$r['season']){
+                    $r['completedAfter']=max($r['completedAfter'],strtotime($closed['evaluatedAt']??'')?:PHP_INT_MAX);
+                    $collect([$r]);
+                }
+            }
+        }
+        // Card/corner observations can arrive before a detailed feed or for domestic cups.
+        foreach(fr_global_review_rows($dir,$cut) as $row){
+            $observed=$row['result']['stats']??[];
+            if(!$observed)continue;
+            $kick=$row['kickoff']??0;
+            if(!is_int($kick)||!$kick)continue;
+            $pair=[[],[]];
+            foreach(['home','away'] as $i=>$side)foreach(['co'=>'corners','yc'=>'yellow','rc'=>'red'] as $k=>$field){
+                $v=$observed[$side][$k]??null;
+                if(is_numeric($v)&&$v>=0&&$v<=$fields[$field])$pair[$i][$field]=(float)$v;
+            }
+            if(!$pair[0]||!$pair[1])continue;
+            foreach(['home','away'] as $i=>$side){
+                $name=pp_public_name($row[$side]??'');
+                if(!$name)continue;
+                foreach($index[$name]??[] as $item)if(abs($item[0]-$kick)<7200&&$item[2]===$row['competitionId'])continue 2;
+                $index[$name][]=[$kick,strtotime($row['reviewedAt']),$row['competitionId'],$i,$pair[$i],$pair[1-$i]];
+            }
+        }
+
+        $cache=[$token=>$index];
+    }
+    $teams=[];$neutral=!empty($match['neutral']);
+    foreach(['home','away'] as $i=>$key){
+        $hist=$cache[$token][pp_public_name($match[$key]['name']??'')]??[];
+        usort($hist,fn($a,$b)=>$b[0]<=>$a[0]);
+        $n=0;
+        foreach($hist as [$kick,$closed,$source,$side,$own,$allowed]){
+            if($closed>$cut||$kick+7200>=$cut||$cut-$kick>365*86400)continue;
+            $w=pow(.5,floor(($cut-$kick)/86400)/70)*($source===$comp?1:.55)*($neutral||$side===$i?1:.72);
+            foreach([$own,$allowed] as $j=>$values)foreach($values as $k=>$v){
+                $a=&$teams[$i][$j][$k];$a=[($a[0]??0)+$v*$w,($a[1]??0)+$w];unset($a);
+            }
+            if(++$n===16)break;
+        }
+        $samples[]=$n;
+    }
+    $out=['samples'=>$samples,'sides'=>[],'log'=>[]];
+    foreach([0,1] as $i){
+        $signal=0;
+        foreach(array_keys($fields) as $j=>$k){
+            $base=$neutral?($prior[2*$j]+$prior[2*$j+1])/2:$prior[2*$j+$i];
+            $v=$base;
+            foreach([.63,.37] as $a=>$share){
+                [$sum,$weight]=$teams[$a?1-$i:$i][$a][$k]??[0,0];
+                $v+=$share*($sum-$base*$weight)/($weight+(in_array($k,['red','penalties','missed'])?16:5));
+            }
+            [$sum,$w]=$bias[$comp][$k]??[0,0];
+            if($w>0&&$k!=='possession')$v+=max(-.06*$base,min(.06*$base,.25*$sum/($w+30)));
+            $iq=$match['analysis']['iddaa']??[];
+            $cards=$iq['cards'][$i?'away':'home']??[];
+            $opp=$iq['cards'][$i?'home':'away']??[];
+            if(in_array($k,['corners','yellow','red'],true)){
+                $value=$cards[$k==='corners'?'cornersFor':$k]??null;
+                if(is_numeric($value)&&$value>=0&&$value<=$fields[$k])$v+=.25*min(1,($cards['matches']??0)/6)*($value-$v);
+                if($k==='corners'&&is_numeric($opp['cornersAgainst']??null)&&$opp['cornersAgainst']>=0&&$opp['cornersAgainst']<=30)
+                    $v+=.15*min(1,($opp['matches']??0)/6)*($opp['cornersAgainst']-$v);
+            }
+            $out['sides'][$i][$k]=round(max(0,$v),3);
+            $signal+=(['expected'=>.12,'onTarget'=>.065,'shots'=>.025][$k]??0)*($v/$base-1);
+        }
+        $out['scorers'][$i]=array_values(array_filter($iq['scorers'][$i?'away':'home']??[],
+            fn($player)=>!empty($player['name'])&&($player['apps']??0)>0&&($player['goals']??0)>0));
+        $out['log'][$i]=round(max(-.055,min(.055,$signal)),5);
+    }
+    return $out;
+}
+
 function fr_early_adjustment(string $dir, array $match, string $stage, int $cutoff, array $baseline): array {
     static $byPhase = [], $crossByTime = [];
     $comp = $match['competitionId'];
@@ -429,10 +557,11 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
     $club = ['home'=>.09*$local['clubHome'],'away'=>.09*$local['clubAway']];
     $squad=function_exists('dc_value_factor')?dc_value_factor($dir,$match,$cutoff):null;
     $level=dc_level_adjustment($match,$cutoff);
+    $play=fr_play_profile($dir,$match,$cutoff);
     $rates = [];
     foreach ($club as $side=>$value) {
         $log = $evidence['confidence']*max(-.06,min(.06,$evidence['competitionLog'][$side]+$value));
-        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+($side==='home'?1:-1)*(($squad['log']??0)+($level['logHome']??0)))));
+        $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+$play["log"][$side==="home"?0:1]+($side==='home'?1:-1)*(($squad['log']??0)+($level['logHome']??0)))));
     }
     if ($level) {
         // Redistribute goal share without inventing extra goals solely from division labels.
@@ -441,7 +570,7 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
         $rates['home']=max(.2,$total-4.5,min(4.5,$total-.2,$rates['home']*$scale));
         $rates['away']=$total-$rates['home'];
     }
-    return ($level?['divisionEvidence'=>$level]:[])+['rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
+    return ($level?['divisionEvidence'=>$level]:[])+['play'=>$play,'rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
         'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'squadEvidence'=>$squad,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
 }
 
@@ -490,7 +619,7 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     $evidence['analysis']=$p['analysis']??$match['analysis']??[];
     $evidence['quality']=$p['quality']??[];
     $early=fr_early_adjustment($dir,$evidence,$stage,$cut,$baseline);
-    if (!empty($early['divisionEvidence']) || !empty($early['squadEvidence']) || $early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
+    if (isset($p['quality']['modelVersion']) || array_sum($early['play']['samples']) || !empty($early['divisionEvidence']) || !empty($early['squadEvidence']) || $early['sample'] || $early['clubSources'] || isset($review['early'])) $p['forecastReview']['early']=$early;
     $rates=$early['rates'];
     $unchanged=max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9;
     if ($unchanged && (($p['scoreSelection']['policy']??'')!==PP_SCENARIO_POLICY_V2 ||

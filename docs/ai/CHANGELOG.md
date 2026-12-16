@@ -1,3 +1,7 @@
+## V391 · Codex
+
+Korner ve şutlar özet sahnelerinin dışındaki oyun süresini de kapsar. Kapanan haftalarda mevcut maç istatistikleri ölçülür. Quiz paylaşımında beş etiket ve ayrı lisans bölümü bulunur.
+
 ## V390 · Codex
 
 Quiz kapanışındaki dört görsel sınırı kaldırıldı. Uzun cevaplar beşli listeye, diğerleri en çok onlu sayfalara yerleşir.

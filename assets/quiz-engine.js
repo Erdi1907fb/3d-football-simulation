@@ -494,5 +494,84 @@ function studio(d,p,w,m,crests={},shirts=Object.entries(d.kits).map(([n,path])=>
  }
  return {translate,metrics,stages,pool,generate,question,category,contests,groups,nations:Object.keys(byNation).sort()};
 }
-return {title,compTR,studio,modes,valid,links};
+const posts={
+ fifa:["Üç harfli FIFA kodunu doğru ülkeyle eşleştir.", "Match each three-letter FIFA code to its country.", "FIFA"],
+ confed:["Ülkelerin hangi futbol konfederasyonuna bağlı olduğunu bul.", "Name the confederation each national team belongs to.", "MilliTakımlar", "NationalTeams"],
+ cap:["Milli maç ve gol sayıları hangi ülkeyi işaret ediyor?", "Which nation do these international records point to?", "MilliTakımlar", "NationalTeams"],
+ kit:["Renkler, yaka ve desenlerden formanın hangi kulübe ait olduğunu bul.", "Use the colours, collar and pattern to identify each club kit.", "Forma", "FootballKits"],
+ grid:["Ülke, kulüp ve mevkiyi birleştirerek doğru oyuncuyu seç.", "Match nationality, club and position to pick the right player.", "FutbolXOX", "FootballGrid"],
+ bingo:["Dokuz isim arasından tüm ipuçlarına uyan kareyi bul.", "Find the one square out of nine that fits every clue.", "FutbolBingo", "FootballBingo"],
+ face:["Fotoğraftaki futbolcuyu ismini görmeden tanıyabilir misin?", "Can you put a name to the player in each photo?", "Futbolcular", "GuessThePlayer"],
+ career:["Kulüpleri sezon sezon takip et ve bu kariyerin kime ait olduğunu bul.", "Follow the clubs season by season and name the player behind the career.", "Kariyer", "CareerPath"],
+ mystery:["Takım arkadaşlarından yola çıkarak gizli futbolcuyu bul.", "Identify the mystery player from his teammates.", "TakımArkadaşı", "Teammates"],
+ connect:["Bu kulüplerin hepsinde forma giyen futbolcu kim?", "Who wore the shirt of every club on screen?", "Kulüpler", "FootballClubs"],
+ points:["İpuçları açıldıkça tahminini daralt. İlk ipucu sana yetiyor mu?", "Narrow down your guess as the clues appear. Is one enough?", "İpucu", "PlayerClues"],
+ dna:["Mevki, ülke ve fiziksel özelliklerden oyuncunun kimliğini çöz.", "Use position, nationality and physical clues to identify the player.", "OyuncuProfili", "PlayerProfile"],
+ stats:["Milli takım kariyerindeki sayılardan futbolcuyu tanı.", "Recognise the player from his international numbers.", "MilliKariyer", "InternationalCaps"],
+ shirt:["Gizemli formanın arkasında hangi oyuncu var?", "Which player is behind the mystery shirt?", "Forma", "FootballShirts"],
+ alphabet:["İsmin ilk harfini diğer ipuçlarıyla birleştir.", "Use the first letter and the remaining clues to name the player.", "İlkHarf", "FirstLetter"],
+ nation:["Oyuncunun hangi A milli takımda oynadığını hatırla.", "Recall which senior national team the player represented.", "MilliTakım", "NationalTeam"],
+ next:["Kariyer yolunda sıradaki durağı tahmin et.", "Guess the next club in the player's career.", "Transfer", "Transfers"],
+ hidden:["İlk 11’deki isimler hangi milli takımı ele veriyor?", "Which national side can you recognise from its starting XI?", "İlk11", "StartingXI"],
+ missing:["Kadroyu incele ve ilk 11’de boş kalan yeri doldur.", "Study the lineup and fill the gap in the starting XI.", "İlk11", "StartingXI"],
+ team:["Maçın ipuçlarından sahaya çıkan takımı bul.", "Use the match clues to name the team.", "Takımlar", "GuessTheTeam"],
+ badge:["Renkler, yıldızlar ve semboller hangi kulübü ele veriyor? Armaları sırayla tanımaya çalış.", "Which club do the colours, stars and symbols give away? Name each badge in order.", "ArmayıTanı", "GuessTheBadge"],
+ puzzle:["Armanın parçalarına dikkat et. Kulübü hangi ayrıntıdan tanıdın?", "Study the pieces of the badge. Which detail gave the club away?", "ArmaBulmacası", "BadgePuzzle"],
+ memory:["Armaların sırasını aklında tut ve ilk gördüğün kulübü hatırla.", "Remember the order of the badges and name the club you saw first.", "HafızaTesti", "MemoryChallenge"],
+ coach:["Takımın başındaki teknik direktörü hatırlıyor musun?", "Can you remember who managed the team?", "TeknikDirektör", "Managers"],
+ higher:["Gol sayılarını karşılaştır ve daha çok gol atan futbolcuyu seç.", "Compare the scorers and pick the one with more goals.", "Golcüler", "TopScorers"],
+ more:["Başarıları karşılaştır. Hangi isim daha çok kazandı?", "Compare the honours. Who won more?", "Kupalar", "Trophies"],
+ number:["Golcünün o turnuvada kaç kez ağları bulduğunu tahmin et.", "Guess how many times the scorer found the net in that tournament.", "GolSayısı", "Goals"],
+ rank:["Golcüleri en çok gol atandan en aza doğru sırala.", "Rank the scorers from most goals to fewest.", "Sıralama", "PlayerRanking"],
+ award:["Ödülün adını ve yılı eşleştirip kazananı bul.", "Match the award and year to the winner.", "Ödüller", "FootballAwards"],
+ transfer:["İki kulüp arasındaki transferin hangi futbolcuya ait olduğunu bul.", "Identify the player who moved between the two clubs.", "Transfer", "Transfers"],
+ fee:["Transferde ödenen bonservis bedelini tahmin et.", "Guess the transfer fee paid for the player.", "Bonservis", "TransferFees"],
+ real:["Transfer iddiasını incele. Gerçekten yaşandı mı?", "Check the transfer claim. Did that move really happen?", "Transfer", "Transfers"],
+ expensive:["Hangi transfer için daha yüksek bonservis ödendi?", "Which transfer cost more?", "Bonservis", "TransferFees"],
+ order:["Transferlerin gerçekleştiği sırayı hatırla.", "Recall the order in which the transfers happened.", "TransferTarihi", "TransferHistory"],
+ champ:["Sezonu hatırla ve kupayı kaldıran takımı bul.", "Think back to the season and name the champions.", "Şampiyonlar", "Champions"],
+ finalist:["Finalde sahaya çıkan diğer takımı hatırla.", "Name the other side that reached the final.", "Finaller", "Finals"],
+ cup:["Dünya Kupası ipuçlarını turnuvanın doğru yılıyla eşleştir.", "Match each World Cup clue to the correct edition.", "DünyaKupası", "WorldCup"],
+ match:["Skor ve tarihten yola çıkarak eksik takımı bul.", "Use the score and date to identify the missing team.", "MaçHafızası", "MatchHistory"],
+ score:["Maçın sonucunu hatırla ve skoru tamamla.", "Recall the final result and complete the scoreline.", "Skor", "Scoreline"],
+ geo:["Kulüp ile ülkeyi eşleştir. Futbol coğrafyana ne kadar güveniyorsun?", "Match clubs to countries. How well do you know football geography?", "FutbolCoğrafyası", "FootballGeography"],
+ flag:["Bayrağın renkleri ve şekilleri hangi ülkeye ait?", "Which country do the colours and shapes of the flag represent?", "Bayraklar", "Flags"],
+ timeline:["Futbol tarihindeki olayları doğru yıllarla eşleştir.", "Match each moment in football history to its year.", "FutbolTarihi", "FootballHistory"],
+ host:["Dünya Kupası’na hangi ülkenin ev sahipliği yaptığını bul.", "Name the host of each World Cup.", "DünyaKupası", "WorldCup"],
+ goal:["Dakikaya ve takımlara bak. O golü kim attı?", "Look at the minute and the teams. Who scored that goal?", "Gol", "Goals"],
+ links:["Verilen ipuçları arasındaki ortak bağlantıyı bul.", "Find the connection between the football clues.", "OrtakNokta", "Connections"],
+ odd:["Gruba uymayan ismi bul ve nedenini düşün.", "Spot the odd one out and work out why.", "FarklıOlan", "OddOneOut"],
+ stadium:["Stadyumun hangi şehirde olduğunu tahmin et.", "Name the city where the stadium stands.", "Stadyum", "Stadiums"],
+ ref:["Maçı yöneten hakemi hatırlayabilecek misin?", "Can you remember who refereed the match?", "Hakem", "Referee"],
+ rule:["Hakem sen olsan oyun kurallarına göre hangi kararı verirdin?", "You have the whistle. What is the correct decision under the laws of the game?", "OyunKuralları", "LawsOfTheGame"],
+ blind:["Sıradaki oyuncuyu görmeden her isme bir sıra ver.", "Rank each player before you see who comes next.", "KörSıralama", "BlindRanking"],
+ build:["Her oyuncu için karar ver. İlk 11’inde ona yer var mı?", "Decide who makes your starting XI, one player at a time.", "İlk11", "StartingXI"],
+ wcCount:["Dünya Kupası istatistiklerindeki eksik sayıyı bul.", "Find the missing number in the World Cup statistics.", "DünyaKupası", "WorldCup"],
+ record:["Rakamları incele ve rekorun sahibini bul.", "Study the numbers and name the record holder.", "Rekorlar", "FootballRecords"],
+ wcDuel:["İki takımın Dünya Kupası performanslarını karşılaştır.", "Compare the two teams’ World Cup records.", "DünyaKupası", "WorldCup"],
+ scorer:["Sezonun gol kralını hatırlıyor musun?", "Can you name the season’s leading scorer?", "GolKralı", "GoldenBoot"],
+ leagueGoals:["O sezonda ligde kaç gol attığını tahmin et.", "Guess how many league goals the player scored that season.", "LigGolleri", "LeagueGoals"],
+ leagueGames:["Sezon ve kulübe göre ligde kaç maça çıktığını bul.", "Guess the player's league appearances for that club and season.", "LigMaçları", "Appearances"],
+ assists:["Oyuncunun o sezon ligde kaç asist yaptığını tahmin et.", "Guess how many league assists the player provided that season.", "Asist", "Assists"],
+ height:["İki futbolcuyu karşılaştır. Hangisi daha uzun?", "Compare the two players. Who is taller?", "Futbolcular", "PlayerHeight"],
+ birthday:["Oyuncunun doğduğu yılı tahmin et.", "Guess the player's year of birth.", "DoğumYılı", "BirthYear"],
+ custom:["Soruyu dikkatle oku ve süre dolmadan tahminini yap.", "Read the question carefully and make your guess before time runs out.", "FutbolBilgisi", "FootballTrivia"],
+};
+function postCopy(rows,lang,noPoints){
+ const tr=lang==='tr',keys=[...new Set(rows.map(q=>q.mode))],mix=keys.length>1;
+ const titles=keys.map(k=>noPoints&&k==='points'?(tr?'İpuçlarından tanı':'Guess from clues'):title(k,lang));
+
+ const data=keys.map(k=>posts[k]||posts.custom);
+ const heading=mix?(tr?'Karışık futbol testi':'Mixed football quiz'):titles[0];
+ const intro=mix?(tr?'Bu turda ':'In this round, ')+titles.slice(0,4).join(' • ')+(keys.length>4?' …':'.'):'';
+ const body=data.slice(0,2).map(d=>d[tr?0:1]).join(' ');
+ const hide=rows.flatMap((q,i)=>q.hideAnswer?[i+1]:[]);
+ const cta=hide.length?(tr?'Cevabını yorumlara yaz. Soru numaraları ':'Leave your answers in the comments for questions ')+hide.join(', ')+'.':
+ rows.every(q=>q.preference)?(tr?'Seçimini ve nedenini yorumlara yaz!':'Share your picks and explain why in the comments!'):
+ rows.length===1?(tr?'Süre dolmadan bildin mi? Tahminini yorumlara yaz!':'Did you get it in time? Share your guess in the comments!'):
+ (tr?'Kaçını bildin? En zorlandığın soruyu yorumlara yaz!':'How many did you get right? Tell us which question was the toughest!');
+ const tags=[...new Set([...data.map(d=>d[tr?2:3]||d[2]),...(tr?['FutbolTesti','Futbol','BilgiYarışması','Spor']:['FootballQuiz','Football','Trivia','Soccer'])])].slice(0,4);
+ return ['⚽ '+heading+' · '+rows.length+(tr?' soru':rows.length===1?' question':' questions'),[intro,body,cta].filter(Boolean).join(' '),[...tags,'next90sim'].map(k=>'#'+k).join(' ')].join('\n\n');
+}
+return {title,compTR,studio,modes,valid,links,postCopy};
 });

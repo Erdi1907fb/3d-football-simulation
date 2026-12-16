@@ -221,7 +221,8 @@ function edit(){
  '<div class="actions">'+[['check',t('Kontrol','Check')],['jump','▶'],['up','↑'],['down','↓'],['swap','↻'],['fav',fav.includes(q.id)?'★':'☆'],['ban',t('Engelle','Block')],['remove','✕']].map(([a,b])=>button(a+j,b)).join('')+'</div>')).join('')+
  button('plus',t('+ Yeni soru','+ Another'))+button('manual',t('+ Elle ekle','+ Custom'))+
  '<p>'+t('Düzenlenen metinleri ve görsellerin yayın haklarını kontrol et. Verilerde kaynak hataları olabilir.','Check edited prompts and image rights before posting. Sources may contain errors.')+'</p>'+
- fold(t('Paylaşım metni','Post copy'),['tr','en'].map(l=>'<textarea readonly>'+esc((l==='tr'?'⚽ Futbol testi · Kaç doğru yaptın?':'⚽ Football quiz · How many did you get right?')+'\n'+(hidden.length?hidden.join(' ')+(l==='tr'?' · Yanıtını yorumlara yaz!':' · Answer in the comments!')+'\n':'')+[...new Set(rows.map(q=>q.mode==='points'&&$('hidePoints').checked?(l==='tr'?'İpuçlarından tanı':'Guess from clues'):Q.title(q.mode,l)))].join(' • ')+'\n#FootballQuiz #next90sim #Shorts\n'+[...new Set(rows.map(q=>q.source))].join(' ')+'\nOpenFootballBase, Wikipedia contributors, © 2023 Joshua C. Fjelstul, Ph.D. · Adapted data CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/')+'</textarea>').join(''));
+ fold(t('Paylaşım metni','Post copy'),['tr','en'].map(l=>'<label>'+l.toUpperCase()+'<textarea rows="8" readonly>'+esc(Q.postCopy(rows,l,$('hidePoints').checked))+'</textarea></label>').join(''))+
+ fold(t('Kaynak ve lisans bilgileri','Sources and licences'),'<p>'+esc([...new Set(rows.map(q=>q.source))].join(' '))+' · OpenFootballBase, Wikipedia contributors, © 2023 Joshua C. Fjelstul, Ph.D. · Adapted data CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/</p>');
  $('episode').value=idx;$('episode').onchange=e=>{idx=+e.target.value;edit();refresh()};
  function visibility(j,hide){
   const at=current?.slots[j]?.answer??0;
