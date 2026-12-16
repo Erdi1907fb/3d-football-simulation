@@ -1,3 +1,7 @@
+## V392 · Codex
+
+Seri penaltılarda vuruş sırasını ve rastgele sayı akışını korumak için tercih edilen ayak verisini toplam eşitlik halinde yükle. Son sahnenin karelerini ve kutlama sürelerini sakla.
+
 ## V391 · Codex
 
 İstatistiklerin maç öncesi ortalama hatası ile video senaryosu ayrıldı. Haftalık ölçüm ve doğrulama sınırları V391-analysis.txt içinde. Elle değişen skorlar arşive eğitim örneği olarak eklenmez.

@@ -1,3 +1,7 @@
+## V392 · Codex
+
+V387–391 kurulumları 668 dosya ile doğrulandı. Chromium mobil görünümünde dokuz canlı kayıtla karma önizleme 52,05 sn. Worker kapalı tek maç denemesi geçti. Fiziksel iOS üzerinde hata yeniden üretilemedi. tests/v391.cjs ve tests/v392.cjs geçti.
+
 ## V391 · Codex
 
 V385–V390 başlangıçları ve 668 dosya doğrulandı. tests/v391.php, tests/v391.cjs ve V391-analysis.txt dosyalarına bakın.

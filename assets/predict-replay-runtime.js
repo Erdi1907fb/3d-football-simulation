@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const dependencies = [
-  'emergent-football.js', 'highlight-intelligence.js', 'football-intelligence.js', 'preferred-foot.js',
+  'emergent-football.js', 'highlight-intelligence.js', 'football-intelligence.js',
   'passing-engine.js', 'stadium-layout.js', 'body-proportions.js', 'celebration-pack.js', 'celebration.js',
   'competition-rules.js', 'end-sequence.js',
   'player-names.js', '../future/lineup-core.js', 'replay-cast.js', 'player-runtime.js',
@@ -13,9 +13,22 @@
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
   'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=380', 'match.js?v=391'
-];
+].map(path => path.split('?')[0] + '?v=392');
+  // Only shootouts consume the 8 MB preferred-foot dictionary.
+  function needsFeet(replay) {
+    const prior=replay?.fixture?.videoTie?.prior, score=replay?.targetScore;
+    return !root.Next90PreferredFoot && Array.isArray(prior) && Array.isArray(score)
+      && prior[0]+score[0]===prior[1]+score[1];
+  }
   let loading;
-  function loadInPage() {
+  async function loadInPage(replay) {
+    if (needsFeet(replay)) await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='assets/preferred-foot.js?v=392';
+      script.onload=resolve;
+      script.onerror=()=>{script.remove(); reject(Error('replay-engine-load'));};
+      document.head.append(script);
+    });
     if (root.SekmeMatch) return Promise.resolve();
     if (!loading) {
       const base = new URL('assets/',document.baseURI);
@@ -89,7 +102,7 @@
   }
 
   function build(replay, teams, lineups) {
-    const match = root.SekmeMatch.create(replay.seed, root.SekmeMatch.officialReplayOptions(replay, teams, lineups));
+    const match = root.SekmeMatch.create(replay.seed, {...root.SekmeMatch.officialReplayOptions(replay, teams, lineups),summaryOnly:true});
     if (match.lineups?.filter(Boolean).length !== 2) throw Error('lineups');
     const story = summarize(match.regulation || match);
     if (match.knockout) {
@@ -105,5 +118,5 @@
     }
     return story;
   }
-  root.Next90ReplayRuntime = { dependencies, loadInPage, build };
+  root.Next90ReplayRuntime = { dependencies, loadInPage, build, needsFeet };
 })(globalThis);

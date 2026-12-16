@@ -1,3 +1,7 @@
+## V392 · Codex
+
+90 Dakika artık geçmiş 3D karelerini bırakır. Ortak kaydın olayları, skorları ve istatistikleri aynı motordan gelir.
+
 ## V391 · Codex
 
 11v11 ve 90 Dakika istatistikleri ortak maç saatinde üretilir. Quiz paylaşım metni 60 modda iki dillidir.

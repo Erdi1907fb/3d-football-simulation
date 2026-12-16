@@ -406,13 +406,13 @@
       preparation = job.catch(() => {});
       return publishedReplay(row.id,true,await job);
     }
-    let worker, queue = Promise.resolve(), usePage = false;
+    let worker, queue = Promise.resolve(), usePage = typeof Worker !== 'function';
     const resetWorker = () => { worker?.terminate(); worker = null; };
     function workerStory(token, replay, teams, lineups) {
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=391');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=392');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -426,7 +426,10 @@
         active.onmessage = ({data}) => {
           if (data.token !== token) return;
           stop();
-          if (data.error) reject(Error('replay-simulation'));
+          if (data.error) {
+            console.warn('Shared replay worker',token,data.error);
+            reject(Error('replay-simulation'));
+          }
           else resolve(data.story);
         };
         active.onerror = active.onmessageerror = failed;
@@ -436,23 +439,26 @@
     }
     function renderStory(token,replay,teams,lineups) {
       const job = queue.then(async () => {
+        // Keep failure and retry state local to this fixture. A terminated
+        // worker must not force every subsequent simulation onto the UI thread.
         if (!usePage) {
-          try { return await workerStory(token,replay,teams,lineups); }
-          catch {
-            // A worker may be unavailable or killed by the browser while the same
-            // engine can still run on the page. Reuse that page engine for the batch.
-            resetWorker();
-            usePage = true;
-            status(tr('Ortak kayıt eşleştiriliyor · uyumlu hazırlama…','Matching the shared replay in compatibility mode…'));
+          for (let attempt=0; attempt<2; attempt++) {
+            try { return await workerStory(token,replay,teams,lineups); }
+            catch (error) {
+              resetWorker();
+              if(error.message==='replay-simulation') break;
+              if(!attempt) await new Promise(resolve=>setTimeout(resolve,300));
+            }
           }
+          status(tr('Ortak kayıt eşleştiriliyor · uyumlu hazırlama…','Matching the shared replay in compatibility mode…'));
         }
         try {
-          await Next90ReplayRuntime.loadInPage();
+          await Next90ReplayRuntime.loadInPage(replay);
           await new Promise(resolve=>setTimeout(resolve,0));
           return Next90ReplayRuntime.build(replay,teams,lineups);
         } catch (error) {
           console.error('Shared replay render',error);
-          throw Error('replay-simulation');
+          throw Error(error.message==='replay-engine-load'?'replay-worker':'replay-simulation');
         }
       });
       queue = job.catch(() => {});
