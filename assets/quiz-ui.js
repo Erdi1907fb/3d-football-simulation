@@ -63,12 +63,23 @@ $('panel').innerHTML='<h2>01　'+t('Yarışma','Quiz')+'</h2>'+select('preset',t
  '<div id="weights"></div>'+button('reset',t('Filtreleri temizle','Clear filters')))+
  fold(t('Görüntü, süre ve ses','Picture, timing and sound'),select('theme',t('Tema','Theme'),Object.keys(V.themes))+grid(
  select('quality',t('Çözünürlük','Resolution'),{720:'720p',1080:'1080p',1440:'1440p'})+select('fps','FPS',{30:'30 FPS',60:'60 FPS'})+number('bitrate','Mbps',12,3,50)+number('ep',t('İlk bölüm','Start episode'),1,1,9999)+
- number('intro','Intro · s',1.5,0,8,.5)+number('outro','Outro · s',2,0,8,.5)+number('sec',t('Soru · sn','Question · s'),6,2,20,.5)+number('reveal',t('Cevap · sn','Answer · s'),2,1,8,.5)+
+ number('intro','Intro · s',1.5,0,8,.5)+number('sec',t('Soru · sn','Question · s'),6,2,20,.5)+number('reveal',t('Cevap · sn','Answer · s'),2,1,8,.5)+
  number('hintTime',t('İpucu · sn','Hint · s'),1,.2,6,.1)+number('speed',t('Animasyon ×','Animation ×'),1,.5,3,.25)+
  select('back',t('Zemin','Background'),{pitch:t('Saha','Pitch'),plain:t('Sade','Plain')})+select('font',t('Yazı tipi','Font'),['Barlow Condensed','Arial','Georgia'])+
  select('timer',t('Sayaç','Countdown'),{yes:t('Açık','On'),no:t('Kapalı','Off')})+
  number('music',t('Müzik %','Music %'),28,0,100)+number('fx',t('Efekt %','Effects %'),65,0,100))+
- input('first',t('Giriş metni','Opening'))+input('last',t('Kapanış','Closing')))+
+ input('first',t('Giriş metni','Opening')) )+
+ fold(t('Video sonu · Etkileşim sorusu','Outro · Audience question'),
+ select('prompt',t('Kapanış sorusu','Closing question'),{
+ classic:t('Mevcut kapanış / özel metin','Classic / custom text'),
+ knew:t('Kaçını bildiniz?','How many did you know?'),
+ correct:t('Kaç doğru yaptınız?','How many did you get right?'),
+ missed:t('Hangilerini bilemediniz?','Which ones did you miss?'),
+ remembered:t('Neleri bildiniz?','Which ones did you know?')})+
+ grid(select('wording',t('Metin uzunluğu','Question length'),{short:t('Kısa','Short'),medium:t('Orta','Medium'),long:t('Ayrıntılı','Detailed')})+
+ number('outro',t('Kapanış · sn','Outro · s'),2,0,10,.5))+
+ input('last',t('Özel kapanış metni','Custom closing text'))+
+ '<p class="accent" id="endingCopy" aria-live="polite"></p>'+button('seeEnding',t('Kapanışı önizle','Preview outro')))+
  fold(t('Şablon ve geçmiş','Templates and history'),input('custom',t('Yeni şablon adı','Preset name'))+button('save',t('Şablonu kaydet','Save template'))+
  select('limit',t('Tekrar engeli · son video','Exclude previous videos'),['30','10','100','500','0'])+select('book',t('Havuz','Pool'),{all:t('Tümü','All'),fav:t('Favoriler','Favorites')})+
  button('history',t('Geçmişi indir','Download history'))+button('unban',t('Kara listeyi temizle','Reset blacklist'))+'<div id="recent"></div>')+
@@ -119,10 +130,24 @@ const initial={...getOptions(),lang:en?'en':'tr',difficulty:'balanced',fps:'60',
 function weights(o={}){
  $('weights').innerHTML=getOptions().modes.map(k=>'<b>'+modeLabels[k]+'</b>'+grid(number('w_'+k,t('Ağırlık','Weight'),o['w_'+k]??1,0,100)+number('q_'+k,t('Adet hedefi','Target count'),o['q_'+k]||0,0,30))).join('');
 }
+function endingCopy(){
+ const o=getOptions(),card=V.closing(o,sets[idx]?.length||o.count);
+ $('wording').disabled=!card;
+ $('last').closest('label').hidden=!!card;
+ $('last').closest('label').style.display=card?'none':'';
+ $('seeEnding').disabled=!o.outro;
+ $('endingCopy').textContent=!o.outro?t('Kapanış kapalı','Outro off'):card?card.question+' '+card.cta:o.last||t('Otomatik kapanış','Automatic outro');
+}
+$('seeEnding').onclick=async()=>{
+ try{
+  await preview();
+  if(current){position=current.slots.at(-1).end+Math.min(.6,current.config.outro*.8);draw();screen.scrollIntoView({block:'center',behavior:'smooth'})}
+ }catch(e){fail(e)}
+};
 function apply(values){
  const o={...initial,...values};
  for(const el of fields())if(el.id in o){if(el.multiple){for(const opt of el.options)opt.selected=o[el.id].includes(opt.value)}else el.value=o[el.id]}
- weights(o);capacity();
+ weights(o);capacity();endingCopy();
 }
 function options(){
  const o=getOptions();o.weights={};o.quota={};o.now=Date.now();o.and=o.logic==='and';o.logos=d.logos;
@@ -142,7 +167,7 @@ function stop(){cancelAnimationFrame(frame);frame=0;node?.stop();node=null;$('pl
 function clearFile(){if(url)Next90VideoDelivery.release(window,url);url=null;output?.dispose?.();output=null;$('files').replaceChildren()}
 function draw(){if(!current)return;current.draw(ctx,position);$('seek').value=position}
 async function preview(time=0){
- const gen=++serial;stop();clearFile();current=null;
+ endingCopy();const gen=++serial;stop();clearFile();current=null;
  const rows=sets[idx];if(!rows?.length){ctx.clearRect(0,0,540,960);status(t('Yeni bir soru ekle.','Add another question.'));return}
  const o=options();o.ep+=idx;
  const wanted=new Set(['assets/next90sim-avatar.svg',...rows.flatMap(q=>q.images.concat(q.hintImages||[],q.hideAnswer?[]:q.after)).filter(Boolean)]);
@@ -240,7 +265,15 @@ function edit(){
 }
 $('make').onclick=make;
 $('panel').onchange=e=>{
- if(e.target.id==='preset'){apply({lang:$('lang').value,...presets[e.target.value]});make();return}
+ if(e.target.id==='preset'){
+  const {prompt,wording,outro}=getOptions();
+  apply({lang:$('lang').value,prompt,wording,outro,...presets[e.target.value]});make();return
+ }
+ if(['prompt','wording','outro','last'].includes(e.target.id)){
+  const o=options(),card=V.closing(o,sets[idx]?.length||o.count);
+  if(card&&['prompt','wording'].includes(e.target.id))$('outro').value=card.seconds;
+  endingCopy();refresh(position);return
+ }
  if(e.target.id==='modes')weights();
  if(e.target.id==='lang'){
  const lang=$('lang').value;

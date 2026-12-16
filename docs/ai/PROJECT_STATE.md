@@ -1,3 +1,7 @@
+## V388 · Codex
+
+Quiz Studio tüm modlarda dört kapanış sorusunu üç uzunlukta sunar. Türkçe ve İngilizce metinler soru sayısına uyarlanır.
+
 ## V387 · Codex
 
 Arma havuzu 1.764 kayıt. V387 puansız videolarda zorluk etiketi ve tüm Quiz sahnelerinde sağ üstte next90sim gösterir.

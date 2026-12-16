@@ -1,3 +1,7 @@
+## V388 · Codex
+
+Klasik kapanış varsayılan kalır. Kapanışın süresini kullanıcı değiştirebilir. Sıfır saniye kapanışı kapatır.
+
 ## V387 · Codex
 
 Arma seviyeleri sabit yüzdelere bağlı değil. Tanınırlık için örnek kulüpler, kupa ve maç geçmişi ile uluslararası karşılaşmalar kullanılır. ESPN takım numaraları 131282, 17939 ve 21583. Üretici sadece kontrol edilmiş dosya özetlerini kabul eder.

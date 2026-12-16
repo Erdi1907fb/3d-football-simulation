@@ -2,6 +2,29 @@
 'use strict';
 const themes={'Modern Football':['#061b23','#0b4952','#a3f959'],'Dark Stadium':['#060913','#1d3059','#5be0ff'],'International Football':['#041949','#084f9c','#ffe465'],'Tournament Night':['#100937','#442297','#81f8dc'],'Retro Football':['#301622','#8f3230','#ffcf79'],'Minimal Sports':['#101219','#242a36','#f5f7fa'],'Neon Arena':['#180733','#4a1248','#a7ff00'],'Classic Football':['#031f1a','#0d6045','#ffdc73']};
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-clamp(x))**3;
+// The same copy is used in the editor, preview and every exported episode.
+function closing(o,n){
+ const en=o.lang==='en',one=n===1;
+ const text={
+  knew:en?['How many did you know?', 'How many of the '+n+' answers did you know?', 'How many of the '+n+' answers did you know without guessing?']:
+   ['Kaçını bildiniz?',n+' sorudan kaçını bildiniz?',n+' sorudan kaçını tahmin yürütmeden bildiniz?'],
+  correct:en?['How many did you get right?', 'What was your score out of '+n+'?', 'How many did you get right out of '+n+', and which one made you think twice?']:
+   ['Kaç doğru yaptınız?',n+' soruda kaç doğru yaptınız?',n+' soruda kaç doğru yaptınız? En çok hangi soruda kararsız kaldınız?'],
+  missed:en?['Which ones did you miss?', 'Which questions did you get wrong?', 'Which questions did you miss, and what did you guess instead?']:
+   ['Hangilerini bilemediniz?', 'Hangi soruları bilemediniz?', 'Hangi soruları bilemediniz? O sorulara hangi cevapları verdiniz?'],
+  remembered:en?['Which ones did you know?', 'Which answers came to you right away?', 'Which answers did you know right away, and what gave them away?']:
+   ['Neleri bildiniz?', 'Hangilerini hemen bildiniz?', 'Hangilerini ilk bakışta bildiniz? Cevabı nereden anladınız?']
+ };
+ if(!Object.hasOwn(text,o.prompt))return null;
+ const i=({short:0,medium:1,long:2})[o.wording]??0;
+ const single={
+  knew:en?['Did you know it?', 'Did you know the answer straight away?', 'Did you know the answer right away or did you need more time?']:['Bildiniz mi?', 'Cevabı hemen bildiniz mi?', 'Cevabı hemen mi bildiniz, yoksa biraz düşünmeniz gerekti mi?'],
+  correct:en?['Did you get it right?', 'Was your first guess correct?', 'Was your first guess correct or did you change your mind?']:['Doğru yaptınız mı?', 'İlk tahmininiz doğru muydu?', 'İlk tahmininiz doğru muydu, yoksa son anda fikrinizi değiştirdiniz mi?'],
+  missed:en?['Did you miss it?', 'What made this one tricky?', 'What made this question tricky and what was your first guess?']:['Bilemediniz mi?', 'Bu soruda nerede zorlandınız?', 'Bu soruda nerede zorlandınız? İlk tahmininiz neydi?'],
+  remembered:en?['What was your guess?', 'What helped you find the answer?', 'What did you notice first and how did it help you find the answer?']:['Ne dediniz?', 'Cevabı nasıl buldunuz?', 'İlk olarak neyi fark ettiniz? Cevabı nasıl buldunuz?']
+ };
+ return {question:(one?single:text)[o.prompt][i],cta:en?'Tell us in the comments!':'Yorumlara yazın!',seconds:[2.5,4,6][i]};
+}
 function show(rows,o,images){
  const [bg,shine,accent]=themes[o.theme],en=o.lang==='en',t=(a,b)=>en?b:a;
  let cursor=o.intro;
@@ -10,6 +33,7 @@ function show(rows,o,images){
   cursor=end;
   return {start,answer,end,q,i};
  });
+ const closingCard=closing(o,rows.length);
  const duration=cursor+o.outro;
  const hidden=rows.filter(q=>q.hideAnswer).length;
  const comment=t('Cevabını yorumlara yaz!','Leave your answer in the comments!');
@@ -142,6 +166,26 @@ function show(rows,o,images){
   image('assets/next90sim-avatar.svg',854,245,72);c.restore();
   c.font='700 38px "Barlow Condensed",sans-serif';c.fillStyle='#fff';
   c.textBaseline='middle';c.textAlign='right';c.fillText('next90sim',803,245,180);
+  if(end&&closingCard){
+   const elapsed=time-cursor,enter=ease(elapsed/.35);
+   c.save();c.translate(0,30*(1-enter));
+   box(98,412,796,924,44,'#04131fea','#ffffff38');
+   label(t('FUTBOL TESTİ','FOOTBALL QUIZ'),496,516,36,accent,676);
+   box(412,580,168,6,3,accent);
+   label(closingCard.question,496,807,84,'#fff',674,'center',4);
+   box(151,1098,690,118,59,accent);
+   // Draw a comment bubble without relying on a device emoji font.
+   c.save();c.translate(230,1154);c.fillStyle='#061523';
+   c.beginPath();c.roundRect(-25,-19,50,36,11);c.fill();
+   c.beginPath();c.moveTo(-13,12);c.lineTo(-15,27);c.lineTo(2,13);c.fill();
+   c.fillStyle=accent;
+   for(const x of [-12,0,12]){c.beginPath();c.arc(x,0,3,0,7);c.fill()}
+   c.restore();
+   label(closingCard.cta,528,1156,46,'#061523',527);
+   const count=rows.length+(en?(rows.length===1?' QUESTION':' QUESTIONS'):' SORU');
+   label(count+(total?'   /   '+t('EN YÜKSEK PUAN ','MAX SCORE ')+total:''),496,1280,30,'#bfd1da',656);
+   c.restore();c.restore();return;
+  }
   c.save();c.translate(496,748);
   for(let j=0;j<3;j++){
    c.rotate((j===1?-1:1)*time*.22*o.speed+j*1.35);
@@ -276,5 +320,5 @@ function show(rows,o,images){
  }
  return {duration,draw,audio,slots}
 }
-return {show,themes}
+return {show,themes,closing}
 });

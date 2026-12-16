@@ -1,3 +1,7 @@
+## V388 · Codex
+
+Video sonuna etkileşim sorusu, metin önizlemesi ve kapanışa atlama eklendi. Kısa, orta ve ayrıntılı metinlerde önerilen süreler 2,5 / 4 / 6 saniye.
+
 ## V387 · Codex
 
 Génesis PN, Juticalpa FC ve Olancho FC için ESPN Honduras armaları eklendi. Şüpheli görseller, tekrarlar ve milli bayraklar arma modlarından ayrıldı. Quiz görsel önbellek sürümü güncellendi.

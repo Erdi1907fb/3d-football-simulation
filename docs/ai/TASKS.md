@@ -1,3 +1,4 @@
+- T-568 · done · Codex · V388 çok dilli Quiz kapanış soruları. files: assets/quiz-*, quiz.html, tests/v388*.
 - T-567 · done · Codex · V387 arma denetimi, puansız yarışma, marka ve zorluk. files: assets/quiz*, tests/v387*.
 - T-566 · done · Codex · V386 quiz, zorluk ve görsel ipuçları. files: assets/quiz*, quiz.html.
 - T-565 · done · Codex · V385 kupa tahminleri. files: server/cup-review.php, server/lib.php, server/forecast-review.php, tests/v385.php.

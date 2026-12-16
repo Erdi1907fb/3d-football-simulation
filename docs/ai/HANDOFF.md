@@ -1,3 +1,7 @@
+## V388 · Codex
+
+V379–V387 üzerinden V388 kurulumu 668 dosyayla doğrulandı. Kapanış testi için tests/v388-outro.cjs çalıştırın.
+
 ## V387 · Codex
 
 V379–386 kurulumlarında 668 dosya doğrulandı. node tests/v387-quiz.cjs çalıştır. Yeni armaları görsel olarak inceleyip tools/quiz-audit/approved.json listesine kulüp adı ve SHA-256 ile ekle.
