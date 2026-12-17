@@ -19,7 +19,7 @@ try{
     verify394(!$store([0,0],'export',1)['accepted'],'past');
     $r=$attach($row);
     verify394($r['prediction']===$row['prediction']&&$r['result']===$row['result'],'immutable');
-    verify394(fr_metrics([$r])['exactScores']===1 && fr_round_lessons([$r])['scoreMisses']===0,'summary');
+    verify394(vr_metrics([$r])['exactScores']===1 && fr_round_lessons([$r])['scoreMisses']===1,'summary');
     verify394(fr_studio_metrics([$r],$dir)['90-minute']['evaluated']===1,'one sample');
     verify394(fr_public_round(['matches'=>[$r]])['results'][0]['prediction']===fr_score([2,0]),'first export');
     $row['result']['eventId']=null;
@@ -30,9 +30,9 @@ try{
     foreach(vr_evidence() as $id=>[$league,$time,$fixture,$h,$a,$score]){
         $record=['home'=>$h,'away'=>$a,'kickoff'=>$time,'prediction'=>null,'result'=>['score'=>null]];
         $resolved=vr_attach([$record],$dir,$league)[0];
-        verify394(vr_prediction($resolved)['score']===fr_score($score)&&!$resolved['result']['score'],'evidence');
+        verify394(vr_video_score($resolved)===fr_score($score)&&!$resolved['result']['score'],'evidence');
         $record['kickoff']+=86400;
-        verify394(!vr_prediction(vr_attach([$record],$dir,$league)[0]),'no rematch crossover');
+        verify394(!vr_video_score(vr_attach([$record],$dir,$league)[0]),'no rematch crossover');
     }
     echo "V394 passed\n";
 }finally{foreach(glob("$dir/*")as $f)unlink($f);rmdir($dir);}

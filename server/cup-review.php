@@ -158,7 +158,7 @@ function dc_review(array $cfg,string $comp,DateTimeImmutable $now,?callable $fet
             }
             if(isset($data['rounds'][$key])&&$old['matches']===$rows)continue;
             unset($data['partial'][$key]);
-            $data['rounds'][$key]=$round+['evaluatedAt'=>$now->format(DATE_ATOM),'summary'=>fr_metrics($rows),
+            $data['rounds'][$key]=$round+['evaluatedAt'=>$now->format(DATE_ATOM),'summary'=>fr_metrics($rows),'videoSummary'=>vr_metrics($rows),
                 'lessons'=>fr_round_lessons($rows),'teams'=>fr_team_reports($rows),'earlyAssessment'=>fr_early_assessment($rows),
                 'studio'=>fr_studio_metrics($rows,$dir)];
             $changed=true;

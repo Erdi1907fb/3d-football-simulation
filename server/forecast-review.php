@@ -313,9 +313,8 @@ function fr_public_round(array $round): array {
     return array_intersect_key($round, array_flip(['round','completedAfter','evaluatedAt','void','season','buildVersion'])) +
         ['results' => array_map(static fn($m) => [
             'home' => $m['home'], 'away' => $m['away'], 'kickoff' => $m['kickoff'] ?? null,
-            'prediction' => fr_score(vr_prediction($m)['score'] ?? null),
             'actual' => fr_score($m['result']['score'] ?? null),
-        ] + (isset($m['videoPrediction']) ? ['predictionSource'=>$m['videoPrediction']['source']] : []), $round['matches'])];
+        ] + vr_public_fields($m), $round['matches'])];
 }
 
 function fr_archive_rows(array $round, array $state, int $cutoff): array {
@@ -761,7 +760,7 @@ function fr_rounds(array $data,array $matches):array {
 function fr_metrics(array $rows):array {
     $n=0;$exact=0;$outcomes=0;$countProb=0;$brier=0.0;$loss=0.0;
     foreach ($rows as $row) {
-        $p=vr_prediction($row);$g=$row['result']['score']??null;
+        $p=($row['prediction']??null);$g=$row['result']['score']??null;
         if (!$p||!$g) continue;
         $n++;$exact+=(int)($p['score']===$g);
         $expected=$p['score']['home']<=>$p['score']['away'];$actual=$g['home']<=>$g['away'];
@@ -779,7 +778,7 @@ function fr_round_lessons(array $rows): array {
     $actualMix = $forecastMix = $matchedMix = ['home'=>0,'draw'=>0,'away'=>0];
     $kind = fn($score)=>$score['home']>$score['away']?'home':($score['home']===$score['away']?'draw':'away');
     foreach ($rows as $row) {
-        $prediction = vr_prediction($row);
+        $prediction = ($row['prediction']??null);
         $actual = $row['result']['score'];
         $actualMix[$kind($actual)]++;
         if (!$prediction) { $missing++; continue; }
@@ -814,7 +813,7 @@ function fr_team_reports(array $rows): array {
             $name = $row[$side];
             $key = ss_id($name) ?: idl_fold($name);
             $score = $row['result']['score'];
-            $prediction = vr_prediction($row);
+            $prediction = ($row['prediction']??null);
             $t = &$teams[$key];
             $t ??= ['team' => $name, 'matches' => 0, 'wins' => 0, 'draws' => 0, 'losses' => 0,
                 'goalsFor' => 0, 'goalsAgainst' => 0, 'checked' => 0, 'correctOutcomes' => 0,
@@ -986,7 +985,7 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
             $rows=vr_attach($rows,$dir,$comp);
             $review['rounds'][$key]=['round'=>$key,'completedAfter'=>max(array_column($rows,'kickoff'))+5700,'evaluatedAt'=>$old['evaluatedAt']??$now->format(DATE_ATOM),
                 'void'=>$void,'buildVersion'=>$old ? ($old['buildVersion']??null) : pp_build_version(),
-                'summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows),
+                'summary'=>fr_metrics($rows),'videoSummary'=>vr_metrics($rows),'lessons'=>fr_round_lessons($rows),
                 'teams'=>fr_team_reports($rows),'studio'=>fr_studio_metrics($rows,$dir),'earlyAssessment'=>fr_early_assessment($rows),'matches'=>$rows];
         }
         if ($keys) {
@@ -1131,9 +1130,10 @@ function fr_compact_studio(array $cfg,DateTimeImmutable $now):int {
 function fr_studio_metrics(array $rows,string $dir):array {
     $dates=[];$score=['evaluated'=>0,'exact'=>0,'correctOutcomes'=>0];$coupon=['evaluated'=>0,'correct'=>0,'ungraded'=>0];
     foreach ($rows as $r) {
-        $video=$r['videoPrediction']['score']??null;
+        $video=vr_video_score($r);
+        $actual=$r['result']['score']??null;
+        if(!$actual)continue;
         if($video){
-            $actual=$r['result']['score'];
             $score['evaluated']++;
             $score['exact']+=(int)($video===$actual);
             $score['correctOutcomes']+=(int)(($video['home']<=>$video['away'])===($actual['home']<=>$actual['away']));
@@ -1147,14 +1147,7 @@ function fr_studio_metrics(array $rows,string $dir):array {
         }
         foreach ($dates[$date][$event]??[] as $p) {
             if (abs($p['kickoff']-$r['kickoff'])>7200 || (strtotime($p['savedAt'])?:PHP_INT_MAX)>=$r['kickoff']) continue;
-            if ($p['kind']==='90-minute') {
-                if($video)continue;
-                $score['evaluated']++;
-                $actual=$r['result']['score'];
-                $score['exact']+=(int)($p['score']===$actual);
-                $score['correctOutcomes']+=(int)(($p['score']['home']<=>$p['score']['away'])===($actual['home']<=>$actual['away']));
-                continue;
-            }
+            if ($p['kind']==='90-minute') continue;
             $outcome=fr_coupon_grade($p,$r['result']);
             if ($outcome===null) $coupon['ungraded']++;
             else {$coupon['evaluated']++;$coupon['correct']+=(int)$outcome;}
@@ -1166,7 +1159,12 @@ function fr_studio_metrics(array $rows,string $dir):array {
 function fr_train_closed(array &$review,DateTimeImmutable $now):void {
     uasort($review['rounds'],fn($a,$b)=>$a['completedAfter']<=>$b['completedAfter']);
     $families=[];
-    foreach ($review['rounds'] as $key=>$round) foreach ($round['matches'] as $r) if ($r['prediction']) $families[$r['prediction']['family']][$key][]=$r;
+    foreach ($review['rounds'] as $key=>$round) foreach ($round['matches'] as $r) {
+        $p=$r['prediction']??null;
+        if(!$p || !fr_score($r['result']['score']??null) || ($p['at']??PHP_INT_MAX)>=($r['kickoff']??0))continue;
+        unset($r['videoPrediction']);
+        $families[$p['family']][$key][]=$r;
+    }
     foreach ($families as $family=>$groups) {
         $hash=hash('sha256',json_encode(array_map(fn($rows)=>array_map(fn($r)=>[$r['prediction'], $r['result']['score']],$rows),$groups),JSON_THROW_ON_ERROR));
         if (($review['decision'][$family]['dataset']??'')===$hash) continue;

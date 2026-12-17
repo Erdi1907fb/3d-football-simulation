@@ -70,20 +70,42 @@ function vr_attach(array $rows,string $dir,string $comp):array {
     return $rows;
 }
 
-// Project only for comparison. Keep model probabilities, features and original scores intact.
-function vr_prediction(array $row):?array {
-    $model=$row['prediction']??null;
-    return isset($row['videoPrediction'])?['score'=>$row['videoPrediction']['score']]+($model??[]):$model;
+// Only a completed export or explicit publication is evidence of a video.
+// Old preview records are retained but never counted as exports.
+function vr_video_score(array $row):?array {
+    $v=$row['videoPrediction']??[];
+    if(!in_array($v['source']??'', ['published-video','video-export'],true))return null;
+    if(isset($v['savedAt']) && (!( $at=strtotime($v['savedAt'])) || $at>=($row['kickoff']??0)))return null;
+    return fr_score($v['score']??null);
+}
+
+function vr_public_fields(array $row):array {
+    $model=fr_score($row['prediction']['score']??null);
+    $video=vr_video_score($row);
+    // Keep the video-first field for V394 clients. Never feed it to model statistics.
+    return ['prediction'=>$video??$model, 'modelPrediction'=>$model,'videoPrediction'=>$video,
+        'predictionSource'=>$video?$row['videoPrediction']['source']:'model',
+        'editedVideo'=>$video&&!empty($row['videoPrediction']['edited'])];
+}
+
+function vr_metrics(array $rows):array {
+    $sample=[];
+    foreach($rows as $row){
+        $video=vr_video_score($row);
+        if($video)$sample[]=['prediction'=>['score'=>$video],'result'=>$row['result']??null];
+    }
+    return array_intersect_key(fr_metrics($sample),array_flip(['evaluated','correctOutcomes','exactScores']));
 }
 
 function vr_round(array $round,string $dir,string $comp):array {
     $rows=vr_attach($round['matches'],$dir,$comp);
     $round['matches']=$rows;
-    if(isset($round['evaluatedAt']) && array_column($rows,'videoPrediction')){
+    if(isset($round['evaluatedAt'])){
         $round['summary']=fr_metrics($rows);
+        $round['videoSummary']=vr_metrics($rows);
         $round['teams']=fr_team_reports($rows);
         $round['lessons']=fr_round_lessons($rows);
-        $round['studio']=fr_studio_metrics($rows,$dir);
+        if(array_column($rows,'videoPrediction')) $round['studio']=fr_studio_metrics($rows,$dir);
     }
     return $round;
 }

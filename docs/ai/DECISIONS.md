@@ -1,3 +1,7 @@
+## V395 · Codex
+
+Model, kulüp ve öğrenme hesapları yalnız maç öncesi sunucu tahminini kullanır. Video ölçümü yalnız yayımlanmış veya başarıyla dışa aktarılmış kayıtları sayar. API prediction alanı V394 uyumluluğu içindir. Yeni arayüz modelPrediction ve videoPrediction okur.
+
 ## V394 · Codex
 
 İlk başarılı maç öncesi dışa aktarım karşılaştırmada korunur. Model girdileri ve sonuçlar ayrı kalır. Eski stüdyo kayıtlarında yalnız tek anlamlı skor kullanılır. Kullanıcının 17 Aralık videoları ile doğrulanan eşleşmeler maç kimliğine ve saate bağlıdır.

@@ -1,3 +1,7 @@
+## V395 · Codex
+
+Maç öncesi son model ve video artık ayrı puanlanıyor. Eski stüdyo önizlemeleri video sayılmıyor.
+
 ## V394 · Codex
 
 90 dakika önizleme ve başarılı video kayıtları ayrıldı. Lig ve kupa karşılaştırmaları, takım ve tur özetleri video skorunu kullanır.

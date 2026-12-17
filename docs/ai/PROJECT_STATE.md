@@ -1,3 +1,7 @@
+## V395 · Codex
+
+V395 güncelleyici V393 ve V394 üzerinde 670 dosya ile doğrulandı. Canlı kurulumu kullanıcı yapacak.
+
 ## V394 · Codex
 
 V393 tabanlı V394 kurucu 670 dosya doğruladı. Canlı kurulum kullanıcıda. Konferans Ligi 18 video tahmininin 16 farklı skoru düzeltildi.

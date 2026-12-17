@@ -1058,13 +1058,15 @@
       [roundLabel(round.round) || round.round, round.season, round.inProgress ? tr(`${finalCount}/${round.expected} sonuç geldi`, `${finalCount}/${round.expected} results available`) : null].filter(Boolean).join(' · ')));
     heading.append(reviewImage(competition.theme.logo, 'review-emblem'), labels);
 
+    const filmTotals = {n:0, correct:0, exact:0};
     const totals = {exact:0, outcome:0, missed:0, missing:0, pending:0};
     const actualCounts = [0, 0, 0], forecastCounts = [0, 0, 0];
     const matches = [...round.results].sort((a,b) => (a.kickoff ?? Infinity) - (b.kickoff ?? Infinity));
     const list = reviewEl('div', 'review-days');
     let lastDay, group;
     for (const match of matches) {
-      const {prediction, actual} = match;
+      const {actual, videoPrediction:film} = match;
+      const prediction = 'modelPrediction' in match ? match.modelPrediction : match.prediction;
       const day = reviewDay(match);
       if (day !== lastDay) {
         group = reviewEl('ul', 'review-matches');
@@ -1082,9 +1084,12 @@
       const teams = reviewEl('div', 'review-teams');
       teams.append(reviewTeam(match.home), reviewTeam(match.away));
       const scores = reviewEl('dl', 'review-scores');
-      const forecastLabel = match.predictionSource === 'legacy-studio' ? tr('Stüdyo', 'Studio') :
-        match.predictionSource ? tr('Videodaki', 'Video pick') : tr('Tahminimiz', 'Our prediction');
-      for (const [label, score] of [[forecastLabel, prediction], [tr('Gerçek sonuç', 'Final score'), actual]]) {
+      const cells = [[tr('Son model','Final model'),prediction],[tr('Gerçek sonuç','Final score'),actual]];
+      if (film) {
+        item.classList.add('has-film');
+        cells.unshift([match.editedVideo ? tr('Video · elle','Video · edited') : 'Video',film]);
+      }
+      for (const [label, score] of cells) {
         const pair = reviewEl('div');
         pair.append(reviewEl('dt', '', label), reviewEl('dd', '', formatScore(score)));
         scores.append(pair);
@@ -1096,7 +1101,18 @@
         missing: tr('Karşılaştırma yok', 'No comparison'),
         pending: tr('Sonuç bekleniyor', 'Awaiting final score')
       };
-      item.append(teams, scores, reviewEl('span', 'review-verdict ' + verdict, verdicts[verdict]));
+      const grades = reviewEl('div','review-grades');
+      const grade = (name,kind) => grades.append(reviewEl('span','review-verdict '+kind,name+' · '+verdicts[kind]));
+      if (film && actual) {
+        const kind = outcome(film)!==outcome(actual) ? 'missed' :
+          film.home===actual.home && film.away===actual.away ? 'exact' : 'outcome';
+        grade('Video',kind);
+        filmTotals.n++;
+        filmTotals.correct+=Number(kind!=='missed');
+        filmTotals.exact+=Number(kind==='exact');
+      }
+      grade('Model',verdict);
+      item.append(teams,scores,grades);
       group.append(item);
     }
 
@@ -1125,7 +1141,15 @@
       if (round.void) notes.push(tr(`İptal edilen maç: ${round.void}`, `Cancelled matches: ${round.void}`));
       breakdown.append(reviewEl('p', '', notes.join(' · ')));
     }
-    reviewResults.replaceChildren(heading, stats, list, breakdown);
+    const summary = reviewEl('div','review-summary');
+    summary.append(reviewEl('strong','',tr('Model · Maç öncesi son tahmin','Model · Last pre-match forecast')),stats);
+    if (matches.some(m=>m.videoPrediction)) {
+      const videoStats=stats.cloneNode(true);
+      const values=[filmTotals.n,filmTotals.correct,filmTotals.exact];
+      videoStats.querySelectorAll('dd').forEach((el,i)=>el.textContent=values[i]);
+      summary.prepend(reviewEl('strong','',tr('Video · İlk kaydedilen skor','Video · First recorded score')),videoStats);
+    }
+    reviewResults.replaceChildren(heading, summary, list, breakdown);
   }
   let selectedCompetition = P.competitions.find(c => c.id === 'ucl');
   let request = 0, renderedReport = null;

@@ -1,3 +1,7 @@
+## V395 · Codex
+
+T-575. tests/v395.php, V394, canlı ve kapalı rapor testleri geçti. Chromium 390 ve 1280 genişlikte 15 sonuçlu örnek doğrulandı. Kızılyıldız video 0-1, model 3-2, gerçek 2-1.
+
 ## V394 · Codex
 
 T-574. tests/v394.php ve mobil Chromium tek, çoklu, karma MP4 geçti. Stüdyo dışa aktarım işareti başarılı üretimde gönderilir. Sosyal ağ paylaşımı tespit edilmez. V393 öncesi birden fazla stüdyo skoru varsa doğrulanmamış seçimi model yerine koyma.

@@ -66,13 +66,13 @@ try{
             }
             $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'season'=>$data['season']??null,'decisions'=>$data['decision']??[],
                 'earlyAdjustments'=>$early,
-                'competitionReport'=>['summary'=>fr_metrics($rows),'lessons'=>fr_round_lessons($rows)],
+                'competitionReport'=>['summary'=>fr_metrics($rows),'videoSummary'=>vr_metrics($rows),'lessons'=>fr_round_lessons($rows)],
                 'clubReports'=>array_intersect_key($clubReports,$teamCompetitionReports),
                 'rounds'=>array_map(function($r){
-                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void','earlyAssessment','buildVersion']));
+                    $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','videoSummary','studio','void','earlyAssessment','buildVersion']));
                     $summary['lessons']=fr_round_lessons($r['matches']);
                     $summary['teams']=$r['teams']??fr_team_reports($r['matches']);
-                    $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>vr_prediction($m)['score']??null,'result'=>$m['result']],$r['matches']);
+                    $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'result'=>$m['result']]+vr_public_fields($m),$r['matches']);
                     return $summary;
                 },array_slice($data['rounds']??[],-20,null,true)),
                 'recentTeamTrends'=>$teamCompetitionReports];

@@ -25,7 +25,7 @@ try {
     check($open['closedRounds']===0,'A round cannot close on Tuesday or while Wednesday is playing');
     $original=reset($predictions);
     $schedule=fn($date)=>['matches'=>[['id'=>101,'kickoff'=>$older->format(DATE_ATOM),'league'=>['name'=>'UEFA Şampiyonlar Ligi']]]];
-    $payload=['kind'=>'90-minute','rows'=>[['id'=>101,'kickoff'=>$older->format(DATE_ATOM),'score'=>[2,1],'probabilities'=>$original['probabilities']]]];
+    $payload=['kind'=>'90-minute','rows'=>[['id'=>101,'stage'=>'export','kickoff'=>$older->format(DATE_ATOM),'score'=>[2,1],'probabilities'=>$original['probabilities']]]];
     check(fr_store_studio($cfg,$payload,$older->modify('-30 minutes'),$schedule)['saved']===1,'90 minute forecast persisted on the server');
     check(fr_store_studio($cfg,$payload,$older->modify('-25 minutes'),$schedule)['saved']===0,'Duplicate is idempotent');
     check(fr_store_studio($cfg,$payload,$older->modify('+1 minute'),$schedule)['saved']===0,'Never accept a forecast after kickoff');
