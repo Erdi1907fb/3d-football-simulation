@@ -140,7 +140,7 @@ function lr_latest(array $cfg,string $competition,array $closed,DateTimeImmutabl
             }
             if ($actual||$r['confirmed']) $rows[]=['home'=>$home,'away'=>$away,'kickoff'=>$kick,'prediction'=>$prediction,'result'=>['score'=>$actual]];
         }
-        if ($rows) return fr_public_round(['round'=>$entry['round'],'season'=>$season['season'],'matches'=>$rows,'void'=>$entry['void']])+
+        if ($rows) return fr_public_round(['round'=>$entry['round'],'season'=>$season['season'],'matches'=>vr_attach($rows,$dir,$competition),'void'=>$entry['void']])+
             ['inProgress'=>true,'expected'=>$entry['expected']];
     }
     return $fallback;

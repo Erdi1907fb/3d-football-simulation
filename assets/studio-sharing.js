@@ -247,9 +247,15 @@
       if (wait) await new Promise(resolve => setTimeout(resolve, wait));
       try {
         const response = await fetch('kupon-api.php?action=archive-predictions', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true,
+          signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined
         });
-        if (response.ok) return Number((await response.json()).accepted) > 0;
+        if (response.ok) {
+          const result = await response.json(), count = Number(result.accepted);
+          if (result.differentExport && count === rows.length) return 'existing-export';
+          if (kind !== '90-minute' || count === rows.length) return count > 0;
+          continue;
+        }
         if (response.status < 500 && response.status !== 429) return false;
       } catch {}
     }

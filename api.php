@@ -39,6 +39,8 @@ try{
         if(!is_string($id)||!fr_supported($id))throw new InvalidArgumentException('Unknown competition');
         require_once __DIR__.'/server/live-review.php';
         $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
+        if(isset(DC_FEEDS[$id]))foreach(['rounds','partial'] as $bucket)
+            foreach($data[$bucket]??[] as $key=>$round)$data[$bucket][$key]=vr_round($round,$cfg['storage_dir'],$id);
         $out=['competition'=>$id,'siteVersion'=>pp_build_version(),'latest'=>isset(DC_FEEDS[$id])?dc_latest($data):lr_latest($cfg,$id,$data,$now)];
     }else{
         header('Cache-Control: public, max-age=30');if($method!=='GET'){http_response_code(405);header('Allow: GET');echo '{"error":"read_only"}';exit;}
@@ -52,6 +54,7 @@ try{
             $id=$_GET['competition']??'ucl';
             if(!is_string($id)||!fr_supported($id))throw new InvalidArgumentException('Unknown competition');
             $data=pp_read($cfg['storage_dir'].'/forecast-review-'.$id.'.json');
+            foreach($data['rounds']??[] as $key=>$round)$data['rounds'][$key]=vr_round($round,$cfg['storage_dir'],$id);
             $rows=array_merge(...array_column($data['rounds']??[],'matches'));
             $clubReports=fr_team_reports(fr_global_review_rows($cfg['storage_dir'],$now->getTimestamp()+1));
             $teamCompetitionReports=fr_team_reports(fr_recent_review_rows($data['rounds']??[],$now->getTimestamp()+1));
@@ -69,7 +72,7 @@ try{
                     $summary=array_intersect_key($r,array_flip(['round','completedAfter','evaluatedAt','summary','studio','void','earlyAssessment','buildVersion']));
                     $summary['lessons']=fr_round_lessons($r['matches']);
                     $summary['teams']=$r['teams']??fr_team_reports($r['matches']);
-                    $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>$m['prediction']['score']??null,'result'=>$m['result']],$r['matches']);
+                    $summary['results']=array_map(fn($m)=>['home'=>$m['home'],'away'=>$m['away'],'prediction'=>vr_prediction($m)['score']??null,'result'=>$m['result']],$r['matches']);
                     return $summary;
                 },array_slice($data['rounds']??[],-20,null,true)),
                 'recentTeamTrends'=>$teamCompetitionReports];

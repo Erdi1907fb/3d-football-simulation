@@ -53,6 +53,9 @@ function replay(m){
    await page.click('#prExport');
    await page.waitForFunction(()=>!document.querySelector('#prExport').disabled,null,{timeout:240000});
    console.log(await page.innerText('#prStatus'));
+   const videoRows=await page.evaluate(()=>JSON.parse(logbook.at(-1)));
+   assert(videoRows.every(p=>p.stage==='export'));assert.deepEqual(videoRows[0].score,[3,0]);
+   assert(videoRows[0].edited);
    const save=page.locator('#prDownload');
    assert(await save.isVisible());
    const [download]=await Promise.all([page.waitForEvent('download'),save.click()]);

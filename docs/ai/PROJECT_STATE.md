@@ -1,3 +1,7 @@
+## V394 · Codex
+
+V393 tabanlı V394 kurucu 670 dosya doğruladı. Canlı kurulum kullanıcıda. Konferans Ligi 18 video tahmininin 16 farklı skoru düzeltildi.
+
 ## V393 · Codex
 
 V392 tabanlı V393 kurucu 669 dosya doğruladı. Canlı kurulum kullanıcıda. Fiziksel iOS kontrolü açık.

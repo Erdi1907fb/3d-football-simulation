@@ -1,3 +1,7 @@
+## V394 · Codex
+
+90 dakika önizleme ve başarılı video kayıtları ayrıldı. Lig ve kupa karşılaştırmaları, takım ve tur özetleri video skorunu kullanır.
+
 ## V393 · Codex
 
 Kadro uygunluğu, mobil bellek, skor dağılımı, kupa kararları ve basketbol yükü güncellendi.

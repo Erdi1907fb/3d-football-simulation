@@ -969,10 +969,19 @@
     busy = true; playing = false; controller = new AbortController(); $('prCancel').hidden = false; prepareVideo();
     clearExport();
     try {
+      let recorded = finished;
       for (let i = 0; i < langs.length; i++) {
         const lang = langs[i], postSpec = snapshots[i];
         const makeCopy = shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: dateLabel(shareLang, postSpec.preds) });
         const { r, name, cover } = await render(postSpec, p => status((langs.length > 1 ? (i + 1) + '/' + langs.length + ' · ' : '') + tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
+        if (!recorded) {
+          const rows = postSpec.preds.map(p => ({
+            id:Number(p.match.id), kickoff:p.match.kickoff, score:p.score.slice(), stage:'export', edited:!!p.edited,
+            probabilities:{home:p.info.p1, draw:p.info.px, away:p.info.p2}
+          }));
+          try { recorded = await Next90StudioSharing.archivePredictions('90-minute',rows); }
+          catch { recorded = false; }
+        }
         const u = SekmeVideo.resultUrl(r); outs.push({url:u, result:r});
         const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         if (langs.length === 1) {
@@ -991,7 +1000,12 @@
           a.after(coverButton);
         }
       }
-      status(tr('Video hazır.', 'Video ready.'));
+      status(recorded === 'existing-export' ?
+        tr('Video hazır. Farklı skorla daha önce video hazırlanan maçlarda rapor ilk videoyu koruyor.',
+           'Video ready. For matches exported with a different score earlier, the report keeps the first video.') :
+        recorded ? tr('Video hazır.', 'Video ready.') :
+        tr('Video hazır. Bazı tahminler rapora kaydedilemedi. Maç saati veya bağlantıyı kontrol et.',
+           'Video ready. Some predictions could not be archived. Check kickoff time or connection.'));
     } catch (e) { status(e.name === 'AbortError' ? tr('İptal edildi.', 'Cancelled.') : tr('Video üretilemedi: ', 'Video failed: ') + (e.message || e)); }
     finally { busy = false; controller = null; $('prCancel').hidden = true; prepareVideo(); }
   }
@@ -1068,7 +1082,9 @@
       const teams = reviewEl('div', 'review-teams');
       teams.append(reviewTeam(match.home), reviewTeam(match.away));
       const scores = reviewEl('dl', 'review-scores');
-      for (const [label, score] of [[tr('Tahminimiz', 'Our prediction'), prediction], [tr('Gerçek sonuç', 'Final score'), actual]]) {
+      const forecastLabel = match.predictionSource === 'legacy-studio' ? tr('Stüdyo', 'Studio') :
+        match.predictionSource ? tr('Videodaki', 'Video pick') : tr('Tahminimiz', 'Our prediction');
+      for (const [label, score] of [[forecastLabel, prediction], [tr('Gerçek sonuç', 'Final score'), actual]]) {
         const pair = reviewEl('div');
         pair.append(reviewEl('dt', '', label), reviewEl('dd', '', formatScore(score)));
         scores.append(pair);

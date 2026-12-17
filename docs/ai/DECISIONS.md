@@ -1,3 +1,7 @@
+## V394 · Codex
+
+İlk başarılı maç öncesi dışa aktarım karşılaştırmada korunur. Model girdileri ve sonuçlar ayrı kalır. Eski stüdyo kayıtlarında yalnız tek anlamlı skor kullanılır. Kullanıcının 17 Aralık videoları ile doğrulanan eşleşmeler maç kimliğine ve saate bağlıdır.
+
 ## V393 · Codex
 
 Skor dağılımını sivriltme. Ek kalibrasyon eğitim ve sonraki zaman diliminde ayrı ayrı başarılı olmalı. 90 dakika skoru tur kararından ayrıdır.

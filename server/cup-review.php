@@ -144,6 +144,7 @@ function dc_review(array $cfg,string $comp,DateTimeImmutable $now,?callable $fet
                     'kickoff'=>$at,'prediction'=>$prev['prediction']??$prior,'result'=>$actual];
             }
             if(!$finished)continue;
+            $rows=vr_attach($rows,$dir,$comp);
             // New fixtures added to a previously complete provider calendar must reopen that round.
             if($pending && isset($data['rounds'][$key]) && count($games)>count($previous)+($old['void']??0)){
                 unset($data['rounds'][$key]);$changed=true;

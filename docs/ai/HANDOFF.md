@@ -1,3 +1,7 @@
+## V394 · Codex
+
+T-574. tests/v394.php ve mobil Chromium tek, çoklu, karma MP4 geçti. Stüdyo dışa aktarım işareti başarılı üretimde gönderilir. Sosyal ağ paylaşımı tespit edilmez. V393 öncesi birden fazla stüdyo skoru varsa doğrulanmamış seçimi model yerine koyma.
+
 ## V393 · Codex
 
 T-573. tests/v393.php ve tests/v393.cjs geçti. Mobil Chromium 90 dakika tek, çoklu ve karma MP4 geçti. Gerçek iPhone tam 3B video ve tüm ülkelerin sezon statüleri ayrıca doğrulanmalı.
