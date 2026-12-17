@@ -1,3 +1,7 @@
+## V396 · Codex
+
+V396 güncelleyici V393, V394 ve V395 üzerinde 670 dosya ile doğrulandı. Hostinger kurulumunu kullanıcı yapacak. GitHub için önceki V395 aktarım izni reddedildi.
+
 ## V395 · Codex
 
 V395 güncelleyici V393 ve V394 üzerinde 670 dosya ile doğrulandı. Canlı kurulumu kullanıcı yapacak.

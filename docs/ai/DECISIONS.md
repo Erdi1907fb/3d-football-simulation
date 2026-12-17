@@ -1,3 +1,7 @@
+## V396 · Codex
+
+Desteklenen 22 turnuvada resmî model kaydı tek kaynaktır. Eski video veya özel skor yalnız ayrı ve farklıysa gösterilir. Sonradan gelen haber zaten kilitli tahmini değiştirmez. Kupa stüdyosu ortak veri olmadan bağımsız tahmin üretmez.
+
 ## V395 · Codex
 
 Model, kulüp ve öğrenme hesapları yalnız maç öncesi sunucu tahminini kullanır. Video ölçümü yalnız yayımlanmış veya başarıyla dışa aktarılmış kayıtları sayar. API prediction alanı V394 uyumluluğu içindir. Yeni arayüz modelPrediction ve videoPrediction okur.

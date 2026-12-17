@@ -100,8 +100,8 @@ try {
     $nextState=$state;
     $nextState['predictions'][$updated['id']]['revisedAt']=$checkAt->modify('+1 minute')->format(DATE_ATOM);
     $nextShared=s3_shared_replay($nextState,$updated['id'],$cfg,$checkAt->modify('+1 minute'),$snapshot);
-    check($nextShared['sharedRevision']!==$shared['sharedRevision'] && $loads===2,
-        'A newly published replay revision may use updated lineups');
+    check($nextShared['sharedRevision']===$shared['sharedRevision'] && $loads===1,
+        'An official replay keeps its starting XIs across provider revisions');
     foreach ([
         ['Omonia','Omonoia Nicosia'],['Marsilya','Olympique Marseille'],['Celta Vigo','RC Celta'],
         ['Lyon','Olympique Lyonnais'],['K Almaty','Kairat'],['Un. Craiova','Universitatea Craiova'],

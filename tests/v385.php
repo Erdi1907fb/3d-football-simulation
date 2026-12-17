@@ -30,5 +30,7 @@ $p['expectedGoals']=['home'=>1.634117758,'away'=>1.077142995];
 $p['publishedScore']=['home'=>0,'away'=>2];
 $p['analysis']['iddaa']['notebooks']=array_fill_keys(['home','away'],$book('Premier League'));
 $f=fr_refresh_current($p,$p,$dir,$now);
-check385($f['publishedScore']===['home'=>1,'away'=>0] && $f['expectedGoals']===$p['expectedGoals'],'same league');
+// Same-tier evidence must leave the V393 distribution and draw unchanged.
+$reference=pp_scenario_score_v2(1.634117758,1.077142995,1625412535);
+check385($reference['score']===['home'=>2,'away'=>2] && $f['publishedScore']===$reference['score'] && $f['expectedGoals']===$p['expectedGoals'],'same league');
 echo "V385 OK\n";

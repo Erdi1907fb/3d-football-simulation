@@ -3,6 +3,15 @@ var Next90BP=typeof Next90Proportions!=='undefined'?Next90Proportions:typeof req
 'use strict';
 const CelebrationPack=globalThis.Next90CelebrationPack||(typeof module==='object'&&module.exports?require('./celebration-pack.js'):null);
 const SUB_EXCHANGE_X=-2.1;const stepVec=new T.Vector3(),spinQ=new T.Quaternion(),spinAxis=new T.Vector3();
+// Clear the arriving player first. Use the pitch-side lane past both
+// the fourth official (-3.35,35.55) and the review screen (0,35.8).
+function substitutionRoute(team,incoming,duration){
+ const x=SUB_EXCHANGE_X;
+ if(incoming)return [[0,x-.3,35.15],[.65,x-.3,35.15],[1.05,x-.3,34.35],[1.55,x-.3,34.35],[duration,x-.3,27.2]];
+ const side=team?1:-1;
+ return [[0,x+.3,31.1],[1.05,x+.3,34],[1.55,x+.3,34],[1.88,x+.3,34.52],
+   [2.55,team?1.6:-4.65,34.52],[3.02,side*(team?3.65:6.15),35.62],[duration,side*9.7,37]];
+}
 const Weather=globalThis.Next90Weather||(typeof module==='object'&&module.exports?require('./weather.js'):null);
 // V111: real boot colourways (stable per player) instead of two fixed colours.
 const BOOTS=[0x111418,0xf2f2ee,0x9cf02b,0xff4f8b,0x2f7bff,0xf2b632,0xe83a3a,0x1fd1c1,0xff7a1a,0x6b3cf0];const GLOVES=[0xf4f4f0,0x9cf02b,0xff7a1a,0x2f7bff,0xff4f8b,0x111418];function gloveColour(identity,team){const k=String(identity?.id??identity?.name??team);let h=40503;for(const c of k)h=Math.imul(h^c.charCodeAt(0),2654435761);return GLOVES[(h>>>0)%GLOVES.length];}
@@ -732,7 +741,7 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
    /* V330: real substitution routine beside the fourth official (never through the VAR station at x=0): the outgoing player
       walks to the touchline, the two slap hands, the substitute steps onto the pitch and the outgoing player turns away
       toward his own bench along the outside of the touchline. */
-   const EX=SUB_EXCHANGE_X,side=team?1:-1,keys=j?[[0,EX-.3,35.15],[.65,EX-.3,35.15],[1.05,EX-.3,34.35],[1.55,EX-.3,34.35],[sub.duration,EX-.3,27.2]]:[[0,EX+.3,31.1],[1.05,EX+.3,34.0],[1.55,EX+.3,34.0],[2.0,EX+.3+side*.8,35.0],[2.45,EX+.3+side*2.2,36.65],[sub.duration,side*9.7,37.0]];
+   const side=team?1:-1,keys=substitutionRoute(team,j,sub.duration);
    const t=Math.max(0,Math.min(sub.duration,sub.age));let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;const [t0,x0,z0]=keys[k],[t1,x1,z1]=keys[k+1],f=t1>t0?Math.max(0,Math.min(1,(t-t0)/(t1-t0))):1,x=x0+(x1-x0)*f,z=z0+(z1-z0)*f,dx=x1-x0,dz=z1-z0,moving=f>0&&f<1&&Math.hypot(dx,dz)>.05;
    const greet=t>=.95&&t<=1.6,heading=greet?(j?Math.PI/2:-Math.PI/2)+.35:moving?Math.atan2(dx,dz):j?Math.PI:(t<1?0:Math.atan2(side,.25));
    poseActor(a,{x,z,heading,speed:moving?Math.hypot(dx,dz)/Math.max(.01,t1-t0):0,gait:sub.age*7,lookAngle:0});
@@ -906,5 +915,5 @@ function overlay(ctx,w,h,state,images={},lang='tr'){
  ctx.fillStyle='#e3ece6';ctx.font=`bold ${16*s}px Arial`;ctx.textAlign='left';ctx.fillStyle='#8ca4ad';ctx.font=`${9*s}px Arial`;ctx.textAlign='right';ctx.fillText('WORLD OF SIMULATION',w*.945,h*.95);
  if(state.transition>0&&!['finished','intro','kickoff'].includes(state.phase)){ctx.fillStyle=`rgba(210,222,230,${state.transition*.45})`;ctx.fillRect(0,h*.115,w,Math.max(1,h*.0015));}ctx.restore();
 }
-return{build:106,create,netResponse,createPlayer:player,overlay,layout,crowdLayout,visibleEvents,eventText,broadcastNotice,goalAtmosphere,crowdReaction,scoreGeometry,statRows};
+return{build:106,substitutionRoute,create,netResponse,createPlayer:player,overlay,layout,crowdLayout,visibleEvents,eventText,broadcastNotice,goalAtmosphere,crowdReaction,scoreGeometry,statRows};
 });

@@ -613,6 +613,7 @@ function fr_early_assessment(array $rows): array {
 
 /** Refresh the shared pre-match forecast from closed rounds, including already listed fixtures. */
 function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutable $now): array {
+    if(!empty($p['officialLocked']))return $p;
     $comp=$match['competitionId']??'';
     $kick=strtotime($match['kickoff']??'');
     $cut=$now->getTimestamp();

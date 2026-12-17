@@ -89,7 +89,7 @@
   const isSingle = () => $('prLayout').value === 'single';
   const isMixed = () => $('prLayout').value === 'mixed';
   const competitionId = m => P.competitionFor(m.league)?.id;
-  const requiresReplay = m => competitionId(m) && (!P.competitionFor(m.league)?.cup || m.stats?.sharedFixture || m.stats?.forecast?.id);
+  const requiresReplay = m => !finished && !!competitionId(m);
   const competitionName = c => tr(c.tr, c.en);
   let mixedLeagues = [];
   const clubName = (name, lang) => window.SekmeCatalog?.localName?.(name, lang) || name;
@@ -358,7 +358,7 @@
       const replay = prepared || await replayRequest('replay&shared=1&id=' + encodeURIComponent(id));
       if (!replay.sharedRevision) throw Error('shared-revision');
       let lineups = replay.lineups;
-      try { lineups = await window.SekmeClubRosters.complete(lineups,replay.fixture) || lineups; } catch {}
+      try { if(!replay.officialLocked)lineups = await window.SekmeClubRosters.complete(lineups,replay.fixture) || lineups; } catch {}
       return { replay, lineups };
     }
     const [replay, snapshot] = await Promise.all([
@@ -1084,8 +1084,9 @@
       const teams = reviewEl('div', 'review-teams');
       teams.append(reviewTeam(match.home), reviewTeam(match.away));
       const scores = reviewEl('dl', 'review-scores');
-      const cells = [[tr('Son model','Final model'),prediction],[tr('Gerçek sonuç','Final score'),actual]];
-      if (film) {
+      const cells = [[tr('Tahminimiz','Prediction'),prediction],[tr('Gerçek sonuç','Final score'),actual]];
+      const separate = film && (!prediction || film.home!==prediction.home || film.away!==prediction.away);
+      if (separate) {
         item.classList.add('has-film');
         cells.unshift([match.editedVideo ? tr('Video · elle','Video · edited') : 'Video',film]);
       }
@@ -1106,12 +1107,12 @@
       if (film && actual) {
         const kind = outcome(film)!==outcome(actual) ? 'missed' :
           film.home===actual.home && film.away===actual.away ? 'exact' : 'outcome';
-        grade('Video',kind);
+        if(separate)grade('Video',kind);
         filmTotals.n++;
         filmTotals.correct+=Number(kind!=='missed');
         filmTotals.exact+=Number(kind==='exact');
       }
-      grade('Model',verdict);
+      grade(tr('Model','Model'),verdict);
       item.append(teams,scores,grades);
       group.append(item);
     }
@@ -1142,8 +1143,8 @@
       breakdown.append(reviewEl('p', '', notes.join(' · ')));
     }
     const summary = reviewEl('div','review-summary');
-    summary.append(reviewEl('strong','',tr('Model · Maç öncesi son tahmin','Model · Last pre-match forecast')),stats);
-    if (matches.some(m=>m.videoPrediction)) {
+    summary.append(reviewEl('strong','',tr('Ortak maç tahmini','Shared match prediction')),stats);
+    if (matches.some(m=>m.videoPrediction && formatScore(m.videoPrediction)!==formatScore(m.modelPrediction))) {
       const videoStats=stats.cloneNode(true);
       const values=[filmTotals.n,filmTotals.correct,filmTotals.exact];
       videoStats.querySelectorAll('dd').forEach((el,i)=>el.textContent=values[i]);

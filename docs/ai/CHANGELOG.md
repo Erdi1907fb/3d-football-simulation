@@ -1,3 +1,7 @@
+## V396 · Codex
+
+Ortak tahmin ilk yayında kilitlenir. Tam maç girdileri ilk ortak açılışta saklanır. İki kulübeye gidiş rotası VAR ve dördüncü hakemin saha tarafından geçer.
+
 ## V395 · Codex
 
 Maç öncesi son model ve video artık ayrı puanlanıyor. Eski stüdyo önizlemeleri video sayılmıyor.

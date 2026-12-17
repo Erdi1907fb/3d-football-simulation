@@ -1,3 +1,4 @@
+- T-576 · done · Codex · V396 ortak maç kilidi ve kulübe yolu. files: server/{lib,forecast-review,video-review,iddaa-insight,bulletin}.php, assets/{app,scene,predict-ui}.js, index.html, tahmin.html, tests/v396.*, release
 - T-575 · done · Codex · V395 model ve video ölçümlerini ayır.
 - T-574 · done · Codex · V394 video tahmini ve rapor eşliği.
 - T-573 · done · Codex · V393 kadro, mobil, skor ve eleme.

@@ -82,9 +82,9 @@ function vr_video_score(array $row):?array {
 function vr_public_fields(array $row):array {
     $model=fr_score($row['prediction']['score']??null);
     $video=vr_video_score($row);
-    // Keep the video-first field for V394 clients. Never feed it to model statistics.
-    return ['prediction'=>$video??$model, 'modelPrediction'=>$model,'videoPrediction'=>$video,
-        'predictionSource'=>$video?$row['videoPrediction']['source']:'model',
+    // Historical or manually edited films are evidence, never an official forecast.
+    return ['prediction'=>$model, 'modelPrediction'=>$model,'videoPrediction'=>$video,
+        'predictionSource'=>'model','videoSource'=>$video?$row['videoPrediction']['source']:null,
         'editedVideo'=>$video&&!empty($row['videoPrediction']['edited'])];
 }
 

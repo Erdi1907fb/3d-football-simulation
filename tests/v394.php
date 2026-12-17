@@ -21,7 +21,7 @@ try{
     verify394($r['prediction']===$row['prediction']&&$r['result']===$row['result'],'immutable');
     verify394(vr_metrics([$r])['exactScores']===1 && fr_round_lessons([$r])['scoreMisses']===1,'summary');
     verify394(fr_studio_metrics([$r],$dir)['90-minute']['evaluated']===1,'one sample');
-    verify394(fr_public_round(['matches'=>[$r]])['results'][0]['prediction']===fr_score([2,0]),'first export');
+    verify394(fr_public_round(['matches'=>[$r]])['results'][0]['videoPrediction']===fr_score([2,0]),'first export');
     $row['result']['eventId']=null;
     verify394(isset($attach($row)['videoPrediction']),'team fallback');
     $row['away']='Real Madrid';

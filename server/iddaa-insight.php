@@ -689,6 +689,7 @@ function pp_iq_pipeline(array $m, array $history, array $acfg, DateTimeImmutable
  * so that it is rebuilt once iddaa lists the match or opens its prices. Played, protected or published-video
  * forecasts are never touched. */
 function pp_iq_market_retry(array $p, array $m, DateTimeImmutable $now): bool {
+    if(!empty($p['officialLocked']))return false;
     if (!empty($m['result']) || !empty($p['result']) || !empty($p['weeklyPublished']) || pp_forecast_protected($p)) return false;
     // V327: a forecast built before the iddaa insight (legacy ESPN/BSD/misli analysis) is rebuilt from the same iddaa data
     // the prediction studio reads; an iddaa forecast is final once it carries iddaa's price.

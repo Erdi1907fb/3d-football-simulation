@@ -1,3 +1,7 @@
+## V396 · Codex
+
+T-576. tests/v396.php, v396.cjs ve v391–393 ortak akış, uzatma, penaltı ve istatistik testleri geçti. Mobil Chromium tek, çoklu ve karma MP4 testleri geçti. V385 aynı lig regresyonu V393 dağılımıyla doğrulanıyor. V393 öncesi tüm olaylar geriye dönük yeniden oluşturulamaz.
+
 ## V395 · Codex
 
 T-575. tests/v395.php, V394, canlı ve kapalı rapor testleri geçti. Chromium 390 ve 1280 genişlikte 15 sonuçlu örnek doğrulandı. Kızılyıldız video 0-1, model 3-2, gerçek 2-1.

@@ -166,6 +166,7 @@ function pp_scenario_score_v2(float $h,float $a,int $seed,?array $level=null,arr
 // V267: an unplayed forecast published under the old uniform scenario draw is re-drawn once with the
 // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
 function pp_scenario_migrate(array $q,array $m,DateTimeImmutable $now):array {
+ if(!empty($q['officialLocked']))return $q;
  if(!empty($m['result'])||!empty($q['result'])||($q['scoreSelection']['policy']??'')!=='seeded-predictive-scenario'||pp_forecast_protected($q)||!isset($q['expectedGoals']['home'],$q['expectedGoals']['away'],$q['seed']))return $q;
  $kick=$m['kickoff']??$q['kickoff']??null;if(is_string($kick)&&strtotime($kick)!==false&&strtotime($kick)<=$now->getTimestamp())return $q;
  $sc=pp_scenario_score_v2((float)$q['expectedGoals']['home'],(float)$q['expectedGoals']['away'],(int)$q['seed']);
@@ -307,7 +308,16 @@ $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home
             $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$args=[(float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']];
             if($v2)$args[]=$prediction['forecastReview']['early']['divisionEvidence']??null;
             if($v2)$args[]=$prediction['forecastReview']['early']['calibration']??[];
-            $scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')(...$args);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);return $prediction;
+            $scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')(...$args);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);
+    if(pp_official_locked($prediction,$now))$prediction['officialLocked']=true;
+    return $prediction;
+}
+// A released football prediction is the official one. Cron may still settle it,
+// update the fixture time and learn from it for subsequent unpublished fixtures.
+function pp_official_locked(array $p,DateTimeImmutable $now):bool {
+    return fr_supported($p['competitionId']??'') && isset($p['date'],$p['seed'],$p['expectedGoals'])
+        && fr_score($p['publishedScore']??$p['mostLikelyScore']??null)!==null
+        && (!empty($p['officialLocked']) || pp_released($p,$now));
 }
 /** Prepare one verified fixture under the same lock used by the scheduled publisher. */
 function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $now): ?array {
@@ -346,6 +356,13 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         if(!$due&&!$rollover&&!pp_pending_forecasts($state,$now)){
             $changed=false;
             foreach($state['predictions']??[] as $id=>$p){
+                if(pp_official_locked($p,$now)){
+                    if(empty($p['officialLocked']) && !pp_forecast_protected($p) && empty($p['result'])){
+                        $state['predictions'][$id]['officialLocked']=true;
+                        $changed=true;
+                    }
+                    continue;
+                }
                 $fresh=fr_refresh_current($p,$state['matches'][$id]??$p,$path,$now);
                 if($fresh!==$p){$state['predictions'][$id]=$fresh;$changed=true;}
             }
@@ -416,6 +433,9 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         $GLOBALS['pp_nr_storage']=$cfg['storage_dir'];
         $marketRetried=0;
         foreach($history as $m){$id=$m['id'];if(isset($predictions[$id])){
+            if(pp_official_locked($predictions[$id],$now)){
+                if(!pp_forecast_protected($predictions[$id]) && empty($predictions[$id]['result']))$predictions[$id]['officialLocked']=true;
+            }else{
             // V134: a national forecast published while a team still had an earlier international to play is provisional;
             // once that match is played (and before this kick-off) it is rebuilt from the updated ratings.
             if(!empty($predictions[$id]['nationalProvisional'])&&empty($m['result'])&&pp_forecast_eligible($m,$now)&&!pp_nr_pending_before($m,$history)&&!pp_forecast_protected($predictions[$id])){
@@ -427,6 +447,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
             // likelihood-weighted policy (model, xG and seed unchanged; played or protected forecasts are never touched).
             $predictions[$id]=pp_scenario_migrate($predictions[$id],$m,$now);
             $predictions[$id]=fr_refresh_current($predictions[$id],$m,$cfg['storage_dir'],$now);
+            }
             $oldResult=$predictions[$id]['result']??null;
             foreach(['date','kickoff','result','source','timeConfirmed','scheduleProvisional']as$field)if(array_key_exists($field,$m))$predictions[$id][$field]=$m[$field];
             if($m['result']&&$m['result']!==$oldResult){$predictions[$id]['resultReceivedAt']=$predictions[$id]['resultReceivedAt']??$now->format(DATE_ATOM);$predictions[$id]['resultUpdatedAt']=$now->format(DATE_ATOM);}
