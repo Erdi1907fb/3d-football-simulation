@@ -746,7 +746,7 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
    const greet=t>=.95&&t<=1.6,heading=greet?(j?Math.PI/2:-Math.PI/2)+.35:moving?Math.atan2(dx,dz):j?Math.PI:(t<1?0:Math.atan2(side,.25));
    poseActor(a,{x,z,heading,speed:moving?Math.hypot(dx,dz)/Math.max(.01,t1-t0):0,gait:sub.age*7,lookAngle:0});
    const pulse=Math.min(1,Math.max(0,(t-1.05)/.14),Math.max(0,(1.56-t)/.16));
-   if(pulse>0){a.root.updateWorldMatrix(true,true);const hand=a.waist.worldToLocal(new T.Vector3(EX,1.18,34.17));Motion.solveArm(a,1,hand.toArray(),pulse);}
+   if(pulse>0){a.root.updateWorldMatrix(true,true);const hand=a.waist.worldToLocal(new T.Vector3(SUB_EXCHANGE_X,1.18,34.17));Motion.solveArm(a,1,hand.toArray(),pulse);}
   }
   const party=state.competitionCeremony,guestItems=options.competitionAwards&&party?.fullSquad?sidelines.filter(item=>item.team===party.winner&&['substitute','coach','technical'].includes(item.kind)&&!(item.kind==='substitute'&&state.players.some(p=>!p.dismissed&&p.team===item.team&&(String(p.playerId)===String(item.actor.root.userData.playerId)||String(p.playerId).endsWith('-'+item.actor.root.userData.playerId))))):[];scene.userData.competitionGuests=[];
   for(const item of sidelines){const {actor:a,base,kind,team,index}=item,age=goalAge,cheer=['coach','substitute'].includes(kind)&&lastGoal?.team===team&&age>=0&&(kind==='coach'||index%4!==0)&&(age<4.5+energy||supporting)&&state.phase!=='finished',important=energy>1.3;

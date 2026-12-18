@@ -17,7 +17,7 @@ async function encodePrepared(prepared,job,canvas,cfg){
   try{return await E.create({...current,...job,signal:controller.signal,encodingConfig});}
   catch(error){
    const storage=error.code==='storage-stall',lost=error.code==='webgl-context-lost';
-   if(attempt===2||error.name==='AbortError'||!storage&&!lost&&(encodingConfig?.software||!E.useSoftware(window,job.quality)||!(error.softwareRetryAvailable||/encoder|codec|H\.264|MP4 is required|decoding failed/i.test(error.message||''))))throw error;
+   if(attempt===2||error.code==='frame-render'||error.name==='AbortError'||!storage&&!lost&&(encodingConfig?.software||!E.useSoftware(window,job.quality)||!(error.softwareRetryAvailable||/encoder|codec|H\.264|MP4 is required|decoding failed/i.test(error.message||''))))throw error;
    restore?.();restore=null;controller=new AbortController();canvas.width=cfg.width;canvas.height=cfg.height;
    if(!storage&&E.useSoftware(window,job.quality))encodingConfig={software:true,width:cfg.width,height:cfg.height};
    $('exportStatus').textContent=tr('Kodlama yeniden hazırlanıyor · Aynı maç ve skor korunuyor…','Restarting encoding · The same match and score are preserved…');

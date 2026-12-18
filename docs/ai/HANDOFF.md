@@ -1,3 +1,7 @@
+## V397 · Codex
+
+T-577. V396 üzerine kurulumda 670 dosya doğrulandı. tests/v397.cjs iki taraf için değişiklik animasyonunu gerçek scene.update içinde çalıştırır. Rota, 5v5, penaltı, iOS kodlayıcı, ses ve turnuva bölüm testleri geçti. Chromium mobil benzetimi kullanıldı. Fiziksel iPhone ve tam uzunlukta tüm modların MP4 testi yapılmadı.
+
 ## V396 · Codex
 
 T-576. tests/v396.php, v396.cjs ve v391–393 ortak akış, uzatma, penaltı ve istatistik testleri geçti. Mobil Chromium tek, çoklu ve karma MP4 testleri geçti. V385 aynı lig regresyonu V393 dağılımıyla doğrulanıyor. V393 öncesi tüm olaylar geriye dönük yeniden oluşturulamaz.

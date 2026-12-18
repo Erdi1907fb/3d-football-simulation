@@ -1,3 +1,7 @@
+## V397 · Codex
+
+Oyuncu değişikliğinde el hedefi ve rota aynı SUB_EXCHANGE_X değerini kullanır. Çizim hataları frame-render olarak süreyle bildirilir. WebGL ve depolama kurtarma yolları korunur.
+
 ## V396 · Codex
 
 Desteklenen 22 turnuvada resmî model kaydı tek kaynaktır. Eski video veya özel skor yalnız ayrı ve farklıysa gösterilir. Sonradan gelen haber zaten kilitli tahmini değiştirmez. Kupa stüdyosu ortak veri olmadan bağımsız tahmin üretmez.

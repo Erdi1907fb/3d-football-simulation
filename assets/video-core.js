@@ -231,13 +231,22 @@ async function create(job){job=withSpeed(job,job.env||globalThis);let framesDone
 async function encode(job){
  const env=job.env||globalThis,cfg=settings(job),media=job.media||env.Mediabunny,signal=job.signal,onProgress=job.onProgress||(()=>{});check(signal);
  const canvas=job.canvas||env.document.createElement('canvas');canvas.width=cfg.width;canvas.height=cfg.height;
- const info={duration:job.duration,events:exportAudioEvents(job.events||[]),score:job.score},draw=job.draw;
+ const info={duration:job.duration,events:exportAudioEvents(job.events||[]),score:job.score};
+ // Changing the encoder cannot repair a failed simulation frame.
+ const draw=t=>{
+  try{return job.draw(t);}
+  catch(error){
+   if(error?.name==='AbortError'||['webgl-context-lost','storage-stall'].includes(error?.code))throw error;
+   const failure=new Error('Frame '+t.toFixed(2)+'s · '+(error?.message||String(error)));
+   failure.code='frame-render';failure.cause=error;throw failure;
+  }
+ };
  try{cfg.expectedDuration=info.duration;onProgress(0);if(!Number.isFinite(info.duration)||info.duration<=0)throw Error('Invalid match duration');
   const native=job.encodingConfig||await preflight({...job,env,media},cfg);
   if(native?.software)return await softwareEncode(job,env,media,canvas,draw,info,cfg);
   if(native){
    const parallelAudio=job.withAudio&&native.audioMode==='recorded'?prepareSoftwareAudio(job,env,media,info,cfg):null;let result;
-   try{try{result=await serialEncode(parallelAudio?{...job,withAudio:false}:job,env,media,canvas,draw,info,cfg,parallelAudio?{...native,audioMode:'native'}:native);}catch(e){if(e.name!=='AbortError'&&useSoftware(env,job.quality)&&!job.forceNative){const retry=new Error(e.message||String(e));retry.name=e.name||'Error';retry.code=typeof e.code==='string'?e.code:'native-encode-failed';retry.cause=e;retry.softwareRetryAvailable=true;throw retry;}throw e;}
+   try{try{result=await serialEncode(parallelAudio?{...job,withAudio:false}:job,env,media,canvas,draw,info,cfg,parallelAudio?{...native,audioMode:'native'}:native);}catch(e){if(e.name!=='AbortError'&&e.code!=='frame-render'&&useSoftware(env,job.quality)&&!job.forceNative){const retry=new Error(e.message||String(e));retry.name=e.name||'Error';retry.code=typeof e.code==='string'?e.code:'native-encode-failed';retry.cause=e;retry.softwareRetryAvailable=true;throw retry;}throw e;}
     job.onFramesComplete?.();if(parallelAudio)result=await softwareAudio(result,job,env,media,info,cfg,parallelAudio.task);job.onStage?.('verify');return await verifyResolution(result,media,cfg,signal);
    }catch(e){await result?.dispose?.();throw e;}finally{await parallelAudio?.dispose();}
   }

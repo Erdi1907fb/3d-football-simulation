@@ -1,3 +1,7 @@
+## V397 · Codex
+
+11’e 11 oyuncu değişikliğinde EX başvuru hatası giderildi. Mobil önizleme katmanı küçültüldü, yüz yükleme grupları tek oyuncuya indirildi. Ortak kayıt için geçici 409 ve 503 yanıtlarında sınırlı tekrar eklendi. Video çizim hatası kodlayıcıyı yeniden başlatmaz.
+
 ## V396 · Codex
 
 Ortak tahmin ilk yayında kilitlenir. Tam maç girdileri ilk ortak açılışta saklanır. İki kulübeye gidiş rotası VAR ve dördüncü hakemin saha tarafından geçer.

@@ -1,3 +1,7 @@
+## V397 · Codex
+
+V397, V396 tabanlı küçük PHP güncellemesidir. Sahne, video çekirdeği ve ilgili sayfalar güncellendi. Analiz ve kayıt biçimleri aynı kaldı.
+
 ## V396 · Codex
 
 V396 güncelleyici V393, V394 ve V395 üzerinde 670 dosya ile doğrulandı. Hostinger kurulumunu kullanıcı yapacak. GitHub için önceki V395 aktarım izni reddedildi.
