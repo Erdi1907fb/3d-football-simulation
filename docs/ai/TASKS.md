@@ -1,3 +1,4 @@
+- T-578 · done · Codex · V398 eksik kadrolu kupa maçları.
 - T-577 · done · Codex · V397 3D video açılış ve render.
 - T-576 · done · Codex · V396 ortak maç kilidi ve kulübe yolu. files: server/{lib,forecast-review,video-review,iddaa-insight,bulletin}.php, assets/{app,scene,predict-ui}.js, index.html, tahmin.html, tests/v396.*, release
 - T-575 · done · Codex · V395 model ve video ölçümlerini ayır.

@@ -1,3 +1,7 @@
+## V398 · Codex
+
+V398 küçük PHP güncellemesi V397 tabanlı. tests/v398.php eksik kadro, önbellek ve tekrar okuma kontrolleri içeriyor.
+
 ## V397 · Codex
 
 V397, V396 tabanlı küçük PHP güncellemesidir. Sahne, video çekirdeği ve ilgili sayfalar güncellendi. Analiz ve kayıt biçimleri aynı kaldı.

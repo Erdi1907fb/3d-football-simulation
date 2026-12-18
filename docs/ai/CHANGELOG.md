@@ -1,3 +1,7 @@
+## V398 · Codex
+
+Kadro eksikliğinde ortak maç kaydının reddedilmesi giderildi. Tahmin ve 11v11 ekranları temsili numara kullanılan takımı bildiriyor.
+
 ## V397 · Codex
 
 11’e 11 oyuncu değişikliğinde EX başvuru hatası giderildi. Mobil önizleme katmanı küçültüldü, yüz yükleme grupları tek oyuncuya indirildi. Ortak kayıt için geçici 409 ve 503 yanıtlarında sınırlı tekrar eklendi. Video çizim hatası kodlayıcıyı yeniden başlatmaz.

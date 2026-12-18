@@ -1,3 +1,7 @@
+## V398 · Codex
+
+T-578. Milizac–PSG V397 canlı ortak kayıt 409, ilk takım null. Canlı tahmin ve kadro yanıtlarıyla yerel V398 testinde 11v11 ve özet golleri aynı. Mobil Chromium tek maç sessiz 540×960 1558 kare MP4 indirildi ve çözüldü. Çoklu ve karma çizim denendi. V397 kurulumunda 670 dosya eşleşti.
+
 ## V397 · Codex
 
 T-577. V396 üzerine kurulumda 670 dosya doğrulandı. tests/v397.cjs iki taraf için değişiklik animasyonunu gerçek scene.update içinde çalıştırır. Rota, 5v5, penaltı, iOS kodlayıcı, ses ve turnuva bölüm testleri geçti. Chromium mobil benzetimi kullanıldı. Fiziksel iPhone ve tam uzunlukta tüm modların MP4 testi yapılmadı.

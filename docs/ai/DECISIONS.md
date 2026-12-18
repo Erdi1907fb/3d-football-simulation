@@ -1,3 +1,7 @@
+## V398 · Codex
+
+Eksik ilk 11 için önce aynı maçın kadro kaydı denenir. Bulunmazsa yalnızca kilitli simülasyonda temsili numaralar kullanılır. Ham veriye ve oyuncu analizine aktarılmaz. Yeni kadro bilgisi mevcut ortak kaydı değiştirmez.
+
 ## V397 · Codex
 
 Oyuncu değişikliğinde el hedefi ve rota aynı SUB_EXCHANGE_X değerini kullanır. Çizim hataları frame-render olarak süreyle bildirilir. WebGL ve depolama kurtarma yolları korunur.

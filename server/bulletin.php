@@ -18,6 +18,21 @@ function s3_replay(array $state,string $id,DateTimeImmutable $now):?array {
  return ['fixture'=>s3_fixture($p,$state),'seed'=>$p['seed'],'targetScore'=>[(int)$score['home'],(int)$score['away']],'expectedGoals'=>$p['expectedGoals'],'probabilities'=>$p['probabilities']??null,'home'=>$p['home'],'away'=>$p['away'],'goalProbabilities'=>array_intersect_key(array_replace(pp_distribution((float)$p['expectedGoals']['home'],(float)$p['expectedGoals']['away'])['probabilities'],$p['probabilities']??[]),array_flip(['over25','over35','over45','over55','btts'])),'scoreSelection'=>$p['scoreSelection']??($score==$distribution['mostLikelyScore']?$distribution['scoreSelection']:null),'outlook'=>s3_outlook($distribution),'quality'=>$p['quality']??null,'analysis'=>$p['analysis']??null,'publishedAt'=>$p['revisedAt']??$p['createdAt'],'mode'=>'official','animationProfile'=>$p['animationProfile']??'classic',
     'forecastLearning'=>$p['forecastReview']['early']??null];
 }
+// Only the frozen rendering input may contain anonymous positions. Never write
+// them into provider caches, the forecast, team form or player evidence.
+function s3_numbered_xi(array $fixture, int $side): array {
+    $club=$fixture[$side===0?'home':'away'];
+    $prefix='slot-'.$fixture['id'].'-'.$side.'-';
+    $players=[];
+    foreach (['GK','LB','CB','CB','RB','DM','DM','LW','AM','RW','ST'] as $index=>$role) {
+        $number=$index+1;
+        $players[]=['id'=>$prefix.$number,'number'=>$number,'name'=>'#'.$number,
+            'shortName'=>'#'.$number,'position'=>$role,'roles'=>[$role],'anonymous'=>true];
+    }
+    return ['teamId'=>(string)($club['espnId']??$club['id']??$prefix),'formation'=>'4-2-3-1',
+        'players'=>$players,'bench'=>[],'source'=>['status'=>'simulation-only','name'=>'numbered-slots']];
+}
+
 function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutable $now, ?callable $snapshot = null): ?array {
     $replay = s3_replay($state,$id,$now);
     if (!$replay || (!in_array($replay['fixture']['competitionId'],FR_COMPETITIONS,true) && !isset(dc_cups()[$replay['fixture']['competitionId']]))) return null;
@@ -87,15 +102,28 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
             if (count(array_filter($lineups['teams']??[],fn($team)=>count($team['players']??[])===11))!==2) {
                 $lineups=pp_club_complete($lineups?:['teams'=>[null,null]],$prediction,$cfg,$now);
             }
-            foreach ([0,1] as $side) {
-                if (count($lineups['teams'][$side]['players']??[])===11) continue;
-                $previous=$cached['lineups']['teams'][$side]??null;
-                if (count($previous['players']??[])!==11) return null;
-                $lineups['teams'][$side]=$previous;
-            }
-            $cached = ['revision'=>$revision,'lineups'=>$lineups];
+        } else {
+            $lineups=$cached['lineups']??[];
         }
-        $official=$withLineups($replay,$cached['lineups'],$revision);
+        $stored=null;
+        foreach (['home','away'] as $side=>$key) {
+            $expected=(string)($replay['fixture'][$key]['espnId']??'');
+            $valid=static fn($team)=>is_array($team['players']??null) && count($team['players'])===11
+                && ($expected==='' || (string)($team['teamId']??'')===$expected);
+            if ($valid($lineups['teams'][$side]??null)) continue;
+            $stored??=pp_read($rosterFile);
+            foreach ([$cached['lineups']['teams'][$side]??null,$stored['teams'][$side]??null] as $prior) {
+                if ($valid($prior)) {
+                    $lineups['teams'][$side]=$prior;
+                    continue 2;
+                }
+            }
+            $lineups['teams'][$side]=s3_numbered_xi($replay['fixture'],$side);
+            $lineups['numberedSides'][]=$side;
+            $lineups['status']='simulation-only';
+        }
+        $lineups['teams']=[$lineups['teams'][0],$lineups['teams'][1]];
+        $official=$withLineups($replay,$lineups,$revision);
         $official['officialLocked']=true;
         pp_write($file,['official'=>$official,'revision'=>$revision]);
         return pp_read($file)["official"]??$official;

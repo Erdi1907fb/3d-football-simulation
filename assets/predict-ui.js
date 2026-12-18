@@ -579,6 +579,14 @@
       const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
       const sc = document.createElement('div'); sc.className = 'sc';
       const original=p.original||p;
+      const numbered=original.replaySource?.lineups?.numberedSides;
+      if(numbered?.length){
+        const warning=document.createElement('small');
+        const clubs=numbered.map(side=>side?p.match.away:p.match.home).join(' · ');
+        warning.textContent=clubs+tr(' · Kadro doğrulanamadı. Oyuncular temsili numaralarla gösteriliyor.',
+          ' · Lineup unavailable. Player numbers are illustrative.');
+        b.append(document.createElement('br'),warning);
+      }
       let active=p,revision=0,timer;
       const sm=document.createElement('small'), reset=document.createElement('button');
       reset.type='button';
