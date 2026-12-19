@@ -17,7 +17,11 @@ function pp_public_page(string $url,array $cfg,DateTimeImmutable $now,?callable 
  if($at&&$at<=$now->getTimestamp()&&$now->getTimestamp()-$at<$ttl)return $old;
  try{
   if(isset($cfg['_lineup_deadline'])&&microtime(true)>$cfg['_lineup_deadline']-1)throw new RuntimeException('Lineup deadline');
-  if(++$calls>($cfg['players_public_budget']??8)||microtime(true)-$start>($cfg['players_public_seconds']??28))throw new RuntimeException('Public page budget');
+  // Matchday collection has its own small allowance. Other cron work can
+  // exhaust the shared player budget before we reach the results archive.
+  if(isset($cfg['_matchdayBudget'])){
+   if(--$cfg['_matchdayBudget']->remaining<0)throw new RuntimeException('Matchday page budget');
+  }elseif(++$calls>($cfg['players_public_budget']??8)||microtime(true)-$start>($cfg['players_public_seconds']??28))throw new RuntimeException('Public page budget');
   $net=$cfg;$net['request_timeout_seconds']=isset($cfg['_lineup_deadline'])?max(1,min(5,(int)($cfg['_lineup_deadline']-microtime(true)))):5;$net['max_download_bytes']=4000000;$net['source_hosts']=array_values(array_unique(array_merge($net['source_hosts']??[],['www.fotmob.com'])));
   $raw=$fetcher?$fetcher($url,$net):pp_fetch_raw($url,$net);
   if(!is_string($raw)||strlen($raw)>4000000||!preg_match('~<script\b[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>~',$raw,$m,PREG_OFFSET_CAPTURE))throw new RuntimeException('Public page data missing');

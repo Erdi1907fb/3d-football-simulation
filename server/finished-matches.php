@@ -392,6 +392,7 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
     try {
         if (!flock($lock,LOCK_EX|LOCK_NB)) return ['status'=>'running'];
         $cfg['_lineup_deadline']=microtime(true)+12;
+        $cfg['_matchdayBudget']=(object)['remaining'=>4];
         $list=fm_league_index($cfg,$competition,$now,$fetcher);
         $stages=[];
         if (in_array($competition,FR_EUROPE,true)) {
@@ -450,10 +451,34 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
     } finally { fclose($lock); }
 }
 
+// Advance on each actual cron invocation. A skipped minute or a schedule
+// divisible by three must not permanently skip the same competitions.
+function fm_next_day_competition(array $cfg):string {
+    $path=$cfg['storage_dir'].'/matchday-cursor.json';
+    $lock=fopen($path.'.lock','c');
+    if (!$lock) throw new RuntimeException('Matchday cursor unavailable');
+    try {
+        if (!flock($lock,LOCK_EX)) throw new RuntimeException('Matchday cursor busy');
+        $idx=abs((int)(pp_read($path)['next']??0))%count(FR_COMPETITIONS);
+        pp_write($path,['next'=>($idx+1)%count(FR_COMPETITIONS)]);
+        return FR_COMPETITIONS[$idx];
+    } finally { fclose($lock); }
+}
+
 function fm_display_rounds(array $cfg):array {
+    $initial=pp_read(__DIR__.'/../assets/finished-days-initial.json');
     $rounds=array_column(fm_rounds($cfg),null,'competition');
     foreach (FR_COMPETITIONS as $id) {
         $daily=pp_read($cfg['storage_dir']."/matchday-view-$id.json")['visible']??[];
+        $seed=$initial[$id]??null;
+        if ($seed && (empty($daily['matches']) || ($daily['round']!==$seed['round'] && $daily['start']<$seed['start']))) {
+            $daily=$seed;
+        } elseif ($seed && $seed['season']===$daily['season'] && $seed['round']===$daily['round']) {
+            // Prefer current source corrections and deduplicate by FotMob ID.
+            $rows=array_column($seed['matches'],null,'id');
+            foreach ($daily['matches'] as $match) $rows[$match['id']]=$match;
+            $daily['matches']=array_values($rows);
+        }
         if (empty($daily['matches'])) continue;
         $old=$rounds[$id]??null;
         if ($old && $old['season']>$daily['season']) continue;

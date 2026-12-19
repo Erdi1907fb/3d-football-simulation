@@ -1,3 +1,7 @@
+## V400 · Codex
+
+V400 Bitmiş Maçlar taramasında bağımsız sıra ve istek sınırı kullanır. İki Serie A grafiği FotMob 5749794 ve 5749796 kayıtlarından alındı.
+
 ## V399 · Codex
 
 V399 günlük Bitmiş Maçlar yayını mevcut cron üzerinden sırayla dokuz turnuvayı tarar. Her turda en fazla üç eksik grafik için istek yapılır.

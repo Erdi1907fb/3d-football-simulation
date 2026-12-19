@@ -32,7 +32,7 @@ try{
     }elseif($method==='GET' && $action==='finished-matches'){
         header('Cache-Control: public, max-age=30');
         require_once __DIR__.'/server/finished-matches.php';
-        $out=['rounds'=>fm_display_rounds($cfg)];
+        $out=['rounds'=>fm_display_rounds($cfg),'supported'=>FR_COMPETITIONS];
     }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
         header('Cache-Control: public, max-age=30');
         $id=$_GET['competition']??'ucl';

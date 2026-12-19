@@ -1,3 +1,4 @@
+- T-580 · done · Codex · V400 Bitmiş Maçlar eksik lig kurtarma.
 - T-579 · done · Codex · V399 Bitmiş Maçlar günlük yayın.
 - T-578 · done · Codex · V398 eksik kadrolu kupa maçları.
 - T-577 · done · Codex · V397 3D video açılış ve render.

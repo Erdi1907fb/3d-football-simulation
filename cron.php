@@ -31,7 +31,10 @@ try {
     } catch (Throwable $e) {
         $result['finishedMatches']=['status'=>'retry','message'=>$e->getMessage()];
     }
-    try { $result["finishedDays"]=fm_collect_days($cfg,$competition,$clock); }
+    try {
+        $dayCompetition=fm_next_day_competition($cfg);
+        $result['finishedDays']=['competition'=>$dayCompetition]+fm_collect_days($cfg,$dayCompetition,$clock);
+    }
     catch(Throwable $e){ $result["finishedDays"]=["status"=>"retry","message"=>$e->getMessage()]; }
     try { $result['crestLibrary']=dc_warm($cfg,$clock); }
     catch(Throwable $e){ $result['crestLibrary']=['status'=>'retry','message'=>$e->getMessage()]; }

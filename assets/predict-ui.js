@@ -91,7 +91,7 @@
   const competitionId = m => P.competitionFor(m.league)?.id;
   const requiresReplay = m => !finished && !!competitionId(m);
   const competitionName = c => tr(c.tr, c.en);
-  let mixedLeagues = [];
+  let mixedLeagues = [], archiveLeagues = [];
   const clubName = (name, lang) => window.SekmeCatalog?.localName?.(name, lang) || name;
   const istDay = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(0, 10);
   const hhmm = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(11, 16);
@@ -105,7 +105,8 @@
       try {
         const response = await fetch('api.php?action=finished-matches', { cache: 'no-store' });
         if (!response.ok) throw Error(response.status);
-        const { rounds } = await response.json();
+        const { rounds, supported = [] } = await response.json();
+        archiveLeagues = supported;
         all = rounds.flatMap(round => {
           const c = P.competitionFor({ id:round.competition });
           return c ? round.matches.map(match => ({
@@ -209,10 +210,13 @@
       list.replaceChildren();
       const available = new Set(all.map(competitionId));
       for (const c of P.competitions) {
-        if (!available.has(c.id)) continue;
+        const missing = !available.has(c.id);
+        if (missing && !(finished && archiveLeagues.includes(c.id))) continue;
         const label = document.createElement('label'), input = document.createElement('input'), name = document.createElement('span');
         input.type = 'checkbox'; input.value = c.id; input.checked = mixedLeagues.includes(c.id);
-        name.textContent = competitionName(c);
+        input.disabled = missing;
+        if (missing) input.checked = false;
+        name.textContent = competitionName(c) + (missing ? tr(' · Grafik bekleniyor', ' · Awaiting momentum data') : '');
         input.onchange = () => {
           mixedLeagues = input.checked ? [...mixedLeagues, c.id] : mixedLeagues.filter(id => id !== c.id);
           renderDays(true);

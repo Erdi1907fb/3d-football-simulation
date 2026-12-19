@@ -1,3 +1,7 @@
+## V400 · Codex
+
+Bitmiş Maçlar karma listesinde grafiği henüz hazır olmayan ligler görünür. Serie A 16. hafta cuma grafikleri eklendi.
+
 ## V399 · Codex
 
 Bitmiş Maçlar artık hafta kapanmadan biten maç günlerini gösteriyor. Geciken grafikler sonraki taramada yeniden deneniyor.

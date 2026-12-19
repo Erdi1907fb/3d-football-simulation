@@ -1,3 +1,7 @@
+## V400 · Codex
+
+T-580. V399 canlı 8 turnuva verisiyle mobil Chromium karma testinde V400 dokuz turnuva ve 88 maç gösterdi. Üç ligde beş cuma maçı önizlemesi açıldı. V399 üzerine 671 dosya doğrulandı. tests/v400.php, v399.php, forecast-review ve live-review geçti.
+
 ## V399 · Codex
 
 T-579. tests/v399.php, live-review, forecast-review ve v396 geçti. 18 Aralık Süper Lig ve Serie A FotMob verileriyle mobil Chromium Bitmiş Maçlar önizlemeleri hazırlandı. V398 üzerine 670 dosya eşleşti.

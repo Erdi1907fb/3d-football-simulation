@@ -1,3 +1,7 @@
+## V400 · Codex
+
+Günlük arşiv taramasının sırası her cron çalışmasında ilerler. İlk veriler yalnız görüntüleme içindir. Zamanlanmış işin sunucu günlükleri olmadan önceki atlamanın kesin nedeni bilinmiyor.
+
 ## V399 · Codex
 
 İstanbul başlama gününe göre her turnuvanın hafta veya tur maçları gruplandırılır. Günlük liste matchday-view dosyalarında tutulur. fm_rounds yalnız kapanmış haftaları sunmaya devam eder.
