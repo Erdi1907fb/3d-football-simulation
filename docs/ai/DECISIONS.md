@@ -1,3 +1,7 @@
+## V401 · Codex
+
+Takım kimliği ile doğrulanan arma öncelikli. Önce yerel dosya, sonra gömülü yedek, küçük arma ve arşiv denenir. Kaynak bulunamazsa kullanıcıya o oturumda görsel seçme olanağı sunulur.
+
 ## V400 · Codex
 
 Günlük arşiv taramasının sırası her cron çalışmasında ilerler. İlk veriler yalnız görüntüleme içindir. Zamanlanmış işin sunucu günlükleri olmadan önceki atlamanın kesin nedeni bilinmiyor.

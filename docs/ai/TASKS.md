@@ -1,3 +1,4 @@
+- T-581 · done · Codex · V401 arma eşleştirme ve yedek yükleme.
 - T-580 · done · Codex · V400 Bitmiş Maçlar eksik lig kurtarma.
 - T-579 · done · Codex · V399 Bitmiş Maçlar günlük yayın.
 - T-578 · done · Codex · V398 eksik kadrolu kupa maçları.

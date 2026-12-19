@@ -1,3 +1,7 @@
+## V401 · Codex
+
+Amed Sportif, Deportivo A Coruña ve St.Truiden adları düzeltildi. Tahmin ve bitmiş maç düzenleri ortak yedek arma yüklemesini kullanıyor.
+
 ## V400 · Codex
 
 Bitmiş Maçlar karma listesinde grafiği henüz hazır olmayan ligler görünür. Serie A 16. hafta cuma grafikleri eklendi.

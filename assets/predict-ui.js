@@ -69,7 +69,7 @@
   const sharing = Share.bind(window, { prefix: 'pr', matchPicker: $('prComp'), batch: $('prList'), status, tr });
 
   let all = [], picked = [], preds = [], video = null, clock = 0, playing = false, last = 0, busy = false, controller = null;
-  const outs = [], crests = {};
+  const outs = [], crests = Object.create(null);
   let produced = null;
   function clearExport() {
     sharing.hidePreview();
@@ -564,6 +564,20 @@
     const box = $('prPreds'); box.textContent = '';
     preds.forEach((p, i) => {
       const d = document.createElement('div'); d.className = 'pred';
+      for (const club of [p.match.home,p.match.away]) if (!crests[club]) {
+        const label=document.createElement('label'), file=document.createElement('input');
+        label.textContent=club+tr(' · Arma bulunamadı. Görsel seç',' · Crest unavailable. Choose image');
+        file.type='file';file.accept='image/png,image/jpeg,image/webp';
+        file.onchange=async()=>{
+          const item=file.files[0]; if(!item || busy)return;
+          const url=URL.createObjectURL(item);
+          try {
+            const img=await loadImage(url);
+            if(img && !busy && label.isConnected){crests[club]=img;label.remove();clearExport();prepareVideo();}
+          } finally {URL.revokeObjectURL(url);}
+        };
+        label.append(file);d.append(label);
+      }
       if (finished) {
         const names = document.createElement('b');
         names.textContent = clubName(p.match.home, en ? 'en' : 'tr') + ' – ' + clubName(p.match.away, en ? 'en' : 'tr') + ' · ' + p.score.join('–');
@@ -719,22 +733,38 @@
     });
   }
   async function loadCrests() {
-    const archive=await window.Next90CrestLibrary?.list()||[];
     const Cat = window.SekmeCatalog, Match = window.Next90ClubMatch;
+    const library = window.Next90CrestLibrary;
+    let archive;
     const jobs = [];
-    for (const p of preds) for (const side of ['home', 'away']) {
-      const name = p.match[side];
+    for (const {match} of preds) for (const side of ['home','away']) {
+      const name = match[side], league = match.league?.name;
       if (crests[name]) continue;
-      const team = Cat && (Match ? Match.resolve(Cat, name, p.match.league?.name) : Cat.find(name));
-      const src = team && Cat.logo(team);
-      const browse = p.match.stats?.insight?.[side]?.logo;
-      const remote = /^https:\/\/smart-images\.iddaa\.com\//.test(browse || '') ? browse : '';
-      jobs.push(Promise.all([loadImage(src),window.Next90CrestLibrary
-        ? Next90CrestLibrary.load(archive,name,p.match.league?.name,remote,loadImage)
-        : loadImage(remote)]).then(images => {
-        const best = images.filter(Boolean).sort((a, b) => Math.min(b.naturalWidth, b.naturalHeight) - Math.min(a.naturalWidth, a.naturalHeight))[0];
-        if (best) crests[name] = best;
-      }));
+      const team = Cat && (Match ? Match.resolve(Cat,name,league,match.fotmobTeamIds?.[side]) : Cat.find(name));
+      jobs.push((async () => {
+        // Keep the catalog independent of archive/network failures.
+        if (team?.logo) {
+          const path = team.logo;
+          const local = [path, window.Next90CrestFallbacks?.get(path), Cat.logo(team),
+            path.includes('/logos/') ? path.replace('/logos/','/logos/thumbs/') : null];
+          for (const url of new Set(local.filter(Boolean))) {
+            const img = await loadImage(url);
+            if (img?.naturalWidth && img.naturalHeight) { crests[name]=img; return; }
+          }
+        }
+        const browse = match.stats?.insight?.[side]?.logo;
+        const remote = /^https:\/\/smart-images\.iddaa\.com\//.test(browse || '') ? browse : '';
+        let img;
+        if (library) {
+          archive ??= Promise.resolve().then(()=>library.list()).catch(()=>[]);
+          const rows = await archive;
+          for (const alias of new Set([name,team?.name].filter(Boolean))) {
+            img = await library.load(rows,alias,league,remote,loadImage).catch(()=>null);
+            if (img) break;
+          }
+        } else img = await loadImage(remote);
+        if (img) crests[name] = img;
+      })());
     }
     const groups = isMixed() ? P.competitionGroups(preds) : [];
     const logoJobs = groups.length ? groups.map(g => loadLeagueLogo(preds[g.indices[0]], g.competition)) : [loadLeagueLogo(preds[0])];

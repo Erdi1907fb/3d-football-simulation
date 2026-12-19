@@ -183,8 +183,13 @@ function fm_fetch_detail(array $cfg, string $competition, array $fixture, ?array
     if (!$path || empty($candidate['id'])) return null;
     $url = 'https://www.fotmob.com'.$path;
     $page = pp_public_page($url,$cfg,$now,$fetcher)['page'];
-    return (string)($page['general']['matchId'] ?? '') === (string)$candidate['id']
-        ? fm_normalize($page,$competition,$fixture,$url) : null;
+    if ((string)($page['general']['matchId'] ?? '') !== (string)$candidate['id']) return null;
+    $match=fm_normalize($page,$competition,$fixture,$url);
+    if ($match) foreach (['home','away'] as $side) {
+        $teamId=(int)($candidate[$side]['id']??0);
+        if ($teamId>0 && fm_same($candidate[$side]['name']??'', $fixture[$side])) $match['fotmobTeamIds'][$side]=$teamId;
+    }
+    return $match;
 }
 
 function fm_shootout_history(array $cfg, array $fixture, DateTimeImmutable $now): array {
