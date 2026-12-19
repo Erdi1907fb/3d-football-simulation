@@ -1,3 +1,7 @@
+## V399 · Codex
+
+T-579. tests/v399.php, live-review, forecast-review ve v396 geçti. 18 Aralık Süper Lig ve Serie A FotMob verileriyle mobil Chromium Bitmiş Maçlar önizlemeleri hazırlandı. V398 üzerine 670 dosya eşleşti.
+
 ## V398 · Codex
 
 T-578. Milizac–PSG V397 canlı ortak kayıt 409, ilk takım null. Canlı tahmin ve kadro yanıtlarıyla yerel V398 testinde 11v11 ve özet golleri aynı. Mobil Chromium tek maç sessiz 540×960 1558 kare MP4 indirildi ve çözüldü. Çoklu ve karma çizim denendi. V397 kurulumunda 670 dosya eşleşti.

@@ -1,3 +1,7 @@
+## V399 · Codex
+
+İstanbul başlama gününe göre her turnuvanın hafta veya tur maçları gruplandırılır. Günlük liste matchday-view dosyalarında tutulur. fm_rounds yalnız kapanmış haftaları sunmaya devam eder.
+
 ## V398 · Codex
 
 Eksik ilk 11 için önce aynı maçın kadro kaydı denenir. Bulunmazsa yalnızca kilitli simülasyonda temsili numaralar kullanılır. Ham veriye ve oyuncu analizine aktarılmaz. Yeni kadro bilgisi mevcut ortak kaydı değiştirmez.

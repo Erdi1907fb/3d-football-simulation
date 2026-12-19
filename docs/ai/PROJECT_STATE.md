@@ -1,3 +1,7 @@
+## V399 · Codex
+
+V399 günlük Bitmiş Maçlar yayını mevcut cron üzerinden sırayla dokuz turnuvayı tarar. Her turda en fazla üç eksik grafik için istek yapılır.
+
 ## V398 · Codex
 
 V398 küçük PHP güncellemesi V397 tabanlı. tests/v398.php eksik kadro, önbellek ve tekrar okuma kontrolleri içeriyor.

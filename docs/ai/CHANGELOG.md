@@ -1,3 +1,7 @@
+## V399 · Codex
+
+Bitmiş Maçlar artık hafta kapanmadan biten maç günlerini gösteriyor. Geciken grafikler sonraki taramada yeniden deneniyor.
+
 ## V398 · Codex
 
 Kadro eksikliğinde ortak maç kaydının reddedilmesi giderildi. Tahmin ve 11v11 ekranları temsili numara kullanılan takımı bildiriyor.

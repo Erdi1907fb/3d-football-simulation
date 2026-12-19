@@ -42,7 +42,7 @@
     Object.assign(TEXT, {
       title: TEXT.finishedNav,
       eyebrow: ['MAÇ ARŞİVİ', 'MATCH ARCHIVE'],
-      subtitle: ['Tamamlanan haftalardan en fazla 10 maç seç. Gerçek skor, maç olayları ve FotMob momentumuyla bir video hazırla.', 'Pick up to 10 matches from completed rounds. Create a video using actual scores, match events and FotMob momentum.'],
+      subtitle: ['Tamamlanan maç günlerinden en fazla 10 maç seç. Gerçek skor, maç olayları ve FotMob momentumuyla bir video hazırla.', 'Pick up to 10 matches from completed matchdays. Create a video using actual scores, match events and FotMob momentum.'],
       step1: ['1 · Sonuç arşivi', '1 · Results archive'],
       load: ['Bitmiş maçları getir', 'Load finished matches'],
       build: ['Maç videosunu hazırla', 'Prepare match video'],
@@ -113,11 +113,11 @@
             league:{ id:c.id, name:c.tr, priority:c.id === 'ucl' ? 0 : 1 }
           })) : [];
         });
-        $('prLoaded').textContent = tr(all.length + ' maç · ' + rounds.length + ' tamamlanmış hafta veya tur',
-          all.length + ' matches · ' + rounds.length + ' completed rounds');
+        $('prLoaded').textContent = tr(all.length + ' maç · ' + rounds.length + ' turnuva',
+          all.length + ' matches · ' + rounds.length + ' competitions');
         renderComps();
         status(all.length ? tr('Turnuvayı, günü ve maçları seç.', 'Choose a competition, day and matches.')
-          : tr('Henüz yayımlanan hafta yok.', 'No completed rounds have been published yet.'));
+          : tr('Henüz grafiği hazır maç yok.', 'No matches with momentum data are available yet.'));
       } catch {
         status(tr('Sonuç arşivi alınamadı.', 'Could not load the results archive.'));
       } finally {
