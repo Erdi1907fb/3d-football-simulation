@@ -1,3 +1,7 @@
+## V404 · Codex
+
+T-584. Kupa yılları bitiş yılıdır. Lig puanları maçlardan, averaj ve gol sırasıyla hesaplanır. İdari cezalar hariçtir. Tarihsel simülasyonlar ligler arası güç düzeltmesi olmadan ayrı tutulur ve tahmin geçmişine yazmaz.
+
 ## V403 · Codex
 
 T-583. Kişisel skor analizden ayrı etiketlenir. 90 dakika gol akışı doğrulanır. Özel skor uzaktan yayımlanmaz.

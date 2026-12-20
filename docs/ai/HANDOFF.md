@@ -1,3 +1,7 @@
+## V404 · Codex
+
+T-584. V402 ve V403 üzerine 677 dosya eşleşti. Beş MP4 mobil Chromium 720p30, oyuncu örneği masaüstü Chromium 1440p60 ve AAC doğrulandı. Fiziksel iPhone testi yapılmadı. tests/v404.cjs ile veri testleri. Kurulum kullanıcıda.
+
 ## V403 · Codex
 
 T-583. Canlı V402 Celta 86b30c5ff9e35723ca2c6166 kaydı 18 Aralık tarihli 2-2. Önceki 1-2 kaynağı doğrulanamadı. İki sekmede 2-2 ve özel 1-2 geçişi, 11v11 ve özet karşılaştırmaları, V402 üzerine 671 dosya doğrulandı. Hostinger kurulumu kullanıcıda.

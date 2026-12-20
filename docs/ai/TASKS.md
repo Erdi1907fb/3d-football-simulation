@@ -1,3 +1,4 @@
+- T-584 · done · Codex · History Studio. files: history.html, assets/history*, tests/v404.cjs.
 - T-583 · done · Codex · V403 Celta ve ortak tahmin denetimi. files: assets/{app,predict-ui,replay-request}.js, index.html, tahmin.html, tests/v403.cjs, release.
 - T-582 · done · Codex · V402 maç günü arşivi ve ortak özel skor.
 - T-581 · done · Codex · V401 arma eşleştirme ve yedek yükleme.

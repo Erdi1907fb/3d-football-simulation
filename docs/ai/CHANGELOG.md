@@ -1,3 +1,7 @@
+## V404 · Codex
+
+T-584. Oyuncu, şampiyonluk, sezon, ikili rekabet ve dönemler arası simülasyon videoları. TR/EN başlık ve açıklama, portre MP4.
+
 ## V403 · Codex
 
 T-583. Celta örneğiyle sekme eşitleme, analiz ve video skor etiketleri, ortak gol akışı denetimi.

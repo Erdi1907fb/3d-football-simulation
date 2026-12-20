@@ -1,3 +1,7 @@
+## V404 · Codex
+
+T-584. History Studio history.html üzerinden açılır. 248 oyuncu, 64 tam sezon, yedi şampiyonluk serisi. Oyuncu verisi tools/history-data.py ile Kaggle player-scores arşivinden yeniden hazırlanır.
+
 ## V403 · Codex
 
 T-583. Aynı tarayıcının diğer sekmelerinde video skoru değiştiğinde açık önizleme ortak kayıttan yenilenir.
