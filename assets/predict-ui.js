@@ -476,14 +476,14 @@
           const source = override ? prediction.replaySource : await resolveReplay(match);
           const {lineups}=source;
           // Keep the published replay immutable. The goal ledger belongs to its original score.
-          const replay=override?{...source.replay,targetScore:override,goalLedger:undefined}:source.replay;
+          const replay=Next90VideoScore.scenario(source.replay,override);
           const teams = window.SekmeCatalog.pair(replay.home || replay.fixture.home, replay.away || replay.fixture.away);
           const story = await renderStory(token,replay,teams,lineups);
           if(override){
             const actual=P.scoreAt(story,story.endMinute||90);
             if(actual.some((n,i)=>n!==override[i]))throw Error('score-mismatch');
           }
-          story.momentum = P.predictionMomentum(match, replay.expectedGoals, story);
+          story.momentum = P.predictionMomentum({...match,id:replay.fixture.id}, replay.expectedGoals, story);
           if(override)return {...prediction,score:override,story,edited:true,original:prediction};
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
             expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
@@ -550,6 +550,18 @@
         probabilities: { home: p.info.p1, draw: p.info.px, away: p.info.p2 }
       }));
       if (snapshots.length) void Next90StudioSharing.archivePredictions('90-minute', snapshots);
+      // Restore only after the model snapshot has been archived.
+      for (let i=0;i<preds.length;i++){
+        const score=Next90VideoScore.read(preds[i].replaySource?.replay);
+        if(!score)continue;
+        const [edited]=await syncReplayPredictions([preds[i]],{},score);
+        if(!edited.edited||edited.replayFailure){
+          preds=[];renderPreds();
+          status(tr('Kayıtlı özel skor hazırlanamadı. Yeniden dene.','Could not rebuild the saved score. Please retry.'));
+          return;
+        }
+        preds[i]=edited;
+      }
       status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
       await loadCrests();
       renderPreds();
@@ -613,14 +625,14 @@
       sm.textContent=reason();reset.hidden=!active.edited;
       const inputs=[0,1].map(side=>{
         const input=document.createElement('input');
-        input.type='text';input.inputMode='numeric';input.pattern='[0-9]';input.autocomplete='off';
+        input.type='text';input.inputMode='numeric';input.pattern='[0-9]|10';input.autocomplete='off';
         input.enterKeyHint='done';input.value=p.score[side];
         input.setAttribute('aria-label',side?p.match.away:p.match.home);
         input.onfocus=()=>input.select();
         input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
         input.oninput=()=>{
           const digits=input.value.replace(/[^0-9]/g,'');
-          input.value=digits.slice(-1);
+          input.value=digits==='10'?digits:digits.slice(-1);
           changeScore();
         };
         input.onblur=()=>{if(!input.value){input.value=active.score[side];changeScore()}};
@@ -641,6 +653,7 @@
         const score=inputs.map(el=>Number(el.value));
         function commit(next){
           if(!current())return;
+          Next90VideoScore.save(original.replaySource?.replay,next.score);
           active=next;preds[i]=next;reset.hidden=!next.edited;
           sm.textContent=reason();redrawNumbers();clock=0;prepareVideo();
         }

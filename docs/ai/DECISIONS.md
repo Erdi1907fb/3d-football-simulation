@@ -1,3 +1,7 @@
+## V402 · Codex
+
+T-582. FotMob kalıcı yönlendirmesi aynı alan, lig kimliği ve sayfa türünde bir kez izlenir. Video tercihi maç ve sürüm bazında tarayıcıda tutulur. Analiz kaydı korunur.
+
 ## V401 · Codex
 
 Takım kimliği ile doğrulanan arma öncelikli. Önce yerel dosya, sonra gömülü yedek, küçük arma ve arşiv denenir. Kaynak bulunamazsa kullanıcıya o oturumda görsel seçme olanağı sunulur.

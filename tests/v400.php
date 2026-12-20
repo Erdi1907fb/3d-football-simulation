@@ -6,6 +6,9 @@ function check400($ok,$message){if(!$ok)throw new RuntimeException($message);}
 $dir=sys_get_temp_dir().'/v400-'.bin2hex(random_bytes(5));mkdir($dir);
 $cfg=['storage_dir'=>$dir,'players_public_budget'=>0];
 try {
+    $old="https://www.fotmob.com/leagues/55/fixtures/serie-a";
+    check400(pp_fotmob_canonical($old,"/leagues/55/fixtures/serie")===substr($old,0,-2),"canonical");
+    foreach(["https://example.org/leagues/55/fixtures/serie","/leagues/54/fixtures/serie","/leagues/55/table/serie"] as $bad)check400(pp_fotmob_canonical($old,$bad)===null,"redirect boundary");
     for ($i=0;$i<2;$i++) foreach (FR_COMPETITIONS as $id) {
         check400(fm_next_day_competition($cfg)===$id,'rotation');
     }
@@ -19,11 +22,11 @@ try {
     check400($calls===1,'must collect with exhausted player budget');
     $view=static fn()=>array_column(fm_display_rounds($cfg),null,'competition')['it.1'];
     $it=$view();
-    check400(array_column($it['matches'],'score')===[[2,6],[1,5]],'missing matches');
+    check400(array_column($it['matches'],'score')===[[2,6],[1,5],[4,1],[1,1],[0,3]],'missing matches');
     foreach ($it['matches'] as $match) check400(count($match['story']['points'])===92,'momentum');
     $it['matches']=[$it['matches'][1]];
     pp_write("$dir/matchday-view-it.1.json",['visible'=>$it]);
-    check400(count($view()['matches'])===2,'deduplicate partial cache');
+    check400(count($view()['matches'])===5,'deduplicate partial cache');
     $it['round']='week-17';$it['start']+=604800;
     pp_write("$dir/matchday-view-it.1.json",['visible'=>$it]);
     check400(count($view()['matches'])===1 && $view()['round']==='week-17','rollover');

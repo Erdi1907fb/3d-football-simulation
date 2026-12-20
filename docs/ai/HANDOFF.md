@@ -1,3 +1,7 @@
+## V402 · Codex
+
+T-582. V401 üzerine kurulumda 671 dosya doğrulandı. tests/v400.php, tests/v402.cjs ve mobil Chromium senaryoları geçti. Canlı kurulum kullanıcıda.
+
 ## V401 · Codex
 
 T-581. tests/v401.cjs 274 katalog girdisi ve 180 farklı FotMob kulübünü denetler. Mobil Chromium sonuç ekranında tekli, çoklu ve karma önizleme, 88 arşiv maçı, tahmin sayfasında katalog ve engellenen PNG denemeleri geçti. V400 üzerine kurulum doğrulandı.

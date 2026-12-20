@@ -1,3 +1,7 @@
+## V402 · Codex
+
+T-582. FotMob 55/serie adresinden 18 ve 19 Aralık için beş maç çekildi. Tekli, çoklu ve karma düzende 3-1 akışı eşleşti.
+
 ## V401 · Codex
 
 V401. Dokuz turnuva için FotMob kimlikleri 19 Aralık 2026 fikstüründen alındı. Yeni sezon başında tests/teams401.json kapsamını kontrol edin.

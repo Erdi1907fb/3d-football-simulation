@@ -74,6 +74,14 @@ function pp_match_id(string $league, string $season, string $home, string $away,
     // Deliberately excludes date: rescheduling must not regenerate a published prediction.
     return substr(hash('sha256', "$league|$season|$home|$away|$round"), 0, 24);
 }
+// Only accept a canonical slug change for this exact FotMob league and
+// page type. Never follow an arbitrary Location or a second redirect.
+function pp_fotmob_canonical(string $from,string $to): ?string {
+    if (!preg_match('~^https://www\.fotmob\.com(/leagues/[0-9]+/(?:table|fixtures)/)[a-z0-9-]+$~D',$from,$m)) return null;
+    $base='https://www.fotmob.com';
+    if (str_starts_with($to,'/')) $to=$base.$to;
+    return $from!==$to && preg_match('~^'.preg_quote($base.$m[1],'~').'[a-z0-9-]+$~D',$to) ? $to : null;
+}
 function pp_fetch_raw(string $url, array $cfg): string {
     $parts = parse_url($url);
     $host = strtolower($parts['host'] ?? '');
@@ -84,6 +92,11 @@ function pp_fetch_raw(string $url, array $cfg): string {
         curl_setopt_array($ch,[CURLOPT_ENCODING=>'',CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>(int)$cfg['request_timeout_seconds'],CURLOPT_TIMEOUT=>(int)$cfg['request_timeout_seconds'],CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_USERAGENT=>$agent,CURLOPT_HTTPHEADER=>['Accept: application/json'],CURLOPT_WRITEFUNCTION=>function($handle,string $chunk) use (&$body,$cfg):int {if(strlen($body)+strlen($chunk)>$cfg['max_download_bytes'])return 0;$body.=$chunk;return strlen($chunk);}]);
         try {
             if (curl_exec($ch)===false) throw new RuntimeException('Source transfer failed');
+            if (empty($cfg['_canonicalRetry']) && in_array(curl_getinfo($ch,CURLINFO_HTTP_CODE),[301,308],true)
+                && ($next=pp_fotmob_canonical($url,(string)curl_getinfo($ch,CURLINFO_REDIRECT_URL)))) {
+                $cfg['_canonicalRetry']=true;
+                return pp_fetch_raw($next,$cfg);
+            }
             if ((int)curl_getinfo($ch,CURLINFO_HTTP_CODE)!==200) throw new RuntimeException('Source HTTP '.curl_getinfo($ch,CURLINFO_HTTP_CODE));
             return $body;
         } finally { curl_close($ch); }
@@ -95,6 +108,13 @@ function pp_fetch_raw(string $url, array $cfg): string {
     try {
         $meta = stream_get_meta_data($fh);
         $headers = $meta['wrapper_data'] ?? [];
+        if (empty($cfg['_canonicalRetry']) && preg_match('~^HTTP/\S+ (301|308)\b~',$headers[0]??'')) {
+            foreach ($headers as $header) if (stripos($header,'Location:')===0 &&
+                ($next=pp_fotmob_canonical($url,trim(substr($header,9))))) {
+                $cfg['_canonicalRetry']=true;
+                return pp_fetch_raw($next,$cfg);
+            }
+        }
         if (!preg_match('/^HTTP\/\S+ 200\b/', $headers[0] ?? '')) throw new RuntimeException('Source HTTP error: ' . ($headers[0] ?? 'unknown'));
         $raw = stream_get_contents($fh, (int)$cfg['max_download_bytes'] + 1);
         if ($raw === false || strlen($raw) > $cfg['max_download_bytes']) throw new RuntimeException('Source exceeds size limit');

@@ -1,3 +1,7 @@
+## V402 · Codex
+
+T-582. Serie A ve dört kupa adresi yenilendi. Özel skorlar 11v11 ve skor videolarında ortak analizden üretiliyor.
+
 ## V401 · Codex
 
 Amed Sportif, Deportivo A Coruña ve St.Truiden adları düzeltildi. Tahmin ve bitmiş maç düzenleri ortak yedek arma yüklemesini kullanıyor.
