@@ -360,7 +360,7 @@
   async function publishedReplay(id, shared = false, prepared = null) {
     if (shared) {
       const replay = prepared || await replayRequest('replay&shared=1&id=' + encodeURIComponent(id));
-      if (!replay.sharedRevision) throw Error('shared-revision');
+      if (replay.fixture?.id!==id || !replay.sharedRevision) throw Error('shared-revision');
       let lineups = replay.lineups;
       try { if(!replay.officialLocked)lineups = await window.SekmeClubRosters.complete(lineups,replay.fixture) || lineups; } catch {}
       return { replay, lineups };
@@ -479,10 +479,8 @@
           const replay=Next90VideoScore.scenario(source.replay,override);
           const teams = window.SekmeCatalog.pair(replay.home || replay.fixture.home, replay.away || replay.fixture.away);
           const story = await renderStory(token,replay,teams,lineups);
-          if(override){
-            const actual=P.scoreAt(story,story.endMinute||90);
-            if(actual.some((n,i)=>n!==override[i]))throw Error('score-mismatch');
-          }
+          const actual=P.scoreAt(story,story.endMinute||90);
+          if(actual.some((n,i)=>n!==replay.targetScore[i]))throw Error('score-mismatch');
           story.momentum = P.predictionMomentum({...match,id:replay.fixture.id}, replay.expectedGoals, story);
           if(override)return {...prediction,score:override,story,edited:true,original:prediction};
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
@@ -551,17 +549,7 @@
       }));
       if (snapshots.length) void Next90StudioSharing.archivePredictions('90-minute', snapshots);
       // Restore only after the model snapshot has been archived.
-      for (let i=0;i<preds.length;i++){
-        const score=Next90VideoScore.read(preds[i].replaySource?.replay);
-        if(!score)continue;
-        const [edited]=await syncReplayPredictions([preds[i]],{},score);
-        if(!edited.edited||edited.replayFailure){
-          preds=[];renderPreds();
-          status(tr('Kayıtlı özel skor hazırlanamadı. Yeniden dene.','Could not rebuild the saved score. Please retry.'));
-          return;
-        }
-        preds[i]=edited;
-      }
+      if(!await applySavedScores())return;
       status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
       await loadCrests();
       renderPreds();
@@ -569,6 +557,54 @@
     finally { building = false; prepareVideo(); count(); }
   };
 
+  // Other tabs may edit a fixture while a preview is open. Never export an old preview.
+  async function applySavedScores(){
+    for(let i=0;i<preds.length;i++){
+      const current=preds[i], original=current.original||current;
+      const r=original.replaySource?.replay;
+      if(!r?.sharedRevision)continue;
+      const score=Next90VideoScore.read(r);
+      if(!score){preds[i]=original;continue}
+      if(score.every((n,k)=>n===current.score[k]))continue;
+      const [edited]=await syncReplayPredictions([original],{},score);
+      if(!edited.edited||edited.replayFailure){
+        preds=[];renderPreds();
+        status(tr('Kayıtlı özel skor hazırlanamadı. Yeniden dene.','Could not rebuild the saved score. Please retry.'));
+        return false;
+      }
+      preds[i]=edited;
+    }
+    return true;
+  }
+  async function refreshPreview(){
+    building=true;
+    clearExport();prepareVideo();
+    status(tr('Video skoru eşitleniyor…','Updating video score…'));
+    try{
+      if(await applySavedScores()){
+        clock=0;renderPreds();
+        status(tr('Video skoru güncellendi.','Video score updated.'));
+      }
+    }catch{
+      preds=[];renderPreds();
+      status(tr('Skor eşitlenemedi. Tekrar hazırla.','Score update failed. Rebuild the preview.'));
+    }finally{building=false;prepareVideo();count()}
+  }
+  let refreshNeeded=false;
+  function checkScores(){
+    if(finished||!refreshNeeded)return false;
+    if(busy||building||preds.some(p=>p.pending))return true;
+    refreshNeeded=false;
+    const changed=preds.some(p=>{
+      const r=p.replaySource?.replay;
+      if(!r?.sharedRevision)return false;
+      const score=Next90VideoScore.read(r)||r.targetScore;
+      return p.score.some((n,i)=>n!==score[i]);
+    });
+    if(changed)void refreshPreview();
+    return changed;
+  }
+  if(!finished)Next90VideoScore.watch(()=>{refreshNeeded=true;checkScores()});
   let edits=Promise.resolve();
   function renderPreds() {
     clearExport();
@@ -621,7 +657,7 @@
       const sm=document.createElement('small'), reset=document.createElement('button');
       reset.type='button';
       reset.textContent=tr('Tahmine dön','Restore forecast')+' · '+original.score.join('–');
-      const reason=()=>P.reason(original,en?'en':'tr')+(active.edited?tr(' · Video skoru değiştirildi',' · Custom video score'):'');
+      const reason=()=>Next90VideoScore.label({targetScore:original.score},active.score,en)+' · '+P.reason(original,en?'en':'tr');
       sm.textContent=reason();reset.hidden=!active.edited;
       const inputs=[0,1].map(side=>{
         const input=document.createElement('input');
@@ -862,7 +898,8 @@
     for (const id of ['prFixtureOrder','prMixLeagues','prMixOrder']) $(id).disabled = disabled;
   }
   function prepareVideo() {
-    $('prPreds').inert=busy;
+    if(refreshNeeded&&!busy&&!building)queueMicrotask(checkScores);
+    $('prPreds').inert=busy||building;
     const locked = busy || building || preds.some(p=>p.pending);
     for (const id of ['prMatches','prDays','prComp','prAll','prNone','prLoad','prBuild']) $(id).inert=locked;
     for (const id of ['prLang','prSpeed','prTitle','prSub','prAudio','prSoftware']) $(id).inert=busy;
@@ -1006,13 +1043,13 @@
     }
   }
   async function exportLangs(langs) {
-    if (busy || !video) return;
+    if (busy || !video || checkScores()) return;
     const snapshots = langs.map(spec);
     if (snapshots.some(s => !s)) return;
     for (const s of snapshots) {
       s.preds = s.preds.slice();
       for (const p of s.preds) {
-        if (!p.edited) continue;
+        if (finished || (!p.edited && !p.replaySynced)) continue;
         const actual = P.scoreAt(p.story, p.story.endMinute || 90);
         if (actual.some((n,i) => n !== p.score[i])) {
           clearExport();

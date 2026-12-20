@@ -38,5 +38,16 @@
     if(!valid(score)||score.every((n,i)=>n===r.targetScore[i]))return r;
     return {...r,targetScore:score.slice(),goalLedger:undefined};
   }
-  root.Next90VideoScore={read,save,scenario};
+  function watch(refresh){
+    root.addEventListener('storage',e=>{
+      if(e.key===null||e.key.startsWith('next90.videoScore.'))refresh();
+    });
+    root.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+  }
+  function label(r,score,en){
+    const base=(en?'Model forecast ':'Analiz tahmini ')+r.targetScore.join('–');
+    return score.some((n,i)=>n!==r.targetScore[i])
+      ? base+(en?' · Custom video ':' · Özel video ')+score.join('–') : base;
+  }
+  root.Next90VideoScore={read,save,scenario,watch,label};
 })(globalThis);

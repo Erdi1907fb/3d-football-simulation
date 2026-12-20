@@ -1,3 +1,7 @@
+## V403 · Codex
+
+T-583. Aynı tarayıcının diğer sekmelerinde video skoru değiştiğinde açık önizleme ortak kayıttan yenilenir.
+
 ## V402 · Codex
 
 T-582. FotMob 55/serie adresinden 18 ve 19 Aralık için beş maç çekildi. Tekli, çoklu ve karma düzende 3-1 akışı eşleşti.

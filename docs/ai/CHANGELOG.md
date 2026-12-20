@@ -1,3 +1,7 @@
+## V403 · Codex
+
+T-583. Celta örneğiyle sekme eşitleme, analiz ve video skor etiketleri, ortak gol akışı denetimi.
+
 ## V402 · Codex
 
 T-582. Serie A ve dört kupa adresi yenilendi. Özel skorlar 11v11 ve skor videolarında ortak analizden üretiliyor.

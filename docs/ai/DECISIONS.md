@@ -1,3 +1,7 @@
+## V403 · Codex
+
+T-583. Kişisel skor analizden ayrı etiketlenir. 90 dakika gol akışı doğrulanır. Özel skor uzaktan yayımlanmaz.
+
 ## V402 · Codex
 
 T-582. FotMob kalıcı yönlendirmesi aynı alan, lig kimliği ve sayfa türünde bir kez izlenir. Video tercihi maç ve sürüm bazında tarayıcıda tutulur. Analiz kaydı korunur.
