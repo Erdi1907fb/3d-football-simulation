@@ -1,3 +1,7 @@
+## V409 · Codex
+
+T-589. Dolgu ve kontur parlaklığını istatistiklere özel sınırla. Saha ve momentum eğrisinin renklerini koru.
+
 ## V408 · Codex
 
 T-588. Manuel forma için otomatik renk sırasını rakibin başlangıç renklerine göre çöz. Rakibin sonradan yaptığı seçimleri kullanma.

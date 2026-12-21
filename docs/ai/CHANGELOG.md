@@ -1,3 +1,7 @@
+## V409 · Codex
+
+T-589. Sayılar büyütüldü, göstergeler piksel sınırına hizalandı. tests/v409.cjs katalogda 1728 sıralı renk örneğini denetler.
+
 ## V408 · Codex
 
 T-588. V407’de rakibin otomatik renklerini değiştiren hatayı giderdik. tests/v407.cjs her iki yönde seçim ve sıfırlamayı denetler.

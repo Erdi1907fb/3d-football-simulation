@@ -1,3 +1,7 @@
+## V409 · Codex
+
+T-589. V407 ve V408 kurulumlarından V409 yerel geçişi 697 dosya eşleşti. İki sayfada kısa 1080p60 ve 1440p60 MP4 kontrol edildi.
+
 ## V408 · Codex
 
 T-588. V407 → V408 yerel kurulum 697 dosya eşleşti. Tahmin ve bitmiş maçlarda diğer takımın seçimini sabit tutan mobil genişlik testi, kısa 1080p60 ve 1440p60 MP4 başarılı.

@@ -1,3 +1,7 @@
+## V409 · Codex
+
+T-589. Tek maç baskı görünümündeki sayıların kontrastı ve çubuk boyları telefon okunurluğu için ayarlanır. Forma seçimleri bağımsız kalır.
+
 ## V408 · Codex
 
 T-588. Tek maçta iki tarafın forma seçimi ve renk sırası bağımsız. Otomatik seçeneği yalnız ilgili tarafı başlangıç tercihine döndürür.

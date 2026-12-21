@@ -20,6 +20,28 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = x => { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); };
   const back = x => { x = clamp(x, 0, 1); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  // Keep the kit hues, but separate text luminance from its outline at phone sizes.
+  function statInk([edge,fill]){
+    const rgb=hex=>[16,8,0].map(n=>(parseInt(hex.slice(1),16)>>n)&255);
+    const luminance=channels=>channels.reduce((sum,v,i)=>{
+      const x=v/255;
+      return sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+    },0);
+    function tone(hex,min,max){
+      const base=rgb(hex),level=luminance(base);
+      if(level>=min&&level<=max)return hex;
+      const lighter=level<min,target=lighter?min:max;
+      let lo=0,hi=1,result;
+      for(let i=0;i<10;i++){
+        const mix=(lo+hi)/2;
+        result=base.map(x=>Math.round(x+((lighter?255:0)-x)*mix));
+        if((luminance(result)<target)===lighter)lo=mix;else hi=mix;
+      }
+      return '#'+result.map(x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    return {number:tone(fill,.49,1),outline:tone(edge,.045,.115),
+      rim:tone(edge,.095,1),core:tone(fill,.045,1)};
+  }
   const font = (s, w) => (w || '700') + ' ' + Math.round(s) + 'px ' + COND;
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
   function fit(ctx, text, maxW, size, min, w) { let s = size; ctx.font = font(s, w); while (ctx.measureText(text).width > maxW && s > min) { s -= 1; ctx.font = font(s, w); } if (ctx.measureText(text).width > maxW) { let t = text; while (t.length > 3 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; } return text; }
@@ -722,6 +744,7 @@
     const pressureView = single && spec.singleView === 'pressure';
     const story = preds[0].story;
     const kits = [0,1].map(i=>spec.kits?.[i] || [teamColors[i],i?'#edbe42':'#ec476f']);
+    const statColors=pressureView?kits.map(statInk):null;
     const timed = e=>({...e,tick:e.tick??(chartMinute(e.min)+(e.added||0))});
     const reviews=[];
     if(pressureView) for(const raw of story.reviews||[]){
@@ -971,27 +994,37 @@
       c.translate(0,-14);
       box(38,696,596,111,'#0a1326e8',12);
       if(finished)text(en('MAÇ SONU VERİLERİ','FULL-TIME STATS'),336,715,13,muted);
+      // The pitch layout is scaled from 720 units. Snap both borders to physical pixels.
+      const scale=c.canvas.width/720;
+      function chip(x,y,w,k){
+        const {rim,core}=statColors[k];
+        const left=Math.round(x*scale),width=Math.round((x+w)*scale)-left;
+        const border=Math.round(2*scale),height=Math.round(12*scale);
+        if(width<=0)return;
+        c.fillStyle=rim;c.fillRect(left/scale,y,width/scale,height/scale);
+        if(width>2*border){
+          c.fillStyle=core;
+          c.fillRect((left+border)/scale,y+border/scale,(width-2*border)/scale,(height-2*border)/scale);
+        }
+      }
       const metrics=[['possession',en('TOPLA OYNAMA','POSSESSION')],['shots',en('ŞUT','SHOTS')],['onTarget',en('İSABETLİ ŞUT','ON TARGET')],['corners',en('KORNER','CORNERS')],['expected','xG']];
       metrics.forEach(([key,name],j)=>{
         const x=108+j*114,values=stats.map(a=>a[key]),sum=values[0]+values[1];
         text(name,x,736,16,muted,'center',104);
         const frac=values.every(Number.isFinite)&&sum?values[0]/sum:.5;
         values.forEach((v,k)=>{
-          const [edge,fill]=kits[k];
-          const rgb=parseInt(fill.slice(1),16);
-          const bright=((rgb>>16)*.3+((rgb>>8)&255)*.59+(rgb&255)*.11);
-          const readable=bright<110?'rgb('+[16,8,0].map(n=>Math.round(((rgb>>n)&255)*.56+112)).join(',')+')':fill;
+          const {number,outline}=statColors[k];
           const value=!Number.isFinite(v)?'—':key==='expected'?v.toFixed(2).replace('.',tr?',':'.'):v+(key==='possession'?'%':'');
-          text(value,x+(k?24:-24),761,24,readable,'center',45,edge);
+          text(value,x+(k?26:-26),762,26,number,'center',48,outline);
           const w=(k?1-frac:frac)*88-1,xx=x-44+(k?frac*88+1:0);
-          if(w>0&&Number.isFinite(v)){box(xx,780,w,10,edge);if(w>3)box(xx+1.6,782,w-3.2,6,fill)}
+          if(w>0&&Number.isFinite(v))chip(xx,780,w,k);
         });
       });
       c.translate(0,-4);box(38,814,596,221,'#090f21e8',12);
       text('MOMENTUM',44,835,23,th.accent,'left');
       names.forEach((n,k)=>{
-        const x=267+k*186;box(x,831,21,9,kits[k][0]);box(x+1.6,833,17.8,5,kits[k][1]);
-        text(upName(spec.localizedNames?.[n]||n),x+27,835,17,ink,'left',147);
+        const x=262+k*186;chip(x,830,26,k);
+        text(upName(spec.localizedNames?.[n]||n),x+32,835,17,ink,'left',147);
       });
       const base=931,left=55,width=562,at=x=>left+width*x/lastMinute;
       const until=Math.min(mm,story.graphEnd??lastMinute);

@@ -1,3 +1,4 @@
+- T-589 · done · Codex · V409 istatistik okunurluğu.
 - T-588 · done · Codex · V408 bağımsız forma ve renk sırası.
 - T-587 · done · Codex · V407 forma renkleri, baskı ve lig logoları.
 - T-586 · done · Codex · V406 tek maç baskı sahası ve klasik seçenek.
