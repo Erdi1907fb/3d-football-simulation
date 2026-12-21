@@ -1,3 +1,7 @@
+## V407 · Codex
+
+T-587. V406 → V407 yerel kurulum 697 dosya eşleşti. Mobil genişlikte iki sayfada forma/sıra ve yerel lig logosu kontrol edildi. 1080p60 ve 1440p60 kısa MP4 alındı. Canlı kurulumu kullanıcı yapacak.
+
 ## V406 · Codex
 
 T-586. V405 → V406 güncellemesi yerelde kuruldu, 697 dosya doğrulandı. Canlı kurulum kullanıcıda. Sesli 1080p60 tam video ve kısa 1440p60 çıktı kontrol edildi.

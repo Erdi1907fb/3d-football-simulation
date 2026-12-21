@@ -1,3 +1,7 @@
+## V407 · Codex
+
+T-587. Grafik dolgusu ve saha renk çiftlerini birlikte karşılaştır. Forma tercihi maç kaydına yazılmaz. Gol öncesi yükselme sadece animasyondur. Lig logosunda turnuva kimliği önceliklidir.
+
 ## V406 · Codex
 
 T-586. Baskı hareketini momentum ve olaylardan türet. Devre arasında sahayı dengele. İstatistik ve momentumda ikinci rengi dolgu, ilk rengi kontur olarak kullan. Çoklu maç görünümünü koru.

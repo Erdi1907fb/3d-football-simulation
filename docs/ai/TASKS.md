@@ -1,3 +1,4 @@
+- T-587 · done · Codex · V407 forma renkleri, baskı ve lig logoları.
 - T-586 · done · Codex · V406 tek maç baskı sahası ve klasik seçenek.
 - T-585 · done · Codex · History, Portekiz ve kupa bülteni.
 - T-584 · done · Codex · History Studio. files: history.html, assets/history*, tests/v404.cjs.

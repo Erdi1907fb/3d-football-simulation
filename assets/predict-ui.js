@@ -830,7 +830,7 @@
     if (!p) return;
     const key = competition?.id ?? String(p.match.league?.id || '');
     if (leagueLogos[key]) return;
-    const theme = competition?.theme || P.theme(p.match.league?.name);
+    const theme = competition?.theme || P.competitionFor(p.match.league)?.theme || P.theme(p.match.league?.name);
     const remote = preds.filter(row => row.match.league?.id === p.match.league?.id)
       .map(row => row.match.stats?.league?.logo).find(u => /^https:\/\/smart-images\.iddaa\.com\//.test(u || '')) || '';
     leagueLogos[key] = (theme.logo && await loadImage(theme.logo + '?v=340')) || await (window.Next90CrestLibrary
@@ -880,26 +880,95 @@
     const result=[...bins.keys()].sort((a,b)=>bins.get(b)-bins.get(a));
     crestPalettes.set(image,result);return result;
   }
-  function clubKits(match, fallback) {
-    const cat=window.SekmeCatalog, distance=window.SekmeKitSelection?.distance;
-    if(!cat||!distance)return null;
-    const clubs=[match.home,match.away].map(name=>window.Next90ClubMatch?.resolve(cat,name,match.league?.name)||name);
-    const asInt=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?parseInt(v.slice(1),16):Number.isInteger(v)?v:null;
-    const hex=v=>'#'+v.toString(16).padStart(6,'0');
-    return cat.pair(...clubs).map((team,i)=>{
-      const kit=team.kit||{};
-      const palette=team.id?[]:crestPalette(crests[i?match.away:match.home]);
-      const alternate=kit.variant==='away'||kit.variant==='third';
-      const primary=(alternate?asInt(kit.shirt):null)??asInt(team.color)??palette[0]??asInt(kit.shirt)??asInt(fallback?.[i])??0x526688;
-      const second=[...palette,...(alternate?[kit.stripe,kit.shorts,kit.number]:[]),team.secondary,kit.stripe,kit.shirt,kit.shorts,kit.number].map(asInt)
-        .find(v=>v!=null&&distance(primary,v)>24)??(distance(primary,0xffffff)>50?0xffffff:0x172335);
-      return [hex(primary),hex(second)];
+  // Keep presentation choices outside the replay and score records.
+  const kitChoices=new Map();
+  const kitHex=n=>'#'+n.toString(16).padStart(6,'0');
+  function kitCandidates(team,palette,distance){
+    const options=team.id?window.SekmeCatalog.kitOptions(team):[];
+    const list=options;
+    if(!list.length)list.push({variant:'club',shirt:palette[0]??team.primary});
+    return list.flatMap(k=>{
+      const template=k.variant!=='home'&&k.variant!=='club'&&!k.texture&&!team.kits?.[k.variant]&&!k.source;
+      const a=k.shirt;
+      const b=[...palette,...(k.palette||[]).map(p=>p.color),k.stripe,team.primary,team.secondary,k.shorts,k.number]
+        .find(v=>Number.isInteger(v)&&distance(a,v)>23)??(distance(a,0xffffff)>50?0xffffff:0x172335);
+      return [[a,b],[b,a]].map(([edge,fill],order)=>({variant:k.variant,edge,fill,order,template}));
     });
+  }
+  function choosePair(options,choices,d){
+    let best=-Infinity,pair;
+    const pool=options.map((list,i)=>list.filter(k=>
+      (!choices[i].variant||choices[i].variant===k.variant)&&
+      (choices[i].order==null||choices[i].order===k.order)));
+    for(const a of pool[0])for(const b of pool[1]){
+      const fill=d(a.fill,b.fill),edge=d(a.edge,b.edge);
+      const field=Math.min(fill+edge,d(a.edge,b.fill)+d(a.fill,b.edge))/2;
+      const quality=k=>(k.template?-46:0)+(k.variant==='home'?28:k.variant==='away'?5:0)
+        +Math.min(55,d(k.fill,0x091322))*.38+(k.order?0:2);
+      const score=quality(a)+quality(b)+Math.min(48,fill)+.7*Math.min(38,field)
+        -4*Math.max(0,30-fill)-5*Math.max(0,19-field);
+      if(score>best){best=score;pair=[a,b]}
+    }
+    return pair;
+  }
+  function clubKits(match){
+    const cat=window.SekmeCatalog,d=window.SekmeKitSelection?.distance;
+    if(!cat||!d)return null;
+    const key=JSON.stringify([match.league?.id,match.id,match.kickoff,match.home,match.away]);
+    if(!kitChoices.has(key))kitChoices.set(key,[{},{}]);
+    const choices=kitChoices.get(key);
+    const options=['home','away'].map((side,i)=>{
+      const name=match[side],club=window.Next90ClubMatch?.resolve(cat,name,match.league?.name,match.fotmobTeamIds?.[side]);
+      const team=cat.team(club||name,i);
+      const palette=team.id?[]:crestPalette(crests[name]);
+      if(!team.id&&!palette.length)palette.push(i?0xffbb52:0x4dcafb,i?0x732642:0x163065);
+      return kitCandidates(team,palette,d);
+    });
+    const pair=choosePair(options,choices,d);
+    return {choices,options,pair,kits:pair.map(k=>[kitHex(k.edge),kitHex(k.fill)])};
+  }
+  function showKitControls(model,locked){
+    const root=$('prKits');
+    root.hidden=!model;root.inert=locked;
+    if(!model)return;
+    const {choices,options,pair,kits}=model;
+    const names={home:tr('İç saha','Home'),away:tr('Deplasman','Away'),third:tr('Alternatif','Third'),club:tr('Takım renkleri','Club colours')};
+    const auto=tr('Otomatik','Auto');
+    const caption=k=>names[k.variant]+(k.template?tr(' · şablon',' · template'):'');
+    root.replaceChildren();
+    pair.forEach((kit,i)=>{
+      const row=document.createElement('fieldset'),legend=document.createElement('legend');
+      legend.textContent=preds[0].match[i?'away':'home'];
+      row.append(legend);
+      function select(title,items,value,change){
+        const label=document.createElement('label'),input=document.createElement('select');
+        label.append(title,input);
+        for(const [v,name] of items)input.add(new Option(name,v));
+        input.value=value??'';
+        input.onchange=()=>{change(input.value);clearExport();prepareVideo()};
+        row.append(label);
+      }
+      select(tr('Forma','Kit'),[['',auto+' · '+caption(kit)],...options[i].filter(x=>!x.order).map(x=>[x.variant,caption(x)])],choices[i].variant,
+        variant=>{choices[i]={variant}});
+      select(tr('1. Dış çizgi → 2. Dolgu','1. Outline → 2. Fill'),[['',auto],...options[i].filter(x=>x.variant===kit.variant).map(x=>[x.order,kitHex(x.edge)+' → '+kitHex(x.fill)])],choices[i].order,
+        v=>{choices[i]={variant:v===''?choices[i].variant:kit.variant,order:v===''?null:Number(v)}});
+      const samples=document.createElement('div');
+      kits[i].forEach((color,n)=>{
+        const sample=document.createElement('span');
+        sample.style.borderLeft='24px solid '+color;
+        sample.textContent=(n+1)+' · '+color;
+        samples.append(sample);
+      });
+      row.append(samples);root.append(row);
+    });
+    const [a,b]=pair,d=window.SekmeKitSelection.distance;
+    if(d(a.fill,b.fill)<25||d(a.fill,b.edge)+d(a.edge,b.fill)<32)
+      root.append(tr('Renkler benzer. Forma veya renk sırasını değiştirebilirsin.','Similar colours. Try changing kit or colour order.'));
   }
   function spec(lang) {
     if (building || !preds.length || preds.some(p => p.pending || (requiresReplay(p.match) && !p.replaySynced))) return null;
     const layout = $('prLayout').value;
-    const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.theme(preds[0].match.league?.name);
+    const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.competitionFor(preds[0].match.league)?.theme || P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;
     const safeFraming = !isSingle() && $('prFraming').value === 'safe';
     const momentumWidth = $('prMomentumWidth').value;
@@ -910,7 +979,7 @@
     }) : null;
     const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
-    return { preds, finished, layout, singleView:$('prSingleView').value, kits:isSingle()?clubKits(preds[0].match,teamColors):null, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, finished, layout, singleView:$('prSingleView').value, kits:isSingle()?clubKits(preds[0].match)?.kits:null, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
@@ -948,6 +1017,7 @@
     $('prLayout').disabled = locked;
     $('prSingleViewControl').hidden = !isSingle();
     $('prSingleView').disabled = locked;
+    showKitControls(s?.layout==='single'&&s.singleView==='pressure'?clubKits(preds[0].match):null,locked);
     $('prFramingControl').hidden = isSingle();
     $('prFraming').disabled = busy;
     $('prMomentumWidthControl').hidden = isSingle();

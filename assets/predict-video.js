@@ -759,7 +759,7 @@
       for(const row of heat)for(let i=0;i<row.length;i++)row[i]*=57/peak;
     }
     function drawPitch(c,t,power,flat,final){
-      const edge=v=>(flat||final) ? .5 :clamp(.5+.33*power+.065*Math.sin(v*6+t*2.7)+.04*Math.cos(v*10-t*2),.09,.91);
+      const edge=v=>(flat||final) ? .5 :clamp(.5+.387*power+(.064-.034*Math.abs(power))*Math.sin(v*6+t*2.7)+.025*Math.cos(v*10-t*2),.055,.945);
       function height(u,v){
         if(flat)return 0;
         if(final){
@@ -767,9 +767,11 @@
           const lerp=row=>row[i]+(row[i+1]-row[i])*(x-i);
           return lerp(heat[j])*(1-y+j)+lerp(heat[j+1])*(y-j);
         }
-        const r=(u-edge(v)+.065*power)/.178;
-        return 5+(15+43*Math.abs(power))*Math.exp(-r*r)*(.78+.22*Math.cos(v*6+u*3+t*2))
-          +6*Math.sin(u*10+v*3-t*3)+3*Math.sin(u*15-v*11+t*2);
+        // A broad lifting front travels with the attacking side. Keep the top edge below the labels.
+        const strength=Math.abs(power),r=(u-edge(v)+.065*power)/(.145+.04*strength);
+        const ridge=(14+66*strength)*(1+.48*Math.sin(Math.PI*v))*
+          Math.exp(-r*r)*(.92+.08*Math.cos(v*6+u*3+t*2));
+        return Math.min(42+152*v,4+ridge*(.4+.6*Math.sin(v*Math.PI*.77))+6*Math.sin(u*10+v*3-t*3)+3*Math.sin(u*15-v*11+t*2));
       }
       const point=(u,v)=>[44+584*u,496+182*v-height(u,v)];
       function curve(fn,n=48){
@@ -892,7 +894,7 @@
       text('–',336,252,35,muted);box(291,190,90,28,mint,5);
       text(final?en('MS','FT'):flat?en('İY','HT'):matchClock(t),336,204,21,'#0a1924','center',86);
       box(336,309,1,127,rule);
-      // Momentary attacking waves use only events that have already occurred.
+      // Animate the run-up without advancing the real event, score or momentum trace.
       const signal=pressureAt(story.momentum,Math.min(mm,story.graphEnd??lastMinute));
       let impulse=0;
       for(const e of shots3D){
@@ -904,7 +906,20 @@
         const boost=.86*Math.exp(-(mm-tick(attack))*1.6);
         impulse+=((attack.side?-1:1)-signal)*boost;
       }
-      const power=clamp(signal+impulse,-1,1);
+      let power=clamp(signal+impulse,-1,1);
+      if(!flat&&!final){
+        const period=x=>x<=split?0:x<=regulationEnd?1:x<=extraSplit?2:3;
+        let strongest=0,target=0;
+        for(const e of incidents3D){
+          if(e.type!=='goal'&&e.type!=='var')continue;
+          const when=tick(e),delta=when-mm;
+          if(delta>3.6||delta< -1.55||period(when)!==period(mm))continue;
+          const u=1-Math.abs(delta)/(delta>0?3.6:1.55);
+          const weight=u*u*(3-2*u);
+          if(weight>strongest){strongest=weight;target=e.side?-1:1}
+        }
+        power+=(target-power)*strongest;
+      }
       const tag=review?en('GOL KONTROLÜ','GOAL CHECK'):final?(shots3D.length?en('ŞUT YOĞUNLUĞU','SHOT DENSITY'):en('BASKI YOĞUNLUĞU','PRESSURE DENSITY')):
         flat?en('DEVRE ARASI','HALF TIME'):Math.abs(power)<.16?en('DENGELİ OYUN','EVEN PLAY'):
         (spec.localizedNames?.[names[+(power<0)]]||names[+(power<0)])+en(' BASKISI',' PRESSURE');
@@ -965,7 +980,7 @@
           const [edge,fill]=kits[k];
           const rgb=parseInt(fill.slice(1),16);
           const bright=((rgb>>16)*.3+((rgb>>8)&255)*.59+(rgb&255)*.11);
-          const readable=bright<110?'rgb('+[16,8,0].map(n=>Math.round(((rgb>>n)&255)*.69+77)).join(',')+')':fill;
+          const readable=bright<110?'rgb('+[16,8,0].map(n=>Math.round(((rgb>>n)&255)*.56+112)).join(',')+')':fill;
           const value=!Number.isFinite(v)?'—':key==='expected'?v.toFixed(2).replace('.',tr?',':'.'):v+(key==='possession'?'%':'');
           text(value,x+(k?24:-24),761,24,readable,'center',45,edge);
           const w=(k?1-frac:frac)*88-1,xx=x-44+(k?frac*88+1:0);

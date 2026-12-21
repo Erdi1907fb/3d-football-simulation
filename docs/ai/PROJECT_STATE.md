@@ -1,3 +1,7 @@
+## V407 · Codex
+
+T-587. Tek maç baskı görünümünde iki takımın forması ve çizgi/dolgu sırası maç bazında sekmede değiştirilebilir. Katalog ve arma renkleri kullanılır.
+
 ## V406 · Codex
 
 T-586. Tek maçta baskı görünümü ortak kayıtla çalışır. FotMob arşivinde şut konumları ve VAR kararı varsa kullanılır. Eski arşivde eksik olaylar üretilmez.

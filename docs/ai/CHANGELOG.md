@@ -1,3 +1,7 @@
+## V407 · Codex
+
+T-587. İki taraf için bağımsız forma ve renk sırası, otomatik kontrast, daha belirgin gol dalgası ve sonuçlarda lig logosu. tests/v407.cjs renk kontrolleri.
+
 ## V406 · Codex
 
 T-586. Tahmin ve bitmiş tek maçlarda varsayılan baskı sahası ve klasik seçenek. Devre arası, VAR, iki renkli grafikler, yoğun olaylar için çift sütun. tests/v406.cjs ve tests/v406.php eklendi.
