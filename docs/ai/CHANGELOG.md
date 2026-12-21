@@ -1,3 +1,7 @@
+## V406 · Codex
+
+T-586. Tahmin ve bitmiş tek maçlarda varsayılan baskı sahası ve klasik seçenek. Devre arası, VAR, iki renkli grafikler, yoğun olaylar için çift sütun. tests/v406.cjs ve tests/v406.php eklendi.
+
 ## V405 · Codex
 
 T-585. History Studio arma ve portre çerçeveleri kaldırıldı. Puan ve şampiyonluk tabloları kayarak geçiyor. Rekabette maç başına gol farkı eklendi. Portekiz ortak tahmin, bülten ve sezon desteği. Testler v405.php, v405.cjs, v401.cjs, v404.cjs, v400.php ve v396.php.

@@ -98,7 +98,14 @@
     const lineups = match.lineups.map(team => ({
       formation:team.formation, players:team.players.map(p => p.name || p.shortName)
     }));
-    return { goals, events, stats, lineups, endMinute };
+    // Reviews are presentation metadata. Never add them to the scoring ledger.
+    const reviews=[];
+    for(const e of match.events){
+      if(e.type==='goal_disallowed')reviews.push({min:minute(e),side:e.team,player:name(e),allowed:false});
+      if(e.type==='goal'&&match.events.some(a=>a.type==='goal_pending'&&a.team===e.team&&a.minute===e.minute))
+        reviews.push({min:minute(e),tick:ticks.get(e),side:e.team,player:name(e),allowed:true});
+    }
+    return { goals, events, stats, lineups, endMinute, reviews };
   }
 
   function build(replay, teams, lineups) {

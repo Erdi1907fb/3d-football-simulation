@@ -1,3 +1,7 @@
+## V406 · Codex
+
+T-586. Baskı hareketini momentum ve olaylardan türet. Devre arasında sahayı dengele. İstatistik ve momentumda ikinci rengi dolgu, ilk rengi kontur olarak kullan. Çoklu maç görünümünü koru.
+
 ## V405 · Codex
 
 T-585. Portekiz başlangıç penceresi yalnız tarihli sonuçları kullanır. 14 yeni kulüp için ESPN armaları ve çevrimdışı küçük kopyalar. OpenFootball sezonları ve ESPN tarih eşlemesi. Açık pazarı olmayan kupa maçı uydurulmaz. Sıralama ağırlığı değişmedi.

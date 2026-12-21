@@ -27,6 +27,9 @@
     play: ['Oynat', 'Play'], pause: ['Durdur', 'Pause'], vTitle: ['Video başlığı (boşsa turnuva adı)', 'Video title (blank = competition)'], vSub: ['Alt başlık', 'Subtitle'],
     videoLang: ['Video dili', 'Video language'], speed: ['Video hızı (1× = 90 dakika 45 sn, video ~50 sn)', 'Video speed (1× = 90 minutes in 45 s, video ~50 s)'],
     framing: ['Video yerleşimi', 'Video framing'], framingOriginal: ['Orijinal yerleşim · 9:16', 'Original framing · 9:16'], framingSafe: ['Reels güvenli alanı · 9:16', 'Reels safe area · 9:16'],
+    singleView: ['Tek maç görünümü','Single match view'],
+    pressureView: ['Baskı sahası · 3D','Pressure pitch · 3D'],
+    classicView: ['Klasik','Classic'],
     momentumWidth: ['Momentum grafiği genişliği', 'Momentum chart width'],
     momentumOriginal: ['Orijinal', 'Original'], momentumMedium: ['Orta', 'Medium'], momentumWide: ['Geniş', 'Wide'],
     reviewTitle: ['Hafta ve tur sonuçları', 'Matchweek and round results'],
@@ -416,7 +419,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=405');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=406');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -859,6 +862,40 @@
       ?? (distance(h, 0x61dfff) > distance(h, 0xffcb69) ? 0x61dfff : 0xffcb69);
     return [h, a].map(color => '#' + color.toString(16).padStart(6, '0'));
   }
+  const crestPalettes=new WeakMap();
+  function crestPalette(image){
+    if(!image?.naturalWidth)return [];
+    if(crestPalettes.has(image))return crestPalettes.get(image);
+    const bins=new Map();
+    try{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+      const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,32,32);
+      const pixels=ctx.getImageData(0,0,32,32).data;
+      for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i+3]<190)continue;
+        const rgb=(pixels[i]&240)<<16|(pixels[i+1]&240)<<8|(pixels[i+2]&240);
+        bins.set(rgb,1+(bins.get(rgb)||0));
+      }
+    }catch{} // Cross-origin images cannot be sampled.
+    const result=[...bins.keys()].sort((a,b)=>bins.get(b)-bins.get(a));
+    crestPalettes.set(image,result);return result;
+  }
+  function clubKits(match, fallback) {
+    const cat=window.SekmeCatalog, distance=window.SekmeKitSelection?.distance;
+    if(!cat||!distance)return null;
+    const clubs=[match.home,match.away].map(name=>window.Next90ClubMatch?.resolve(cat,name,match.league?.name)||name);
+    const asInt=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?parseInt(v.slice(1),16):Number.isInteger(v)?v:null;
+    const hex=v=>'#'+v.toString(16).padStart(6,'0');
+    return cat.pair(...clubs).map((team,i)=>{
+      const kit=team.kit||{};
+      const palette=team.id?[]:crestPalette(crests[i?match.away:match.home]);
+      const alternate=kit.variant==='away'||kit.variant==='third';
+      const primary=(alternate?asInt(kit.shirt):null)??asInt(team.color)??palette[0]??asInt(kit.shirt)??asInt(fallback?.[i])??0x526688;
+      const second=[...palette,...(alternate?[kit.stripe,kit.shorts,kit.number]:[]),team.secondary,kit.stripe,kit.shirt,kit.shorts,kit.number].map(asInt)
+        .find(v=>v!=null&&distance(primary,v)>24)??(distance(primary,0xffffff)>50?0xffffff:0x172335);
+      return [hex(primary),hex(second)];
+    });
+  }
   function spec(lang) {
     if (building || !preds.length || preds.some(p => p.pending || (requiresReplay(p.match) && !p.replaySynced))) return null;
     const layout = $('prLayout').value;
@@ -873,7 +910,7 @@
     }) : null;
     const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
-    return { preds, finished, layout, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, finished, layout, singleView:$('prSingleView').value, kits:isSingle()?clubKits(preds[0].match,teamColors):null, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
@@ -909,6 +946,8 @@
     const ok = !!video && !busy;
     $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = $('prCover').disabled = !ok;
     $('prLayout').disabled = locked;
+    $('prSingleViewControl').hidden = !isSingle();
+    $('prSingleView').disabled = locked;
     $('prFramingControl').hidden = isSingle();
     $('prFraming').disabled = busy;
     $('prMomentumWidthControl').hidden = isSingle();
@@ -946,7 +985,7 @@
     video.draw(ctx, clock);
     $('prSeek').value = String(Math.round(clock / video.duration * 1000));
   }
-  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = $('prMomentumWidth').onchange = () => {clearExport(); prepareVideo()};
+  $('prLang').onchange = $('prSpeed').onchange = $('prFraming').onchange = $('prSingleView').onchange = $('prMomentumWidth').onchange = () => {clearExport(); prepareVideo()};
   $('prTitle').oninput = $('prSub').oninput = () => { clearExport(); if (video) prepareVideo(); };
 
   // ---- sound
@@ -956,7 +995,7 @@
     if (whistles) return whistles;
     const c = audioCtx(); whistles = {};
     if (!c) return whistles;
-    await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull', 'whistleRestart'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
+    await Promise.all(['whistleStart', 'whistleHalf', 'whistleFull', 'whistleRestart', 'whistleFoul'].map(async k => { try { const b = await (await fetch('assets/audio/' + k + '.mp3')).arrayBuffer(); whistles[k] = await c.decodeAudioData(b); } catch {} }));
     // V324: the site's own supporters bed and goal cheer (the same recordings the matches use), loaded only when sound is needed
     try {
       if (!window.PULSE_AUDIO) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=334'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });

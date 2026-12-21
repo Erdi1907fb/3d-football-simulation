@@ -1,3 +1,4 @@
+- T-586 · done · Codex · V406 tek maç baskı sahası ve klasik seçenek.
 - T-585 · done · Codex · History, Portekiz ve kupa bülteni.
 - T-584 · done · Codex · History Studio. files: history.html, assets/history*, tests/v404.cjs.
 - T-583 · done · Codex · V403 Celta ve ortak tahmin denetimi. files: assets/{app,predict-ui,replay-request}.js, index.html, tahmin.html, tests/v403.cjs, release.

@@ -1,3 +1,7 @@
+## V406 · Codex
+
+T-586. Tek maçta baskı görünümü ortak kayıtla çalışır. FotMob arşivinde şut konumları ve VAR kararı varsa kullanılır. Eski arşivde eksik olaylar üretilmez.
+
 ## V405 · Codex
 
 T-585. Liga Portugal pt.1, ESPN por.1, FotMob 61, İddaa 566. 18 takım, 306 maç. History lig arşivi 2018/19–2024/25, şampiyonlar 1973–2025. Oyuncu karşılaştırması altı ligle sınırlı.

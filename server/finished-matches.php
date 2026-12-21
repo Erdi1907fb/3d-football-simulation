@@ -35,7 +35,7 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     }
     if (!$points) return null;
 
-    $goals = $events = [];
+    $shots = $reviews = $goals = $events = [];
     $added = [0, 0, 0, 0];
     $halfAt = static fn(int $minute): int => $minute <= 45 ? 0 : ($minute <= 90 ? 1 : ($minute <= 105 ? 2 : 3));
     $regulation = null;
@@ -59,6 +59,12 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
         $player = $event['player']['name'] ?? $event['nameStr'] ?? null;
         $description = strtolower((string)($event['goalDescription'] ?? ''));
         $key = strtolower((string)($event['goalDescriptionKey'] ?? ''));
+        // Accept only explicit goal decisions, never infer a review from the score.
+        $decision = strtolower(trim((string)($event['varDecision']['localizedKey'] ?? $event['varDecisionKey'] ?? $event['varDecision']['text'] ?? '')));
+        $decision = str_replace([' ','-'],'_',$decision);
+        if (in_array($decision,['goal_disallowed','goal_cancelled','goal_canceled','no_goal','goal_stands','goal_confirmed','goal_awarded'],true)) {
+            $reviews[] = $row + ['player'=>$player,'allowed'=>in_array($decision,['goal_stands','goal_confirmed','goal_awarded'],true)];
+        }
         if ($type === 'Goal') {
             $own = !empty($event['ownGoal']) || $description === 'own goal' || $key === 'own_goal';
             if ($own && isset($event['newScore'][0], $event['newScore'][1], $event['homeScore'], $event['awayScore'])) {
@@ -78,6 +84,14 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
         }
     }
     foreach ($page['content']['shotmap']['shots'] ?? [] as $shot) {
+        if (isset($shot['teamId'],$shot['min'],$shot['x'],$shot['y'])
+            && in_array($shot['period'] ?? '', ['FirstHalf','SecondHalf','FirstHalfExtraTime','SecondHalfExtraTime'],true)
+            && is_numeric($shot['x']) && is_numeric($shot['y']) && $shot['x']>=0 && $shot['x']<=105 && $shot['y']>=0 && $shot['y']<=68
+            && $shot['min']>=1 && $shot['min']<=$end) {
+            $side = $shot['teamId']==($general['homeTeam']['id']??null)?0:($shot['teamId']==($general['awayTeam']['id']??null)?1:null);
+            if ($side!==null) $shots[]=['side'=>$side,'min'=>(int)$shot['min'],'added'=>max(0,(int)($shot['minAdded']??0)),
+                'x'=>round($shot['x']/105,4),'y'=>round($shot['y']/68,4),'xg'=>min(1,max(0,(float)($shot['expectedGoals']??0)))];
+        }
         if (($shot['situation'] ?? '') !== 'Penalty' || ($shot['eventType'] ?? '') === 'Goal'
             || !in_array($shot['period'] ?? '', ['FirstHalf','SecondHalf','FirstHalfExtraTime','SecondHalfExtraTime'], true)) continue;
         $minute = (int)($shot['min'] ?? 0);
@@ -136,7 +150,7 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     return [
         'id'=>'fotmob-'.$sourceId, 'home'=>$fixture['home'], 'away'=>$fixture['away'], 'kickoff'=>gmdate(DATE_ATOM,$kickoff),
         'competition'=>$competition, 'source'=>$url, 'score'=>[$regulation['home'],$regulation['away']],
-        'story'=>['goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats,'post'=>$post],
+        'story'=>['shots'=>$shots,'reviews'=>$reviews,'goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats,'post'=>$post],
     ];
 }
 
