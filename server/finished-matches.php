@@ -311,6 +311,10 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
         $cfg['_lineup_deadline'] = microtime(true) + 12;
         $list = fm_league_index($cfg,$competition,$now,$fetcher);
         $saved=$round['matches'];
+        $daily=pp_read("$dir/matchday-view-$competition.json")['visible']??[];
+        if (($daily['round']??null)===$round['round'] && ($daily['season']??null)===$round['season']) {
+            $saved=array_merge($daily['matches']??[],$saved);
+        }
         $round['matches']=[];
         foreach ($review['results'] as $i=>$fixture) foreach ($saved as $match) {
             if (abs((strtotime($match['kickoff']??'')?:0)-$fixture['kickoff']) > 7200 ||
@@ -350,7 +354,7 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
     }
 }
 
-// The day view is a presentation cache only. fm_rounds() remains closed-round
+// Verified finals can inform team form. fm_rounds() remains closed-round
 // evidence for forecasting, evaluation and calibration.
 function fm_day_groups(array $list,string $competition,DateTimeImmutable $now,array $stages=[]): array {
     $zone=new DateTimeZone('Europe/Istanbul');
@@ -387,9 +391,7 @@ function fm_day_groups(array $list,string $competition,DateTimeImmutable $now,ar
         foreach ($group['days'] as $day) {
             foreach ($day as $game) {
                 $s=$game['status'];
-                if (empty($s['finished']) || strtotime($s['utcTime'])>$now->getTimestamp()) continue 2;
-            }
-            foreach ($day as $game) {
+                if (empty($s['finished']) || strtotime($s['utcTime'])>$now->getTimestamp()) continue;
                 if (!empty($game['id']) && in_array($game['status']['reason']['short']??'',['FT','Pen','AET'],true))
                     $games['fotmob-'.$game['id']]=$game;
             }
@@ -410,7 +412,8 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
     if (!$lock) return ['status'=>'lock-unavailable'];
     try {
         if (!flock($lock,LOCK_EX|LOCK_NB)) return ['status'=>'running'];
-        $cfg['_lineup_deadline']=microtime(true)+12;
+        $cfg['_lineup_deadline']=$cfg['_finishDeadline']??microtime(true)+12;
+        $cfg['_finishPoll']=true;
         $cfg['_matchdayBudget']=(object)['remaining'=>4];
         $list=fm_league_index($cfg,$competition,$now,$fetcher);
         $stages=[];
@@ -421,7 +424,8 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
         $group=fm_day_groups($list,$competition,$now,$stages)[0]??null;
         if (!$group) return ['status'=>'waiting-for-day'];
         $closed=fm_rounds($cfg,$competition)[0]??null;
-        if ($closed && $closed['season']===$group['season'] && $closed['round']===$group['round']) return ['status'=>'archived'];
+        if ($closed && $closed['season']===$group['season'] && $closed['round']===$group['round'] &&
+            !array_diff_key($group['games'],array_column($closed['matches'],null,'id'))) return ['status'=>'archived'];
         $cache=pp_read($path);
         $previous=$cache['visible']??[];
         $same=($previous['season']??null)===$group['season'] && ($previous['round']??null)===$group['round'];
@@ -450,13 +454,14 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
             $attempts[$id]=$cache['attempts'][$id]??0;
             $pending[$id]=$fixture;
         }
-        asort($attempts);
+        // New finals first, but rotate retries for graphs published later.
+        uksort($attempts,static fn($a,$b)=>$attempts[$a]<=>$attempts[$b] ?: $pending[$b]['kickoff']<=>$pending[$a]['kickoff']);
         foreach (array_slice($attempts,0,3,true) as $id=>$_) {
             if (microtime(true)>$cfg['_lineup_deadline']-1) break;
             $attempts[$id]=$now->getTimestamp();
             try {
                 $match=fm_fetch_detail($cfg,$competition,$pending[$id],$group['games'][$id],$now,$fetcher);
-                if ($match) { $matches[$id]=$match; unset($attempts[$id]); }
+                if ($match) { $match['verifiedAt']=$now->format(DATE_ATOM); $matches[$id]=$match; unset($attempts[$id]); }
             } catch (Throwable $e) { error_log('Finished day '.$id.': '.$e->getMessage()); }
         }
         if ($matches) {
@@ -465,7 +470,17 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
                 'complete'=>false,'start'=>$group['start'],'matches'=>$matches];
         }
         $next=['visible'=>$previous,'attempts'=>$attempts,'signatures'=>$signatures];
-        if ($cache!==$next) pp_write($path,$next);
+        if (($cache['visible']??[])===$previous && isset($cache['evidence'])) {
+            $next['evidence']=$cache['evidence'];
+        } elseif (!empty($previous['matches'])) {
+            $rows=fr_verified_rows($previous,pp_read("$dir/state.json"),$now->getTimestamp());
+            if ($rows) $next['evidence']=['season'=>$previous['season'],'round'=>$previous['round'],
+                'evaluatedAt'=>$now->format(DATE_ATOM),'completedAfter'=>$now->getTimestamp(),'matches'=>$rows];
+        }
+        if ($cache!==$next) {
+            pp_write($path,$next);
+            $GLOBALS['fr_epoch'][$dir]=($GLOBALS['fr_epoch'][$dir]??0)+1;
+        }
         return ['status'=>'daily','matches'=>count($matches),'pending'=>count($attempts)];
     } finally { fclose($lock); }
 }
@@ -482,6 +497,59 @@ function fm_next_day_competition(array $cfg):string {
         pp_write($path,['next'=>($idx+1)%count(FR_COMPETITIONS)]);
         return FR_COMPETITIONS[$idx];
     } finally { fclose($lock); }
+}
+
+// Prefer matches around full time. Cron still scans every league independently.
+function fm_fast_tick(array $cfg,DateTimeImmutable $now,?string $preferred=null,?callable $fetcher=null):array {
+    $dir=$cfg['storage_dir'];
+    $file="$dir/finished-poll.json";
+    $lock=fopen($file.'.lock','c');
+    if (!$lock) return [];
+    try {
+        if (!flock($lock,LOCK_EX|LOCK_NB)) return [];
+        $clock=pp_read($file);
+        $ts=$now->getTimestamp();
+        if ($ts-($clock['last']??0)<15) return [];
+        $due=[];
+        $active=[];
+        foreach (pp_read("$dir/state.json")['matches']??[] as $m) {
+            $age=$ts-(strtotime($m['kickoff']??'')?:0);
+            if ($age>=5400 && $age<=14400) $active[$m['competitionId']??'']=true;
+        }
+        foreach (FR_COMPETITIONS as $id) {
+            [$num,$slug]=pp_public_leagues()[$id];
+            $url="https://www.fotmob.com/leagues/$num/fixtures/$slug";
+            $idx=pp_read("$dir/players-public-".hash('sha256',$url).'.json');
+            $cache=pp_read("$dir/matchday-view-$id.json");
+            $saved=array_column($cache['visible']['matches']??[],null,'id');
+            $priority=empty($cache['attempts'])?0:2;
+            if (empty($idx['page']['fixtures']['allMatches']) && isset($active[$id])) $priority=3;
+            foreach ($idx['page']['fixtures']['allMatches']??[] as $game) {
+                $status=$game['status']??[];
+                $age=$ts-(strtotime($status['utcTime']??'')?:0);
+                if ($age<5400 || $age>21600 || !empty($status['cancelled']) || !empty($status['postponed'])) continue;
+                if (!isset($saved['fotmob-'.($game['id']??'')])) $priority=3;
+            }
+            $elapsed=$ts-($clock['at'][$id]??0);
+            if ($elapsed<45) continue;
+            if (!$priority && $preferred!==$id && $elapsed<600) continue;
+            $due[$id]=($priority?400:0)+min($elapsed,300)+($preferred===$id?25:0);
+        }
+        if (!$due) return [];
+        arsort($due);
+        $clock['last']=$ts;
+        $result=[];
+        $deadline=microtime(true)+10;
+        foreach (array_slice(array_keys($due),0,2) as $id) {
+            if (microtime(true)>$deadline-2) break;
+            $clock['at'][$id]=$ts;
+            pp_write($file,$clock);
+            try {
+                $result[$id]=fm_collect_days(['_finishDeadline'=>$deadline]+$cfg,$id,$now,$fetcher);
+            } catch (Throwable $e) {error_log("Final check $id: ".$e->getMessage());}
+        }
+        return $result;
+    } finally {fclose($lock);}
 }
 
 function fm_display_rounds(array $cfg):array {
@@ -502,7 +570,12 @@ function fm_display_rounds(array $cfg):array {
         $old=$rounds[$id]??null;
         if ($old && $old['season']>$daily['season']) continue;
         if ($old && $old['season']===$daily['season']) {
-            if ($old['round']===$daily['round']) continue;
+            if ($old['round']===$daily['round']) {
+                $rows=array_column($old['matches'],null,'id');
+                foreach ($daily['matches'] as $m) $rows[$m['id']]??=$m;
+                $rounds[$id]['matches']=array_values($rows);
+                continue;
+            }
             if (str_starts_with($old['round'],'week-') && str_starts_with($daily['round'],'week-')) {
                 if ((int)substr($old['round'],5)>(int)substr($daily['round'],5)) continue;
             } elseif ($old['completedAfter']>=$daily['start']) continue;

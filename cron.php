@@ -11,12 +11,15 @@ try {
     $videoCleanup=[];
     try {$videoCleanup['retiredVideoFilesRemoved']=vd_purge_retired($cfg);}
     catch(Throwable $e) {$videoCleanup['retiredVideoCleanupError']=$e->getMessage();}
+    require_once __DIR__.'/server/finished-matches.php';
+    try {$fastFinals=fm_fast_tick($cfg,$clock);} catch(Throwable $e){$fastFinals=[];}
     $competition=FR_COMPETITIONS[((int)floor($clock->getTimestamp()/60))%count(FR_COMPETITIONS)];
     // Rotate a few due sources per minute rather than starting one long shared-hosting process.
     $force=in_array('--force',$argv,true);if(!$force){$state=pp_read($cfg['storage_dir'].'/state.json');$due=pp_due_jobs(pp_source_jobs($cfg,$clock),$state,$cfg,$clock);$cfg['_only_jobs']=array_slice(array_keys($due),0,3);unset($state);}
     try {$result=pp_update($cfg,$force);}
     catch(Throwable $e) {$result=['status'=>'refresh-error','refreshError'=>$e->getMessage()];}
     $result += $videoCleanup;
+    $result['fastFinals']=$fastFinals;
     $result['buildVersion']=pp_build_version();
     require_once __DIR__.'/server/season-data.php';require_once __DIR__.'/server/week-forecast.php';
     $clock=new DateTimeImmutable('now',new DateTimeZone($cfg['timezone']));

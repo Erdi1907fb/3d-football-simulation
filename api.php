@@ -6,11 +6,18 @@ header('Content-Type: application/json; charset=utf-8');header('X-Content-Type-O
 $action=$_GET['action']??'daily';$method=$_SERVER['REQUEST_METHOD']??'GET';
 try{
     if(!is_string($action))throw new InvalidArgumentException('Invalid action');$cfg=pp_config();$now=new DateTimeImmutable('now',new DateTimeZone($cfg['timezone']));
-    if(in_array($action,['refresh','prepare'],true)){
+    if(in_array($action,['refresh','prepare','finished-refresh'],true)){
         header('Cache-Control: no-store');
         if($method!=='POST'){http_response_code(405);header('Allow: POST');echo '{"error":"post_required"}';exit;}
         if(($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site'){http_response_code(403);echo '{"error":"same_site_only"}';exit;}
         if(isset($_SERVER['HTTP_ORIGIN'])){$host=parse_url($_SERVER['HTTP_ORIGIN'],PHP_URL_HOST);$expected=explode(':',$_SERVER['HTTP_HOST']??'')[0];if(!$host||strcasecmp($host,$expected)!==0){http_response_code(403);echo '{"error":"same_site_only"}';exit;}}
+        if($action==='finished-refresh'){
+            require_once __DIR__.'/server/finished-matches.php';
+            $preferred=$_GET['competition']??null;
+            fm_fast_tick($cfg,$now,is_string($preferred)?$preferred:null);
+            echo '{"ok":true}';
+            exit;
+        }
         if($action==='prepare' && ($_GET['shared']??null)==='1'){
             $id=$_GET['id']??'';
             if(!is_string($id)||!preg_match('/^[a-f0-9]{24}$/',$id))throw new InvalidArgumentException('Invalid fixture');
@@ -30,11 +37,11 @@ try{
         $out=s3_shared_replay($state,$id,$cfg,$now);
         if(!$out){http_response_code(409);$out=['error'=>'shared_replay_not_ready'];}
     }elseif($method==='GET' && $action==='finished-matches'){
-        header('Cache-Control: public, max-age=30');
+        header('Cache-Control: no-store');
         require_once __DIR__.'/server/finished-matches.php';
         $out=['rounds'=>fm_display_rounds($cfg),'supported'=>FR_COMPETITIONS];
     }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
-        header('Cache-Control: public, max-age=30');
+        header('Cache-Control: no-store');
         $id=$_GET['competition']??'ucl';
         if(!is_string($id)||!fr_supported($id))throw new InvalidArgumentException('Unknown competition');
         require_once __DIR__.'/server/live-review.php';

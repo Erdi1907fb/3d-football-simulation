@@ -223,7 +223,13 @@ function fr_global_review_rows(string $dir, int $cutoff): array {
     static $loaded=[];
     if(($loaded[$dir]??-1)!==$epoch){unset($records[$dir]);$loaded[$dir]=$epoch;}
     if (!isset($records[$dir])) foreach (array_merge(FR_COMPETITIONS,defined('DC_FEEDS')?array_keys(DC_FEEDS):[]) as $competition) {
-        $records[$dir][$competition] = pp_read("$dir/forecast-review-$competition.json")['rounds'] ?? [];
+        $review=pp_read("$dir/forecast-review-$competition.json");
+        $rounds=$review['rounds']??[];
+        $partial=pp_read("$dir/matchday-view-$competition.json")['evidence']??null;
+        // Only confirmed matches contribute to team form. Full-round training stays separate.
+        if ($partial && !isset($rounds[$partial['round']]) &&
+            ($review['season']??$partial['season'])===$partial['season']) $rounds[$partial['round']]=$partial;
+        $records[$dir][$competition]=$rounds;
     }
     $all = [];
     foreach ($records[$dir] as $competition=>$rounds) $all[] = fr_recent_review_rows($rounds,$cutoff,$competition);
@@ -319,6 +325,10 @@ function fr_public_round(array $round): array {
 
 function fr_archive_rows(array $round, array $state, int $cutoff): array {
     if (empty($round['complete']) || $round['completedAfter'] > $cutoff) return [];
+    return fr_verified_rows($round,$state,$cutoff);
+}
+
+function fr_verified_rows(array $round,array $state,int $cutoff):array {
     $pair = static fn($home,$away) => pp_shared_fixture_team(['name'=>$home]).'|'.pp_shared_fixture_team(['name'=>$away]);
     $predictions = [];
     foreach ($state['predictions']??[] as $p) {

@@ -1,3 +1,7 @@
+## V410 · Codex
+
+T-590. Doğrulanmış maçları takım formunda kullan. Tam tur kapanınca ara kayıt aynı tura eklenmez. Tur eğitimi, maç öncesi tahminler ve 90 dakika skor doğrulaması korunur.
+
 ## V409 · Codex
 
 T-589. Dolgu ve kontur parlaklığını istatistiklere özel sınırla. Saha ve momentum eğrisinin renklerini koru.

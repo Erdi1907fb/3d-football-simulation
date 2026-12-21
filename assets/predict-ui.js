@@ -100,35 +100,54 @@
   const hhmm = iso => new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(11, 16);
   const dayName = (d, lang) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-  $('prLoad').onclick = async () => {
-    if (busy || building) return;
-    if (finished) {
-      $('prLoad').disabled = true;
-      status(tr('Sonuç arşivi yükleniyor…', 'Loading the results archive…'));
-      try {
+  let archiveLoading=false;
+  async function refreshArchive(background=false){
+    if(!finished||archiveLoading||busy||building||playing)return;
+    archiveLoading=true;
+    if(!background){
+      $('prLoad').disabled=true;
+      status(tr('Sonuç arşivi yükleniyor…','Loading results…'));
+    }
+    try{
+      const preferred=isMixed()?mixedLeagues[0]:$('prComp').value;
+      const update=fetch('api.php?action=finished-refresh&competition='+encodeURIComponent(preferred||''),{method:'POST',cache:'no-store'}).catch(()=>null);
+      async function readArchive(){
         const response = await fetch('api.php?action=finished-matches', { cache: 'no-store' });
         if (!response.ok) throw Error(response.status);
         const { rounds, supported = [] } = await response.json();
+        if(busy||building||playing)return;
         archiveLeagues = supported;
-        all = rounds.flatMap(round => {
+        const next = rounds.flatMap(round => {
           const c = P.competitionFor({ id:round.competition });
           return c ? round.matches.map(match => ({
             ...match, round:round.round, season:round.season, siteLeague:true,
             league:{ id:c.id, name:c.tr, priority:c.id === 'ucl' ? 0 : 1 }
           })) : [];
         });
+        // Keep a working selection when a new round rolls over mid-edit.
+        const ids=new Set(next.map(m=>m.id));
+        for(const m of all)if(picked.includes(m.id)&&!ids.has(m.id))next.push(m);
+        const changed=all.length!==next.length||next.some((m,i)=>m.id!==all[i]?.id||m.score?.join()!==all[i]?.score?.join());
+        all=next;
         $('prLoaded').textContent = tr(all.length + ' maç · ' + rounds.length + ' turnuva',
           all.length + ' matches · ' + rounds.length + ' competitions');
-        renderComps();
-        status(all.length ? tr('Turnuvayı, günü ve maçları seç.', 'Choose a competition, day and matches.')
-          : tr('Henüz grafiği hazır maç yok.', 'No matches with momentum data are available yet.'));
-      } catch {
-        status(tr('Sonuç arşivi alınamadı.', 'Could not load the results archive.'));
-      } finally {
-        $('prLoad').disabled = false;
+        if(changed)renderComps(true);
       }
-      return;
+      if(!all.length)await readArchive();
+      await update;
+      await readArchive();
+      if(!background&&!preds.length)status(all.length?tr('Turnuvayı, günü ve maçları seç.','Choose a competition, day and matches.'):
+        tr('Henüz grafiği hazır maç yok.','No matches with momentum data are available yet.'));
+    }catch{
+      if(!background)status(tr('Sonuç arşivi alınamadı.','Could not load the results archive.'));
+    }finally{
+      archiveLoading=false;
+      $('prLoad').disabled=false;
     }
+  }
+  $('prLoad').onclick = async () => {
+    if (busy || building) return;
+    if (finished) return refreshArchive();
     $('prLoad').disabled = true; status(tr('Bülten yükleniyor…', 'Loading the bulletin…'));
     const base = Date.now() + 3 * 3600000, dates = [];
     for (let i = 0; i < DAYS; i++) dates.push(new Date(base + i * 86400000).toISOString().slice(0, 10));
@@ -179,10 +198,15 @@
     for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, round:m.round, n: 0 }); map.get(k).n++; }
     return [...map.values()].sort((a, b) => (b.site - a.site) || /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(b.name) - /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(a.name) || a.prio - b.prio || a.name.localeCompare(b.name, 'tr'));
   }
-  function renderComps() {
+  function renderComps(preserve=false) {
+    const prior=$('prComp').value;
     const sel = $('prComp'); sel.textContent = '';
     for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = (finished ? competitionName(P.competitionFor(c)) + ' · ' + roundLabel(c.round) : c.name) + ' (' + c.n + ')'; sel.append(o); }
     sel.disabled = !all.length;
+    if(preserve){
+      if([...sel.options].some(o=>o.value===prior))sel.value=prior;
+      renderFilters(true);return;
+    }
     picked = []; mixedLeagues = []; preds = [];
     renderFilters(); renderPreds(); prepareVideo();
   }
@@ -205,7 +229,7 @@
     image.className = 'mix-emblem';
     return image;
   }
-  function renderFilters() {
+  function renderFilters(preserve=false) {
     $('prCompControl').hidden = isMixed();
     $('prMixLeagues').hidden = !isMixed();
     if (isMixed()) {
@@ -228,7 +252,7 @@
         label.append(input, emblem(c), name); list.append(label);
       }
     }
-    renderDays();
+    renderDays(preserve);
   }
   function orderedMatches(ids) {
     const allInScope = compMatches(), byId = new Map(allInScope.map(m => [m.id, m]));
@@ -1413,7 +1437,13 @@
   });
   setInterval(() => { if (!finished && review.open && !document.hidden) loadReview(true); }, 60 * 1000);
   if (!finished) loadReview();
-  else { review.open = false; void $('prLoad').onclick(); }
+  else {
+    review.open=false;
+    void refreshArchive();
+    const poll=()=>{if(!document.hidden)void refreshArchive(true)};
+    setInterval(poll,60000);
+    document.addEventListener('visibilitychange',poll);
+  }
   draw();
   window.Next90PredictStudio = { get state() { return { all, picked, preds, video }; }, set clock(v) { clock = v; draw(); } };
 })();

@@ -38,7 +38,8 @@ function lr_public_score(array $status):?array {
 function lr_latest(array $cfg,string $competition,array $closed,DateTimeImmutable $now,?callable $results=null,?callable $publicFixtures=null):?array {
     $dir=$cfg['storage_dir'];
     $fallback=fr_visible_review($cfg,$competition,$closed,$now);
-    $seed=pp_read(__DIR__.'/../assets/seasons/2026-27.json')[$competition]??[];
+    $cfg['_finishPoll']=true;
+    $seed=$competition==='pt.1'?pp_read(__DIR__.'/../assets/seasons/pt.1.json'):pp_read(__DIR__.'/../assets/seasons/2026-27.json')[$competition]??[];
     if (!$seed) return $fallback;
     $season=ss_latest_snapshot($seed,pp_read("$dir/season-$competition.json")['data']??null);
     $state=pp_read("$dir/state.json");
@@ -50,6 +51,11 @@ function lr_latest(array $cfg,string $competition,array $closed,DateTimeImmutabl
             $byPair[lr_pair($m['home'],$m['away'])][$bucket][]=$m;
     }
 
+    $verified=pp_read("$dir/matchday-view-$competition.json")['visible']??[];
+    $finals=[];
+    if (($verified['season']??null)===$season['season']) foreach ($verified['matches']??[] as $m) {
+        $finals[lr_pair(['name'=>$m['home']],['name'=>$m['away']])][]=$m;
+    }
     $calendar=fr_rounds($season,$state['matches']??[]);
     $priorRound=($fallback['season']??null)===$season['season']?($fallback['round']??''):'';
     $priorWeek=str_starts_with($priorRound,'week-')?(int)substr($priorRound,5):0;
@@ -84,6 +90,9 @@ function lr_latest(array $cfg,string $competition,array $closed,DateTimeImmutabl
             $kick=$public['kickoff']??($knownKick?:$kick);
             if (!$kick || $kick>$cut || !empty($status['awarded'])) continue;
             $pubScore=lr_public_score($status);
+            foreach ($finals[$key]??[] as $m) {
+                if (abs(strtotime($m['kickoff'])-$kick)<=7200) $pubScore??=fr_score($m['score']);
+            }
             $knownScore=$week||($known['providerStatus']??'')==='STATUS_FULL_TIME'?fr_score($known['result']??null):null;
             $baseScore=$week?fr_score($row['score']??null):null;
             $confirmed=$public!==null||!empty($known['timeConfirmed'])||$knownScore!==null||$baseScore!==null;
@@ -104,7 +113,7 @@ function lr_latest(array $cfg,string $competition,array $closed,DateTimeImmutabl
         $paths[$day]='live-results?sportId=1&date='.$day;
     }
     $days=[];
-    try {$feeds=$results||!$paths?[]:idd_get_many(array_values($paths),$cfg,$now,90,'idd_results_compact');}
+    try {$feeds=$results||!$paths?[]:idd_get_many(array_values($paths),$cfg,$now,45,'idd_results_compact');}
     catch (Throwable $e) {$feeds=[];}
     foreach ($paths as $day=>$path) {
         try {$days[$day]=$results?$results($day)['events']??[]:$feeds[$path]['data']['events']??[];}

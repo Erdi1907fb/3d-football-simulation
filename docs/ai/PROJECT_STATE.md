@@ -1,3 +1,7 @@
+## V410 · Codex
+
+T-590. Bitmiş maç arşivi 10 turnuvada maç bazında çalışır. Açık ve boşta sayfa 60 saniyede bir kontrol yapar. Cron olağan sıraya ek olarak bitiş saatine yakın ligleri öne alır.
+
 ## V409 · Codex
 
 T-589. Tek maç baskı görünümündeki sayıların kontrastı ve çubuk boyları telefon okunurluğu için ayarlanır. Forma seçimleri bağımsız kalır.

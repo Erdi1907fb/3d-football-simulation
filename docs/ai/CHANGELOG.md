@@ -1,3 +1,7 @@
+## V410 · Codex
+
+T-590. Gün sonu bekleme kaldırıldı. Kısıtlı POST yenilemesi, arşiv ve rapor güncellemesi, Portekiz sezon okuma ve 16. hafta Süper Lig verisi. tests/v399.php ve tests/v410.php.
+
 ## V409 · Codex
 
 T-589. Sayılar büyütüldü, göstergeler piksel sınırına hizalandı. tests/v409.cjs katalogda 1728 sıralı renk örneğini denetler.

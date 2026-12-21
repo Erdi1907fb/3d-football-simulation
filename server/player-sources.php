@@ -17,6 +17,7 @@ function pp_public_page(string $url,array $cfg,DateTimeImmutable $now,?callable 
  static $calls=0,$start=null;$start=$start??microtime(true);
  if(!preg_match('~^https://www\.fotmob\.com/(?:leagues/\d+/(?:table|fixtures)/[a-z0-9-]+|teams/\d+/squad/[a-z0-9-]+|matches/[a-z0-9-]+/[a-z0-9]+)$~D',$url))throw new RuntimeException('Invalid public page URL');
  $path=$cfg['storage_dir'].'/players-public-'.hash('sha256',$url).'.json';$old=pp_read($path);$at=strtotime($old['fetchedAt']??'')?:0;$ttl=str_contains($url,'/fixtures/')?300:(str_contains($url,'/leagues/')?21600:(str_contains($url,'/teams/')?900:90));
+ if(!empty($cfg['_finishPoll']))$ttl=min($ttl,40);
  if($at&&$at<=$now->getTimestamp()&&$now->getTimestamp()-$at<$ttl)return $old;
  try{
   if(isset($cfg['_lineup_deadline'])&&microtime(true)>$cfg['_lineup_deadline']-1)throw new RuntimeException('Lineup deadline');

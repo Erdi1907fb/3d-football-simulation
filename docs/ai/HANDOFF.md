@@ -1,3 +1,7 @@
+## V410 · Codex
+
+T-590. V409 → V410 yerel testte 697 dosya eşleşti. Trabzonspor–Kocaelispor 0–1, FotMob 5904839, 91 nokta. Tarayıcıda üç mod ve seçim koruma test edildi. Hostinger zamanlayıcısının çalışma sıklığı doğrulanmadı.
+
 ## V409 · Codex
 
 T-589. V407 ve V408 kurulumlarından V409 yerel geçişi 697 dosya eşleşti. İki sayfada kısa 1080p60 ve 1440p60 MP4 kontrol edildi.
