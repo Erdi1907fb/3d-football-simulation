@@ -173,7 +173,7 @@ function fr_context(array $m,array $history,DateTimeImmutable $now): array {
     foreach ($clubs as $s=>$club) {
         $t=$tables[$s]??[]; $played=$t['played']??null;
         $total=$cup?($comp==='uecl'?6:8):max(0,((int)($t['teams']??0)-1)*2);
-        $remaining=$played!==null&&$total>0&&!$stage?max(0,$total-(int)$played):null;
+        $remaining=$played!==null&&$total>0&&(!$stage||($stage['stage']??'')==='league-phase')?max(0,$total-(int)$played):null;
         $pressure=null;
         if ($remaining!==null&&$remaining>0) {
             if ($cup && isset($t['gapTop8'],$t['gapTop24'])) {
@@ -468,9 +468,9 @@ function fr_play_profile(string $dir,array $match,int $cut):array {
     $token=$dir.'|'.($GLOBALS['fr_epoch'][$dir]??0).'|'.$cut;
     if (!isset($cache[$token])) {
         $index=[];$seen=[];$bias=[];
-        $collect=static function($rounds)use(&$index,&$seen,$fields,&$bias,$cut){
+        $collect=static function($rounds,bool $partial=false)use(&$index,&$seen,$fields,&$bias,$cut){
             foreach($rounds as $r){
-                if(empty($r['complete'])||empty($r['completedAfter'])||max($r['completedAfter'],$r['metricsAt']??0)>=$cut)continue;
+                if((!$partial&&empty($r['complete']))||empty($r['completedAfter'])||max($r['completedAfter'],$r['metricsAt']??0)>=$cut)continue;
                 $age=$cut-$r['completedAfter'];
                 if($age>365*86400)continue;
                 foreach($r['metricReview']??[] as $k=>$row){
@@ -499,6 +499,16 @@ function fr_play_profile(string $dir,array $match,int $cut):array {
             }
         };
         foreach(FR_COMPETITIONS as $code)$collect(pp_read("$dir/finished-$code.json")['rounds']??[]);
+        // Include verified individual games without closing a round or training twice.
+        foreach(FR_COMPETITIONS as $code){
+            $daily=pp_read("$dir/matchday-view-$code.json")['visible']??[];
+            foreach($daily['matches']??[] as $m){
+                $verified=strtotime($m['verifiedAt']??'');
+                $kick=strtotime($m['kickoff']??'');
+                if(!$kick||!$verified||$verified<$kick+7200||$verified>=$cut)continue;
+                $collect([['competition'=>$code,'completedAfter'=>$verified,'matches'=>[$m]]],true);
+            }
+        }
         // Use only reviewed fixtures for the bundled starter round. The private archive takes precedence.
         if(is_file("$dir/forecast-review-ucl.json")){
             $review=pp_read("$dir/forecast-review-ucl.json");
@@ -658,9 +668,10 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     $unchanged=max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9;
     if($unchanged && empty($p['scoreSelection']['policy']))return $p;
     $cal=$early['calibration']??[];
-    if ($unchanged && ($p['scoreSelection']['policy']??'')===PP_SCENARIO_POLICY_V2 &&
+    $representative=isset($p['quality']['modelVersion'])||($p['scoreSelection']['policy']??'')===PP_REPRESENTATIVE_POLICY;
+    if ($unchanged && ($p['scoreSelection']['policy']??'')===($representative?PP_REPRESENTATIVE_POLICY:PP_SCENARIO_POLICY_V2) &&
         ($p['scoreSelection']['calibration']??[])==$cal) return $p;
-    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal);
+    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal,$representative);
     $p=array_replace($p,pp_distribution($rates['home'],$rates['away'],$cal));
     if ($unchanged && $scenario['score']===($p['publishedScore']??null)) {
         $p['scoreSelection']=$scenario['selection'];

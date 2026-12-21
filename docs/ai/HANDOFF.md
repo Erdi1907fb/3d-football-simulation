@@ -1,3 +1,7 @@
+## V412 · Codex
+
+T-592. V411 → V412. Hostinger local 697/697, mobile and desktop installer passed. Cup source unchanged.
+
 ## V411 · Codex
 
 T-591. V410 → V411 kurulum ve indirme testleri başarılı. Üç sonuç modu tarayıcıda kontrol edildi.

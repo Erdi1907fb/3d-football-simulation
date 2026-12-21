@@ -78,12 +78,21 @@
     const p2 = published?.away ?? C.gridP(grid, (h, a) => h < a);
     // Fallback fixtures use the complete joint distribution. A shared
     // forecast always takes precedence over this deterministic sample.
-    let u = rng(hash('score|' + match.id + '|' + match.home))(), best={h:0,a:0,p:grid[0][0]};
-    sample: for(let h=0;h<grid.length;h++)for(let a=0;a<grid[h].length;a++){
-      const p=grid[h][a];
-      if((u-=p)<=0){best={h,a,p};break sample;}
+    let best;
+    if (fc?.score) {
+      const h = +fc.score.home, a = +fc.score.away;
+      best = {h,a,p:grid[h]?.[a] || 0};
+    } else {
+      const weights=grid.map((row,h)=>row.map((p,a)=>{
+        const tail=Math.max(0,Math.abs(h-a-(lh-la))-1.25);
+        return p**1.22*(h>a?p1:h<a?p2:px)**.45*Math.exp(-.11*tail**2);
+      }));
+      let u=rng(hash('score|' + match.id + '|' + match.home))()*weights.flat().reduce((x,y)=>x+y,0);
+      best={h:0,a:0,p:grid[0][0]};
+      sample: for(let h=0;h<grid.length;h++)for(let a=0;a<grid[h].length;a++){
+        if((u-=weights[h][a])<=0){best={h,a,p:grid[h][a]};break sample;}
+      }
     }
-    if (fc && fc.score) { const h = +fc.score.home, a = +fc.score.away; best = { h, a, p: (grid[h] && grid[h][a]) || 0 }; }
     const st = match.stats || {};
     const info = {
       lh: Math.round(lh * 100) / 100, la: Math.round(la * 100) / 100, p1, px, p2, source,

@@ -173,7 +173,8 @@ function pp_distribution(float $h, float $a,array $cal=[]): array {
     return ['probabilities' => $p, 'goalDistribution'=>array_map(fn($v)=>$v/$sum,$totals), 'scoreSelection'=>['policy'=>'most-likely-exact-score','probability'=>$best/$sum,'forcedHighScores'=>false], 'mostLikelyScore' => $score, 'modelOdds' => ['home' => round(1 / $p['home'], 2), 'draw' => round(1 / $p['draw'], 2), 'away' => round(1 / $p['away'], 2), 'label' => 'MODEL']];
 }
 const PP_SCENARIO_POLICY_V2='calibrated-score-v393';
-function pp_scenario_score_v2(float $h,float $a,int $seed,?array $level=null,array $cal=[]):array {
+const PP_REPRESENTATIVE_POLICY="representative-v412";
+function pp_scenario_score_v2(float $h,float $a,int $seed,?array $level=null,array $cal=[],bool $representative=false):array {
  // Division evidence already adjusts the rates. Draw once from the same
  // joint law as the odds, conditioned on the renderer's 0..10 domain.
  $ph=pp_poisson($h,10);$pa=pp_poisson($a,10);
@@ -184,9 +185,16 @@ function pp_scenario_score_v2(float $h,float $a,int $seed,?array $level=null,arr
     $out[$o]+=$v;$cells[]=[$i,$j,$v,$o];
  }
  $mass=array_sum($out);
- $u=(hexdec(substr(hash('sha256','score-law|'.$seed),0,8))+.5)/4294967296*$mass;
- foreach($cells as [$i,$j,$v,$o])if(($u-=$v)<=0)break;
- return ['score'=>['home'=>$i,'away'=>$j],'selection'=>['policy'=>PP_SCENARIO_POLICY_V2,
+ // Presentation only. Keep the calibrated forecast intact and every supported score possible.
+ $weights=[];
+ foreach($cells as [$i,$j,$v,$o]){
+    $tail=max(0,abs(($i-$j)-($h-$a))-1.25);
+    $weights[]=$representative ? $v**1.22*$out[$o]**.45*exp(-.11*$tail**2) : $v;
+ }
+ $total=$representative?array_sum($weights):$mass;
+ $u=(hexdec(substr(hash('sha256','score-law|'.$seed),0,8))+.5)/4294967296*$total;
+ foreach($cells as $index=>[$i,$j,$v,$o])if(($u-=$weights[$index])<=0)break;
+ return ['score'=>['home'=>$i,'away'=>$j],'selection'=>['policy'=>$representative?PP_REPRESENTATIVE_POLICY:PP_SCENARIO_POLICY_V2,'selectionProbability'=>$weights[$index]/$total,
     'supportCheck'=>'joint-law','probability'=>$v/$mass,'resultProbability'=>$out[$o]/$mass,
     'forcedHighScores'=>false,'calibration'=>$cal]];
 }
@@ -335,6 +343,7 @@ $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home
             $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$args=[(float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']];
             if($v2)$args[]=$prediction['forecastReview']['early']['divisionEvidence']??null;
             if($v2)$args[]=$prediction['forecastReview']['early']['calibration']??[];
+            if($v2)$args[]=true;
             $scenario=($v2?'pp_scenario_score_v2':'pp_scenario_score')(...$args);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'A reproducible model-weighted scenario; the modal exact score and broader outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);
     if(pp_official_locked($prediction,$now))$prediction['officialLocked']=true;
     return $prediction;

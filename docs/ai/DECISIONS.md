@@ -1,3 +1,7 @@
+## V412 · Codex
+
+T-592. Keep forecast mass separate from representative seeded score. Preserve locks. No Cup feed switch. Partial retrospective on 688 fixtures improved mean log loss 0.9998 to 0.9887 but TR regressed 0.8723 to 0.8758. Monitor draw and wide margin frequency.
+
 ## V411 · Codex
 
 T-591. Biten maçların paylaşım metni seçili takımları ve turnuvaları içerir. Kaynak ve marka satırı eklenmez.

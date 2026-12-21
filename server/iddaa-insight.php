@@ -434,7 +434,9 @@ function iq_model(array $T): array {
         if ($venue && $venue['played'] >= 2) { $x = $venue['played'] / ($venue['played'] + 4); $parts[] = [$x * 1.0, ($k === 'for' ? $venue['gfPerGame'] : $venue['gaPerGame']) / $avg]; }
         if ($all && $all['played'] >= 2) { $x = $all['played'] / ($all['played'] + 4); $parts[] = [$x * 0.8, ($k === 'for' ? $all['gfPerGame'] : $all['gaPerGame']) / $avg]; }
         if (($form['n'] ?? 0) >= 3) { $parts[] = [0.6 * $scale * $form['n'] / ($form['n'] + 5), ($k === 'for' ? $form['gf'] : $form['ga']) / $avg]; }
-        $parts[] = [0.25, 1.0]; // league-average prior
+        // Venue, season and recent records overlap. Shrink sparse samples towards the league.
+        $games=max((int)($all['played']??0),(int)($form['n']??0));
+        $parts[] = [0.35+5/($games+4), 1.0];
         $s = 0; foreach ($parts as [$x, $v]) { $s += $x * $v; $w += $x; }
         return iq_clip($s / $w, 0.35, 2.6);
     };
@@ -455,9 +457,30 @@ function iq_model(array $T): array {
     $morale = function ($f) { if (($f['n'] ?? 0) < 3) return 0.0; $m = ($f['ppg'] - 1.4) / 1.6; $s = $f['streak']; if ($s['len'] >= 3) $m += ($s['type'] === 'W' ? 0.15 : ($s['type'] === 'L' ? -0.15 : 0)); return iq_clip($m, -1, 1); };
     $mH = $scaleH * $morale($formH); $mA = $scaleA * $morale($formA);
     $mul('form', exp(0.06 * $mH - 0.03 * $mA), exp(0.06 * $mA - 0.03 * $mH), ['moraleHome' => iq_r($mH), 'moraleAway' => iq_r($mA)]);
-    // Motivation: who needs the points more.
+    // Rank, points and goal difference describe the same table. Use one signal
+    // and compare it with the strength gap already built into the goal rates.
+    $th=$H['table']??[];$ta=$A['table']??[];
+    $size=(int)($th['teams']??0);
+    $games=min((int)($th['played']??0),(int)($ta['played']??0));
+    $progress=0.;
+    if ($size>=6 && $size===($ta['teams']??0) && $games>=3 &&
+        isset($th['rank'],$ta['rank'],$th['ppg'],$ta['ppg']) &&
+        min($th['rank'],$ta['rank'])>=1 && max($th['rank'],$ta['rank'])<=$size) {
+        $progress=min(1,$games/($size===36?8:2*($size-1)));
+        $rank=($ta['rank']-$th['rank'])/($size-1);
+        $points=iq_clip(($th['ppg']-$ta['ppg'])/1.6,-1,1);
+        $gd=static fn($r)=>(($r['gf']??0)-($r['ga']??0))/max(1,$r['played']);
+        $diff=iq_clip(($gd($th)-$gd($ta))/2.8,-1,1);
+        $strength=.38*$rank+.42*$points+.20*$diff;
+        $trust=$games/($games+7)*($size===36?.55:1);
+        $adjust=iq_clip($trust*(.37*$strength-.12*log($lh/$la)),-.13,.13);
+        $mul('standings',exp($adjust),exp(-$adjust),['rankGap'=>$ta['rank']-$th['rank'],
+            'pointsPerGameGap'=>iq_r($th['ppg']-$ta['ppg']),'sample'=>$games,'progress'=>iq_r($progress)]);
+    }
+    // Reduce the influence of the relegation/title zone well before the run-in.
     $vH = $H['table']['motivation'] ?? null; $vA = $A['table']['motivation'] ?? null;
-    if ($vH !== null && $vA !== null) $mul('motivation', exp(0.05 * ($vH - $vA)), exp(0.05 * ($vA - $vH)), ['motivationHome' => $vH, 'motivationAway' => $vA]);
+    $stakes=.05*$progress**2;
+    if ($vH !== null && $vA !== null) $mul('motivation', exp($stakes * ($vH - $vA)), exp($stakes * ($vA - $vH)), ['motivationHome' => $vH, 'motivationAway' => $vA]);
     // XI strength (probable/announced lineup vs the squad's best eleven by season output).
     $xH = $H['squad']['xi']['strength'] ?? null; $xA = $A['squad']['xi']['strength'] ?? null;
     if ($xH !== null || $xA !== null) { $xH ??= 1.0; $xA ??= 1.0; $mul('lineup', pow(max(0.75, $xH), 0.3) * pow(max(0.75, $xA), -0.08), pow(max(0.75, $xA), 0.3) * pow(max(0.75, $xH), -0.08), ['xiHome' => $xH, 'xiAway' => $xA]); }

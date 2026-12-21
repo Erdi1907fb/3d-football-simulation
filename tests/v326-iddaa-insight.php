@@ -136,6 +136,8 @@ $noOdds = function (string $url) use ($fetch, $id) { $d = $fetch($url); if (str_
 [$e4, $used4] = pp_iq_pipeline($m, [], $cfg2, $now, $noOdds, PHP_INT_MAX, true);
 ok($used4 && !isset($e4['authorizedInputs']['marketOdds']), 'insight without a price');
 $p4 = pp_build_prediction($e4, [], $now);
+ok(!empty($p4['officialLocked']) && !pp_iq_market_retry($p4,$m,$now), 'official score stays locked without odds');
+$p4['officialLocked']=false;
 ok(empty($p4['quality']['inputs']['marketOdds']) && pp_iq_market_retry($p4, $m, $now), 'priceless forecast is provisional');
 ok(!pp_iq_market_retry($p4 + ['weeklyPublished' => true], $m, $now) && !pp_iq_market_retry(['marketCheckedAt' => $now->format(DATE_ATOM)] + $p4, $m, $now) && !pp_iq_market_retry($p4, $m, new DateTimeImmutable('@' . ($kick - 1800))), 'published, recently checked or about to start: untouched');
 // V329: a priced iddaa forecast is re-checked for team news, but rebuilt only when the news moved.
@@ -169,12 +171,12 @@ $xi = idl_pick_xi($rows, '4-2-3-1', null); ok(is_array($xi) && count($xi) === 11
 // often, the weaker side still wins sometimes, a huge margin between close sides is rare but possible; old forecasts are purged once.
 foreach ([[2.20, 1.42, 'home'], [1.30, 1.60, 'away']] as [$h, $a, $fav]) {
     $r = ['home' => 0, 'draw' => 0, 'away' => 0]; $big = 0;
-    for ($s = 1; $s <= 3000; $s++) { $x = pp_scenario_score_v2($h, $a, $s)['score']; $r[$x['home'] > $x['away'] ? 'home' : ($x['home'] === $x['away'] ? 'draw' : 'away')]++; if (abs($x['home'] - $x['away']) >= 4) $big++; }
+    for ($s = 1; $s <= 3000; $s++) { $x = pp_scenario_score_v2($h, $a, $s, null, [], true)['score']; $r[$x['home'] > $x['away'] ? 'home' : ($x['home'] === $x['away'] ? 'draw' : 'away')]++; if (abs($x['home'] - $x['away']) >= 4) $big++; }
     $dog = $fav === 'home' ? 'away' : 'home';
     ok($r[$fav] > $r[$dog] && $r[$dog] > 150 && $r['draw'] > 150, "xG $h-$a: favourite usually wins, upsets and draws happen " . json_encode($r));
     ok($big > 0 && $big < 150, "xG $h-$a: 4+ goal margins rare but not impossible ($big/3000)");
 }
-ok(pp_scenario_score_v2(2.2, 1.42, 77) === pp_scenario_score_v2(2.2, 1.42, 77), 'same fixture seed → same score (studio and 11v11 agree)');
+ok(pp_scenario_score_v2(2.2, 1.42, 77, null, [], true) === pp_scenario_score_v2(2.2, 1.42, 77, null, [], true), 'same fixture seed → same score (studio and 11v11 agree)');
 ok(pp_distribution(2.20, 1.42)['scoreSelection']['policy'] === 'most-likely-exact-score', 'distribution keeps the plain modal score (informational)');
 $st = ['predictions' => ['old' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-legacy']], 'played' => ['kickoff' => gmdate('c', $now->getTimestamp() - 86400), 'result' => ['home' => 1, 'away' => 0]], 'new' => ['kickoff' => gmdate('c', $now->getTimestamp() + 86400), 'quality' => ['modelVersion' => 'pp-iddaa-insight-1'], 'scoreSelection' => ['policy' => PP_SCENARIO_POLICY_V2]]]];
 $st2 = pp_iq_purge_legacy($st, $cfg, $now); ok(!isset($st2['predictions']['old']) && isset($st2['predictions']['played'], $st2['predictions']['new']) && $st2['iddaaSystem'] === 328, 'legacy forecasts purged once');

@@ -797,19 +797,35 @@
           Math.exp(-r*r)*(.92+.08*Math.cos(v*6+u*3+t*2));
         return Math.min(42+152*v,4+ridge*(.4+.6*Math.sin(v*Math.PI*.77))+6*Math.sin(u*10+v*3-t*3)+3*Math.sin(u*15-v*11+t*2));
       }
-      const point=(u,v)=>[44+584*u,496+182*v-height(u,v)];
+      // Interpolate between ordered heights so a wave cannot fold over a stripe.
+      const point=(u,v)=>{
+        const top=height(u,0),bottom=height(u,1);
+        const middle=Math.min(top+74,Math.max(bottom-74,height(u,.5)));
+        const lift=v<.5?top+2*v*(middle-top):middle+(2*v-1)*(bottom-middle);
+        return [44+584*u,496+182*v-lift];
+      };
       function curve(fn,n=48){
         c.beginPath();
         for(let i=0;i<=n;i++){const [u,v]=fn(i/n);c.lineTo(...point(u,v));}
       }
       c.save();c.fillStyle='#050b15';c.fillRect(44,500,584,189);
+      // One continuous screen-space boundary shared by all six stripes.
+      // Extend beyond both edges, including the trough below a raised front.
+      const boundary=[];
+      for(let i=0;i<=96;i++){
+        const v=i/96;
+        const [x,y]=point(edge(v),v);
+        boundary.push([x,Math.max(y,(boundary.at(-1)?.[1]??400)+.25)]);
+      }
       for(let k=0;k<6;k++){
         const a=k/6,b=(k+1)/6;
         curve(u=>[u,a]);
         for(let i=48;i>=0;i--)c.lineTo(...point(i/48,b));
         c.closePath();c.save();c.clip();
         c.fillStyle=kits[0][k%2];c.fillRect(43,410,588,290);
-        curve(v=>[edge(v),v],42);c.lineTo(629,700);c.lineTo(629,405);c.closePath();
+        c.beginPath();c.moveTo(boundary[0][0],405);
+        for(const [x,y] of boundary)c.lineTo(x,y);
+        c.lineTo(boundary.at(-1)[0],700);c.lineTo(629,700);c.lineTo(629,405);c.closePath();
         c.fillStyle=kits[1][k%2];c.fill();
         const light=c.createLinearGradient(44,0,628,0);
         for(let i=0;i<=24;i++){
@@ -836,7 +852,7 @@
       mark(v=>[.5,v]);mark(z=>[.5+.087*Math.cos(2*Math.PI*z),.5+.135*Math.sin(2*Math.PI*z)],60);
       c.restore();
     }
-    function fieldFrame(c,t,review){
+    function fieldFrame(c,t,review,cover){
       const m=preds[0].match,names=[m.home,m.away],clock=minuteAt(t);
       const pending=review&&review.age<decisionAt;
       const mm=pending?Math.max(0,review.tick-.0001):clock+1e-7;
@@ -860,6 +876,7 @@
       };
       // Keep header and footer inside the shared Reels / Shorts viewport.
       background(c,t);
+      if(cover)profileInset(c);
       c.save();c.scale(1.5,1.5);c.translate(0,24);
       const glow=c.createRadialGradient(312,202,8,312,202,470);
       glow.addColorStop(0,hexA(th.accent,.22));glow.addColorStop(1,hexA(th.accent,0));
@@ -1077,16 +1094,22 @@
         draw:(ctx,time)=>{const [t,r]=position(time);drawFrame(ctx,t,false,r)},
         matchClock:time=>matchClock(position(time)[0])};
     }
+    // The centred 3:4 profile crop of a portrait cover spans y=240..1680.
+    function profileInset(ctx){
+      ctx.translate(100,211);
+      ctx.scale(.88,.88);
+    }
     function drawFrame(ctx, t, cover, review=null) {
       t = clamp(t, 0, duration);
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
-      if(pressureView){fieldFrame(ctx,t,review);ctx.restore();return}
+      if(pressureView){fieldFrame(ctx,t,review,cover);ctx.restore();return}
       background(ctx, t);
       if(!single&&!cover&&decisions.length&&t>=boardEnd){
         decisionBoard(ctx,t);ctx.restore();return;
       }
       if (single) {
+        if(cover)profileInset(ctx);
         singleDraw(ctx, t);
         if (!finished) footer(ctx, t, 1551);
       }
