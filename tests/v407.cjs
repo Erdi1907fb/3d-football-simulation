@@ -7,8 +7,18 @@ for(const [home,away] of [['Kasımpaşa','Fenerbahçe'],['Athletic Bilbao','Real
  console.log(home,away,v.kits,v.options.map(x=>x.length));
  assert.notEqual(v.kits[0][1],v.kits[1][1]);
  for(const i of [0,1])for(const k of v.options[i]){
-   v.choices[i]={variant:k.variant,order:k.order};
-   assert.deepEqual(club(m).pair[i],k);
+   const other=1-i;
+   for(const opponent of [{},...v.options[other].map(({variant})=>({variant}))]){
+     v.choices[other]=opponent;
+     v.choices[i]={};
+     const before=club(m).pair[other];
+     for(const change of [{variant:k.variant},{variant:k.variant,order:k.order},{}]){
+       v.choices[i]=change;
+       const after=club(m).pair;
+       assert.deepEqual(after[other],before,home+' / '+away+' changed opponent');
+       if(change.order!=null)assert.deepEqual(after[i],k);
+     }
+   }
  }
 }
 const catalog=window.SekmeCatalog, d=window.SekmeKitSelection.distance;

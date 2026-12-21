@@ -1,3 +1,7 @@
+## V408 · Codex
+
+T-588. Tek maçta iki tarafın forma seçimi ve renk sırası bağımsız. Otomatik seçeneği yalnız ilgili tarafı başlangıç tercihine döndürür.
+
 ## V407 · Codex
 
 T-587. Tek maç baskı görünümünde iki takımın forması ve çizgi/dolgu sırası maç bazında sekmede değiştirilebilir. Katalog ve arma renkleri kullanılır.

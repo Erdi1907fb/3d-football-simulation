@@ -1,3 +1,7 @@
+## V408 · Codex
+
+T-588. Manuel forma için otomatik renk sırasını rakibin başlangıç renklerine göre çöz. Rakibin sonradan yaptığı seçimleri kullanma.
+
 ## V407 · Codex
 
 T-587. Grafik dolgusu ve saha renk çiftlerini birlikte karşılaştır. Forma tercihi maç kaydına yazılmaz. Gol öncesi yükselme sadece animasyondur. Lig logosunda turnuva kimliği önceliklidir.

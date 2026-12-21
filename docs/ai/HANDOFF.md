@@ -1,3 +1,7 @@
+## V408 · Codex
+
+T-588. V407 → V408 yerel kurulum 697 dosya eşleşti. Tahmin ve bitmiş maçlarda diğer takımın seçimini sabit tutan mobil genişlik testi, kısa 1080p60 ve 1440p60 MP4 başarılı.
+
 ## V407 · Codex
 
 T-587. V406 → V407 yerel kurulum 697 dosya eşleşti. Mobil genişlikte iki sayfada forma/sıra ve yerel lig logosu kontrol edildi. 1080p60 ve 1440p60 kısa MP4 alındı. Canlı kurulumu kullanıcı yapacak.

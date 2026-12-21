@@ -1,3 +1,7 @@
+## V408 · Codex
+
+T-588. V407’de rakibin otomatik renklerini değiştiren hatayı giderdik. tests/v407.cjs her iki yönde seçim ve sıfırlamayı denetler.
+
 ## V407 · Codex
 
 T-587. İki taraf için bağımsız forma ve renk sırası, otomatik kontrast, daha belirgin gol dalgası ve sonuçlarda lig logosu. tests/v407.cjs renk kontrolleri.

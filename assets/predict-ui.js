@@ -924,7 +924,16 @@
       if(!team.id&&!palette.length)palette.push(i?0xffbb52:0x4dcafb,i?0x732642:0x163065);
       return kitCandidates(team,palette,d);
     });
-    const pair=choosePair(options,choices,d);
+    // Only the initial contrast calculation is shared. Resolve each override
+    // against the original defaults, never against the other side's edits.
+    const defaults=choosePair(options,[{},{}],d);
+    const pair=choices.map(({variant,order},i)=>{
+      if(!variant)return defaults[i];
+      const kit=options[i].filter(k=>k.variant===variant);
+      if(order!=null)return kit.find(k=>k.order===order)??defaults[i];
+      if(variant===defaults[i].variant)return defaults[i];
+      return choosePair(i?[[defaults[0]],kit]:[kit,[defaults[1]]],[{},{}],d)[i];
+    });
     return {choices,options,pair,kits:pair.map(k=>[kitHex(k.edge),kitHex(k.fill)])};
   }
   function showKitControls(model,locked){
