@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl'];
+const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','pt.1','fr.1','ucl','uel','uecl'];
 require_once __DIR__.'/availability.php';
 require_once __DIR__.'/score-calibration.php';
 function fr_supported(string $id):bool{return in_array($id,FR_COMPETITIONS,true)||isset(DC_FEEDS[$id]);}
@@ -448,6 +448,7 @@ function fr_play_profile(string $dir,array $match,int $cut):array {
         'es.1'=>[5.37,4.15,13.12,10.57,4.58,3.55,12.25,12.48,2.16,2.32,.10,.10],
         'de.1'=>[5.45,4.19,14.20,11.60,5.02,4.22,10.47,10.95,1.82,2.04,.08,.10],
         'it.1'=>[5.17,4.14,13.13,10.92,4.29,3.78,12.18,12.82,1.72,2.10,.09,.10],
+        'pt.1'=>[5.23,4.30,12.87,10.77,4.38,3.79,14.23,13.83,2.36,2.56,.11,.12],
         'fr.1'=>[4.91,4.44,13.34,11.36,4.96,4.35,11.93,12.09,1.80,1.95,.10,.11],
     ][$comp]??[5.25,4.4,13.6,11.3,4.8,4,11.7,12,2,2.2,.09,.10];
     $fields=['corners'=>30,'shots'=>55,'onTarget'=>35,'fouls'=>55,'yellow'=>15,'red'=>5,'expected'=>10,'possession'=>90,'passes'=>1200,'offsides'=>20,'penalties'=>6,'missed'=>6];
@@ -1003,7 +1004,7 @@ function fr_competition(string $name):?string {
     $labels=['ucl'=>'uefa sampiyonlar ligi|uefa champions league','uel'=>'uefa avrupa ligi|uefa europa league',
         'uecl'=>'uefa (?:avrupa )?konferans ligi|uefa (?:europa )?conference league','tr.1'=>'(?:turkiye |trendyol )?super lig',
         'en.1'=>'(?:ingiltere )?premier lig(?:ue|e)?','es.1'=>'(?:ispanya )?la ?liga',
-        'de.1'=>'(?:almanya )?bundesliga','it.1'=>'(?:italya )?serie a','fr.1'=>'(?:fransa )?ligue 1'];
+        'de.1'=>'(?:almanya )?bundesliga','it.1'=>'(?:italya )?serie a','pt.1'=>'(?:portekiz )?(?:premier lig|primeira liga)|liga portugal(?: betclic)?','fr.1'=>'(?:fransa )?ligue 1'];
     foreach ($labels as $id=>$pattern) if (preg_match('/^(?:'.$pattern.')$/',$v)) return $id;
     return null;
 }

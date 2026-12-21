@@ -1,3 +1,7 @@
+## V405 · Codex
+
+T-585. History Studio arma ve portre çerçeveleri kaldırıldı. Puan ve şampiyonluk tabloları kayarak geçiyor. Rekabette maç başına gol farkı eklendi. Portekiz ortak tahmin, bülten ve sezon desteği. Testler v405.php, v405.cjs, v401.cjs, v404.cjs, v400.php ve v396.php.
+
 ## V404 · Codex
 
 T-584. Oyuncu, şampiyonluk, sezon, ikili rekabet ve dönemler arası simülasyon videoları. TR/EN başlık ve açıklama, portre MP4.

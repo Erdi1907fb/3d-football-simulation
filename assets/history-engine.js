@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const leagues={'TUR-SL':'Süper Lig','ENG-PL':'Premier League','ESP-LL':'La Liga','ITA-SA':'Serie A','DEU-BL':'Bundesliga','FRA-L1':'Ligue 1','UEFA-CL':'European Cup / UCL'};
+const leagues={'TUR-SL':'Süper Lig','ENG-PL':'Premier League','ESP-LL':'La Liga','ITA-SA':'Serie A','DEU-BL':'Bundesliga','FRA-L1':'Ligue 1','PRT-PL':'Liga Portugal','UEFA-CL':'European Cup / UCL'};
 const aliases={
  'FK Crvena zvezda':'Crvena Zvezda','AFC Ajax':'Ajax','FC Porto':'Porto','Deportivo de A Coruña':'RC Deportivo','Lille OSC':'LOSC','R.C. Lens':'RC Lens','Racing Club de Lens':'RC Lens',
  'Galatasaray S.K.':'Galatasaray','Fenerbahçe Istanbul':'Fenerbahçe','Beşiktaş J.K.':'Beşiktaş','İstanbul Başakşehir':'Başakşehir','Kasımpaşa SK':'Kasımpaşa',
@@ -11,7 +11,12 @@ const aliases={
 };
 function club(n){return aliases[n]||n.replace(/ F\.C\.$/,'').replace(/ FC$/,'')}
 const season=y=>y+'/'+String(+y+1).slice(-2);
-function parse(data,rows){
+function parse(data,rows,pt=typeof module==='object'?require('./history-portugal.json'):null){
+ if(pt){
+  Object.assign(aliases,pt.aliases);
+  data={...data,titles:{...data.titles,'PRT-PL':pt.titles},logos:{...data.logos,...pt.logos}};
+  rows=rows.concat(pt.matches);
+ }
  const games={},tables={},logos={};
  for(const [n,url] of Object.entries(data.logos))logos[club(n)]=url;
  for(const [l,date,h,a,x,y,md] of rows){

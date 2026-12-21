@@ -20,7 +20,7 @@ function pp_preserve_team(?array $fresh,?array $old):?array {
  if($retained)$fresh['source']['retainedFields']=['fields'=>$retained,'asOf'=>$old['source']['asOf']??null,'reason'=>'provider-field-unavailable'];return $fresh;
 }
 function pp_players_enabled(array $m):bool{return ($m['date']??'')>='2026-10-21';}
-function pp_players_code(array $m):?string{return ['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'][$m['competitionId']??'']??null;}
+function pp_players_code(array $m):?string{return ['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','pt.1'=>'por.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'][$m['competitionId']??'']??null;}
 function pp_players_json(string $url,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):array{
  static $requests=0,$started=null;$started=$started??microtime(true);$path=$cfg['storage_dir'].'/players-source-'.hash('sha256',$url).'.json';$cache=pp_read($path);$stamp=strtotime($cache['fetchedAt']??'');
  $ttl=strpos($url,'/summary?')!==false?90:(strpos($url,'/roster')!==false?900:1800);

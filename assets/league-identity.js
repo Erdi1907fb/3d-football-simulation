@@ -14,6 +14,7 @@
     'es.1': { tr: 'LALIGA EA SPORTS', en: 'LALIGA EA SPORTS', upTr: 'LALIGA EA SPORTS', upEn: 'LALIGA EA SPORTS', accent: '#ff5058', dark: '#161719' },
     'it.1': { tr: 'Serie A Enilive', en: 'Serie A Enilive', upTr: 'SERIE A ENILIVE', upEn: 'SERIE A ENILIVE', accent: '#00d2ff', dark: '#063eab' },
     'de.1': { tr: 'Bundesliga', en: 'Bundesliga', upTr: 'BUNDESLIGA', upEn: 'BUNDESLIGA', accent: '#e90028', dark: '#16191b' },
+    'pt.1':{tr:'Liga Portugal',en:'Liga Portugal',upTr:'LIGA PORTUGAL',upEn:'LIGA PORTUGAL',accent:'#ffcc35',dark:'#132340',logo:'assets/competitions/pt.1.png'},
     'fr.1': { tr: 'Ligue 1 McDonald’s', en: 'Ligue 1 McDonald’s', upTr: 'LIGUE 1 MCDONALD’S', upEn: 'LIGUE 1 MCDONALD’S', accent: '#dcff01', dark: '#101b44' },
     ucl: { tr: 'UEFA Şampiyonlar Ligi', en: 'UEFA Champions League', upTr: 'UEFA ŞAMPİYONLAR LİGİ', upEn: 'UEFA CHAMPIONS LEAGUE', accent: '#36a9ff', dark: '#041267' },
     uel: { tr: 'UEFA Avrupa Ligi', en: 'UEFA Europa League', upTr: 'UEFA AVRUPA LİGİ', upEn: 'UEFA EUROPA LEAGUE', accent: '#ff8500', dark: '#111111' },

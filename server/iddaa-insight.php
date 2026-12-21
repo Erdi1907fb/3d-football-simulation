@@ -176,6 +176,7 @@ function iq_competition_key(string $name, string $code = ''): string {
         'tr.1' => ['sl', 'super lig', 'turkiye super lig', 'trendyol super lig'],
         'en.1' => ['pl', 'premier lig', 'premier league', 'ingiltere premier lig', 'ingiltere premier ligi'],
         'es.1' => ['la liga', 'laliga', 'ispanya la liga'],
+        'pt.1' => ['portekiz premier lig','liga portugal','primeira liga','portekiz primeira liga','liga portugal betclic'],
         'fr.1' => ['l1', 'ligue 1', 'fransa ligue 1'],
         'it.1' => ['serie a', 'italya serie a'],
         // "Bundesliga" also appears for Salzburg. Require the country on ambiguous names.
@@ -774,7 +775,7 @@ function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now,
     $p = 'events?st=1&type=0&version=0'; $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact')[$p] ?? null; $out = [];
     if (!$list) return [];
     [$leagues] = idd_meta($cfg, $now, null);
-    $state = pp_read($cfg['storage_dir'].'/state.json');
+    $state = pp_live_schedule_recovery(pp_read($cfg['storage_dir'].'/state.json'),$now);
     $want = array_flip(array_map('intval', $ids));
     foreach ($list['data'] ?? [] as $e) {
         $eventId = (int)$e['i'];

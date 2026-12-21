@@ -7,6 +7,7 @@ const images=new Map(),themes={
  'es.1':{bg:'#20100f',panel:'#321b18',accent:'#ff7966',stripe:'#c53c32',motif:'bars'},
  'de.1':{bg:'#1d0b0e',panel:'#321016',accent:'#ff5967',stripe:'#b41e2d',motif:'slash'},
  'it.1':{bg:'#06192d',panel:'#0b2944',accent:'#6bc9ff',stripe:'#085bba',motif:'bars'},
+ 'pt.1':{bg:'#101e36',panel:'#132340',accent:'#ffcc35',stripe:'#dd9416',motif:'bars'},
  'fr.1':{bg:'#08172d',panel:'#10243e',accent:'#d4fa52',stripe:'#3f6893',motif:'bars'},
  'tr.1':{bg:'#1b0b11',panel:'#2b141f',accent:'#ff6a81',stripe:'#9d1c39',motif:'slash'}};
 function club(id,r){return r.teams.find(t=>t.id===id)||{id,name:id};}

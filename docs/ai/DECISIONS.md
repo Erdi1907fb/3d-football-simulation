@@ -1,3 +1,7 @@
+## V405 · Codex
+
+T-585. Portekiz başlangıç penceresi yalnız tarihli sonuçları kullanır. 14 yeni kulüp için ESPN armaları ve çevrimdışı küçük kopyalar. OpenFootball sezonları ve ESPN tarih eşlemesi. Açık pazarı olmayan kupa maçı uydurulmaz. Sıralama ağırlığı değişmedi.
+
 ## V404 · Codex
 
 T-584. Kupa yılları bitiş yılıdır. Lig puanları maçlardan, averaj ve gol sırasıyla hesaplanır. İdari cezalar hariçtir. Tarihsel simülasyonlar ligler arası güç düzeltmesi olmadan ayrı tutulur ve tahmin geçmişine yazmaz.

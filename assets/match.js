@@ -818,6 +818,7 @@ const competitionNames={
  'en.1':['Premier Lig','Premier League','English Premier League'],
  'es.1':['LALIGA EA SPORTS','LALIGA EA SPORTS','La Liga','LaLiga'],
  'de.1':['Bundesliga','Bundesliga'],
+ 'pt.1':['Liga Portugal','Liga Portugal','Portekiz Premier Lig'],
  'fr.1':["Ligue 1 McDonald’s","Ligue 1 McDonald’s",'Ligue 1'],
  'it.1':['Serie A Enilive','Serie A Enilive','Serie A'],
  ucl:['UEFA Şampiyonlar Ligi','UEFA Champions League','Şampiyonlar Ligi'],
@@ -834,7 +835,7 @@ function competitionKey(fixture){
  return id&&competitionNames[id]?id:Object.keys(competitionNames).find(k=>competitionNames[k].some(n=>n.toLocaleLowerCase('tr-TR').replace(/^(uefa|fifa)\s+/,'')===name.trim().toLocaleLowerCase('tr-TR').replace(/^(uefa|fifa)\s+/,'')))||null;
 }
 function competitionName(fixture,lang='tr'){const key=competitionKey(fixture);return key?competitionNames[key][lang==='en'?1:0]:typeof fixture==='string'?fixture:fixture?.competition||'';}
-function competitionLogo(fixture,thumbnail=false){const key=competitionKey(fixture);if(key==='concept')return 'assets/concept/trophy.png?v=79';if(!key||key==='world')return null;if(key&&(typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{})[key])return 'assets/competitions/'+key+'.png?v=380';const path='assets/competitions/'+(thumbnail?'thumbs/':'')+key+'.png';return (typeof window!=='undefined'&&window.SEKME_COMPETITION_LOGOS?.[path])||path+'?v=126';}
+function competitionLogo(fixture,thumbnail=false){const key=competitionKey(fixture);if(key==='pt.1')return 'assets/competitions/pt.1.png';if(key==='concept')return 'assets/concept/trophy.png?v=79';if(!key||key==='world')return null;if(key&&(typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{})[key])return 'assets/competitions/'+key+'.png?v=380';const path='assets/competitions/'+(thumbnail?'thumbs/':'')+key+'.png';return (typeof window!=='undefined'&&window.SEKME_COMPETITION_LOGOS?.[path])||path+'?v=126';}
 const goalLedgerCache=new Map();
 function safeBuild(seed,options={}){
  if(options.simulationMode==='free'){const base=safeBuild(seed,{...options,simulationMode:'analysis',targetScore:[0,0],goalLedger:undefined});return FreeFootball.create(seed,options,base);}
@@ -847,7 +848,7 @@ function createMatch(seed,options={}){
  return options.mode==='official'&&options.simulationMode!=='free'&&options.fixture?.videoTie&&Knockout
    ? Knockout.extend(base,options,safeBuild) : base;
 }
-const sharedCompetitions=new Set([...Object.keys(typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{}),'tr.1','en.1','es.1','de.1','it.1','fr.1','ucl','uel','uecl']);
+const sharedCompetitions=new Set([...Object.keys(typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{}),'tr.1','en.1','es.1','de.1','it.1','pt.1','fr.1','ucl','uel','uecl']);
 function isSharedReplay(fixture){return sharedCompetitions.has(fixture?.competitionId);}
 function officialReplayOptions(replay,teams,lineups,preMatchDuration=10){
  const fixture=replay.fixture,locked=Players.applyFixtureLock(lineups,fixture);

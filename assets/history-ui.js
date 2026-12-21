@@ -99,7 +99,19 @@ const cache=new Map();
 async function image(src){
  if(!src)return null;
  if(!cache.has(src))cache.set(src,new Promise(resolve=>{
-  const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;
+  const img=new Image();img.onload=()=>{
+   try{
+    const tmp=document.createElement('canvas'),k=Math.min(1,480/Math.max(img.width,img.height));
+    const w=tmp.width=Math.ceil(img.width*k),h=tmp.height=Math.ceil(img.height*k),c=tmp.getContext('2d');
+    c.drawImage(img,0,0,w,h);
+    const px=c.getImageData(0,0,w,h).data;
+    let l=w,r=-1,b=-1,t=h;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(px[(y*w+x)*4+3]>16){
+     l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=y;
+    }
+    if(r>=l)img.crop=[l/k,t/k,(r-l+1)/k,(b-t+1)/k];
+   }finally{resolve(img)}
+  };img.onerror=()=>resolve(null);img.src=src;
  }));
  return cache.get(src)
 }
@@ -108,7 +120,8 @@ async function preview(){
  try{
   const project=H.build(data,{mode,lang,...values,...options});
   const names=new Set([values.a,values.b,...project.frames.flatMap(f=>f.rank?.slice(0,9).map(t=>t.n)||[])].filter(Boolean));
-  const art={avatar:await image('assets/next90sim-avatar.svg')};
+  const comp={'TUR-SL':'tr.1','PRT-PL':'pt.1','ITA-SA':'it.1','ENG-PL':'en.1','FRA-L1':'fr.1','ESP-LL':'es.1','DEU-BL':'de.1','UEFA-CL':'ucl'}[project.options.l];
+  const art={competition:comp&& !['players','what'].includes(mode)?await image('assets/competitions/'+comp+'.png'):null,avatar:await image('assets/next90sim-avatar.svg')};
   await Promise.all([...names].map(async n=>art[n]=await image(mode==='players'?data.faces[n]:data.logos[n])));
   if(id!==serial)return;
   film=project;images=art;elapsed=0;paint();
@@ -152,8 +165,8 @@ $('export').onclick=async()=>{
 };
 try{
  const get=async url=>{const r=await fetch('assets/'+url);if(!r.ok)throw Error(url);return r.json()};
- const [d,encoded]=await Promise.all([get('history-data.json?v=404'),get('quiz/matches.json?v=404'),document.fonts.load('40px Barlow')]);
+ const [d,encoded,pt]=await Promise.all([get('history-data.json?v=404'),get('quiz/matches.json?v=404'),get('history-portugal.json?v=405'),document.fonts.load('40px Barlow')]);
  const matches=await new Response(new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
- data=H.parse(d,matches);render()
+ data=H.parse(d,matches,pt);render()
 }catch(e){message(tr('Arşiv açılamadı. ','Archive unavailable. ')+e.message)}
 })();

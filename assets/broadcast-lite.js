@@ -9,6 +9,7 @@
     'en.1': ['Premier Lig', 'Premier League', 'English Premier League'],
     'es.1': ['LALIGA EA SPORTS', 'LALIGA EA SPORTS', 'La Liga', 'LaLiga'],
     'de.1': ['Bundesliga', 'Bundesliga'],
+    'pt.1':['Liga Portugal','Liga Portugal','Portekiz Premier Lig'],
     'fr.1': ['Ligue 1 McDonald’s', 'Ligue 1 McDonald’s', 'Ligue 1'],
     'it.1': ['Serie A Enilive', 'Serie A Enilive', 'Serie A'],
     ucl: ['UEFA Şampiyonlar Ligi', 'UEFA Champions League', 'Şampiyonlar Ligi'],

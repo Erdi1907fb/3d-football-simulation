@@ -29,6 +29,7 @@ function pp_config(): array {
     $local = __DIR__ . '/../config.php';
     if (is_file($local)) $cfg = array_replace($cfg, require $local);
     // One calendar window for list, publication and replay, including existing installs.
+    $cfg['leagues']['pt.1']=['expected_matches'=>306,'name'=>'Liga Portugal','timezone'=>'Europe/Lisbon','all'=>true];
     $cfg['publish_ahead_days'] = 7;
     $cfg['keep_archive_days'] = max(1095,(int)$cfg['keep_archive_days']);
     $cfg['big_match_ahead_days'] = 5;
@@ -136,6 +137,12 @@ function pp_normalize(array $doc, string $league, string $season, array $meta, s
         if (!is_array($m) || !pp_valid_date($m['date'] ?? null)) continue;
         $home = $m['team1'] ?? ''; $away = $m['team2'] ?? '';
         if (!is_string($home) || !is_string($away) || trim($home) === '' || trim($away) === '' || $home === $away || strlen($home) > 120 || strlen($away) > 120) continue;
+        if($league==='pt.1'){
+            static $pt=null;
+            $pt??=pp_read(__DIR__.'/../assets/portugal.json');
+            $home=$pt[$home]??$home;
+            $away=$pt[$away]??$away;
+        }
         $home=pp_team($home)['name'];$away=pp_team($away)['name'];$kickoff = null; $date = $m['date'];
         if (isset($m['time']) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $m['time'])) {
             $dt = new DateTimeImmutable($date . ' ' . $m['time'], new DateTimeZone($meta['timezone']));
@@ -356,7 +363,17 @@ function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $n
         if (!$fixture || !fr_supported($fixture['competitionId']) ||
             !in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD','iddaa'],true) || !pp_forecast_eligible($fixture,$now)) return null;
         $state['matches'][$id]=$fixture;
+        // On first install the scheduled league collector may not have run yet.
+        // Use only the dated, completed Portuguese results in this calculation.
         $history=array_values($state['matches']);
+        if($fixture['competitionId']==='pt.1'){
+            $local=pp_read(__DIR__.'/../assets/pt-window.json');
+            $known=array_fill_keys(array_map('pp_fixture_identity',$history),true);
+            foreach($local['history']??[] as $row){
+                if($row['competitionId']!=='pt.1'||empty($row['result'])||isset($known[pp_fixture_identity($row)]))continue;
+                if(strtotime($row['kickoff'])+9000<min($now->getTimestamp(),strtotime($fixture['kickoff'])))$history[]=$row;
+            }
+        }
         // Reuse cached evidence and the scheduled forecast builder. Provider refresh remains with cron.
         $analysis=array_replace($cfg,['analysis_network_enabled'=>false,'passing_request_budget'=>0]);
         [$enriched]=pp_iq_pipeline($fixture,$history,$analysis,$now,null,0,true);

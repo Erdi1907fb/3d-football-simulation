@@ -3,6 +3,7 @@ const styles=Object.freeze({
  'tr.1':Object.freeze({key:'tr.1',name:'Trendyol Süper Lig',accent:'#e92b35',dark:'#13161e',light:'#ffffff',secondary:'#e92b35',domestic:true}),
  'it.1':Object.freeze({key:'it.1',name:'Serie A',accent:'#00d2ff',dark:'#063eab',light:'#ffffff',secondary:'#00d2ff',domestic:true}),
  'es.1':Object.freeze({key:'es.1',name:'LALIGA EA SPORTS',accent:'#ff5058',dark:'#161719',light:'#ffffff',secondary:'#ff5058',domestic:true,lightPanel:true}),
+ 'pt.1':Object.freeze({key:'pt.1',name:'Liga Portugal',accent:'#ffcc35',dark:'#132340',light:'#ffffff',secondary:'#ffcc35',domestic:true}),
  'fr.1':Object.freeze({key:'fr.1',name:'Ligue 1',accent:'#dcff01',dark:'#101b44',light:'#ffffff',secondary:'#dcff01',domestic:true}),
  'de.1':Object.freeze({key:'de.1',name:'Bundesliga',accent:'#e90028',dark:'#16191b',light:'#ffffff',secondary:'#e90028',domestic:true,lightPanel:true})
 });let assets={};

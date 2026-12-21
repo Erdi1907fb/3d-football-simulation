@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Small cached monthly feeds. Date ranges are not supported by this soccer endpoint.
 function pp_live_jobs(array $cfg,DateTimeImmutable $now):array {
  if(!($cfg['live_sources_enabled']??false))return [];
- $codes=['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'];
+ $codes=['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','pt.1'=>'por.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'];
  $names=['ucl'=>'Şampiyonlar Ligi','uel'=>'Avrupa Ligi','uecl'=>'Konferans Ligi','unl'=>'UEFA Uluslar Ligi','intl'=>'Uluslararası Hazırlık Maçı'];$jobs=[];
  $local=$now->setTimezone(new DateTimeZone('Europe/Istanbul'));$months=[$local->format('Ym')];foreach([$local->setTime(0,0)->setTimezone(new DateTimeZone('UTC'))->format('Ym'),$local->modify('+7 days')->setTime(23,59)->setTimezone(new DateTimeZone('UTC'))->format('Ym')]as$month)if(!in_array($month,$months,true))$months[]=$month;
  foreach($months as$i=>$month)foreach($codes as$league=>$code){
@@ -100,8 +100,12 @@ function pp_overlay_live(array $all,array $sources,array $jobs,array $checks):ar
 // Restore a short, verified schedule while the hosting provider gets HTTP 403.
 // A current provider fixture, an existing score, or a cancellation wins over the snapshot.
 function pp_live_schedule_recovery(array $state,DateTimeImmutable $now):array {
- static $seed=null;
- $seed??=pp_read(__DIR__.'/../assets/espn-fixture-window-v291.json');
+ static $legacy=null,$pt=null;
+ $legacy??=pp_read(__DIR__.'/../assets/espn-fixture-window-v291.json');
+ $pt??=pp_read(__DIR__.'/../assets/pt-window.json');
+ return pp_merge_window(pp_merge_window($state,$now,$legacy),$now,$pt);
+}
+function pp_merge_window(array $state,DateTimeImmutable $now,array $seed):array{
  $at=strtotime($seed['generatedAt']??'');
  $age=$at?$now->getTimestamp()-$at:PHP_INT_MAX;
  if($age<0||$age>7*86400)return $state;

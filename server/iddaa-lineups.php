@@ -72,6 +72,14 @@ function idl_team_same(string $a, string $b): bool {
     $na = pp_public_name($a); $nb = pp_public_name($b);
     if ($na !== '' && $na === $nb) return true;
     // V327: iddaa writes Turkish exonyms (Sporting Lizbon, Bayern Münih, Slavia Prag, Kızılyıldız); compare their canonical forms.
+    static $portugal=null;
+    if($portugal===null){
+        $portugal=[];
+        foreach(pp_read(__DIR__.'/../assets/portugal.json') as $label=>$club)
+            $portugal[trim(idl_fold($label))]=$club;
+    }
+    $left=$portugal[trim(idl_fold($a))]??null;
+    if($left!==null&&$left===($portugal[trim(idl_fold($b))]??null))return true;
     $ka = idl_canon($a); $kb = idl_canon($b);
     if ($ka !== '' && $ka === $kb) return true;
     if ($ka !== '' && $kb !== '' && $ka !== $kb) return false;

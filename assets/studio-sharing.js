@@ -182,6 +182,7 @@
       [/^(?:es\.1|(?:İspanya )?La\s?Liga)$/i, 'La Liga', 'La Liga'],
       [/^(?:de\.1|(?:Almanya )?Bundesliga)$/i, 'Bundesliga', 'Bundesliga'],
       [/^(?:it\.1|(?:İtalya )?Serie A)$/i, 'Serie A', 'Serie A'],
+      [/^(?:pt\.1|Portekiz Premier Lig|Liga Portugal|Primeira Liga)$/i, 'Liga Portugal','Liga Portugal'],
       [/^(?:fr\.1|(?:Fransa )?Ligue 1)$/i, 'Ligue 1', 'Ligue 1']
     ];
     return names.find(([pattern]) => pattern.test(name))?.[en ? 2 : 1] ?? name;

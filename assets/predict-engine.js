@@ -409,6 +409,7 @@
     { re: /^İspanya La Liga$/i, key: 'liga', logo: 'assets/competitions/es.1.png', tr: 'LA LİGA', en: 'LALIGA', bg: ['#262626', '#0b0b0b'], accent: '#ff4b44', accent2: '#ffffff', home: '#ff4b44', away: '#ffd23f', streak: ['#ff4b44', '#ffd23f', '#ffffff'] },
     { re: /^İtalya Serie A$/i, key: 'seriea', logo: 'assets/competitions/it.1.png', tr: 'SERIE A', en: 'SERIE A', bg: ['#04224a', '#020b1a'], accent: '#2fb8ff', accent2: '#ffffff', home: '#2fb8ff', away: '#9be15d', streak: ['#2fb8ff', '#9be15d', '#ffffff'] },
     { re: /^Almanya Bundesliga$/i, key: 'bl', logo: 'assets/competitions/de.1.png', tr: 'BUNDESLİGA', en: 'BUNDESLIGA', bg: ['#2a0306', '#0b0b0b'], accent: '#ff2b2b', accent2: '#ffffff', home: '#ff3b3b', away: '#f0f0f0', streak: ['#ff2b2b', '#ffffff', '#ff9a9a'] },
+    { re: /^(?:Portekiz Premier Lig|Liga Portugal(?: Betclic)?|(?:Portekiz |Portuguese )?Primeira Liga)$/i, key:'ptl',logo:'assets/competitions/pt.1.png',tr:'LIGA PORTUGAL',en:'LIGA PORTUGAL',bg:['#142c50','#070e1b'],accent:'#ffcc35',accent2:'#ffffff',home:'#ffcc35',away:'#56ceea',streak:['#ffcc35','#ffcc35','#56ceea'] },
     { re: /^Fransa Ligue 1$/i, key: 'l1', logo: 'assets/competitions/fr.1.png', tr: 'LIGUE 1', en: 'LIGUE 1', bg: ['#0e1e33', '#050b14'], accent: '#dae025', accent2: '#ffffff', home: '#dae025', away: '#7fd6ff', streak: ['#dae025', '#7fd6ff', '#ffffff'] },
     { re: /^UEFA Uluslar Ligi|^UEFA Nations League/i, key: 'unl', logo: 'assets/competitions/unl.png', tr: 'ULUSLAR LİGİ', en: 'NATIONS LEAGUE', bg: ['#0a1f3d', '#040b17'], accent: '#5ad1ff', accent2: '#ffffff', home: '#5ad1ff', away: '#c3e9ff', streak: ['#5ad1ff', '#ffffff', '#2f7fd0'] },
   ];
@@ -426,6 +427,7 @@
     ['es.1', 'liga', 'La Liga', 'La Liga', /^(?:İspanya |Spanish )?La\s?Liga$/i],
     ['de.1', 'bl', 'Bundesliga', 'Bundesliga', /^(?:Almanya |German )?Bundesliga$/i],
     ['it.1', 'seriea', 'Serie A', 'Serie A', /^(?:İtalya |Italian )?Serie A$/i],
+    ['pt.1','ptl','Liga Portugal','Liga Portugal',THEMES.find(t=>t.key==='ptl').re],
     ['fr.1', 'l1', 'Ligue 1', 'Ligue 1', /^(?:Fransa |French )?Ligue 1$/i],
     ['ucl', 'ucl', 'UEFA Şampiyonlar Ligi', 'UEFA Champions League', /^(?:UEFA )?(?:Şampiyonlar Ligi|Champions League)$/i],
     ['uel', 'uel', 'UEFA Avrupa Ligi', 'UEFA Europa League', /^(?:UEFA )?(?:Avrupa Ligi|Europa League)$/i],

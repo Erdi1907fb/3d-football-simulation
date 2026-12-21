@@ -1,3 +1,7 @@
+## V405 · Codex
+
+T-585. Liga Portugal pt.1, ESPN por.1, FotMob 61, İddaa 566. 18 takım, 306 maç. History lig arşivi 2018/19–2024/25, şampiyonlar 1973–2025. Oyuncu karşılaştırması altı ligle sınırlı.
+
 ## V404 · Codex
 
 T-584. History Studio history.html üzerinden açılır. 248 oyuncu, 64 tam sezon, yedi şampiyonluk serisi. Oyuncu verisi tools/history-data.py ile Kaggle player-scores arşivinden yeniden hazırlanır.

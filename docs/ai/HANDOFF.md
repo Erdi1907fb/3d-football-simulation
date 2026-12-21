@@ -1,3 +1,7 @@
+## V405 · Codex
+
+T-585. V404 → V405 kurulumunda 697 dosya doğrulandı. 5 History modu mobil Chromium 720p H264/AAC. Canlı kurulum kullanıcıda. 21 Aralık kontrolünde İddaa 1983 için açık karşılaşma yoktu.
+
 ## V404 · Codex
 
 T-584. V402 ve V403 üzerine 677 dosya eşleşti. Beş MP4 mobil Chromium 720p30, oyuncu örneği masaüstü Chromium 1440p60 ve AAC doğrulandı. Fiziksel iPhone testi yapılmadı. tests/v404.cjs ile veri testleri. Kurulum kullanıcıda.
