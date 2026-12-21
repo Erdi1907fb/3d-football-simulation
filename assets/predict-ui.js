@@ -1021,15 +1021,28 @@
     }) : [];
     if (finished && s) {
       const english = s.lang === 'en';
-      const fixtures = matches.map(m => m.home + ' - ' + m.away);
-      const heading = english ? 'Match Results' : 'Maç Sonuçları';
-      const title = (matches.length === 1 ? fixtures[0] : (s.groups?.length > 1 ? '' :
-        (P.competitionFor(s.preds[0].match.league)?.[s.lang] || '') + ' | ') + heading) + ' ⚽';
-      const intro = english ? 'Follow how the match unfolded, from the opening whistle to the final minutes.'
-        : 'İlk düdükten son dakikaya kadar maçın nasıl değiştiğini izle.';
-      const tags = english ? '#Football #MatchResults #FootballStats #MatchAnalysis #Next90Sim'
-        : '#Futbol #MaçSonuçları #Futbolİstatistikleri #MaçAnalizi #Next90Sim';
-      return { title, description:[intro, ...(matches.length > 1 ? [fixtures.join('\n')] : []), 'FotMob · Next90Sim', tags].join('\n\n') };
+      const fixtures = matches.map(m => m.home + ' – ' + m.away);
+      const groups = new Map();
+      s.preds.forEach(({match},i)=>{
+        const name=P.competitionFor(match.league)?.[s.lang] || match.league?.name || '';
+        if(!groups.has(name)) groups.set(name,[]);
+        groups.get(name).push(fixtures[i]);
+      });
+      const league=[...groups.keys()].join(' · ');
+      const single=matches.length===1;
+      const heading=single ? (english?'Match Momentum':'Maçın Hikâyesi') : (english?'Match Results':'Maç Sonuçları');
+      const lead=single?fixtures[0]:league;
+      const title='⚽ '+[lead.length<=60?lead:single?lead.slice(0,56)+'…':'',heading,
+        single&&lead.length+league.length<65?league:s.dateLabel].filter(Boolean).join(' | ');
+      const intro=single
+        ? (english ? 'When did the momentum shift? Follow the pressure and key moments in '+fixtures[0]+' from kick-off to the final whistle.'
+          : fixtures[0]+' maçında baskı ne zaman el değiştirdi? İlk düdükten son ana kadar maçın akışını ve kritik anları grafikte izle.')
+        : (english ? 'Follow the momentum swings and final scores across '+matches.length+' matches. Which game had the biggest turning point?'
+          : matches.length+' maçın skorlarını ve baskının nasıl değiştiğini aynı ekranda izle. Sence en kritik an hangi maçtaydı?');
+      const list=single?'':[...groups].map(([name,rows])=>[name,...rows].join('\n')).join('\n\n');
+      const tags=english?'#Football #MatchResults #FootballStats #MatchAnalysis #MatchMomentum'
+        :'#Futbol #MaçSonuçları #Futbolİstatistikleri #MaçAnalizi #MaçAkışı';
+      return {title,description:[intro,list,tags].filter(Boolean).join('\n\n')};
     }
     return Share.socialCopy(matches, s?.lang, s?.layout === 'single' ? 'predict-single' : s?.layout === 'mixed' ? 'predict-mixed' : 'predict', s?.dateLabel);
   }
@@ -1131,6 +1144,11 @@
   function videoName(s, v) {
     const day = istDay(s.preds[0].match.kickoff);
     const scores = s.preds.some(p=>p.edited) ? '-' + s.preds.map(p=>p.score.join('-')).join('_') : '';
+    if(finished){
+      const slug=(s.layout==='single'?[s.preds[0].match.home,s.preds[0].match.away].join('-'):
+        s.layout==='mixed'?'mixed':s.theme.key||'league').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-');
+      return [s.lang==='en'?'match-results':'mac-sonuclari',slug,day,s.lang,v.speed+'x'].join('-')+'.mp4';
+    }
     return 'next90sim-tahmin-' + (s.layout === 'single' ? 'tek-mac-' : '') + (s.theme.key || 'lig') + '-' + day + '-' + s.lang + (s.safeFraming ? '-reels' : '') + (v.speed > 1 ? '-' + v.speed + 'x' : '') + scores + '.mp4';
   }
   function portraitSize(quality) {

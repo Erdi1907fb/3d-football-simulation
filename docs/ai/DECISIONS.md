@@ -1,3 +1,7 @@
+## V411 · Codex
+
+T-591. Biten maçların paylaşım metni seçili takımları ve turnuvaları içerir. Kaynak ve marka satırı eklenmez.
+
 ## V410 · Codex
 
 T-590. Doğrulanmış maçları takım formunda kullan. Tam tur kapanınca ara kayıt aynı tura eklenmez. Tur eğitimi, maç öncesi tahminler ve 90 dakika skor doğrulaması korunur.

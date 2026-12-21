@@ -560,12 +560,13 @@
       ctx.restore();
     }
     function footer(ctx, t, y = 1672) {
+      if (finished) return;
       ctx.save();
       if (t >= tFT && !finished && !single) { // full-time call to action, in place of a separate outro
         ctx.globalAlpha = clamp((t - tFT - 0.35) / 0.3, 0, 1); ctx.fillStyle = '#fff'; ctx.font = font(36); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1722); ctx.globalAlpha = 1;
       } ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = font(24, '600'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(finished ? 'Next90Sim' : tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', single ? 486 : 540, y);
+      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', single ? 486 : 540, y);
       ctx.restore();
     }
     const totals = single ? (finished ? [preds[0].story.finalStats] : P.singleStats(preds[0])) : null;
@@ -1051,7 +1052,6 @@
         taken[e.side].push(x);badge(e,x,e.side?992:869,8);
       }
       if(!finished)text(en('+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR','18+ · STATISTICAL PREDICTION · NOT A RESULT'),336,1049,16,muted);
-      else text(en('FotMob · Baskı görselleştirmesi','FotMob · Pressure visualisation'),336,1049,15,muted);
       c.restore();
     }
     function withReviews(show){

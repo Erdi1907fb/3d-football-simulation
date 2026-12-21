@@ -1,3 +1,4 @@
+- T-591 · done · Codex · V411 sonuç videoları ve paylaşım metni.
 - T-590 · done · Codex · V410 maç sonu hızlı sonuç akışı.
 - T-589 · done · Codex · V409 istatistik okunurluğu.
 - T-588 · done · Codex · V408 bağımsız forma ve renk sırası.

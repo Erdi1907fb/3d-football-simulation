@@ -1,3 +1,7 @@
+## V411 · Codex
+
+T-591. TR/EN sonuç başlığı, açıklama ve dosya adı yenilendi. tests/v411.cjs iki dilde alt yazıyı denetler.
+
 ## V410 · Codex
 
 T-590. Gün sonu bekleme kaldırıldı. Kısıtlı POST yenilemesi, arşiv ve rapor güncellemesi, Portekiz sezon okuma ve 16. hafta Süper Lig verisi. tests/v399.php ve tests/v410.php.
