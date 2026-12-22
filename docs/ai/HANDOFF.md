@@ -1,3 +1,7 @@
+## V415 · Codex
+
+T-595. V414 → V415 installer and downloads verified. No live installation.
+
 ## V414 · Codex
 
 T-594. V413 → V414 installer and desktop/mobile downloads tested, 698 files. No live install. Check next cup round roster recency.

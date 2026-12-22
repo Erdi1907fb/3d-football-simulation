@@ -165,7 +165,7 @@ function pp_players_snapshot(array $m,array $cfg,DateTimeImmutable $now,?callabl
      $roster=pp_tff_complete($roster,$m,$cfg,$now,$fetcher);
      $roster['teams']=pp_iddaa_enrich($m,$roster['teams'],$cfg,$now,$fetcher);
      if(count(array_filter($roster['teams'],fn($t)=>count($t['players']??[])===11))===2)$roster['status']='ready';
-     return $roster;
+     return pp_tff_display_snapshot($roster);
  }
  $code=pp_players_code($m);$cfg['_lineup_deadline']=microtime(true)+min(20,(int)($cfg['players_max_seconds']??20));if(!preg_match('/^[a-f0-9]{24}$/',$id)||!$code)return $none;
  $file=$cfg['storage_dir'].'/players-match-'.$id.'.json';$cached=pp_read($file);$hadCached=!empty($cached);$cached=pp_club_complete(pp_source_fixture_fallback($cached?:$none,$m),$m,$cfg,$now);$cached['version']=$cached['version']??0;$cached['selectionVersion']=$cached['selectionVersion']??0;
@@ -282,4 +282,33 @@ function pp_tff_complete(array $snapshot,array $m,array $cfg,DateTimeImmutable $
 function pp_numbered_team(array $team):bool {
  foreach($team['players']??[] as $p)if(!empty($p['anonymous'])||preg_match('/^#?\d+$/',trim($p['name']??'')))return true;
  return false;
+}
+
+// Only format all-caps TFF names. Turkish and international spellings occur
+// on the same sheet, so the locale of the video cannot decide how to read I.
+function pp_tff_display_name(string $name):string {
+ if(!preg_match('/\p{Lu}/u',$name)||preg_match('/\p{Ll}/u',$name))return $name;
+ static $dotless=null;
+ $dotless??=array_flip(explode(' ','AKIN ALKIŞ ALTIKARDEŞ ALTINTAŞ ANIL ANTALYALI ARICAN ASLIYÜKSEK ATINÇ AYAYDIN AYDIN AÇIL BAHADIR BAKIRBAŞ BALCI BALCIOĞLU BALTACI BARDAKCI BARIŞ BAYAZIT BAĞCI BAĞLI BUCANCIL DAĞBAŞI ELMALI FAKILI FIRAT FIRATCAN HACI HAYIR ILDIZ KALAYCI KALIN KALPAKLI KAVRAZLI KAYGISIZ KAZIMCAN KILINÇ KILIÇ KIRTAY KIZILATEŞ KIZILDAĞ KURUKALIP MATIŞLI NAZIM OVACIKLI RIDVAN SARI SARIDOĞAN SARIKAYA SATILMIŞ SAZDAĞI SAĞLIK TARIK TATLI TAŞCI TAŞKIRAN TUNALI TUZLACIK YAKIN YALIN YALÇIN YANIK YARDIM YAYIKCI YAZĞILI YAĞIZ YILDIRIM YILDIZ YILMAZ ÇAKIR ÇALIŞAN ÇALIŞKAN ÇINAR ÖZKANLI'));
+ return preg_replace_callback("~[\\p{L}]+(?:['’][\\p{L}]+)*~u",static function($match)use($dotless){
+  $word=$match[0];
+  $tail=mb_substr($word,1);
+  if(isset($dotless[$word])||preg_match('/[ÇĞİŞÜ]/u',$word))$tail=str_replace('I','ı',$tail);
+  $tail=mb_strtolower(str_replace('İ','i',$tail));
+  if(preg_match("~^[’']\\p{L}~u",$tail))$tail=mb_substr($tail,0,1).mb_strtoupper(mb_substr($tail,1,1)).mb_substr($tail,2);
+  return mb_substr($word,0,1).$tail;
+ },$name);
+}
+
+function pp_tff_display_snapshot(array $snapshot):array {
+ foreach($snapshot['teams']??[] as $i=>$team){
+  $tff=($team['source']['name']??'')==='TFF';
+  foreach(['players','bench'] as $list)foreach($team[$list]??[] as $j=>$player){
+   if(!$tff && !isset($player['providerIds']['tff']))continue;
+   foreach(['name','shortName','playingName','displayName'] as $key){
+    if(is_string($player[$key]??null))$snapshot['teams'][$i][$list][$j][$key]=pp_tff_display_name($player[$key]);
+   }
+  }
+ }
+ return $snapshot;
 }

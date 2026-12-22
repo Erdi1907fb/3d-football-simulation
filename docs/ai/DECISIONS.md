@@ -1,3 +1,7 @@
+## V415 · Codex
+
+T-595. Preserve stored snapshots, revision, team names and mixed-case names. Handle Turkish and international I separately.
+
 ## V414 · Codex
 
 T-594. Never label a league match sheet as a confirmed cup XI. Enforce pre-match cutoff and 28-day freshness. Simulation positions are estimated. TFF match IDs come from dated league results.

@@ -35,7 +35,7 @@ check414($r['targetScore']===[0,4] && $r['seed']===$p['seed'] && $r['priorRoster
 check414(empty($r['lineups']['numberedSides']),'remove numbers');
 foreach($r['lineups']['teams'] as $i=>$team){
  check414(count($team['players'])===11 && count($team['bench'])===10 && !pp_numbered_team($team),'22 real names');
- check414(str_contains($team['players'][0]['name'],$i?'LAFONT':'DEMİRTAŞ'),'correct club');
+ check414(str_contains($team['players'][0]['name'],$i?'Lafont':'Demirtaş'),'correct club');
 }
 check414(s3_shared_replay($state,$id,$cfg,$now)===$r,'fixed replay');
 echo "V414 32 sheets, 0-4, repair and replay passed\n";

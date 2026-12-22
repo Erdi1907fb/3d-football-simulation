@@ -1,3 +1,7 @@
+## V415 · Codex
+
+T-595. Normal case for uppercase TFF starters and bench on both new and cached cup replays.
+
 ## V414 · Codex
 
 T-594. Amed alias and 32 dated TFF sheets for cup estimates. Keep provider XI priority. Anonymous sides retry, roster-only replays carry prior revision for private score edits.

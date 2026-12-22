@@ -785,6 +785,7 @@
         lineup.append(summary);
         for (const [side, team] of p.story.lineups.entries()) {
           const roster = document.createElement('p');
+          roster.style.textTransform = 'none';
           roster.textContent = p.match[side ? 'away' : 'home'] + (team.formation ? ' · ' + team.formation : '') + ' — ' + team.players.join(', ');
           lineup.append(roster);
         }

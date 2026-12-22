@@ -1,3 +1,7 @@
+## V415 · Codex
+
+T-595. Tested 663 player labels in 32 squads, old replay reads, v396, v402 and V414 upgrade (698 files).
+
 ## V414 · Codex
 
 T-594. Amed alias, TFF fallback, anonymous replay repair, user score retention and source label. Tested v380, v385, v396, v400–403, v405, v406, v410, v413, v414 plus 0–4 match simulation.

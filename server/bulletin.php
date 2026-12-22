@@ -52,6 +52,9 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
                 if($team && pp_numbered_team($team)){$repair=$saved;return null;}
             }
         }
+        // V414 cached uppercase names. Keep the stored replay and score revision intact.
+        if(($saved['fixture']['competitionId']??'')==='tr.cup' && isset($saved['lineups']))
+            $saved['lineups']=pp_tff_display_snapshot($saved['lineups']);
         return $saved;
     };
     if($saved=$readOfficial(pp_read($file)))return $saved;
@@ -140,6 +143,7 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
             $lineups['status']='simulation-only';
         }
         $lineups['teams']=[$lineups['teams'][0],$lineups['teams'][1]];
+        if($replay['fixture']['competitionId']==='tr.cup')$lineups=pp_tff_display_snapshot($lineups);
         $official=$withLineups($replay,$lineups,$revision);
         $official['officialLocked']=true;
         $record=['revision'=>$revision];
