@@ -9,7 +9,7 @@ try {
     $old="https://www.fotmob.com/leagues/55/fixtures/serie-a";
     check400(pp_fotmob_canonical($old,"/leagues/55/fixtures/serie")===substr($old,0,-2),"canonical");
     foreach(["https://example.org/leagues/55/fixtures/serie","/leagues/54/fixtures/serie","/leagues/55/table/serie"] as $bad)check400(pp_fotmob_canonical($old,$bad)===null,"redirect boundary");
-    for ($i=0;$i<2;$i++) foreach (FR_COMPETITIONS as $id) {
+    for ($i=0;$i<2;$i++) foreach (fm_competitions() as $id) {
         check400(fm_next_day_competition($cfg)===$id,'rotation');
     }
     $now=new DateTimeImmutable('2026-12-19T17:51:00+03:00');

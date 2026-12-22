@@ -1,3 +1,7 @@
+## V416 · Codex
+
+T-596. Added domestic cup stages, pending competition labels, event timelines without momentum, and score-only cards. Tested Amed and Fenerbahçe in mobile previews.
+
 ## V415 · Codex
 
 T-595. Tested 663 player labels in 32 squads, old replay reads, v396, v402 and V414 upgrade (698 files).

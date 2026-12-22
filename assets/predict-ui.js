@@ -127,17 +127,17 @@
         // Keep a working selection when a new round rolls over mid-edit.
         const ids=new Set(next.map(m=>m.id));
         for(const m of all)if(picked.includes(m.id)&&!ids.has(m.id))next.push(m);
-        const changed=all.length!==next.length||next.some((m,i)=>m.id!==all[i]?.id||m.score?.join()!==all[i]?.score?.join());
+        const changed=all.length!==next.length||next.some((m,i)=>m.id!==all[i]?.id||m.verifiedAt!==all[i]?.verifiedAt||m.score?.join()!==all[i]?.score?.join());
         all=next;
         $('prLoaded').textContent = tr(all.length + ' maç · ' + rounds.length + ' turnuva',
           all.length + ' matches · ' + rounds.length + ' competitions');
-        if(changed)renderComps(true);
+        if(changed||!$('prComp').options.length)renderComps(true);
       }
       if(!all.length)await readArchive();
       await update;
       await readArchive();
       if(!background&&!preds.length)status(all.length?tr('Turnuvayı, günü ve maçları seç.','Choose a competition, day and matches.'):
-        tr('Henüz grafiği hazır maç yok.','No matches with momentum data are available yet.'));
+        tr('Henüz sonuç yok.','No results available yet.'));
     }catch{
       if(!background)status(tr('Sonuç arşivi alınamadı.','Could not load the results archive.'));
     }finally{
@@ -196,13 +196,15 @@
   function comps() {
     const map = new Map();
     for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, round:m.round, n: 0 }); map.get(k).n++; }
-    return [...map.values()].sort((a, b) => (b.site - a.site) || /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(b.name) - /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(a.name) || a.prio - b.prio || a.name.localeCompare(b.name, 'tr'));
+    if(finished)for(const c of P.competitions)if(archiveLeagues.includes(c.id)&&!map.has(c.id))
+      map.set(c.id,{id:c.id,name:c.tr,site:true,n:0,prio:1});
+    return [...map.values()].sort((a, b) => (!a.n - !b.n) || (b.site - a.site) || /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(b.name) - /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(a.name) || a.prio - b.prio || a.name.localeCompare(b.name, 'tr'));
   }
   function renderComps(preserve=false) {
     const prior=$('prComp').value;
     const sel = $('prComp'); sel.textContent = '';
-    for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = (finished ? competitionName(P.competitionFor(c)) + ' · ' + roundLabel(c.round) : c.name) + ' (' + c.n + ')'; sel.append(o); }
-    sel.disabled = !all.length;
+    for (const c of comps()) { const o = document.createElement('option'); o.value = c.id; o.textContent = (finished ? competitionName(P.competitionFor(c)) + ' · ' + (c.n ? roundLabel(c.round) : tr('Sonuç bekleniyor','Awaiting results')) : c.name) + ' (' + c.n + ')'; sel.append(o); }
+    sel.disabled = !sel.options.length;
     if(preserve){
       if([...sel.options].some(o=>o.value===prior))sel.value=prior;
       renderFilters(true);return;
@@ -215,7 +217,7 @@
     renderFilters();
     syncPreparedOrder();
   };
-  $('prComp').onchange = () => { picked = []; renderDays(); };
+  $('prComp').onchange = () => { picked = []; renderDays(); if(finished)refreshArchive(true); };
   function compMatches() {
     const matches = isMixed()
       ? all.filter(m => mixedLeagues.includes(competitionId(m)))
@@ -243,7 +245,7 @@
         input.type = 'checkbox'; input.value = c.id; input.checked = mixedLeagues.includes(c.id);
         input.disabled = missing;
         if (missing) input.checked = false;
-        name.textContent = competitionName(c) + (missing ? tr(' · Grafik bekleniyor', ' · Awaiting momentum data') : '');
+        name.textContent = competitionName(c) + (missing ? tr(' · Sonuç bekleniyor', ' · Awaiting results') : '');
         input.onchange = () => {
           mixedLeagues = input.checked ? [...mixedLeagues, c.id] : mixedLeagues.filter(id => id !== c.id);
           renderDays(true);
@@ -663,6 +665,7 @@
         source.rel = 'noopener noreferrer';
         source.textContent = 'FotMob';
         detail.append(p.match.season + ' · ' + roundLabel(p.match.round) + ' · ', source);
+        if(!p.story.points.length)detail.append(p.story.summaryOnly?tr(' · Yalnızca maç sonucu',' · Final score only'):tr(' · Momentum verisi yok',' · No momentum data'));
         d.append(names, detail);
         box.append(d);
         return;
@@ -1038,17 +1041,21 @@
       });
       const league=[...groups.keys()].join(' · ');
       const single=matches.length===1;
-      const heading=single ? (english?'Match Momentum':'Maçın Hikâyesi') : (english?'Match Results':'Maç Sonuçları');
+      const limited=s.preds.some(p=>p.story?.points?.length===0);
+      const heading=limited&&single ? (english?'Match Result':'Maç Sonucu') : single ? (english?'Match Momentum':'Maçın Hikâyesi') : (english?'Match Results':'Maç Sonuçları');
       const lead=single?fixtures[0]:league;
       const title='⚽ '+[lead.length<=60?lead:single?lead.slice(0,56)+'…':'',heading,
         single&&lead.length+league.length<65?league:s.dateLabel].filter(Boolean).join(' | ');
-      const intro=single
+      const intro=limited
+        ? (single ? fixtures[0]+(english?' · Final score':' · Maç sonucu')
+          : english?'See the final scores from all '+matches.length+' matches.':matches.length+' maçın sonuçlarını bir arada izle.')
+        : single
         ? (english ? 'When did the momentum shift? Follow the pressure and key moments in '+fixtures[0]+' from kick-off to the final whistle.'
           : fixtures[0]+' maçında baskı ne zaman el değiştirdi? İlk düdükten son ana kadar maçın akışını ve kritik anları grafikte izle.')
         : (english ? 'Follow the momentum swings and final scores across '+matches.length+' matches. Which game had the biggest turning point?'
           : matches.length+' maçın skorlarını ve baskının nasıl değiştiğini aynı ekranda izle. Sence en kritik an hangi maçtaydı?');
       const list=single?'':[...groups].map(([name,rows])=>[name,...rows].join('\n')).join('\n\n');
-      const tags=english?'#Football #MatchResults #FootballStats #MatchAnalysis #MatchMomentum'
+      const tags=limited?(english?'#Football #MatchResults':'#Futbol #MaçSonuçları'):english?'#Football #MatchResults #FootballStats #MatchAnalysis #MatchMomentum'
         :'#Futbol #MaçSonuçları #Futbolİstatistikleri #MaçAnalizi #MaçAkışı';
       return {title,description:[intro,list,tags].filter(Boolean).join('\n\n')};
     }

@@ -1,3 +1,7 @@
+## V416 · Codex
+
+T-596. Finished Matches includes the 10 leagues and 13 domestic cups. The initial archive includes five Turkish Cup fixtures on 22 December.
+
 ## V415 · Codex
 
 T-595. Normal case for uppercase TFF starters and bench on both new and cached cup replays.

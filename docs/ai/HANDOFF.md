@@ -1,3 +1,7 @@
+## V416 · Codex
+
+T-596. V415 → V416 installation verified against 698 files. Mobile and desktop downloads passed. No live installation.
+
 ## V415 · Codex
 
 T-595. V414 → V415 installer and downloads verified. No live installation.

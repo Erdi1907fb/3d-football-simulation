@@ -1,3 +1,7 @@
+## V416 · Codex
+
+T-596. Use the verified match detail when a late live cup listing lags. An FT fixture with no matching event feed gets a score card only. Keep cup learning separate from league evidence.
+
 ## V415 · Codex
 
 T-595. Preserve stored snapshots, revision, team names and mixed-case names. Handle Turkish and international I separately.

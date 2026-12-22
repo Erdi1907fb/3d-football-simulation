@@ -39,7 +39,7 @@ try{
     }elseif($method==='GET' && $action==='finished-matches'){
         header('Cache-Control: no-store');
         require_once __DIR__.'/server/finished-matches.php';
-        $out=['rounds'=>fm_display_rounds($cfg),'supported'=>FR_COMPETITIONS];
+        $out=['rounds'=>fm_display_rounds($cfg),'supported'=>fm_competitions()];
     }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
         header('Cache-Control: no-store');
         $id=$_GET['competition']??'ucl';

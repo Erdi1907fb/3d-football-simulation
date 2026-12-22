@@ -408,7 +408,7 @@
       if (kin <= 0) return;
       ctx.save();
       ctx.translate((1 - kin) * 700, 0); ctx.globalAlpha = clamp(kin * 1.4, 0, 1);
-      const minute = minuteAt(t), sc = t < tGame ? [0, 0] : P.scoreAt(p.story, minute + 1e-7);
+      const minute = minuteAt(t), sc = p.story.summaryOnly ? p.score : t < tGame ? [0, 0] : P.scoreAt(p.story, minute + 1e-7);
       // Goal flash on the row
       let flash = 0;
       for (const g of p.story.goals) { const tg = timeOf(tick(g)); if (t >= tg && t < tg + 1.2) flash = Math.max(flash, 1 - (t - tg) / 1.2); }
@@ -441,6 +441,10 @@
       }
       // Momentum chart
       const cx0 = 530 - momentumShift, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34;
+      if(p.story.summaryOnly){
+        ctx.fillStyle='#fff';ctx.font=font(28);ctx.textAlign='center';
+        ctx.fillText(tr?'MAÇ SONU':'FULL TIME',cx0+cw/2,cy);ctx.restore();return;
+      }
       const xAt = mm => cx0 + cw * mm / lastMinute;
       ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, cx0, cy - hh - 4, cw, hh * 2 + 8, 8); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(cx0, cy - 1, cw, 2);
@@ -577,7 +581,7 @@
     ].filter(event => event.side === side).sort((a, b) => tick(a) - tick(b))) : [];
     function singleDraw(ctx, t) {
       const p = preds[0], m = p.match, minute = minuteAt(t);
-      const whole = Math.min(totals.length - 1, Math.floor(minute + 1e-7)), score = P.scoreAt(p.story, minute + 1e-7);
+      const whole = Math.min(totals.length - 1, Math.floor(minute + 1e-7)), score = p.story.summaryOnly ? p.score : P.scoreAt(p.story, minute + 1e-7);
       const x = 76, w = 820, right = x + w, mid = x + w / 2;
       const text = (s, xx, y, size, col = '#fff', align = 'left', max = w) => {
         ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle';
@@ -681,8 +685,9 @@
         }
       }
 
+      if(p.story.summaryOnly){text(tr?'YALNIZCA MAÇ SONUCU':'FINAL SCORE ONLY',mid,740,26,th.accent,'center');return}
       panel(883, 224);
-      text('MOMENTUM', x + 25, 911, 26, th.accent);
+      text(finished&&!p.story.points.length?(tr?'MAÇ AKIŞI':'MATCH EVENTS'):'MOMENTUM', x + 25, 911, 26, th.accent);
       const left = x + 25, grid = w - 50, base = 1002;
       ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(left, base, grid, 2);
       const graphX = m => left + m * grid / lastMinute;
@@ -856,7 +861,7 @@
       const m=preds[0].match,names=[m.home,m.away],clock=minuteAt(t);
       const pending=review&&review.age<decisionAt;
       const mm=pending?Math.max(0,review.tick-.0001):clock+1e-7;
-      const score=P.scoreAt(story,mm),shown=incidents3D.filter(e=>tick(e)<=mm);
+      const score=story.summaryOnly?preds[0].score:P.scoreAt(story,mm),shown=incidents3D.filter(e=>tick(e)<=mm);
       const flat=isBreak(t)||(extra&&t>=tExtraHalf&&t<tExtraSecond),final=t>=tFT;
       const en=(a,b)=>tr?a:b,ink='#f8faff',muted='#bcc9db',mint='#74eac6',rule='#354259';
       const text=(s,x,y,z,col=ink,align='center',max=580,stroke=null)=>{
@@ -935,6 +940,7 @@
       text('–',336,252,35,muted);box(291,190,90,28,mint,5);
       text(final?en('MS','FT'):flat?en('İY','HT'):matchClock(t),336,204,21,'#0a1924','center',86);
       box(336,309,1,127,rule);
+      if(story.summaryOnly){text(en('YALNIZCA MAÇ SONUCU','FINAL SCORE ONLY'),336,401,23,muted);c.restore();return}
       // Animate the run-up without advancing the real event, score or momentum trace.
       const signal=pressureAt(story.momentum,Math.min(mm,story.graphEnd??lastMinute));
       let impulse=0;
@@ -1039,7 +1045,7 @@
         });
       });
       c.translate(0,-4);box(38,814,596,221,'#090f21e8',12);
-      text('MOMENTUM',44,835,23,th.accent,'left');
+      text(finished&&!story.points.length?en('MAÇ AKIŞI','MATCH EVENTS'):'MOMENTUM',44,835,23,th.accent,'left');
       names.forEach((n,k)=>{
         const x=262+k*186;chip(x,830,26,k);
         text(upName(spec.localizedNames?.[n]||n),x+32,835,17,ink,'left',147);
@@ -1100,7 +1106,7 @@
       ctx.scale(.88,.88);
     }
     function drawFrame(ctx, t, cover, review=null) {
-      t = clamp(t, 0, duration);
+      t = single&&preds[0].story.summaryOnly ? duration : clamp(t, 0, duration);
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       if(pressureView){fieldFrame(ctx,t,review,cover);ctx.restore();return}
@@ -1151,6 +1157,7 @@
       for (const p of preds) v += Math.abs(pressureAt(p.story.momentum, mm));
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
+    if(single&&preds[0].story.summaryOnly)return {duration:5,draw,drawCover,cues:[],intensity:()=>0,matchClock:()=>tr?"MS":"FT",addedTime:[0,0],sections:{intro:[0,0],game:[0,0],halfTime:[0,0],ft:[0,5]},speed:SP,theme:th};
     return withReviews({ duration, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th });
   }
 
