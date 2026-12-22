@@ -172,5 +172,19 @@
     "dark": "#221d2d",
     "logo": "assets/competitions/fr.super.png",
     "source": "https://en.wikipedia.org/wiki/Trophée_des_Champions"
+  },
+  "sa.super": {
+    "tr": "Suudi Arabistan Süper Kupası",
+    "en": "Saudi Super Cup",
+    "aliases": [
+      "Suudi Arabistan Süper Kupa",
+      "Suudi Arabistan Super Cup",
+      "Saudi Arabia Super Cup",
+      "Saudi Arabian Super Cup"
+    ],
+    "accent": "#46e6b0",
+    "dark": "#04362d",
+    "logo": "assets/competitions/sa.super.png",
+    "source": "https://www.fotmob.com/leagues/10074/fixtures/super-cup"
   }
 });

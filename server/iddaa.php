@@ -146,7 +146,7 @@ function idd_meta(array $cfg, DateTimeImmutable $now, ?callable $fetcher): array
 }
 
 function idd_site_league(array $comp): bool {
-    return ($comp['p'] ?? 9999) <= IDD_SITE_PRIORITY || (bool)preg_match('/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/u', (string)($comp['n'] ?? ''));
+    return in_array((int)($comp['i']??0),[262,1923],true) || ($comp['p'] ?? 9999) <= IDD_SITE_PRIORITY || (bool)preg_match('/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/u', (string)($comp['n'] ?? ''));
 }
 
 /* Matches of one Istanbul calendar day from the iddaa bulletin (football, not started, priced, real fixtures only). */
@@ -172,7 +172,7 @@ function idd_day(array $cfg, string $date, DateTimeImmutable $now, ?callable $fe
         if (preg_match('/Özel|Haftalık|Sezonluk|Uzun Vadeli/u', $comp['n'])) continue; // outright/special books, not fixtures
         $seen[$id] = true;
         $matches[] = ['id' => $id, 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $ts), 'league' => ['id' => $e['ci'], 'name' => $comp['n'], 'priority' => $comp['p']],
-            'siteLeague' => idd_site_league($comp), 'home' => $e['hn'], 'away' => $e['an'], 'homeId' => null, 'awayId' => null,
+            'siteLeague' => idd_site_league($comp+['i'=>$e['ci']]), 'home' => $e['hn'], 'away' => $e['an'], 'homeId' => null, 'awayId' => null,
             'prediction' => null, 'mbs' => max(1, $e['mbc']), 'marketCount' => $e['oc']];
     }
     usort($matches, fn($a, $b) => [$b['siteLeague'], $a['league']['priority'], $a['kickoff'], $a['id']] <=> [$a['siteLeague'], $b['league']['priority'], $b['kickoff'], $b['id']]);

@@ -431,7 +431,10 @@
     return Object.assign({}, DEFAULT_THEME, { tr: n, en: n });
   }
 
+  const greek=/^(?:Yunanistan Süper Ligi?|Greek Super League(?: 1)?|Super League Greece)$/i;
+  THEMES.push({...DEFAULT_THEME,key:'gr.1',re:greek,logo:'assets/competitions/gr.1.png',tr:'YUNANİSTAN SÜPER LİGİ',en:'SUPER LEAGUE GREECE',bg:['#102c61','#050b1e'],accent:'#65bcff'});
   const competitions = [
+    ['gr.1','gr.1','Yunanistan Süper Ligi','Super League Greece',greek],
     ['tr.1', 'tsl', 'Trendyol Süper Lig', 'Trendyol Süper Lig', /^(?:Türkiye |Trendyol |Turkish )?Süper Lig(?:i)?$/i],
     ['en.1', 'epl', 'Premier Lig', 'Premier League', /^(?:İngiltere |English )?Premier L(?:igi?|eague)$/i],
     ['es.1', 'liga', 'La Liga', 'La Liga', /^(?:İspanya |Spanish )?La\s?Liga$/i],

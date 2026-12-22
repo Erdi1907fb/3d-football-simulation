@@ -176,6 +176,7 @@ function iq_competition_key(string $name, string $code = ''): string {
         'tr.1' => ['sl', 'super lig', 'turkiye super lig', 'trendyol super lig'],
         'en.1' => ['pl', 'premier lig', 'premier league', 'ingiltere premier lig', 'ingiltere premier ligi'],
         'es.1' => ['la liga', 'laliga', 'ispanya la liga'],
+        'gr.1' => ['yunanistan super lig','yunanistan super ligi','greek super league','super league greece'],
         'pt.1' => ['portekiz premier lig','liga portugal','primeira liga','portekiz primeira liga','liga portugal betclic'],
         'fr.1' => ['l1', 'ligue 1', 'fransa ligue 1'],
         'it.1' => ['serie a', 'italya serie a'],

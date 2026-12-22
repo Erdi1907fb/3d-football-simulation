@@ -1,3 +1,4 @@
+- T-597 · done · Codex · V417 Yunanistan ve Suudi Süper Kupa.
 - T-596 · done · Codex · V416 sonuç stüdyosu kupaları.
 - T-595 · done · Codex · V415 oyuncu adı yazımı.
 - T-594 · done · Codex · V414 kupa kadroları.

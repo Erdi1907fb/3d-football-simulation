@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','pt.1','fr.1','ucl','uel','uecl'];
+const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','pt.1','fr.1','gr.1','ucl','uel','uecl'];
 require_once __DIR__.'/availability.php';
 require_once __DIR__.'/score-calibration.php';
 function fr_supported(string $id):bool{return in_array($id,FR_COMPETITIONS,true)||isset(DC_FEEDS[$id]);}
@@ -95,7 +95,7 @@ function fr_video_tie(array $fixture, array $matches, array $cfg, DateTimeImmuta
     $policy = $cfg['video_knockout_rules'][$competition][$round] ?? null;
     if(isset(DC_FEEDS[$competition])&&!$policy&&!str_ends_with($round,'-leg-1')&&!str_starts_with($round,'group-')){
         $decider=match($competition){
-            'en.shield','fr.super','de.super','it.super'=>'penalties',
+            'sa.super','en.shield','fr.super','de.super','it.super'=>'penalties',
             'fr.cup','en.efl'=>$round==='final'||str_ends_with($round,'-leg-2')?'extra-time':'penalties',
             'it.cup'=>$round==='final'||str_ends_with($round,'-leg-2')?'extra-time':'penalties',
             'tr.super','en.fa','de.cup','es.super','es.cup'=>'extra-time',
@@ -1022,7 +1022,7 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
 
 function fr_competition(string $name):?string {
     $v=trim(idl_fold($name));
-    $labels=['ucl'=>'uefa sampiyonlar ligi|uefa champions league','uel'=>'uefa avrupa ligi|uefa europa league',
+    $labels=['gr.1'=>'yunanistan super lig(?:i)?|greek super league(?: 1)?|super league greece','ucl'=>'uefa sampiyonlar ligi|uefa champions league','uel'=>'uefa avrupa ligi|uefa europa league',
         'uecl'=>'uefa (?:avrupa )?konferans ligi|uefa (?:europa )?conference league','tr.1'=>'(?:turkiye |trendyol )?super lig',
         'en.1'=>'(?:ingiltere )?premier lig(?:ue|e)?','es.1'=>'(?:ispanya )?la ?liga',
         'de.1'=>'(?:almanya )?bundesliga','it.1'=>'(?:italya )?serie a','pt.1'=>'(?:portekiz )?(?:premier lig|primeira liga)|liga portugal(?: betclic)?','fr.1'=>'(?:fransa )?ligue 1'];

@@ -39,13 +39,34 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
     // Persist the complete deterministic input, including the tie, penalty evidence and bench.
     // A later roster refresh must never replace an already rendered match.
     $file = $cfg['storage_dir'].'/shared-replay-'.$id.'.json';
+    $fixture = array_replace($state['predictions'][$id] ?? [],$state['matches'][$id] ?? []);
+    $comp=$fixture['competitionId'];
+    $cached=pp_read($file);
+    if (isset($cached['official']['fixture']['videoTie']) && !empty($cached['official']['fixture']['videoRound'])
+        && ($cached['official']['fixture']['id']??'')===$id && empty($fixture['round'])) {
+        $fixture['round']=$cached['official']['fixture']['videoRound'];
+    }
+    if (isset(DC_FEEDS[$comp]) && !fr_video_round($fixture,$cfg['storage_dir']) && !empty($fixture['source']['eventId'])) {
+        // A bulletin name alone does not distinguish a first leg, group or final.
+        try {
+            $index=fm_league_index(['_lineup_deadline'=>microtime(true)+5]+$cfg,$comp,$now);
+            $event=dc_match(dc_calendar($comp,$index),$fixture);
+            if ($event) $fixture['round']=$event['stage'];
+        } catch (Throwable $e) { error_log('Cup stage lookup: '.$comp); }
+    }
+    $tie=fr_video_tie($fixture,$state['matches']??[],$cfg,$now);
+    if ($comp==='sa.super' && !$tie) return null;
     $repair=null;
-    $readOfficial=static function(array $cached)use($replay,$id,&$repair,$now):?array{
+    $readOfficial=static function(array $cached)use($replay,$id,&$repair,$now,$tie):?array{
         $repair=null;
         $saved=$cached['official']??null;
         if(!$saved || ($saved['fixture']['id']??null)!==$id
             || ($saved['fixture']['competitionId']??null)!==$replay['fixture']['competitionId']
             || ($saved['expectedGoals']??null)!=$replay['expectedGoals'] || $saved['seed']!==$replay['seed'] || $saved['targetScore']!==$replay['targetScore'])return null;
+        if ($tie && empty($saved['fixture']['videoTie'])) {
+            $repair=$saved;
+            return null;
+        }
         // Refresh only the anonymous sides of an otherwise frozen cup replay.
         if($saved['fixture']['competitionId']==='tr.cup' && ($cached['retryNamesAfter']??0)<=$now->getTimestamp()){
             foreach($saved['lineups']['teams']??[] as $team){
@@ -57,11 +78,9 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
             $saved['lineups']=pp_tff_display_snapshot($saved['lineups']);
         return $saved;
     };
-    if($saved=$readOfficial(pp_read($file)))return $saved;
-    $replay['fixture']['videoRound'] = fr_video_round($state['matches'][$id] ?? [],$cfg['storage_dir'])
+    if($saved=$readOfficial($cached))return $saved;
+    $replay['fixture']['videoRound'] = fr_video_round($fixture,$cfg['storage_dir'])
         ?? fr_video_round($state['predictions'][$id] ?? [],$cfg['storage_dir']);
-    $fixture = array_replace($state['predictions'][$id] ?? [],$state['matches'][$id] ?? []);
-    $tie = fr_video_tie($fixture,$state['matches'] ?? [],$cfg,$now);
     if ($tie) {
         require_once __DIR__.'/finished-matches.php';
         $tie['history'] = fm_shootout_history($cfg,$replay['fixture'], $now);
@@ -136,6 +155,14 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
                 if ($valid($prior)) {
                     $lineups['teams'][$side]=$prior;
                     continue 2;
+                }
+            }
+            if (in_array($comp,['gr.1','sa.super'],true)) {
+                $window=pp_read(__DIR__.'/../assets/fixtures-v417.json');
+                $prior=$window['squads'][$id][$key]??null;
+                if ($valid($prior) && strtotime($window['generatedAt'])<=min($now->getTimestamp(),strtotime($fixture['kickoff']))) {
+                    $lineups['teams'][$side]=$prior;
+                    continue;
                 }
             }
             $lineups['teams'][$side]=s3_numbered_xi($replay['fixture'],$side);

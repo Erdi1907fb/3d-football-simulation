@@ -1,3 +1,7 @@
+## V417 · Codex
+
+T-597. Added gr.1 and sa.super for iddaa, shared replays, match results and video. FotMob league badges 135 and 10074, club crests 8638, 8563, 2530, 101918 from https://images.fotmob.com/image_resources/logo/ . The fixture and squad source links are in assets/fixtures-v417.json.
+
 ## V416 · Codex
 
 T-596. Added domestic cup stages, pending competition labels, event timelines without momentum, and score-only cards. Tested Amed and Fenerbahçe in mobile previews.

@@ -445,7 +445,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=406');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=417');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -829,6 +829,13 @@
       if (crests[name]) continue;
       const team = Cat && (Match ? Match.resolve(Cat,name,league,match.fotmobTeamIds?.[side]) : Cat.find(name));
       jobs.push((async () => {
+        const comp=competitionId(match);
+        const localId=(comp==='sa.super'?{'ahli saudi':2530,'al ahli':2530,'al nassr':101918,'al nassr fc':101918}
+          :comp==='gr.1'?{'olympiacos':8638,'olympiakos':8638,'aek athens':8563}:{})[name.toLowerCase()];
+        if(localId){
+          const image=await loadImage('assets/logos/fm/'+localId+'.png');
+          if(image){crests[name]=image;return}
+        }
         // Keep the catalog independent of archive/network failures.
         if (team?.logo) {
           const path = team.logo;

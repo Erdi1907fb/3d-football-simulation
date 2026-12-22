@@ -1,3 +1,7 @@
+## V417 · Codex
+
+T-597. Greek Super League and Saudi Super Cup are included in the 25 studio competitions. The dated roster fallback is an estimate, not an announced lineup.
+
 ## V416 · Codex
 
 T-596. Finished Matches includes the 10 leagues and 13 domestic cups. The initial archive includes five Turkish Cup fixtures on 22 December.

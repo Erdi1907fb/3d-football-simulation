@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/bench-policy.php';
 require_once __DIR__.'/lineup-selection.php';
 /* Public, server-rendered football pages. No account, token or bypass is used. */
-function pp_public_leagues():array{return ['tr.1'=>[71,'super-lig'],'en.1'=>[47,'premier-league'],'es.1'=>[87,'laliga'],'de.1'=>[54,'bundesliga'],'it.1'=>[55,'serie'],'pt.1'=>[61,'liga-portugal'],'fr.1'=>[53,'ligue-1'],'ucl'=>[42,'champions-league'],'uel'=>[73,'europa-league'],'uecl'=>[10216,'conference-league'],'unl'=>[9806,'uefa-nations-league'],'intl'=>[114,'friendlies'] ]+(defined('DC_FEEDS')?array_replace(DC_FEEDS,[
+function pp_public_leagues():array{return ['gr.1'=>[135,'super-league'],'tr.1'=>[71,'super-lig'],'en.1'=>[47,'premier-league'],'es.1'=>[87,'laliga'],'de.1'=>[54,'bundesliga'],'it.1'=>[55,'serie'],'pt.1'=>[61,'liga-portugal'],'fr.1'=>[53,'ligue-1'],'ucl'=>[42,'champions-league'],'uel'=>[73,'europa-league'],'uecl'=>[10216,'conference-league'],'unl'=>[9806,'uefa-nations-league'],'intl'=>[114,'friendlies'] ]+(defined('DC_FEEDS')?array_replace(DC_FEEDS,[
  'tr.cup'=>[151,'turkish-cup'],'es.super'=>[139,'supercopa-de-espana'],
  'it.super'=>[222,'supercoppa'],'fr.super'=>[207,'trophee-des-champions']
 ]):[]);}

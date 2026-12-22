@@ -1,3 +1,7 @@
+## V417 · Codex
+
+T-597. Verify unknown cup stages by matching both teams and kickoff in the FotMob competition calendar. The Saudi Super Cup uses direct penalties per the published competition format (https://en.wikipedia.org/wiki/Saudi_Super_Cup#Competition_rules). No 2026-specific federation PDF was verified.
+
 ## V416 · Codex
 
 T-596. Use the verified match detail when a late live cup listing lags. An FT fixture with no matching event feed gets a score card only. Keep cup learning separate from league evidence.

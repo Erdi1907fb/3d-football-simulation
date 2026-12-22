@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/finished-matches.php';
 
 const DC_FEEDS=[
+    'sa.super'=>[10074,'super-cup'],
     'tr.cup'=>[151,'cup'],'tr.super'=>[166,'super-cup'],
     'en.fa'=>[132,'fa-cup'],'en.efl'=>[133,'efl-cup'],'en.shield'=>[247,'community-shield'],
     'es.cup'=>[138,'copa-del-rey'],'es.super'=>[139,'super-cup'],
@@ -49,6 +50,9 @@ function dc_match(array $events,array $p):?array {
         if(!$kick||abs($kick-$e['kick'])>7200)continue;
         foreach(['home','away'] as $side){
             $label=$p[$side]['name']??'';
+            if(($p['competitionId']??'')==='sa.super'){
+                $label=match(idl_fold($label)){'ahli saudi'=>'Al Ahli','al nassr'=>'Al Nassr FC',default=>$label};
+            }
             if(!dc_same($label,$e[$side]['name']??'')&&!dc_same($label,$e[$side]['shortName']??''))continue 2;
         }
         $hits[]=$e;

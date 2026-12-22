@@ -103,7 +103,12 @@ function pp_live_schedule_recovery(array $state,DateTimeImmutable $now):array {
  static $legacy=null,$pt=null;
  $legacy??=pp_read(__DIR__.'/../assets/espn-fixture-window-v291.json');
  $pt??=pp_read(__DIR__.'/../assets/pt-window.json');
- return pp_merge_window(pp_merge_window($state,$now,$legacy),$now,$pt);
+ $state=pp_merge_window(pp_merge_window($state,$now,$legacy),$now,$pt);
+ $window=pp_read(__DIR__.'/../assets/fixtures-v417.json');
+ foreach($window['matches']??[] as $index=>$fixture){
+  if(isset($state['matches'][$fixture['id']]))unset($window['matches'][$index]);
+ }
+ return pp_merge_window($state,$now,$window);
 }
 function pp_merge_window(array $state,DateTimeImmutable $now,array $seed):array{
  $at=strtotime($seed['generatedAt']??'');
