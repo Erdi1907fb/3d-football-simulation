@@ -1,3 +1,7 @@
+## V413 · Codex
+
+T-593. Cup standings labels, new scenario weighting for division gaps, dated re-evaluation and replay cache check. Tests v326, v380, v385, v393, v395, v396, v405, v410, v412 and v413.
+
 ## V412 · Codex
 
 T-592. Shared stripe boundary, profile-safe single covers, standings adjustment, sparse sample shrinkage, stage pressure and scenario selection. Tests v326, v385, v393, v395, v396, v405, v406, v410–412.

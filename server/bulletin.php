@@ -43,7 +43,7 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
         $saved=$cached['official']??null;
         if(!$saved || ($saved['fixture']['id']??null)!==$id
             || ($saved['fixture']['competitionId']??null)!==$replay['fixture']['competitionId']
-            || $saved['seed']!==$replay['seed'] || $saved['targetScore']!==$replay['targetScore'])return null;
+            || ($saved['expectedGoals']??null)!=$replay['expectedGoals'] || $saved['seed']!==$replay['seed'] || $saved['targetScore']!==$replay['targetScore'])return null;
         return $saved;
     };
     if($saved=$readOfficial(pp_read($file)))return $saved;

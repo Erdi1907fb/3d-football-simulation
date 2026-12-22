@@ -187,9 +187,13 @@ function pp_scenario_score_v2(float $h,float $a,int $seed,?array $level=null,arr
  $mass=array_sum($out);
  // Presentation only. Keep the calibrated forecast intact and every supported score possible.
  $weights=[];
+ $gap=abs(($level['home']['tier']??0)-($level['away']['tier']??0));
+ // Smoothly prefer plausible scorelines when division evidence and the
+ // model agree. Keep non-zero mass on the draw and on both sides.
+ $confidence=min(1,$gap/2)*max(0,min(1,(max($out)/$mass-.45)/.4));
  foreach($cells as [$i,$j,$v,$o]){
     $tail=max(0,abs(($i-$j)-($h-$a))-1.25);
-    $weights[]=$representative ? $v**1.22*$out[$o]**.45*exp(-.11*$tail**2) : $v;
+    $weights[]=$representative ? $v**(1.22+.35*$confidence)*$out[$o]**(.45+.5*$confidence)*exp(-.11*$tail**2) : $v;
  }
  $total=$representative?array_sum($weights):$mass;
  $u=(hexdec(substr(hash('sha256','score-law|'.$seed),0,8))+.5)/4294967296*$total;
@@ -266,7 +270,7 @@ function pp_forecast(array $match, array $history, DateTimeImmutable $now, array
         if(isset($in['contextFactors'])){foreach(['home','away']as$side){$v=$in['contextFactors'][$side]??1;if(!is_numeric($v)||!is_finite((float)$v))$v=1;$v=max(.8,min(1.2,(float)$v));if($side==='home')$h*=$v;else $a*=$v;}$inputs['context']=true;}
         // Squad factors represent provider-supplied relative strength multipliers.
         if (isset($in['squadFactors'])) { $h *= $in['squadFactors']['home']; $a *= $in['squadFactors']['away']; $inputs['squads'] = true; }
-        if(isset($in['marketOdds'])&&pp_market_valid($in['marketOdds'])){$blend=.65;if(($match['date']??'')>='2026-10-24'&&!is_array($iq)){$evidence=$match['analysis']??[];$rel=min((float)($evidence['weighting']['home']['recentReliability']??0),(float)($evidence['weighting']['away']['recentReliability']??0));$stamp=strtotime($evidence['market']['capturedAt']??'');$age=$stamp?max(0,$now->getTimestamp()-$stamp):21600;$blend=max(.15,min(.60,(.30+.30*$rel)*exp(-$age/43200)));}$inputs['marketWeight']=round($blend,4);[$h,$a]=pp_market_fit($h,$a,$in['marketOdds'],$blend);$inputs['marketOdds']=true;}
+        if(isset($in['marketOdds'])&&pp_market_valid($in['marketOdds'])){$blend=isset($in['floorPrices'])?.50:.65;if(($match['date']??'')>='2026-10-24'&&!is_array($iq)){$evidence=$match['analysis']??[];$rel=min((float)($evidence['weighting']['home']['recentReliability']??0),(float)($evidence['weighting']['away']['recentReliability']??0));$stamp=strtotime($evidence['market']['capturedAt']??'');$age=$stamp?max(0,$now->getTimestamp()-$stamp):21600;$blend=max(.15,min(.60,(.30+.30*$rel)*exp(-$age/43200)));}$inputs['marketWeight']=round($blend,4);[$h,$a]=pp_market_fit($h,$a,$in['marketOdds'],$blend);$inputs['marketOdds']=true;}
     }
     // V132 national-team model: assets/national-ratings.json (tools/national-ratings.py) - Elo from World Cup,
     // every confederation's WC qualifiers, continental finals + qualifiers, Nations Leagues and (lightly) friendlies,
@@ -339,7 +343,11 @@ function pp_is_featured(array $match, array $rank, array $cfg): bool {
     return ($cfg['leagues'][$league]['all']??false) || !isset($cfg['leagues'][$league]) || in_array($home,$cfg['featured_teams'],true) || in_array($away,$cfg['featured_teams'],true) || in_array($match['home']['id'],$top,true) || in_array($match['away']['id'],$top,true);
 }
 function pp_build_prediction(array $m,array $history,DateTimeImmutable $now,array $cfg=[]):array{
+if(($m['competitionId']??'')==='tr.cup' && !isset($m['analysis']['cupStandings']))
+    $m['analysis']['cupStandings']=dc_tr_standings($m,$cfg,$now);
 $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home']=array_merge($prediction['home'],$prediction['teamProfiles']['home']);$prediction['away']=array_merge($prediction['away'],$prediction['teamProfiles']['away']);unset($prediction['teamProfiles']);
+            if(($m['competitionId']??'')==='tr.cup' && count($m['analysis']['cupStandings']??[])===2)
+                $prediction['cupRevision413']=['at'=>$now->format(DATE_ATOM)];
             $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$args=[(float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']];
             if($v2)$args[]=$prediction['forecastReview']['early']['divisionEvidence']??null;
             if($v2)$args[]=$prediction['forecastReview']['early']['calibration']??[];
@@ -397,6 +405,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
     $path=$cfg['storage_dir'];$lock=fopen($path.'/update.lock','c');if(!$lock||!flock($lock,LOCK_EX|LOCK_NB))return ['status'=>'locked'];
     try{
         $rawState=pp_read($path.'/state.json',['sources'=>[],'matches'=>[],'predictions'=>[],'health'=>[]]);$state=pp_schedule_seed_apply($rawState,$now);if(($state['publicationRestorationVersion']??0)===96&&($rawState['predictions']??[])!==($state['predictions']??[])){if(!is_file($path.'/state-before-published-replay-v96.json'))pp_write($path.'/state-before-published-replay-v96.json',$rawState);pp_write($path.'/state.json',$state);}$forecastLock=pp_forecast_lock_capture($path,$state);$state=pp_forecast_lock_merge($state,$forecastLock);/* V139: restore, never abort */$state=pp_iq_purge_legacy($state,$cfg,$now);$rollover=pp_publication_needed($state,$cfg,$now);
+        if(dc_repair_round413($state,$cfg,$now,$fetcher))pp_write($path.'/state.json',$state);
         if($web && !$prepared && $epoch-(int)($state['webLastAttemptEpoch']??0)<(int)$cfg['web_cooldown_seconds'])return ['status'=>'throttled'];
         $jobs=pp_source_jobs($cfg,$now);$due=$force?$jobs:pp_due_jobs($jobs,$state,$cfg,$now);
         if(!$due&&!$rollover&&!pp_pending_forecasts($state,$now)){

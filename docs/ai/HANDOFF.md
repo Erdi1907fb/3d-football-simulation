@@ -1,3 +1,7 @@
+## V413 · Codex
+
+T-593. V412 → V413. Local installer 697/697 and Chromium mobile/desktop passed. No live installation. Cup fixtures continue to come from iddaa.
+
 ## V412 · Codex
 
 T-592. V411 → V412. Hostinger local 697/697, mobile and desktop installer passed. Cup source unchanged.

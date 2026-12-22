@@ -98,6 +98,7 @@
       lh: Math.round(lh * 100) / 100, la: Math.round(la * 100) / 100, p1, px, p2, source,
       over25: published?.over25 ?? C.gridP(grid, (h, a) => h + a > 2.5), btts: published?.btts ?? C.gridP(grid, (h, a) => h > 0 && a > 0),
       formH: formOf(st.home && st.home.recent), formA: formOf(st.away && st.away.recent),
+      cupStandings: fc?.cupStandings,
       rankH: st.home && st.home.table ? st.home.table.rank : null, rankA: st.away && st.away.table ? st.away.table.rank : null,
       ptsH: st.home && st.home.table ? st.home.table.pt : null, ptsA: st.away && st.away.table ? st.away.table.pt : null,
       h2h: h2h.slice(0, 5).map(x => x.hs + '-' + x.as),
@@ -472,7 +473,15 @@
     const parts = [];
     parts.push((tr ? 'Gol beklentisi ' : 'Expected goals ') + i.lh.toFixed(1) + '–' + i.la.toFixed(1));
     parts.push((tr ? '1/X/2 ' : '1/X/2 ') + pc(i.p1) + ' / ' + pc(i.px) + ' / ' + pc(i.p2));
-    if (i.rankH && i.rankA) parts.push((tr ? 'Sıralama ' : 'Table ') + i.rankH + '. vs ' + i.rankA + '.');
+    const levels = i.cupStandings;
+    if (levels?.home?.rank && levels?.away?.rank) {
+      const place = r => {
+        const league = r.tier === 1 ? 'Süper Lig' : (r.tier - 1) + '. Lig';
+        const estimate = r.source === 'TFF-results' ? (tr ? 'yaklaşık ' : 'est. ') : '';
+        return league + ' ' + estimate + (tr ? r.rank + '. sıra' : '#' + r.rank);
+      };
+      parts.push(place(levels.home) + ' / ' + place(levels.away));
+    } else if (i.rankH && i.rankA) parts.push((tr ? 'Sıralama ' : 'Table ') + i.rankH + '. vs ' + i.rankA + '.');
     if (i.formH && i.formA) parts.push((tr ? 'Form ' : 'Form ') + (tr ? i.formH.replace(/W/g, 'G').replace(/D/g, 'B').replace(/L/g, 'M') : i.formH) + ' / ' + (tr ? i.formA.replace(/W/g, 'G').replace(/D/g, 'B').replace(/L/g, 'M') : i.formA));
     if (i.h2h.length) parts.push((tr ? 'Son maçlar arası ' : 'H2H ') + i.h2h.slice(0, 3).join(', '));
     /* V326: the sharpest iddaa facts (streaks, key scorers, absences, bogey side) */

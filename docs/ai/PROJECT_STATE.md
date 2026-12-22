@@ -1,3 +1,7 @@
+## V413 · Codex
+
+T-593. Turkish Cup compares TFF levels, group standings and market signals. Dec 22–24 standings fallback is time limited. Other rounds use dated notebooks and TFF tables for mapped IDs.
+
 ## V412 · Codex
 
 T-592. Single pressure pitch has a common seam. Both single covers inset for profile crop. Verified matchday stats supplement team profiles.

@@ -329,14 +329,226 @@ function dc_level_adjustment(array $match,int $cut):?array {
     $books=$match['analysis']['iddaa']['notebooks']??[];
     foreach(['home','away'] as $side){
         $level[$side]=dc_level($books[$side]??[],substr($id,0,2),$cut);
+        $row=$match['analysis']['cupStandings'][$side]??null;
+        if($id==='tr.cup' && $row && (!$level[$side]||$level[$side]['tier']===$row['tier']))$level[$side]=$row;
         if(!$level[$side])return null;
     }
     $gap=$level['away']['tier']-$level['home']['tier'];
-    if(!$gap)return null;
+    if(!$gap && ($id!=='tr.cup'||!isset($level['home']['rank'],$level['away']['rank'])))return null;
     // A prior on the log rate ratio. Prices already reflect divisions.
     $weight=$match['quality']['inputs']['marketWeight']??null;
     if($weight===null)$weight=isset($match['authorizedInputs']['marketOdds']) && pp_market_valid($match['authorizedInputs']['marketOdds'])?.65:0;
     $coverage=min(1,min($level['home']['games'],$level['away']['games'])/5);
     $shift=max(-.82,min(.82,.28*$gap))*(.5+.5*$coverage)*(1-min(1,max(0,$weight)))**2;
+    if($id==='tr.cup'){
+        // Relative position is an intra-division signal. A second-division leader
+        // closes part of the gap, but is never ranked first in the top flight.
+        $position=static fn($row)=>isset($row['rank']) ? (.5-($row['rank']-1)/max(1,$row['teams']-1))*min(1,$row['games']/12):0.;
+        $trust=1-max(0,min(1,$weight));
+        $shift=max(-.95,min(.95,$trust*(max(-.9,min(.9,.34*$gap))*(.5+.5*$coverage)
+            +.20*($position($level['home'])-$position($level['away'])))));
+    }
     return $level+['logHome'=>$shift,'marketWeight'=>$weight];
+}
+
+// Federation club IDs survive sponsor changes. Only exact aliases are accepted.
+function dc_tr_id(string $name):?int {
+    $aliases=[
+        3600=>'konyaspor|tumosankonyaspor',3661=>'umraniyespor',39=>'kasimpasa',
+        4844=>'malatyayesilyurtsk|malatyayesilyurtspor|malatyayesilyurtbelediyespor|malatyayesilyurt',
+        9498=>'adana01fk|adana01',3678=>'amedspor|amedsportif|amedsportiffaaliyetler',
+        3665=>'basaksehir|istanbulbasaksehir|istanbulbasaksehirfk|basaksehirfk',3601=>'bursaspor',
+        3592=>'fenerbahce',2035=>'erzincanfy|erzincanspor|24erzincanspor|erzincanfutbolyatirimlari',
+        130=>'bandirmaspor',3606=>'genclerbirligi',74=>'sivasspor',3597=>'samsunspor',
+        4123=>'erzurumspor|erzurumsporfk|bberzurumspor',52=>'antalyaspor',
+        3611=>'fatihkaragumruk|karagumruk',3631=>'caykurrizespor|rizespor',
+        51=>'alanyaspor',2375=>'1461trabzon|1461trabzonfk|kct1461trabzonfk|duzyurtspor',
+        3604=>'galatasaray',8722=>'musspor|mussporkulubu|mus1984musspor|mus1984',
+        3672=>'gaziantepfk|gaziantepfutbolkulubu',135=>'balikesirspor',6=>'ankarakeciorengucu|keciorengucu',
+        132=>'kocaelispor',3688=>'goztepe',3199=>'corumfk|arcacorumfk|corum',
+        3596=>'trabzonspor',10300=>'sebatgenclikspor|sebatspor|sebatgenclik|sebatsk|sebatsporkulubu',
+        3590=>'besiktas',3=>'eskisehirspor'
+    ];
+    $key=preg_replace('/[^a-z0-9]/','',iq_fold($name));
+    foreach($aliases as $id=>$list)if(in_array($key,explode('|',$list),true))return $id;
+    return null;
+}
+
+// Parse scored fixtures only. Different groups on the same page never share a ranking.
+function dc_tr_table(string $html,int $tier):array {
+    $stats=$links=$seen=$official=[];
+    foreach(preg_split('~</tr>~i',$html) as $row){
+        if(preg_match('~kulupid=(\d+)">\s*(\d+)\.~i',$row,$m))$official[$m[1]]=(int)$m[2];
+        if(!preg_match('~macid=(\d+)">\s*(\d+)\s*-\s*(\d+)\s*<~i',$row,$m)||isset($seen[$m[1]]))continue;
+        if(preg_match_all('~kulupid=(\d+)"~i',$row,$teams)!==2)continue;
+        $seen[$m[1]]=true;
+        foreach($teams[1] as $i=>$id){
+            $links[$id][$teams[1][1-$i]]=true;
+            $f=(int)$m[2+$i];$a=(int)$m[3-$i];
+            $stats[$id]??=[0,0,0,0];
+            $stats[$id][0]+=$f>$a?3:(int)($f===$a);
+            $stats[$id][1]+=$f-$a;$stats[$id][2]+=$f;$stats[$id][3]++;
+        }
+    }
+    $out=[];
+    foreach($links as $id=>$peers){
+        if(isset($out[$id]))continue;
+        $group=[$id=>true];
+        do{$size=count($group);foreach($group as $k=>$_)$group+=$links[$k];}while(count($group)>$size);
+        if($size<10||$size>24)continue;
+        $rows=array_intersect_key($stats,$group);arsort($rows);
+        $i=0;
+        foreach($rows as $key=>[$points,$gd,$gf,$played]){
+            ++$i;
+            if($played<3||$played>2*($size-1))continue;
+            $out[$key]=['tier'=>$tier,'rank'=>$official[$key]??$i,'teams'=>$size,'games'=>$played,
+                'points'=>$points,'source'=>isset($official[$key])?'TFF':'TFF-results'];
+        }
+    }
+    return $out;
+}
+
+// Short-lived TFF fallbacks for round 5. Keys are federation IDs, never fixture scores.
+function dc_tr_december():array {
+    return [
+        3600=>[1,12,18,16,17,"TFF"],
+        3661=>[2,11,20,19,25,"TFF"],
+        39=>[1,7,18,16,28,"TFF"],
+        4844=>[4,1,18,17,40,"TFF-results"],
+        9498=>[3,7,17,16,26,"TFF-results"],
+        3678=>[1,4,18,16,33,"TFF"],
+        3665=>[1,8,18,16,25,"TFF"],
+        3601=>[2,1,20,19,45,"TFF"],
+        3592=>[1,6,18,16,28,"TFF"],
+        2035=>[3,2,17,16,33,"TFF-results"],
+        130=>[2,15,20,19,18,"TFF"],
+        3606=>[1,11,18,16,18,"TFF"],
+        74=>[2,19,20,19,13,"TFF"],
+        3597=>[1,16,18,16,14,"TFF"],
+        4123=>[1,14,18,16,16,"TFF"],
+        52=>[2,8,20,19,27,"TFF"],
+        3611=>[2,10,20,19,26,"TFF"],
+        3631=>[1,9,18,16,23,"TFF"],
+        51=>[1,15,18,16,14,"TFF"],
+        2375=>[3,10,17,16,24,"TFF-results"],
+        3604=>[1,1,18,16,39,"TFF"],
+        8722=>[3,2,18,17,39,"TFF"],
+        3672=>[1,17,18,16,9,"TFF"],
+        135=>[4,5,18,17,33,"TFF-results"],
+        6=>[2,7,20,19,33,"TFF"],
+        132=>[1,5,18,16,30,"TFF"],
+        3688=>[1,10,18,16,22,"TFF"],
+        3199=>[1,13,18,16,16,"TFF"],
+        3596=>[1,3,18,16,34,"TFF"],
+        10300=>[3,8,18,17,25,"TFF"],
+        3590=>[1,2,18,16,35,"TFF"],
+        3=>[4,1,18,17,40,"TFF-results"],
+
+    ];
+}
+
+function dc_tr_standings(array $m,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):array {
+    $cut=$now->getTimestamp();
+    if(($m['competitionId']??'')!=='tr.cup'||$cut>=strtotime($m['kickoff']??''))return [];
+    $out=[];
+    foreach(['home','away'] as $side){
+        $id=dc_tr_id($m[$side]['name']??'');
+        $book=dc_level($m['analysis']['iddaa']['notebooks'][$side]??[],'tr',$cut);
+        $seed=dc_tr_december()[$id]??null;
+        $inRound=$seed && $cut>=strtotime('2026-12-22 07:43 UTC') && strtotime($m['kickoff'])<strtotime('2026-12-25 UTC');
+        $tier=$book['tier']??($inRound?$seed[0]:null);
+        if(!$tier)continue;
+        $table=$m['analysis']['iddaa']['tables'][$side]??[];
+        if(($table['played']??0)>=3 && ($table['rank']??0)>0 && $table['rank']<=($table['teams']??0)
+            && ($table['teams']??0)>=14 && ($tier===1||$tier===2) && $table['teams']===($tier===1?18:20)
+            && preg_match($tier===1?'/super lig/':'/1[.]? lig/',iq_fold($m['iddaaInsight']['league']['name']??''))){
+            $out[$side]=['tier'=>$tier,'games'=>$table['played'],'rank'=>$table['rank'],'teams'=>$table['teams'],'points'=>$table['points']??null,'source'=>'iddaa'];
+            continue;
+        }
+        if(!$id)continue;
+        if($inRound && $tier===$seed[0]){
+            $out[$side]=array_combine(['tier','rank','teams','games','points','source'],$seed);
+            continue;
+        }
+        $page=[1=>198,2=>142,3=>976,4=>971][$tier]??null;
+        if(!$page||empty($cfg['storage_dir']))continue;
+        $file=$cfg['storage_dir']."/cup-tff-$page.json";
+        $cache=pp_read($file);
+        if(($cache['at']??0)<$cut-21600){
+            try{
+                $url="https://www.tff.org/default.aspx?pageID=$page";
+                $raw=$fetcher?$fetcher($url):pp_fetch_raw($url,['request_timeout_seconds'=>3,'max_download_bytes'=>4000000]+$cfg);
+                $year=(int)$now->format('Y')-((int)$now->format('m')<7?1:0);
+                if(!is_string($raw)||!str_contains($raw,$year.'-'.($year+1)))continue;
+                $rows=dc_tr_table($raw,$tier);
+                if(!$rows)continue;
+                $cache=['at'=>$cut,'rows'=>$rows];pp_write($file,$cache);
+            }catch(Throwable $e){continue;}
+        }
+        if($cache['at']<=$cut && isset($cache['rows'][$id]))$out[$side]=$cache['rows'][$id];
+    }
+    return $out;
+}
+
+// One-time repair for the requested round only. Preserve previous picks, video
+// exports, edits and all settled or kicked-off fixtures. Called under update.lock.
+function dc_repair_round413(array &$state,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):bool {
+    $ts=$now->getTimestamp();
+    if($ts<strtotime('2026-12-22 07:43 UTC')||$ts>=strtotime('2026-12-25 UTC'))return false;
+    $changed=false;$days=[];
+    foreach($state['predictions']??[] as $id=>$p){
+        $kick=strtotime($p['kickoff']??'');
+        if(($p['competitionId']??'')!=='tr.cup'||$kick<=$ts||$kick>=strtotime('2026-12-25 UTC')||
+            !empty($state['matches'][$id]['result'])||!empty($p['result'])||!empty($p['weeklyPublished'])||
+            !empty($p['manualScore'])||!empty($p['videoPrediction'])||!empty($p['cupRevision413'])||
+            !isset($p['publishedScore'],$p['forecastReview']['early']['baseline'],$p['seed'])||
+            !in_array($p['scoreSelection']['policy']??'',[PP_SCENARIO_POLICY_V2,PP_REPRESENTATIVE_POLICY],true))continue;
+        $event=(int)($p['analysis']['iddaa']['eventId']??0);
+        if(vr_resolve($cfg['storage_dir'],'tr.cup',['kickoff'=>$kick,'home'=>$p['home']['name'],
+            'away'=>$p['away']['name'],'prediction'=>['id'=>$id,'eventId'=>$event]],$days))continue;
+        $rows=dc_tr_standings($p,$cfg,$now,$fetcher);
+        if(count($rows)!==2 || ($p['scoreSelection']['policy']===PP_REPRESENTATIVE_POLICY && isset($p['analysis']['cupStandings'])))continue;
+        $p['analysis']['cupStandings']=$rows;
+        $p['cupRevision413']=['score'=>$p['publishedScore'],'expectedGoals'=>$p['expectedGoals'],
+            'selection'=>$p['scoreSelection'],'at'=>$now->format(DATE_ATOM)];
+        if(empty($p['quality']['inputs']['marketOdds'])&&$event){
+            $path='event/'.$event;
+            try{$doc=idd_get_many([$path],$cfg,$now,300,'iq_event_compact',$fetcher)[$path]??null;}
+            catch(Throwable $e){$doc=null;}
+            $ev=$doc['data']??[];
+            if(empty($doc['stale']) && ($ev['i']??0)===$event && ($ev['d']??0)===$kick
+                && idl_team_same($ev['hn'],$p['home']['name']) && idl_team_same($ev['an'],$p['away']['name'])){
+                $mk=iq_market($ev);
+                $odds=$mk['odds']??$mk['fitOdds']??[];
+                if(pp_market_valid($odds)){
+                    $base=$p['forecastReview']['base']??$p['forecastReview']['early']['baseline'];
+                    $blend=isset($mk['floorPrices'])?.5:.65;
+                    [$h,$a]=pp_market_fit($base['home'],$base['away'],$odds,$blend);
+                    $p['forecastReview']['base']=$p['forecastReview']['early']['baseline']=['home'=>$h,'away'=>$a];
+                    $p['quality']['inputs']['marketWeight']=$blend;
+                    $p['quality']['inputs']['marketOdds']=true;
+                    $p['inputSnapshot']['marketOdds']=$odds;
+                    $p['iddaaInsight']['market']=['probabilities'=>$mk,'lambda'=>iq_market_lambdas($mk)];
+                    $p['analysis']['iddaa']['marketLambda']=$p['iddaaInsight']['market']['lambda'];
+                    $p['analysis']['coverage']['marketOdds']=true;
+                    $p['analysis']['market']=['provider'=>'iddaa','capturedAt'=>$doc['asOf'],'prices'=>$mk['floorPrices']??$odds];
+                }
+            }
+        }
+        // The previously published version remains auditable under cupRevision413.
+        $p['officialLocked']=false;
+        $p=fr_refresh_current($p,$p,$cfg['storage_dir'],$now);
+        $p['officialLocked']=true;
+        if(isset($p['iddaaInsight']['market']['probabilities']['floorPrices'])){
+            $p['inputSnapshot']['floorPrices']=$p['iddaaInsight']['market']['probabilities']['floorPrices'];
+            foreach(['iddaaInsight','analysis'] as $part){
+                if($part==='iddaaInsight')$p[$part]['missing']=array_values(array_diff($p[$part]['missing']??[],['market']));
+                else $p[$part]['iddaa']['missing']=array_values(array_diff($p[$part]['iddaa']['missing']??[],['market']));
+            }
+        }
+        $p['analysis']['uncertainty']['scorePolicy']=$p['scoreSelection']['policy'];
+        $state['predictions'][$id]=$p;
+        $changed=true;
+    }
+    return $changed;
 }

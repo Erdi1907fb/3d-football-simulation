@@ -371,6 +371,26 @@ function iq_h2h(?array $block, string $home, array $expect): array {
 }
 
 /* Market targets from the iddaa prices of the event (margin removed). */
+// A 1.00 favourite is censored. Keep it out of the betting list and use
+// only the normalized complete three-way market as a model signal.
+function iq_event_compact(string $path,array $d):?array {
+    $event=idd_compact($path,$d);
+    if(!$event||$path!=='event/'.$event['i'])return null;
+    foreach($d['m']??[] as $m){
+        if(($m['st']??null)!==1||($m['s']??0)!==1||!is_array($m['o']??null)||count($m['o'])!==3)continue;
+        $prices=[];
+        foreach($m['o'] as $o){
+            $key=['1'=>'home','0'=>'draw','2'=>'away'][$o['n']??'']??null;
+            if(!$key||!is_numeric($o['odd']??null)||$o['odd']<1||$o['odd']>500)continue 2;
+            $prices[$key]=(float)$o['odd'];
+        }
+        if(count($prices)!==3||min($prices)>1.01)continue;
+        $sum=array_sum(array_map(fn($x)=>1/$x,$prices));
+        if($sum>1 && $sum<=1.4)$event['floorPrices']=$prices;
+    }
+    return $event;
+}
+
 function iq_market(?array $ev): ?array {
     if (!$ev) return null;
     $out = [];
@@ -381,6 +401,13 @@ function iq_market(?array $ev): ?array {
         if ($m['st'] === 1 && isset($p['1'], $p['0'], $p['2'])) { $out['1x2'] = ['home' => $p['1'], 'draw' => $p['0'], 'away' => $p['2']]; $out['odds'] = []; foreach ($os as $o) $out['odds'][['1' => 'home', '0' => 'draw', '2' => 'away'][$o['n']] ?? 'x'] = $o['o']; unset($out['odds']['x']); }
         if ($m['st'] === 101 && $m['sov'] === '2.5' && isset($p['Üst'])) $out['over25'] = $p['Üst'];
         if ($m['st'] === 89 && isset($p['Var'])) $out['btts'] = $p['Var'];
+    }
+    if(!isset($out['1x2']) && isset($ev['floorPrices'])){
+        $raw=$ev['floorPrices'];
+        $sum=array_sum(array_map(fn($x)=>1/$x,$raw));
+        $out['floorPrices']=$raw;
+        $out['fitOdds']=array_map(fn($x)=>$sum*$x,$raw);
+        $out['1x2']=array_map(fn($x)=>1/$x,$out['fitOdds']);
     }
     return $out ?: null;
 }
@@ -609,7 +636,7 @@ function iq_insights(array $cfg, array $ids, DateTimeImmutable $now, ?callable $
     if (!$ids || count($ids) > IDD_MAX_IDS) throw new InvalidArgumentException('Invalid ids');
     $paths = []; foreach ($ids as $id) foreach (iq_paths($id) as $p) $paths[] = $p;
     $got = idd_get_many($paths, $cfg, $now, IQ_TTL, 'iq_compact', $fetcher);
-    $ev = $withOdds ? idd_get_many(array_map(fn($i) => 'event/' . $i, $ids), $cfg, $now, 300, 'idd_compact', $fetcher) : [];
+    $ev = $withOdds ? idd_get_many(array_map(fn($i) => 'event/' . $i, $ids), $cfg, $now, 300, 'iq_event_compact', $fetcher) : [];
     $out = [];
     $leagueMeta = null;
     foreach ($ids as $id) {
@@ -655,6 +682,10 @@ function pp_iq_enrich(array $m, array $cfg, DateTimeImmutable $now, ?callable $f
     } catch (Throwable $e) { $m['analysis']['iddaaStatus'] = 'unavailable'; return [$m, false]; }
     $m['iddaaInsight'] = iq_trim($x);
     $odds = $x['market']['probabilities']['odds'] ?? null;
+    if(($m['competitionId']??'')==='tr.cup' && isset($x['market']['probabilities']['fitOdds'])){
+        $odds=$x['market']['probabilities']['fitOdds'];
+        $m['authorizedInputs']['floorPrices']=$x['market']['probabilities']['floorPrices'];
+    }
     if (is_array($odds) && function_exists('pp_market_valid') && pp_market_valid($odds)) {
         $m['authorizedInputs']['marketOdds'] = array_map('floatval', $odds);
         $m['analysis']['market'] = ['provider' => 'iddaa', 'overround' => round(array_sum(array_map(fn($v) => 1 / $v, $odds)) - 1, 5), 'capturedAt' => $now->format(DATE_ATOM)];
@@ -669,6 +700,7 @@ function pp_iq_enrich(array $m, array $cfg, DateTimeImmutable $now, ?callable $f
         'cards' => ['home' => $x['home']['cards'], 'away' => $x['away']['cards']], 'style' => $x['style'],
         /* How swingy each side's scoring is (spread of its recent goals): the 100-run simulation uses it as that team's luck. */
         'volatility' => array_map(function ($t) { $g = array_map(fn($r) => $r['gf'], array_slice($t['recent'], 0, 10)); $n = count($g); if ($n < 4) return null; $mu = array_sum($g) / $n; $sd = sqrt(array_sum(array_map(fn($v) => ($v - $mu) ** 2, $g)) / $n); return iq_r(iq_clip(0.1 + 0.12 * $sd / max(0.6, $mu), 0.1, 0.3)); }, ['home' => $x['home'], 'away' => $x['away']])];
+    if(($m['competitionId']??'')==='tr.cup')$m['analysis']['cupStandings']=dc_tr_standings($m,$cfg,$now,$fetcher);
     $m['analysis']['iddaaStatus'] = 'used';
     $m['analysis']['sources'] = [['name' => 'iddaa.com istatistik (statisticsv2) + bülten oranları', 'url' => 'https://www.iddaa.com/', 'asOf' => $now->format(DATE_ATOM)]];
     foreach (['goalForm', 'recentForm', 'homeAway', 'opponentStrength', 'standings'] as $k) $m['analysis']['coverage'][$k] = true;
@@ -814,6 +846,7 @@ function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now,
             $score = $prediction['publishedScore']??$prediction['mostLikelyScore']??null;
             if ($ready && $score && isset($prediction['expectedGoals'])) {
                 $out[$eventId] = ['id'=>$fixture['id'],'score'=>$score,'expectedGoals'=>$prediction['expectedGoals'],
+                    'cupStandings'=>$prediction['analysis']['cupStandings']??null,
                     'probabilities'=>$prediction['probabilities']??null,'modelVersion'=>$prediction['quality']['modelVersion']??null];
             }
         } elseif ($f = iq_published_forecast($cfg, (string)$e['hn'], (string)$e['an'], (int)$e['d'])) $out[$eventId] = $f;
