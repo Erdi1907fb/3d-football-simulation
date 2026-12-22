@@ -85,7 +85,8 @@ function dc_review(array $cfg,string $comp,DateTimeImmutable $now,?callable $fet
         $state=pp_read("$dir/state.json");$cut=$now->getTimestamp();
         $preds=array_filter($state['predictions']??[],fn($p)=>($p['competitionId']??'')===$comp&&abs((strtotime($p['kickoff']??'')?:0)-$cut)<100*86400);
         if(!$preds)return ['status'=>'idle'];
-        $events=dc_calendar($comp,fm_league_index($cfg,$comp,$now,$fetcher));
+        $calendar=fm_league_index($cfg,$comp,$now,$fetcher);
+        $events=dc_calendar($comp,$calendar);
         if(!$events)throw new RuntimeException('Cup fixtures unavailable');
         $records=[];$target=[];$roundMap=[];
         foreach($preds as $p){
@@ -169,6 +170,13 @@ function dc_review(array $cfg,string $comp,DateTimeImmutable $now,?callable $fet
         }
         if($changed)fr_train_closed($data,$now);
         pp_write($file,$data);
+        // Reuse this exact provider snapshot. Never wait for the archive rotation
+        // or let a video detail outage block an already verified review.
+        if ($data['rounds'] || $data['partial']) {
+            try {
+                fm_collect_days(['_finishDeadline'=>microtime(true)+6]+$cfg,$comp,$now,$fetcher,$calendar);
+            } catch (Throwable $e) { error_log('Cup video archive '.$comp.': '.$e->getMessage()); }
+        }
         if($changed)$GLOBALS['fr_epoch'][$dir]=($GLOBALS['fr_epoch'][$dir]??0)+1;
         return ['status'=>'checked','competition'=>$comp,'closed'=>count($data['rounds']),'inProgress'=>count($data['partial'])];
     }finally{fclose($lock);}

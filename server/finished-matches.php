@@ -426,7 +426,7 @@ function fm_cup_score(string $competition,array $fixture,array $game):?array {
             'added'=>[0,0,0,0],'finalStats'=>[[],[]],'post'=>null]];
 }
 
-function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?callable $fetcher=null):array {
+function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?callable $fetcher=null,?array $calendar=null):array {
     if (!in_array($competition,fm_competitions(),true)) return ['status'=>'unsupported'];
     $dir=$cfg['storage_dir'];
     $path="$dir/matchday-view-$competition.json";
@@ -437,7 +437,7 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
         $cfg['_lineup_deadline']=$cfg['_finishDeadline']??microtime(true)+12;
         $cfg['_finishPoll']=true;
         $cfg['_matchdayBudget']=(object)['remaining'=>4];
-        $list=fm_league_index($cfg,$competition,$now,$fetcher);
+        $list=$calendar??fm_league_index($cfg,$competition,$now,$fetcher);
         // The competition page sometimes lags behind the final whistle.
         // Only promote a late live row after verifying the exact detail page.
         if (isset(DC_FEEDS[$competition])) {
@@ -477,7 +477,7 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
         $saved=$same?array_column($previous['matches'],null,'id'):[];
         // A temporarily truncated fixture feed must not remove an earlier matchday.
         $matches=array_diff_key($saved,$group['games']);
-        $attempts=[];$pending=[];$signatures=[];
+        $attempts=[];$pending=[];$signatures=[];$deferred=[];
         if ($same) $signatures=array_intersect_key($cache['signatures']??[],$matches);
         foreach ($group['games'] as $id=>$game) {
             $s=$game['status'];
@@ -495,8 +495,14 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
                 (!isset($fixture['actual']) || fr_score($old['score'])===$fixture['actual'])) {
                 $matches[$id]=$old;
                 if (!isset(DC_FEEDS[$competition]) || !empty($old['story']['points'])) continue;
-                $retry=$now->getTimestamp()-$fixture['kickoff']<86400?600:86400;
-                if ($now->getTimestamp()-($cache['attempts'][$id]??strtotime($old['verifiedAt']??''))<$retry) continue;
+                if (!empty($old['story']['summaryOnly'])) {
+                    $lastTry=$cache['attempts'][$id]??$cache['deferred'][$id]??0;
+                    $retry=$now->getTimestamp()-$fixture['kickoff']<21600?45:3600;
+                    if ($now->getTimestamp()-$lastTry<$retry) { $deferred[$id]=$lastTry; continue; }
+                } else {
+                    $retry=$now->getTimestamp()-$fixture['kickoff']<86400?600:86400;
+                    if ($now->getTimestamp()-strtotime($old['verifiedAt']??'')<$retry) continue;
+                }
             }
             $attempts[$id]=$cache['attempts'][$id]??0;
             $pending[$id]=$fixture;
@@ -506,11 +512,22 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
         foreach (array_slice($attempts,0,3,true) as $id=>$_) {
             if (microtime(true)>$cfg['_lineup_deadline']-1) break;
             $attempts[$id]=$now->getTimestamp();
+            $match=null;
             try {
                 $match=fm_fetch_detail($cfg,$competition,$pending[$id],$group['games'][$id],$now,$fetcher);
-                if (!$match && !isset($matches[$id])) $match=fm_cup_score($competition,$pending[$id],$group['games'][$id]);
-                if ($match) { $match['verifiedAt']=$now->format(DATE_ATOM); $matches[$id]=$match; unset($attempts[$id]); }
             } catch (Throwable $e) { error_log('Finished day '.$id.': '.$e->getMessage()); }
+            if ($match) {
+                $match['verifiedAt']=$now->format(DATE_ATOM);
+                $matches[$id]=$match;
+                unset($attempts[$id]);
+            }
+        }
+        // Include all verified FT scores even if the request budget was used up.
+        // Keep the detail queue until the timeline is available.
+        foreach ($pending as $id=>$fixture) {
+            if (isset($matches[$id])) continue;
+            $summary=fm_cup_score($competition,$fixture,$group['games'][$id]);
+            if ($summary) $matches[$id]=$summary+['verifiedAt'=>$now->format(DATE_ATOM)];
         }
         if ($matches) {
             usort($matches,static fn($a,$b)=>strcmp($a['kickoff'],$b['kickoff']));
@@ -518,6 +535,7 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
                 'complete'=>false,'start'=>$group['start'],'matches'=>$matches];
         }
         $next=['visible'=>$previous,'attempts'=>$attempts,'signatures'=>$signatures];
+        if (!empty($deferred)) $next["deferred"]=$deferred;
         if (($cache['visible']??[])===$previous && isset($cache['evidence'])) {
             $next['evidence']=$cache['evidence'];
         } elseif (!isset(DC_FEEDS[$competition]) && !empty($previous['matches'])) {
@@ -611,7 +629,12 @@ function fm_display_rounds(array $cfg):array {
         } elseif ($seed && $seed['season']===$daily['season'] && $seed['round']===$daily['round']) {
             // Prefer current source corrections and deduplicate by FotMob ID.
             $rows=array_column($seed['matches'],null,'id');
-            foreach ($daily['matches'] as $match) $rows[$match['id']]=$match;
+            foreach ($daily['matches'] as $match) {
+                $existing=$rows[$match['id']]??null;
+                if ($existing && $existing['score']===$match['score'] && $existing['kickoff']===$match['kickoff']
+                    && !empty($existing['story']['points']) && empty($match['story']['points'])) continue;
+                $rows[$match['id']]=$match;
+            }
             $daily['matches']=array_values($rows);
         }
         if (empty($daily['matches'])) continue;

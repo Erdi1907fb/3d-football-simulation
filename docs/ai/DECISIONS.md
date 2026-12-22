@@ -1,3 +1,7 @@
+## V418 · Codex
+
+T-598. Use the cup review calendar for immediate archive collection. Keep verified FT scores while waiting for detail, preserving a matching seeded graph. Never treat shootout totals as regulation scores.
+
 ## V417 · Codex
 
 T-597. Verify unknown cup stages by matching both teams and kickoff in the FotMob competition calendar. The Saudi Super Cup uses direct penalties per the published competition format (https://en.wikipedia.org/wiki/Saudi_Super_Cup#Competition_rules). No 2026-specific federation PDF was verified.

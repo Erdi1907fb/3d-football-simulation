@@ -1,3 +1,7 @@
+## V418 · Codex
+
+T-598. Connected domestic cup reviews to the video archive. Added FotMob fixture 6400772 from https://www.fotmob.com/matches/lazio-vs-inter/2fv2k6#6400772 and regression tests for outages and score corrections.
+
 ## V417 · Codex
 
 T-597. Added gr.1 and sa.super for iddaa, shared replays, match results and video. FotMob league badges 135 and 10074, club crests 8638, 8563, 2530, 101918 from https://images.fotmob.com/image_resources/logo/ . The fixture and squad source links are in assets/fixtures-v417.json.

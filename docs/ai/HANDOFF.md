@@ -1,3 +1,7 @@
+## V418 · Codex
+
+T-598. Combined V416 → V418 installation verified with 705 files. No live installation. Single, multi and mixed mobile preview checks passed.
+
 ## V417 · Codex
 
 T-597. V416 → V417 installation verified against 705 files. No live installation. Browser tests replayed the two 23 December fixtures at 1–1 in single, multi and mixed modes.

@@ -1,3 +1,7 @@
+## V418 · Codex
+
+T-598. Inter–Lazio 1–2 is in the Italian Super Cup archive with three goals and 92 momentum points. V417 Greek league and Saudi Super Cup support is included.
+
 ## V417 · Codex
 
 T-597. Greek Super League and Saudi Super Cup are included in the 25 studio competitions. The dated roster fallback is an estimate, not an announced lineup.
