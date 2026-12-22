@@ -1,3 +1,7 @@
+## V414 · Codex
+
+T-594. Amed alias and 32 dated TFF sheets for cup estimates. Keep provider XI priority. Anonymous sides retry, roster-only replays carry prior revision for private score edits.
+
 ## V413 · Codex
 
 T-593. Turkish Cup compares TFF levels, group standings and market signals. Dec 22–24 standings fallback is time limited. Other rounds use dated notebooks and TFF tables for mapped IDs.

@@ -672,6 +672,13 @@
       const b = document.createElement('b'); b.textContent = hhmm(p.match.kickoff) + ' · ' + p.match.home + ' – ' + p.match.away;
       const sc = document.createElement('div'); sc.className = 'sc';
       const original=p.original||p;
+      const teams=original.replaySource?.lineups?.teams;
+      const estimates=(teams||[]).flatMap((team,i)=>team?.source?.basis==='previous-league-sheet'?[i?p.match.away:p.match.home]:[]);
+      if(estimates.length){
+        const notice=document.createElement('small');
+        notice.textContent=estimates.join(' · ')+tr(' · Son lig maçının TFF kaydına dayalı tahmini kadro.',' · Estimated squad based on the last TFF league match sheet.');
+        b.append(document.createElement('br'),notice);
+      }
       const numbered=original.replaySource?.lineups?.numberedSides;
       if(numbered?.length){
         const warning=document.createElement('small');

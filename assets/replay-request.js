@@ -23,7 +23,7 @@
     if(!r?.sharedRevision)return null;
     try{
       const item=JSON.parse(root.localStorage.getItem(key(r)));
-      if(item?.revision===r.sharedRevision&&valid(item.score))return item.score;
+      if(item?.revision && (item.revision===r.sharedRevision || item.revision===r.priorRosterRevision) && valid(item.score))return item.score;
     }catch{}
     return null;
   }

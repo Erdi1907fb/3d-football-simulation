@@ -1,3 +1,7 @@
+## V414 · Codex
+
+T-594. V413 → V414 installer and desktop/mobile downloads tested, 698 files. No live install. Check next cup round roster recency.
+
 ## V413 · Codex
 
 T-593. V412 → V413. Local installer 697/697 and Chromium mobile/desktop passed. No live installation. Cup fixtures continue to come from iddaa.

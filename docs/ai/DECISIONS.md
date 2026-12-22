@@ -1,3 +1,7 @@
+## V414 · Codex
+
+T-594. Never label a league match sheet as a confirmed cup XI. Enforce pre-match cutoff and 28-day freshness. Simulation positions are estimated. TFF match IDs come from dated league results.
+
 ## V413 · Codex
 
 T-593. A complete 1X2 with a floor price is used as normalized evidence at reduced weight, never as a coupon price. Preserve exports and previous scores in the requested pre-kickoff round repair. Group ranks reconstructed from fixtures are estimates.

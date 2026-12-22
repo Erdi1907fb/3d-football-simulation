@@ -13,6 +13,7 @@ for(const score of [[3,1],[3,0],[10,0]]){
   assert.deepEqual(base.goalLedger,[1,2]);
   assert.deepEqual(base.targetScore,[1,1]);
   assert.equal(video.read({...base,sharedRevision:'r2'}),null);
+  assert.deepEqual(video.read({...base,sharedRevision:'r2',priorRosterRevision:'r1'}),score);
   assert.equal(video.read({...base,fixture:{id:'cup-2'}}),null);
 }
 video.save(base,base.targetScore);

@@ -1,3 +1,7 @@
+## V414 · Codex
+
+T-594. Amed alias, TFF fallback, anonymous replay repair, user score retention and source label. Tested v380, v385, v396, v400–403, v405, v406, v410, v413, v414 plus 0–4 match simulation.
+
 ## V413 · Codex
 
 T-593. Cup standings labels, new scenario weighting for division gaps, dated re-evaluation and replay cache check. Tests v326, v380, v385, v393, v395, v396, v405, v410, v412 and v413.

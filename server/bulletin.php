@@ -39,11 +39,19 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
     // Persist the complete deterministic input, including the tie, penalty evidence and bench.
     // A later roster refresh must never replace an already rendered match.
     $file = $cfg['storage_dir'].'/shared-replay-'.$id.'.json';
-    $readOfficial=static function(array $cached)use($replay,$id):?array{
+    $repair=null;
+    $readOfficial=static function(array $cached)use($replay,$id,&$repair,$now):?array{
+        $repair=null;
         $saved=$cached['official']??null;
         if(!$saved || ($saved['fixture']['id']??null)!==$id
             || ($saved['fixture']['competitionId']??null)!==$replay['fixture']['competitionId']
             || ($saved['expectedGoals']??null)!=$replay['expectedGoals'] || $saved['seed']!==$replay['seed'] || $saved['targetScore']!==$replay['targetScore'])return null;
+        // Refresh only the anonymous sides of an otherwise frozen cup replay.
+        if($saved['fixture']['competitionId']==='tr.cup' && ($cached['retryNamesAfter']??0)<=$now->getTimestamp()){
+            foreach($saved['lineups']['teams']??[] as $team){
+                if($team && pp_numbered_team($team)){$repair=$saved;return null;}
+            }
+        }
         return $saved;
     };
     if($saved=$readOfficial(pp_read($file)))return $saved;
@@ -95,7 +103,7 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
         if (!flock($lock,LOCK_EX|LOCK_NB)) return null;
         $cached = pp_read($file);
         if($saved=$readOfficial($cached))return $saved;
-        if (($cached['revision']??null)!==$revision) {
+        if ($repair || ($cached['revision']??null)!==$revision) {
             $prediction=$state['predictions'][$id];
             try { $lineups=($snapshot??'pp_players_snapshot')($prediction,$cfg,$now); }
             catch (RuntimeException $e) { $lineups=pp_read($cfg['storage_dir'].'/players-match-'.$id.'.json'); }
@@ -105,10 +113,19 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
         } else {
             $lineups=$cached['lineups']??[];
         }
+        if($replay['fixture']['competitionId']==='tr.cup'){
+            $lineups['teams']??=[null,null];
+            if($repair){
+                foreach($repair['lineups']['teams'] as $i=>$team){
+                    if($team && !pp_numbered_team($team))$lineups['teams'][$i]=$team;
+                }
+            }
+            unset($lineups['numberedSides']);
+        }
         $stored=null;
         foreach (['home','away'] as $side=>$key) {
             $expected=(string)($replay['fixture'][$key]['espnId']??'');
-            $valid=static fn($team)=>is_array($team['players']??null) && count($team['players'])===11
+            $valid=static fn($team)=>is_array($team['players']??null) && count($team['players'])===11 && !pp_numbered_team($team)
                 && ($expected==='' || (string)($team['teamId']??'')===$expected);
             if ($valid($lineups['teams'][$side]??null)) continue;
             $stored??=pp_read($rosterFile);
@@ -125,7 +142,13 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
         $lineups['teams']=[$lineups['teams'][0],$lineups['teams'][1]];
         $official=$withLineups($replay,$lineups,$revision);
         $official['officialLocked']=true;
-        pp_write($file,['official'=>$official,'revision'=>$revision]);
+        $record=['revision'=>$revision];
+        if($repair){
+            $official['priorRosterRevision']=$repair['priorRosterRevision']??$repair['sharedRevision'];
+            if($repair['sharedRevision']===$official['sharedRevision'])$official=$repair;
+        }
+        if(!empty($official['lineups']['numberedSides']))$record['retryNamesAfter']=$now->getTimestamp()+600;
+        pp_write($file,['official'=>$official]+$record);
         return pp_read($file)["official"]??$official;
     } finally { fclose($lock); }
 }

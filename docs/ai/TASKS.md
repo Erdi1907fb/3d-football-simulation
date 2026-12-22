@@ -1,3 +1,4 @@
+- T-594 · done · Codex · V414 kupa kadroları.
 - T-593 · done · Codex · V413 Türkiye Kupası lig farkı.
 - T-592 · done · Codex · V412 saha, kapak ve tahmin kalibrasyonu.
 - T-591 · done · Codex · V411 sonuç videoları ve paylaşım metni.

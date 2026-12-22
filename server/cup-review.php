@@ -383,6 +383,7 @@ function dc_tr_table(string $html,int $tier):array {
         if(preg_match_all('~kulupid=(\d+)"~i',$row,$teams)!==2)continue;
         $seen[$m[1]]=true;
         foreach($teams[1] as $i=>$id){
+            $latest[$id]=(int)$m[1];
             $links[$id][$teams[1][1-$i]]=true;
             $f=(int)$m[2+$i];$a=(int)$m[3-$i];
             $stats[$id]??=[0,0,0,0];
@@ -402,7 +403,7 @@ function dc_tr_table(string $html,int $tier):array {
             ++$i;
             if($played<3||$played>2*($size-1))continue;
             $out[$key]=['tier'=>$tier,'rank'=>$official[$key]??$i,'teams'=>$size,'games'=>$played,
-                'points'=>$points,'source'=>isset($official[$key])?'TFF':'TFF-results'];
+                'latestMatch'=>$latest[$key],'points'=>$points,'source'=>isset($official[$key])?'TFF':'TFF-results'];
         }
     }
     return $out;
