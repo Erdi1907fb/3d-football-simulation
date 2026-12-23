@@ -127,7 +127,7 @@ const mark = { width: 640, height: 640 }, leagueMark = { width: 640, height: 640
 const paint = PV.createShow({ layout:'single', preds:[note], lang:'en', logo:mark, leagueLogo:leagueMark });
 A.deepEqual(paint.cues.filter(c => c.kind.startsWith('whistle')).map(c => c.kind), ['whistleStart','whistleHalf','whistleStart','whistleFull']);
 const [first, second] = paint.addedTime;
-A.ok(Math.abs(paint.duration - (50.4+1.65-first*45/(90+first+second))) < 1e-7);
+A.ok(Math.abs(paint.duration - paint.loop - (50.4+1.65-first*45/(90+first+second))) < 1e-7);
 A.ok(first && second);
 A.match(paint.matchClock(paint.sections.halfTime[0] - .03), /^45\+/);
 A.match(paint.matchClock(paint.sections.ft[0] - .03), /^90\+/);
@@ -136,7 +136,7 @@ const context = new Proxy({
   canvas:{width:1080,height:1920}, measureText:s=>({width:String(s).length*10}),
   fillText:(s,x,y)=>textCalls.push([s,x,y]), drawImage:(img)=>images.push(img)
 }, { get:(obj,key)=>obj[key] ?? (()=>({addColorStop(){}})) });
-paint.draw(context, paint.duration);
+paint.draw(context,paint.duration-paint.loop);
 const labels = textCalls.map(([s])=>s);
 A.ok(labels.indexOf('Home Defender') < labels.indexOf('Penalty Taker'));
 A.ok(labels.includes('Away Defender (OG)') && labels.includes('P') && labels.includes('Away Player'));
@@ -151,19 +151,19 @@ A.ok(images.includes(mark) && images.includes(leagueMark));
 A.ok(textCalls.filter(([,x,y])=>Math.abs(x)>20||Math.abs(y)>20).every(([s,x,y])=>x<=896 && y>=250 && (y<=1503 || (y===1551 && x===486 && s.startsWith('18+')))), 'text inside the vertical safe area');
 textCalls.length=0;
 const multiEvents=PV.createShow({preds:[note,note],lang:'tr'});
-multiEvents.draw(context,multiEvents.duration);
+multiEvents.draw(context,multiEvents.duration-multiEvents.loop);
 A.ok(textCalls.some(([s])=>s==='KK') && textCalls.some(([s])=>s==='×'));
 const fills = [];
 context.fill = () => fills.push(context.fillStyle);
 const alternate = { ...note, story: { ...note.story, momentum: Array(91).fill(-.4) } };
 const competingColors = ['#ff1100','#20ff40'];
 const multiColors = PV.createShow({ preds:[note,alternate], teamColors:competingColors });
-multiColors.draw(context,multiColors.duration);
+multiColors.draw(context,multiColors.duration-multiColors.loop);
 A.ok(fills.includes('rgba(67,211,255,0.88)') && fills.includes('rgba(143,123,255,0.88)'));
 A.ok(!fills.includes('rgba(255,17,0,0.88)') && !fills.includes('rgba(32,255,64,0.88)'));
 fills.length = 0;
 const singleColors = PV.createShow({ preds:[note], layout:'single', teamColors:competingColors });
-singleColors.draw(context,singleColors.duration);
+singleColors.draw(context,singleColors.duration-singleColors.loop);
 A.ok(fills.includes('rgba(255,17,0,0.88)') && fills.includes('rgba(32,255,64,0.88)'));
 const sample = average => ({average,sampleMatches:5});
 const higherPassing = { ...note, match: { ...note.match, stats: { insight: {
