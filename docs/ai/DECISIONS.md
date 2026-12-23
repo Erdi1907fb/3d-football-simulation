@@ -1,3 +1,7 @@
+## V421 · Claude
+
+T-601. crowd-goal.mp3 has its roar at 4.1 s (ROAR in predict-audio.js); goalWindows() aligns it and shortens the lead when goals follow quickly. Attack length was fitted to the recording, not the recording stretched. Multi and mixed layouts keep plain goal cheers. The bed is no longer low-passed at 1900 Hz; tone is shaped with EQ and the loop seam is cross-faded.
+
 ## V420 · Claude
 
 T-600. gr.1 and sa.1 are leagues on the DC calendar path (DC_LEAGUES): stage week-N, no ties, learning phase 'league', postponed fixtures counted as void so a week can close. gr.1 left FR_COMPETITIONS because it has no season dataset (its review could never close). BSD goal detail lives in goal-details-<comp>.json and is merged only at display time (gd_apply); any goal count, side, minute or kind mismatch leaves the archive untouched. If the FotMob detail page is not available after a verified FT, a provisional story is built from BSD and replaced later; provisional rows never enter closed rounds or calibration. Forecast goal kinds use their own hash, existing random streams are unchanged. Volley and overhead kick are not supplied: plain goal.

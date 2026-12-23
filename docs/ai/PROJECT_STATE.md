@@ -1,3 +1,7 @@
+## V421 · Claude
+
+T-601. assets/audio/crowd-goal.mp3 is cut from a recording supplied by the owner (Freesound 528799, D.jones). Its licence page could not be opened from the build container; see ASSET-LICENSES.md.
+
 ## V420 · Claude
 
 T-600. 26 competitions in the archive and review. server/goal-details.php (gd_*) adds how/body/assist/path to goals and type/gy/gz to shots. Super cups are not in BSD and rely on optional FotMob shot fields (names not verified live, FotMob is blocked from the build container). Turkish Cup has goals and assists in BSD but no shot map.

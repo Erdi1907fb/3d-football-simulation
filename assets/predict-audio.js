@@ -1,6 +1,6 @@
 /* V323 Skor Tahmini · 90 Dakika — soundtrack. V324: no synthesised crowd any more — the site's own recordings only:
  * the default supporters bed (PULSE_AUDIO.ambient) under the whole video and the goal cheer (PULSE_AUDIO.goal) on every
- * goal, both softened (low-pass, low level, slow fades) for a calm, "chill" studio feel rather than a live stadium;
+ * goal, at a calm studio level. V421: single matches play one real recording around each goal (crowd-goal.mp3);
  * plus the site's referee whistles (kick-off, half time, full time). No miss/anger sounds. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -8,6 +8,67 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const RATE = 48000;
+  /* crowd-goal.mp3: silence, murmur from 0.6 s, build-up from 2 s, the crowd erupts at 4.1 s. That moment is
+   * always placed on the frame where the ball crosses the line. */
+  const ROAR = 4.1, CHEER = 5.6;
+  function goalWindows(spec) {
+    const stops = spec.cues.filter(c => /^whistle(Half|Full|Foul)$/.test(c.kind)).map(c => c.t).sort((a, b) => a - b);
+    const full = [...spec.crowd.hush].sort((a, b) => a - b), windows = [];
+    for (const [i, at] of full.entries()) {
+      const before = windows[i - 1];
+      // Goals in quick succession: the first one keeps its cheer, the next enters later in the recording.
+      const start = Math.max(0, at - ROAR, before ? Math.min(at - .25, before.at + 1.9) : 0);
+      const stop = stops.find(t => t > at + .05) ?? Infinity;
+      let end = Math.min(spec.duration, at + CHEER, spec.anticipation.duration - ROAR + at);
+      if (stop < end) end = Math.max(at + .3, stop + .25);
+      if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35);
+      windows.push({ at, start, end });
+    }
+    return windows;
+  }
+  function goalRecording(ctx, out, spec, { at, start, end }) {
+    const src = ctx.createBufferSource(); src.buffer = spec.anticipation;
+    const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.5;
+    const strike = Math.max(start + .1, at - .45), quiet = at - start < 1;
+    // The recording's own rise is kept; the murmur is only lifted enough to be heard on a phone.
+    const curve = [[-3.4, 5.5], [-2.1, 4.2], [-1.3, 2], [-.6, 1.5]].filter(p => at + p[0] > start + .06 && at + p[0] < strike);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(curve.length ? curve[0][1] : quiet ? .5 : 1.3, start + Math.min(.5, (strike - start) * .6));
+    for (const [d, v] of curve) if (at + d > start + .5) g.gain.linearRampToValueAtTime(v, at + d);
+    // Held breath while the shot is in the air: quieter and muffled, never digital silence.
+    g.gain.setValueAtTime(curve.length ? curve.at(-1)[1] : quiet ? .5 : 1.3, strike);
+    g.gain.linearRampToValueAtTime(.22, strike + (at - strike) * .55);
+    g.gain.setValueAtTime(.22, at - .03);
+    g.gain.linearRampToValueAtTime(.82, at + .12);
+    const fade = Math.min(2.2, (end - at) * .55);
+    g.gain.setValueAtTime(.82, Math.max(at + .13, end - fade)); g.gain.linearRampToValueAtTime(0.0001, end);
+    fl.frequency.setValueAtTime(12000, start); fl.frequency.setValueAtTime(12000, strike);
+    fl.frequency.exponentialRampToValueAtTime(900, strike + (at - strike) * .55);
+    fl.frequency.setValueAtTime(900, at - .03); fl.frequency.exponentialRampToValueAtTime(14000, at + .1);
+    src.connect(fl); fl.connect(g); g.connect(out);
+    src.start(start, Math.max(0, ROAR - (at - start))); src.stop(end);
+  }
+  // The ball being struck: a short soft thump with a little leather click.
+  function ballStrike(ctx, out, t) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(58, t + .09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.5, t + .004); g.gain.exponentialRampToValueAtTime(0.0001, t + .17);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + .18);
+    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.ceil(RATE * .03), RATE), d = b.getChannelData(0);
+    let seed = 7; for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 1073741823.5 - 1) * Math.exp(-i / (RATE * .005)); }
+    const f = ctx.createBiquadFilter(), ng = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .7; ng.gain.value = .3;
+    n.buffer = b; n.connect(f); f.connect(ng); ng.connect(out); n.start(t);
+  }
+  // Overlap the end of the loop with its beginning, so the bed never clicks or jumps in level.
+  function seamless(ctx, buf) {
+    const x = Math.floor(Math.min(1.5, buf.duration / 4) * buf.sampleRate), skip = Math.floor(.05 * buf.sampleRate), n = buf.length - 2 * skip - x;
+    if (n < x * 2) return buf;
+    const out = ctx.createBuffer(buf.numberOfChannels, n, buf.sampleRate);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const a = buf.getChannelData(c), b = out.getChannelData(c);
+      for (let i = 0; i < n; i++) b[i] = i < x ? a[skip + i] * Math.sqrt(i / x) + a[skip + n + i] * Math.sqrt(1 - i / x) : a[skip + i];
+    }
+    return out;
+  }
   /* spec: { duration, cues:[{t, kind}], whistles:{whistleStart, whistleHalf, whistleFull}, ambient, goal } (AudioBuffers) */
   async function render(spec, OfflineCtx) {
     const Ctx = OfflineCtx || (typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : null);
@@ -17,50 +78,58 @@
     const master = ctx.createGain(); master.gain.value = 0.9;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master.connect(comp); comp.connect(ctx.destination);
-    // Calm supporters bed: the site's default crowd loop, low-passed and kept low and steady.
+    // Supporters bed. The recording is dark and boxy, so it is opened up instead of being low-passed:
+    // rumble and the 300 Hz boom come down, voices and air come up. The loop seam is cross-faded.
     const LEVEL = { bed: 0.2, goal: 0.34 };
+    // Single match: one real recording carries the whole goal (murmur, build-up, held breath, roar).
+    const shots = spec.crowd && spec.anticipation ? goalWindows(spec) : [];
     if (spec.ambient) {
-      const src = ctx.createBufferSource(); src.buffer = spec.ambient; src.loop = true;
-      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 1900; fl.Q.value = 0.5;
+      const src = ctx.createBufferSource(); src.buffer = seamless(ctx, spec.ambient); src.loop = true;
+      const tone = [['highpass', 85, 0, .7], ['peaking', 290, -5, .9], ['peaking', 1700, 3.5, .7], ['highshelf', 3000, 8, 0], ['lowpass', 10500, 0, .5]].map(([type, f, gain, q]) => {
+        const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; if (q) n.Q.value = q; return n;
+      });
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(LEVEL.bed, 1.6);
       g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(0.0001, dur);
       if (spec.crowd) {
-        // Single match: the same calm loop breathes with the pressure (never far above its usual level) and stops
-        // for half a second before the ball goes in.
+        // Single match: the bed breathes with the pressure and leaves the stage to the goal recording.
         const { level, step, hush } = spec.crowd, end = Math.max(1.7, dur - 2.2);
         g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(0.0001, 0);
-        fl.frequency.setValueAtTime(1500, 0);
         let smooth = level[0];
         for (let i = 1; i < level.length && i * step < dur; i++) {
           const t = i * step;
           smooth += (level[i] - smooth) * (level[i] > smooth ? 0.28 : 0.1);
-          let v = 0.1 + 0.23 * smooth;
+          let v = 0.12 + 0.16 * smooth;
           if (t < 1.2) v *= t / 1.2;
           if (t > end) v *= Math.max(0, (dur - t) / (dur - end));
-          if (hush.some(h => t > h - 0.501 && t < h - 0.001)) v = 0.004;
+          for (const w of shots) if (t > w.start && t < w.end) v *= Math.max(0, 1 - (t - w.start) / .7, 1 - (w.end - t) / 1.7);
+          if (!shots.length && hush.some(h => t > h - 0.501 && t < h - 0.001)) v = 0.004;
           g.gain.linearRampToValueAtTime(Math.max(0.0001, v), t);
-          fl.frequency.linearRampToValueAtTime(1450 + 1250 * smooth, t);
         }
       }
-      src.connect(fl); fl.connect(g); g.connect(master); src.start(0);
+      tone.reduce((from, n) => (from.connect(n), n), src).connect(g); g.connect(master); src.start(0);
     }
+    for (const w of shots) goalRecording(ctx, master, spec, w);
     const stops=(spec.cues||[]).filter(c=>c.shootout||c.kind==='whistleHalf'||c.kind==='whistleFull'||c.kind==='whistleFoul').map(c=>c.t);
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
         // The site's goal cheer, softened: gentle attack, low-passed, faded out after ~3 s.
         if (!spec.goal) continue;
+        const own = shots.some(w => Math.abs(w.at - c.t) < 1e-6);
         const src = ctx.createBufferSource(); src.buffer = spec.goal;
-        const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2600; fl.Q.value = 0.5;
+        const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 5200; fl.Q.value = 0.5;
         const nextStop=Math.min(Infinity,...stops.filter(t=>t>c.t));
         const end=Math.min(dur,c.t+3.4,c.t+spec.goal.duration,nextStop-.12);
         if(end<=c.t)continue;
-        const span=end-c.t,g=ctx.createGain();
+        // Under the real roar the site's own cheer is only a second layer.
+        const span=end-c.t,g=ctx.createGain(),peak=own?LEVEL.goal*.5:LEVEL.goal;
         g.gain.setValueAtTime(0,c.t);
-        g.gain.linearRampToValueAtTime(LEVEL.goal,c.t+Math.min(.35,span*.25));
-        g.gain.setValueAtTime(LEVEL.goal,end-Math.min(1.4,span*.42));
+        g.gain.linearRampToValueAtTime(peak,c.t+Math.min(.35,span*.25));
+        g.gain.setValueAtTime(peak,end-Math.min(1.4,span*.42));
         g.gain.linearRampToValueAtTime(0,end);
         src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
+      } else if (c.kind === 'strike') {
+        if (shots.length) ballStrike(ctx, master, c.t);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
         if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }
@@ -79,5 +148,5 @@
     }
     return ctx.startRendering();
   }
-  return { render, RATE };
+  return { render, RATE, ROAR, goalWindows };
 });
