@@ -20,7 +20,7 @@
       // Goals in quick succession: the first one keeps its cheer, the next enters later in the recording.
       const start = Math.max(0, at - ROAR, before ? Math.min(at - .25, before.at + 1.9) : 0);
       const stop = stops.find(t => t > at + .05) ?? Infinity;
-      let end = Math.min(spec.duration, at + (miss ? 3.2 : CHEER), spec.anticipation.duration - ROAR + at);
+      let end = Math.min(spec.duration, at + (miss ? 2.3 : CHEER), spec.anticipation.duration - ROAR + at);
       if (stop < end) end = Math.max(at + .3, stop + .25);
       if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35);
       windows.push(miss ? { at, start, end, miss } : { at, start, end });
@@ -89,7 +89,7 @@
     master.connect(comp); comp.connect(ctx.destination);
     // Supporters bed. The recording is dark and boxy, so it is opened up instead of being low-passed:
     // rumble and the 300 Hz boom come down, voices and air come up. The loop seam is cross-faded.
-    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1 };
+    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1, boo: 0.95 };
     // Single match: one real recording carries the whole goal (murmur, build-up, held breath, roar).
     const shots = spec.crowd && spec.anticipation ? goalWindows(spec) : [];
     if (spec.ambient) {
@@ -139,14 +139,29 @@
         g.gain.linearRampToValueAtTime(0,end);
         src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (c.kind === 'miss') {
-        // The site's own near-miss reaction; its first .3 s are silent.
+        // The site's own near-miss reaction. Silent until .18 s; from 2.1 s on the other end celebrates a goal, so it stops before that.
         if (!spec.miss) continue;
         const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = spec.miss;
-        const end = Math.min(dur, c.t + 3.6, c.t + spec.miss.duration - .3), span = end - c.t;
+        const end = Math.min(dur, c.t + 1.9), span = end - c.t;
         if (span <= .1) continue;
         g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(LEVEL.miss, c.t + .09);
-        g.gain.setValueAtTime(LEVEL.miss, end - Math.min(1.6, span * .5)); g.gain.linearRampToValueAtTime(0.0001, end);
-        src.connect(g); g.connect(master); src.start(c.t, .3); src.stop(end);
+        g.gain.setValueAtTime(LEVEL.miss, end - Math.min(.7, span * .5)); g.gain.linearRampToValueAtTime(0.0001, end);
+        src.connect(g); g.connect(master); src.start(c.t, .18); src.stop(end);
+      } else if (c.kind === 'boo') {
+        // VAR took the goal back: a real crowd booing, the same recording the match modes use.
+        if (!spec.boo) continue;
+        const g = ctx.createGain(), end = Math.min(dur, c.t + Math.min(4, spec.boo.duration + .5)), span = end - c.t;
+        if (span <= .1) continue;
+        g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(LEVEL.boo, c.t + .18);
+        g.gain.setValueAtTime(LEVEL.boo, end - Math.min(.9, span * .4)); g.gain.linearRampToValueAtTime(0.0001, end);
+        // Three slightly shifted voices turn a small group into a stand.
+        for (const [late, rate, pan, level] of [[0, 1, 0, .8], [.07, .92, -.55, .6], [.15, 1.06, .55, .5]]) {
+          const src = ctx.createBufferSource(), v = ctx.createGain(); src.buffer = spec.boo; src.playbackRate.value = rate; v.gain.value = level;
+          src.connect(v);
+          if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p); p.connect(g); } else v.connect(g);
+          if (c.t + late < end) { src.start(c.t + late); src.stop(end); }
+        }
+        g.connect(master);
       } else if (c.kind === 'strike') {
         if (shots.length) ballStrike(ctx, master, c.t);
       } else if (/^whistle/.test(c.kind)) {

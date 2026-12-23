@@ -1119,6 +1119,13 @@
       const distance=shot&&finished?Math.hypot((1-shot.x)*105,(shot.y-.5)*68):0;
       return g.far||distance>=22?L('UZAKTAN GOL','LONG-RANGE GOAL'):'';
     }
+    // "L. Rota" from the shot list is "Lazaros Rota" in the scorers' list: show one spelling.
+    const fullName=(side,name)=>{
+      const m=String(name||'').match(/^(\p{L})\S*\.\s*(.+)$/u);if(!m)return name||null;
+      const known=[...story.goals,...story.events||[]].filter(e=>e.side===side).flatMap(e=>[e.scorer?.name||e.scorer,e.player?.name||e.player]);
+      const hits=[...new Set(known.filter(n=>n&&n!==name&&String(n).startsWith(m[1])&&String(n).endsWith(' '+m[2])))];
+      return hits.length===1?hits[0]:name;
+    };
     /* The best chances that stayed out, played like a goal attack so the ending is never given away.
      * Finished matches: supplied shots only. Forecasts: the replay's own chances, otherwise the simulated shots. */
     function missedChances(goals){
@@ -1130,13 +1137,6 @@
           if(busy.every(m=>Math.abs(m-tick(c))>=(c.kind==='penalty'?.6:2.5))&&out.every(o=>Math.abs(tick(o)-tick(c))>=(finished?3:18)))out.push(c);
         }
         return out;
-      };
-      // "L. Rota" from the shot list is "Lazaros Rota" in the scorers' list: show one spelling.
-      const fullName=(side,name)=>{
-        const m=String(name||'').match(/^(\p{L})\S*\.\s*(.+)$/u);if(!m)return name||null;
-        const known=[...story.goals,...story.events||[]].filter(e=>e.side===side).flatMap(e=>[e.scorer?.name||e.scorer,e.player?.name||e.player]);
-        const hits=[...new Set(known.filter(n=>n&&n!==name&&String(n).startsWith(m[1])&&String(n).endsWith(' '+m[2])))];
-        return hits.length===1?hits[0]:name;
       };
       const card=(s,extra={})=>({side:s.side,min:s.min,added:s.added||0,tick:s.tick,scorer:fullName(s.side,s.player),
         kind:s.how==='penalty'?'penalty':'open',how:s.how||null,body:s.body||null,shot:s,...extra});
@@ -1203,6 +1203,8 @@
       if(c.body==='head')parts.push(L('Kafa vuruşu','Header'));
       return parts.join(' · ');
     }
+    // How long the crowd celebrates before the referee stops the game for VAR.
+    const CHEERED=2.3;
     const goalHolds=[];
     if(pressureView&&!story.summaryOnly){
       const list=story.goals.filter(g=>Number.isFinite(tick(g))),K=1/Math.sqrt(SP);
@@ -1211,13 +1213,20 @@
         // The attack is drawn over the crowd's build-up, which lasts about 3.5 s in the recording.
         const build=attack?(legs?Math.min(3.1,1.2+legs*.65):g.kind==='penalty'?2.4:1.5):.5;
         const review=reviews.some(r=>r.allowed&&r.side===g.side&&r.tick===tick(g));
-        goalHolds.push({goal:g,side:g.side,attack,build:build*K,strike:(attack?.42:.12)*K,after:(review?.3:1.9)*K,review,at:timeOf(tick(g))});
+        goalHolds.push({goal:g,side:g.side,attack,build:build*K,strike:(attack?.42:.12)*K,after:(review?CHEERED:1.9)*K,review,at:timeOf(tick(g))});
       }
       // Long scorelines keep a watchable length; every goal still gets its full celebration.
+      // A goal that VAR takes back is played as a real goal first: approach, roar, score. The check comes after.
+      for(const e of reviews){
+        if(e.allowed)continue;
+        const goal={side:e.side,min:e.min,added:e.added||0,tick:e.tick,scorer:fullName(e.side,e.player),kind:'open',ruledOut:true};
+        const attack=attackOf(goal),legs=(attack?.path.length||1)-1;
+        goalHolds.push({goal,side:e.side,attack,ruledOut:true,review:true,build:(attack&&legs?Math.min(3.1,1.2+legs*.65):1.9)*K,strike:.42*K,after:CHEERED*K,at:e.at});
+      }
       for(const c of missedChances(list.length)){
         const attack=attackOf(c),legs=attack.path.length-1;
         const build=legs?Math.min(3.1,1.2+legs*.65):c.kind==='penalty'?2.4:1.9;
-        goalHolds.push({goal:c,side:c.side,attack,miss:c.shot.type,build:build*K,strike:.42*K,after:1.75*K,at:timeOf(tick(c))});
+        goalHolds.push({goal:c,side:c.side,attack,miss:c.shot.type,build:build*K,strike:.42*K,after:1.5*K,at:timeOf(tick(c))});
       }
       const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,18/Math.max(total,.01));
       for(const h of goalHolds){h.build*=scale;h.impact=h.build+h.strike;h.length=h.impact+h.after}
@@ -1329,15 +1338,19 @@
       const review=state?.type==='var'?state:null,hold=state?.type==='hold'?state:null;
       const m=preds[0].match,names=[m.home,m.away],clock=minuteAt(t);
       const building=hold&&hold.age<hold.impact;
-      const pending=(review&&review.age<decisionAt)||building||(hold&&hold.review);
+      const pending=(review&&review.age<decisionAt)||building;
+      // The goal stands on the board until the referee takes it back.
+      const provisional=hold?.ruledOut&&!building?hold.goal:review&&!review.allowed&&review.age<decisionAt?
+        goalHolds.find(h=>h.ruledOut&&h.at===review.at&&h.side===review.side)?.goal:null;
       const missed=hold?.miss?hold.age-hold.impact:-1;
-      const party=hold&&!hold.review&&!hold.miss?hold.age-hold.impact:review?.allowed?review.age-decisionAt:-1;
+      const party=hold&&!hold.miss?hold.age-hold.impact:review?.allowed?review.age-decisionAt:-1;
       const scoredBy=hold?.miss?null:hold?.goal||(review?.allowed?story.goals.find(g=>g.side===review.side&&tick(g)===review.tick):null);
       const partySide=hold?.side??review?.side??0;
       const open=hold?ease(hold.age/.45)*(1-ease((hold.age-hold.length+.35)/.35)):0;
       const teamInk=statColors[partySide].core;
-      const mm=pending?Math.max(0,(review?review.tick:tick(hold.goal))-.0001):clock+1e-7;
-      const score=story.summaryOnly?preds[0].score:P.scoreAt(story,mm),shown=incidents3D.filter(e=>tick(e)<=mm);
+      const mm=building||provisional?Math.max(0,(review?review.tick:tick(hold.goal))-.0001):clock+1e-7;
+      const score=[...(story.summaryOnly?preds[0].score:P.scoreAt(story,mm))],shown=incidents3D.filter(e=>tick(e)<=mm);
+      if(provisional){score[provisional.side]++;shown.push({...provisional,type:'goal'})}
       const flat=isBreak(t)||(extra&&t>=tExtraHalf&&t<tExtraSecond),final=t>=tFT;
       const en=(a,b)=>tr?a:b,ink='#f8faff',muted='#bcc9db',mint='#74eac6',rule='#354259';
       const text=(s,x,y,z,col=ink,align='center',max=580,stroke=null)=>{
@@ -1493,7 +1506,7 @@
         text([label(latest),activity[latest.type]].filter(Boolean).join(' · '),628,448,18,ink,'right',325);
       }else if(liveShots.length){
         const s=liveShots.at(-1),what={save:en('KURTARIŞ','SAVED'),block:en('ŞUT BLOKLANDI','BLOCKED'),post:en('DİREK','OFF THE POST'),miss:en('ŞUT DIŞARI','OFF TARGET')}[s.type]||en('ŞUT','SHOT');
-        text(what+(finished&&s.xg?'  ·  xG '+s.xg.toFixed(2).replace('.',tr?',':'.'):''),628,448,18,statColors[s.side].number,'right',325);
+        text([fullName(s.side,s.player),what].filter(Boolean).join(' · '),628,448,18,statColors[s.side].number,'right',325);
       }else text(final?en('MAÇ SONU','FULL TIME'):flat?'':t<tHT?en('1. YARI','1ST HALF'):extra&&t>=tRegEnd?en('UZATMALAR','EXTRA TIME'):en('2. YARI','2ND HALF'),628,448,17,muted,'right');
       c.translate(0,-43);
       if(review&&review.age>=.85){
@@ -1609,7 +1622,7 @@
       c.restore();
       if(!finished)text(en('+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR','18+ · STATISTICAL PREDICTION · NOT A RESULT'),336,1045,16,muted);
       c.translate(0,57);
-      if(party>=0&&scoredBy)goalBanner(c,{party,side:partySide,goal:scoredBy,shot:hold?.attack?.shot,left:hold?hold.length-hold.age:reviewLength-review.age,text,box,label,stamp,en});
+      if(party>=0&&scoredBy&&hold)goalBanner(c,{party,side:partySide,goal:scoredBy,shot:hold?.attack?.shot,left:hold.length-hold.age,text,box,label,stamp,en});
       if(missed>=0)missBanner(c,{age:missed,hold,left:hold.length-hold.age,text,box,label,stamp,en});
       c.restore();
     }
@@ -1623,11 +1636,11 @@
       c.fillStyle=glow;c.fillRect(35,301,602,140);
       box(side?629:35,301,8,140,statColors[side].core);
       const who=label(goal)||upName(spec.localizedNames?.[side?preds[0].match.away:preds[0].match.home]||(side?preds[0].match.away:preds[0].match.home));
-      const kind=chanceKind(goal),xg=finished&&s.xg?'xG '+s.xg.toFixed(2).replace('.',tr?',':'.'):'';
+      const kind=chanceKind(goal);
       text([stamp(goal),en('TEHLİKELİ ATAK','BIG CHANCE'),kind].filter(Boolean).join('  ·  '),336,327,20,'#bcc9db','center',560);
       const punch=1+.22*Math.exp(-age*7);
       c.save();c.translate(336,371);c.scale(punch,punch);text(missWord(s),0,0,50,mark,'center',560);c.restore();
-      text([who,xg].filter(Boolean).join('  ·  '),336,416,25,number,'center',560);
+      text(who,336,416,25,number,'center',560);
       c.restore();
     }
     function goalBanner(c,{party,side,goal,shot,left,text,box,label,stamp,en}){
@@ -1717,6 +1730,10 @@
         if(k===1&&!blocked){const q=clamp((age-.32)/.4,0,1);upright(p[0],p[1],()=>{c.beginPath();c.arc(0,0,5+16*q,0,7);c.strokeStyle='rgba(255,255,255,'+(1-q)+')';c.lineWidth=2.2;c.stroke()})}
         c.globalAlpha=1;
       }
+      if(hold&&!hold.attack&&party>=0){
+        // No supplied position for this goal: only the ball in the net, nothing invented before it.
+        const [u,v]=[partySide?-.01:1.01,.5];c.globalAlpha=clamp(1-(party-.9)/.6,0,1);drawBall(at(u,v),6.8,hold.age*4);c.globalAlpha=1;
+      }
       if(!hold||!hold.attack)return;
       const {path,mouth,gz}=hold.attack,n=path.length,legs=n-1,build=legs?hold.build:0;
       const shoot=hold.build,q=legs?clamp(hold.age/build,0,1)*legs:0,leg=Math.min(legs-1,Math.floor(q));
@@ -1803,8 +1820,8 @@
           const attack=goalHolds.some(h=>!h.miss&&h.at===e.at&&h.side===e.side);
           if(!attack){strikes.push(e.start);audio.push({t:e.start,kind:'goal',row:0,side:e.side})}
           audio.push({t:e.start+.85,kind:'whistleFoul'},{t:e.start+decisionAt,kind:e.allowed?'goal':'whistleFoul',side:e.side,row:0});
-          // Ruled out: the referee's whistle, then the crowd's groan.
-          if(!e.allowed)audio.push({t:e.start+decisionAt+.3,kind:'miss',side:e.side,row:0});
+          // Ruled out: the referee's whistle, then the crowd protests.
+          if(!e.allowed)audio.push({t:e.start+decisionAt+.3,kind:'boo',side:e.side,row:0});
         }
       }
       const length=shift(show.duration);
