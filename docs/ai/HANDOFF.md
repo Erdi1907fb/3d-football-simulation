@@ -202,13 +202,13 @@ T-556. V370–V375 üzerinde PHP kuruldu, 630 dosya eşleşti. 390 ve 1000 px Ch
 
 T-555. V370–V374 kurulumları yerelde denendi. Her birinde 630 dosya eşleşti. Kurucu, tarayıcı, indirme bütünlüğü, basketbol ve quiz kontrolleri geçti. Canlı kurulum kullanıcıda. V374 kapsam sınırları QUIZ-V374.md içinde.
 
-## [2026-12-23] Claude · V426 TASLAK — yayınlanmadı, kullanıcı yuh sesini seçecek
+## [2026-12-23] Claude · V426 TASLAK — yayınlanmadı, kullanıcının son onayı bekleniyor
 
 - **Durum:** yalnız çalışma dalında; `main`, sürüm numarası ve güncelleme paketi yok. Kullanıcı sesi seçince V426 olarak yayınlanacak (`?v=` artışları, runtime `?v=` dahil, unutulmasın).
 - **VAR (bitmiş maç):** `gd_reviews()` BSD `varDecision` okur. Dikkat: `goalAwarded`+`confirmed:false` = gol İPTAL; BSD’nin kendi cümlesi tersini yazar. Gol listesiyle uyuşmayan karar atılır (81 maçta 17/17 doğru).
 - **Tehlikeli atak (tek maç, baskı görünümü):** `missedChances()`; bitmiş maçta yalnız gerçek şut (xG≥0,15, direk, çizgi, penaltı), gol sayısına göre 0–3. Tahminde tekrarın kendi pozisyonları (`story.chances`) ya da istatistikteki şutlar.
 - **Ses:** kaçan pozisyonda gol bekleyişi aynı, sonra `PULSE_AUDIO.miss` (kullanıcı onayladı). Kayıtta 2,1. saniyeden sonra karşı tribünün golü var; 1,9 sn’de kesilir, uzatma.
-- **VAR sırası (kullanıcı isteği):** gol atağı → gol, sevinç, skor artar → inceleme → iptal, skor geri döner → yuh (`PULSE_AUDIO.boo`, üç katman). İptal golün yeri veride yoktur; bitmiş maçta pas/şut çizilmez, yalnız top ağda.
+- **VAR sırası (kullanıcı isteği):** gol atağı → gol, sevinç, skor artar → inceleme → iptal, skor geri döner → yuh (`PULSE_AUDIO.varBoo`, `assets/var-boo-data.js`; kullanıcının verdiği stadyum kaydının 1,00–4,33. saniyesi, 4,35’te yakın ıslık başlar; destek sesi bu sırada susar). İptal golün yeri veride yoktur; bitmiş maçta pas/şut çizilmez, yalnız top ağda.
 - **xG** yalnız istatistik satırında; şut/pozisyon yazılarında oyuncu adı ve sonuç var, xG yazılmaz.
 - **Çoklu maç:** yaprak skor (`flapScore`), 0,5 sn parlama, ≤6 maçta 2 sn golcü adı.
 - **Döngü:** son 0,7 sn ilk kareye erir (`show.loop`). **Açıklama:** momentumsuz maçta tam metin + beş etiket.

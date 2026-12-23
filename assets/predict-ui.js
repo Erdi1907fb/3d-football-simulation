@@ -1154,14 +1154,14 @@
     // V324: the site's own supporters bed and goal cheer (the same recordings the matches use), loaded only when sound is needed
     try {
       if (!window.PULSE_AUDIO?.ambient) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=334'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-      if (!window.PULSE_AUDIO?.boo) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'assets/boo-data.js'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-      for (const k of ['ambient', 'goal', 'miss', 'boo']) { const raw = window.PULSE_AUDIO?.[k]; if (raw) whistles[k] = await c.decodeAudioData(Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)).buffer); }
+      if (!window.PULSE_AUDIO?.varBoo) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'assets/var-boo-data.js?v=426'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
+      for (const k of ['ambient', 'goal', 'miss', 'varBoo']) { const raw = window.PULSE_AUDIO?.[k]; if (raw) whistles[k] = await c.decodeAudioData(Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)).buffer); }
     } catch {}
     return whistles;
   }
   async function trackOf(v) {
     if (trackFor === v && trackJob) return trackJob;
-    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal, miss: w.miss, boo: w.boo, anticipation: w['crowd-goal'], crowd: v.crowd })).catch(() => null);
+    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal, miss: w.miss, boo: w.varBoo, anticipation: w['crowd-goal'], crowd: v.crowd })).catch(() => null);
     return trackJob;
   }
   function stopVoice() { if (voice) { try { voice.stop(); } catch {} voice = null; } }

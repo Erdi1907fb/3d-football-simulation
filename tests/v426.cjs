@@ -66,4 +66,8 @@ s=film({shots:[shot(50,'post',.3),shot(70,'save',.1)]});
 for(let t=0;t<s.duration;t+=.2)A(!frame(s,t).split('|').some(x=>/xG.*\d/.test(x)));
 A(text&&frame(s,s.chances[0].impact+.5).includes('Vedat Muriqi'));
 const near=S.goalWindows({duration:s.duration,cues:s.cues,crowd:s.crowd,anticipation:{duration:13}}).find(x=>x.miss);A(near.end-near.at<=2.3+1e-9);
+// The protest is the user's own stadium recording, only for goals ruled out.
+{const fs=require('fs'),path=require('path'),R=f=>fs.readFileSync(path.join(__dirname,'..','assets',f),'utf8');
+ const w={};new Function('window',R('var-boo-data.js'))(w);const n=Buffer.from(w.PULSE_AUDIO.varBoo,'base64').length;A(n>60000&&n<100000);
+ A(/var-boo-data\.js/.test(R('predict-ui.js'))&&/boo: w\.varBoo/.test(R('predict-ui.js')));}
 console.log('v426 OK');
