@@ -1,3 +1,7 @@
+## V426 · Claude
+
+T-606. GOAL_DETAIL_VERSION is 4 (kept matches are fetched once more for VAR decisions). assets/var-boo-data.js is a user-supplied YouTube recording without a verified licence.
+
 ## V425 · Claude
 
 T-605. Round 5 on 23 December: 11 of 11 matches have cards, 8 of 11 statistics. GOAL_DETAIL_VERSION is 3.

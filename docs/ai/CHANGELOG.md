@@ -1,3 +1,7 @@
+## V426 · Claude
+
+T-606. Predictions and results: big chances that stay out, VAR-disallowed goals played as goals first, new protest sound, score flap and scorer line in multi films, seamless loop, full captions for every competition.
+
 ## V425 · Claude
 
 T-605. Turkish Cup and other thin cups: possession, shots on target, corners, fouls, cards and substitutions from BSD (league 110).
