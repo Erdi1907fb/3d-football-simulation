@@ -1,3 +1,7 @@
+## V424 · Claude
+
+T-604. Finished single match: statistics grow with the clock instead of showing full-time totals from the first minute.
+
 ## V423 · Claude
 
 T-603. Postponed and brought-forward league matches appear in finished matches beside the current matchweek, labelled with their own matchweek.

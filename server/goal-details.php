@@ -9,7 +9,7 @@ require_once __DIR__.'/bsd-provider.php';
 const GD_LEAGUES=['tr.1'=>11,'en.1'=>1,'es.1'=>3,'it.1'=>4,'de.1'=>5,'fr.1'=>6,'pt.1'=>2,'gr.1'=>24,'sa.1'=>17,
     'ucl'=>7,'uel'=>8,'uecl'=>83,'tr.cup'=>110,'en.fa'=>39,'en.efl'=>40,'es.cup'=>41,'it.cup'=>42,'de.cup'=>43,'fr.cup'=>44];
 const GD_HOW=['corner','free-kick','set-piece','throw-in-set-piece','fast-break','penalty'];
-const GOAL_DETAIL_VERSION=1;
+const GOAL_DETAIL_VERSION=2;
 
 function gd_file(string $dir,string $comp):string { return "$dir/goal-details-$comp.json"; }
 
@@ -38,7 +38,7 @@ function gd_event(array $cfg,string $comp,array $m,DateTimeImmutable $now,?calla
 
 /* Shot coordinates here are attacker based: x 0..1 towards the goal, y 0 = attacker's left. Path points are
  * absolute: u 0..1 with the home side attacking right, v 0 = top touchline. */
-function gd_convert(array $stats,array $incidents):array {
+function gd_convert(array $stats,array $incidents,array $commentary=[]):array {
     $goals=$shots=[];
     $num=static fn($v)=>is_numeric($v)?(float)$v:null;
     foreach ($incidents['incidents']??[] as $x) {
@@ -64,13 +64,29 @@ function gd_convert(array $stats,array $incidents):array {
     }
     $order=static fn($a,$b)=>($a['min']<=>$b['min'])?:($a['added']<=>$b['added']);
     usort($goals,$order);usort($shots,$order);
-    return ['goals'=>$goals,'shots'=>$shots];
+    // How the numbers grew: minutes from the play-by-play, first-half values from the statistics.
+    $moments=['corners'=>[],'offsides'=>[]];
+    foreach ($commentary['commentary']??[] as $x) {
+        $key=['corner'=>'corners','offside'=>'offsides'][$x['type']??'']??null;
+        if ($key && in_array($x['team']??'',['home','away'],true) && is_int($x['minute']??null) && $x['minute']>=0 && $x['minute']<=120)
+            $moments[$key][]=['side'=>$x['team']==='home'?0:1,'min'=>$x['minute'],'added'=>max(0,(int)($x['added_time']??0))];
+    }
+    foreach ($moments as &$list) usort($list,$order);
+    unset($list);
+    $half=[[],[]];
+    foreach (['home','away'] as $i=>$side) foreach (GD_HALF as $from=>$to) {
+        $v=$stats['stats']['first_half'][$side][$from]??null;
+        if (is_numeric($v)) $half[$i][$to]=(float)$v;
+    }
+    return ['goals'=>$goals,'shots'=>$shots,'half'=>$half]+$moments;
 }
+const GD_HALF=['ball_possession'=>'possession','corner_kicks'=>'corners','passes'=>'passes','fouls'=>'fouls','offsides'=>'offsides'];
 
 /* Pair both sources goal by goal. Any disagreement keeps the archive exactly as it was. */
 function gd_merge(array $match,array $doc):array {
     $story=$match['story'];
-    if (!empty($story['summaryOnly']) || empty($doc['goals'])) return $match;
+    if (!empty($story['summaryOnly']) || !isset($doc['goals'],$doc['shots'])) return $match;
+    if (!$doc['goals'] && ($story['goals'] || !$doc['shots'])) return $match;
     // Some cups come without a shot map: the assists are still worth having.
     $shots=$doc['shots'];$bare=!$shots;
     foreach ([0,1] as $side) {
@@ -89,6 +105,8 @@ function gd_merge(array $match,array $doc):array {
         }
     }
     if (!$bare) $story['shots']=array_values($shots);
+    foreach (['corners','offsides'] as $key) if (!empty($doc[$key])) $story[$key]=$doc[$key];
+    foreach ([0,1] as $side) if (!empty($doc['half'][$side])) $story['half'][$side]=($story['half'][$side]??[])+$doc['half'][$side];
     $match['story']=$story;
     $match['detailAt']=$doc['at']??null;
     return $match;
@@ -98,7 +116,7 @@ function gd_apply(array $rounds,string $dir):array {
     foreach ($rounds as &$round) {
         $docs=pp_read(gd_file($dir,$round['competition']))['matches']??[];
         if (!$docs) continue;
-        foreach ($round['matches'] as &$m) if (!empty($docs[$m['id']]['goals'])) $m=gd_merge($m,$docs[$m['id']]);
+        foreach ($round['matches'] as &$m) if (isset($docs[$m['id']]['goals'])) $m=gd_merge($m,$docs[$m['id']]);
         unset($m);
     }
     return $rounds;
@@ -163,10 +181,11 @@ function gd_tick(array $cfg,DateTimeImmutable $now,?string $preferred=null,int $
             if (!isset(GD_LEAGUES[$comp])) continue;
             $files[$comp]=pp_read(gd_file($dir,$comp))+['matches'=>[]];
             foreach ($round['matches'] as $m) {
-                if (!empty($m['story']['summaryOnly']) || !array_filter($m['score'])) continue;
+                if (!empty($m['story']['summaryOnly'])) continue;
                 $kick=strtotime($m['kickoff']);$doc=$files[$comp]['matches'][$m['id']]??[];
-                $tried=$doc['tried']??0;$age=$ts-$kick;
-                if (!empty($doc['goals']) && ($doc['version']??0)===GOAL_DETAIL_VERSION && gd_merge($m,$doc)!==$m) {
+                // A new kind of detail is fetched once for the matches already kept.
+                $tried=($doc['triedVersion']??0)===GOAL_DETAIL_VERSION?($doc['tried']??0):0;$age=$ts-$kick;
+                if (isset($doc['goals']) && ($doc['version']??0)===GOAL_DETAIL_VERSION && gd_merge($m,$doc)!==$m) {
                     // Providers correct details in the hours after a match; look once more.
                     if (($doc['at']??0)>=$kick+14400 || $age<18000) continue;
                     $wait=3600;
@@ -179,14 +198,16 @@ function gd_tick(array $cfg,DateTimeImmutable $now,?string $preferred=null,int $
         $done=[];$changed=[];
         foreach (array_slice($due,0,$limit) as $row) {
             ['m'=>$m,'comp'=>$comp]=$row;
-            $doc=$files[$comp]['matches'][$m['id']]??[];$doc['tried']=$ts;
+            $doc=$files[$comp]['matches'][$m['id']]??[];$doc['tried']=$ts;$doc['triedVersion']=GOAL_DETAIL_VERSION;
             try {
                 $event=gd_event($cfg,$comp,$m,$now,$fetcher);
                 if ($event) {
                     $id=(int)$event['id'];
-                    $fresh=gd_convert(gd_fetch("/api/v2/events/$id/stats/",$cfg,$now,$fetcher),gd_fetch("/api/v2/events/$id/incidents/",$cfg,$now,$fetcher));
+                    $plays=[];
+                    try { $plays=gd_fetch("/api/v2/events/$id/commentary/",$cfg,$now,$fetcher); } catch (Throwable $e) {}
+                    $fresh=gd_convert(gd_fetch("/api/v2/events/$id/stats/",$cfg,$now,$fetcher),gd_fetch("/api/v2/events/$id/incidents/",$cfg,$now,$fetcher),$plays);
                     $fresh+=['at'=>$ts,'version'=>GOAL_DETAIL_VERSION,'kickoff'=>strtotime($m['kickoff'])];
-                    if (gd_merge($m,$fresh)!==$m) { $doc=$fresh+['tried'=>$ts];$done[]=$m['id']; }
+                    if (gd_merge($m,$fresh)!==$m) { $doc=$fresh+['tried'=>$ts,'triedVersion'=>GOAL_DETAIL_VERSION];$done[]=$m['id']; }
                 }
             } catch (Throwable $e) { error_log('Goal details '.$comp.': '.$e->getMessage()); }
             $files[$comp]['matches'][$m['id']]=$doc;$changed[$comp]=true;

@@ -149,13 +149,16 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     $keys = ['expected_goals'=>'expected','BallPossesion'=>'possession','passes'=>'passes','total_shots'=>'shots',
         'ShotsOnTarget'=>'onTarget','corners'=>'corners','fouls'=>'fouls','Fouls'=>'fouls','Offsides'=>'offsides','yellow_cards'=>'yellow','red_cards'=>'red'];
     $stats = [[], []];
-    foreach ($page['content']['stats']['Periods']['All']['stats'] ?? [] as $group) {
+    $half = [[], []];
+    foreach (['All','FirstHalf'] as $period) foreach ($page['content']['stats']['Periods'][$period]['stats'] ?? [] as $group) {
         foreach ($group['stats'] ?? [] as $stat) {
             $key = $keys[$stat['key'] ?? ''] ?? null;
             if (!$key) continue;
             foreach ([0,1] as $side) {
                 $value = $stat['stats'][$side] ?? null;
-                if (is_numeric($value)) $stats[$side][$key] = (float)$value;
+                if (!is_numeric($value)) continue;
+                if ($period === 'All') $stats[$side][$key] = (float)$value;
+                elseif (in_array($key,['possession','corners','passes','fouls','offsides'],true)) $half[$side][$key] = (float)$value;
             }
         }
     }
@@ -164,7 +167,7 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     return [
         'id'=>'fotmob-'.$sourceId, 'home'=>$fixture['home'], 'away'=>$fixture['away'], 'kickoff'=>gmdate(DATE_ATOM,$kickoff),
         'competition'=>$competition, 'source'=>$url, 'score'=>[$regulation['home'],$regulation['away']],
-        'story'=>['shots'=>$shots,'reviews'=>$reviews,'goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats,'post'=>$post],
+        'story'=>['shots'=>$shots,'reviews'=>$reviews,'goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats,'post'=>$post]+(array_filter($half)?['half'=>$half]:[]),
     ];
 }
 

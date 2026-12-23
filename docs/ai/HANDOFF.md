@@ -1,3 +1,7 @@
+## V424 · Claude
+
+T-604. The live site runs V423 and shows Olympiacos-AEK; the installer accepts V422 and V423.
+
 ## V423 · Claude
 
 T-603. The live site runs V422; installer base is V422. FotMob itself is not reachable from the agent, so the live calendar must be checked after installation.

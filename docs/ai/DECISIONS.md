@@ -1,3 +1,7 @@
+## V424 · Claude
+
+T-604. Shots, on target, xG, corners, offsides and cards are counted from supplied minutes; possession uses the supplied first-half share, then the time-weighted running share; passes and fouls appear at half-time. A list more than two off the official total is not used and the cell shows a dash until full time. The last frame is always the official total. Goalless matches now receive details too.
+
 ## V423 · Claude
 
 T-603. A match more than 4.5 days from the median kickoff of its matchweek is 'moved'. Moved finals join the visible round when played after its start (match.round), never decide which round is current, and are left out of the round evidence.

@@ -1,3 +1,7 @@
+## V424 · Claude
+
+T-604. story.half, story.corners and story.offsides are new optional fields; GOAL_DETAIL_VERSION 2 refetches kept matches once.
+
 ## V423 · Claude
 
 T-603. Checked with the real calendars of nine leagues: Greece gets Olympiacos-AEK (week 13), Saudi Arabia two week-9 matches, the others are unchanged.
