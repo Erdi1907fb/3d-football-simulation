@@ -32,7 +32,12 @@ A.equal(w.filter(x=>x.miss).length,2);A.equal(w.filter(x=>!x.miss).length,1);
 // VAR: whistle, then the near-miss reaction only when the goal is ruled out.
 for(const allowed of [true,false]){
   const v=film({reviews:[{side:0,min:allowed?30:55,added:0,player:'X',allowed}]}),r=v.reviews[0];
-  A.equal(v.reviews.length,1);A.equal(v.cues.filter(c=>c.kind==='miss').length,allowed?0:1);
+  A.equal(v.reviews.length,1);A(!v.cues.some(c=>c.kind==='miss'));A.equal(v.cues.filter(c=>c.kind==='boo').length,allowed?0:1);
+  // Goal, roar and score first; then the check; only then the decision.
+  const h=v.goalMoments.find(g=>g.side===0&&g.goal.min===(allowed?30:55)),hit=h.start+h.impact,n=allowed?'1':'2';
+  A(Math.abs(h.start+h.length-r.start)<1e-9&&v.cues.some(c=>c.kind==='goal'&&Math.abs(c.t-hit)<1e-9)&&v.crowd.hush.some(t=>Math.abs(t-hit)<1e-9));
+  A(!frame(v,hit-.05).split('|').includes('GOL'));A(frame(v,hit+.6).split('|').includes('GOL')&&text.includes(n)&&!/VAR/.test(text.join()));
+  A(frame(v,r.start+2).includes('İNCELENİYOR')&&text.includes(n));A.equal(frame(v,r.start+4.2).split('|').includes('2'),false);
   A(frame(v,r.start+4.2).includes(allowed?'GOL ONAYLANDI':'GOL İPTAL'));
 }
 // Forecasts: stable, spread out, no invented names.
@@ -56,4 +61,9 @@ for(const lang of ['tr','en'])for(const goals of [[],[{min:3,side:0}]]){
   A.equal(description.match(/#[\p{L}\d]+/gu).length,5,description);A(/#AlAhli #AlNassr/.test(description)&&/Al-Ahli – Al-Nassr/.test(description));
   A(description.length>120);A(!/momentum|baskı/i.test(description));
 }
+// xG lives in the statistics only.
+s=film({shots:[shot(50,'post',.3),shot(70,'save',.1)]});
+for(let t=0;t<s.duration;t+=.2)A(!frame(s,t).split('|').some(x=>/xG.*\d/.test(x)));
+A(text&&frame(s,s.chances[0].impact+.5).includes('Vedat Muriqi'));
+const near=S.goalWindows({duration:s.duration,cues:s.cues,crowd:s.crowd,anticipation:{duration:13}}).find(x=>x.miss);A(near.end-near.at<=2.3+1e-9);
 console.log('v426 OK');
