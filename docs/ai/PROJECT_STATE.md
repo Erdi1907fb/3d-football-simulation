@@ -1,3 +1,7 @@
+## V425 · Claude
+
+T-605. Round 5 on 23 December: 11 of 11 matches have cards, 8 of 11 statistics. GOAL_DETAIL_VERSION is 3.
+
 ## V424 · Claude
 
 T-604. story.half, story.corners and story.offsides are new optional fields; GOAL_DETAIL_VERSION 2 refetches kept matches once.

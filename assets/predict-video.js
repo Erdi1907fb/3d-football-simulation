@@ -1416,9 +1416,13 @@
           c.fillRect((left+border)/scale,y+border/scale,(width-2*border)/scale,(height-2*border)/scale);
         }
       }
-      const metrics=[['possession',en('TOPLA OYNAMA','POSSESSION')],['shots',en('ŞUT','SHOTS')],['onTarget',en('İSABETLİ ŞUT','ON TARGET')],['corners',en('KORNER','CORNERS')],['expected','xG']];
+      const choices=[['possession',en('TOPLA OYNAMA','POSSESSION')],['shots',en('ŞUT','SHOTS')],['onTarget',en('İSABETLİ ŞUT','ON TARGET')],['corners',en('KORNER','CORNERS')],['expected','xG'],
+        ['yellow',en('SARI KART','YELLOW')],['fouls',en('FAUL','FOULS')],['offsides',en('OFSAYT','OFFSIDES')],['red',en('KIRMIZI KART','RED')]];
+      // Some cups are published without shots or xG: use the numbers that exist instead of empty columns.
+      const known=finished?choices.filter(([key])=>totals[0].every(side=>Number.isFinite(side?.[key]))):[];
+      const metrics=(known.length?known:choices).slice(0,5);
       metrics.forEach(([key,name],j)=>{
-        const x=108+j*114,values=stats.map(a=>a[key]),sum=values[0]+values[1];
+        const x=336+(j-(metrics.length-1)/2)*114,values=stats.map(a=>a[key]),sum=values[0]+values[1];
         text(name,x,736,16,muted,'center',104);
         const frac=values.every(Number.isFinite)&&sum?values[0]/sum:.5;
         values.forEach((v,k)=>{

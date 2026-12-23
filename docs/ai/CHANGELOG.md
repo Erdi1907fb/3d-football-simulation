@@ -1,3 +1,7 @@
+## V425 · Claude
+
+T-605. Turkish Cup and other thin cups: possession, shots on target, corners, fouls, cards and substitutions from BSD (league 110).
+
 ## V424 · Claude
 
 T-604. Finished single match: statistics grow with the clock instead of showing full-time totals from the first minute.

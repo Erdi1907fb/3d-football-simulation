@@ -1,3 +1,4 @@
+- T-605 · done · Claude · V425 Türkiye Kupası istatistikleri.
 - T-604 · done · Claude · V424 maçla birlikte ilerleyen istatistikler.
 - T-603 · done · Claude · V423 ertelenen lig maçları.
 - T-602 · done · Claude · V422 bitmiş maçlarda eksik armalar.
