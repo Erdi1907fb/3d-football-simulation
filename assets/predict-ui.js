@@ -127,7 +127,7 @@
         // Keep a working selection when a new round rolls over mid-edit.
         const ids=new Set(next.map(m=>m.id));
         for(const m of all)if(picked.includes(m.id)&&!ids.has(m.id))next.push(m);
-        const changed=all.length!==next.length||next.some((m,i)=>m.id!==all[i]?.id||m.verifiedAt!==all[i]?.verifiedAt||m.score?.join()!==all[i]?.score?.join());
+        const changed=all.length!==next.length||next.some((m,i)=>m.id!==all[i]?.id||m.verifiedAt!==all[i]?.verifiedAt||m.detailAt!==all[i]?.detailAt||m.score?.join()!==all[i]?.score?.join());
         all=next;
         $('prLoaded').textContent = tr(all.length + ' maç · ' + rounds.length + ' turnuva',
           all.length + ' matches · ' + rounds.length + ' competitions');
@@ -445,7 +445,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=417');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=420');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -830,10 +830,9 @@
       const team = Cat && (Match ? Match.resolve(Cat,name,league,match.fotmobTeamIds?.[side]) : Cat.find(name));
       jobs.push((async () => {
         const comp=competitionId(match);
-        const localId=(comp==='sa.super'?{'ahli saudi':2530,'al ahli':2530,'al nassr':101918,'al nassr fc':101918}
-          :comp==='gr.1'?{'olympiacos':8638,'olympiakos':8638,'aek athens':8563}:{})[name.toLowerCase()];
-        if(localId){
-          const image=await loadImage('assets/logos/fm/'+localId+'.png');
+        const guest=(window.Next90Cups?.[comp]?.league||comp==='sa.super')&&library?.guest(name);
+        if(guest){
+          const image=await loadImage(guest);
           if(image){crests[name]=image;return}
         }
         // Keep the catalog independent of archive/network failures.
@@ -1143,7 +1142,7 @@
   }
   async function trackOf(v) {
     if (trackFor === v && trackJob) return trackJob;
-    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal })).catch(() => null);
+    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal, crowd: v.crowd })).catch(() => null);
     return trackJob;
   }
   function stopVoice() { if (voice) { try { voice.stop(); } catch {} voice = null; } }
@@ -1481,7 +1480,7 @@
     review.open=false;
     void refreshArchive();
     const poll=()=>{if(!document.hidden)void refreshArchive(true)};
-    setInterval(poll,60000);
+    setInterval(poll,30000);
     document.addEventListener('visibilitychange',poll);
   }
   draw();

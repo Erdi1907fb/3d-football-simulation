@@ -534,7 +534,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
     }finally{flock($lock,LOCK_UN);fclose($lock);}
 }
 function pp_history_ready(array $match,array $history,DateTimeImmutable $now):bool {
-    if(($match['competitionId']??'')==='gr.1'||isset(dc_cups()[$match['competitionId']??'']))return true;
+    if(isset(dc_cups()[$match['competitionId']??'']))return true;
     // V131: national teams are always forecast (recent internationals + squad-strength prior in pp_forecast).
     if(in_array($match['competitionId']??'',['unl','intl'],true))return true;
     $n=0;foreach($history as$m){if(($m['competitionId']??'')!==$match['competitionId']||empty($m['result']))continue;$at=!empty($m['kickoff'])?(new DateTimeImmutable($m['kickoff']))->modify('+150 minutes'):new DateTimeImmutable($m['date'].'T23:59:59+03:00');if($at<$now&&++$n>=3)return true;}return false;

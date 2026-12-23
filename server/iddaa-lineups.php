@@ -64,8 +64,28 @@ function idl_canon(string $s): string {
 }
 
 /* Same club? Bulletin names are short ("B. Leverkusen", "Inter"); both sides and the kick-off must agree. */
+/* Saudi and Greek clubs are transliterated differently by every source (Khlood / Kholood, Paneitolikos / Panetolikos).
+ * Only complete, known names match here, so Al Ahli Doha or Olympiakos Nicosia never do. */
+function idl_guest_club(string $name): ?string {
+    static $names = null;
+    if ($names === null) foreach ([
+        'nassr' => 'nasr', 'hilal' => '', 'ahli' => 'ahlijeddah', 'ittihad' => 'ittihadjeddah itihad', 'shabab' => 'shababriyadh',
+        'ettifaq' => 'ittifaq etifaq ettifaqdammam', 'taawoun' => 'taawon taawun', 'fateh' => 'fath fatah', 'fayha' => 'feiha faiha',
+        'hazem' => 'hazm', 'khaleej' => 'khaleejsaihat khalij', 'kholood' => 'khlood khulood kholoud khuloud', 'riyadh' => 'riyad',
+        'qadsiah' => 'qadisiyah qadisiyya qadsiya qadisiya qadisiah quadisiya', 'diriyah' => 'diraiyah diriya dereya', 'neom' => 'neomsports',
+        'faisaly' => 'faisaliharmah faisali faisalyharmah', 'abha' => '', 'okhdood' => 'ukhdood akhdoud', 'damac' => 'dhamk damak', 'najma' => 'najmah',
+        'panetolikos' => 'paneitolikos gfspanetolikos', 'iraklis' => 'potiraklis iraklisthessaloniki', 'kalamata' => 'pskalamata',
+        'aris' => 'aristhessaloniki', 'asteras' => 'asterastripoli asterastripolis asterasaktor', 'volos' => 'volosnps', 'ofi' => 'oficrete',
+        'kifisia' => 'aekifisia kifissia', 'levadiakos' => '', 'atromitos' => 'atromitosathens apsatromitosathinon', 'paok' => 'paokthessaloniki paoksaloniki',
+        'olympiacos' => 'olympiakos olympiacospiraeus olympiakospiraeus', 'aekathens' => 'aekatina', 'panathinaikos' => 'panathinaikosathens',
+    ] as $key => $more) foreach (array_filter([$key, ...explode(' ', $more)]) as $n) $names[$n] = $key;
+    $s = preg_replace('/[^a-z0-9]+/', ' ', idl_fold($name));
+    $s = preg_replace('/\b(?:al|fc|sfc|sc|nfc|club|saudi|ksa|pae)\b/', '', $s);
+    return $names[str_replace(' ', '', $s)] ?? null;
+}
 function idl_team_same(string $a, string $b): bool {
     if ($a === '' || $b === '') return false;
+    if (($guest = idl_guest_club($a)) !== null && $guest === idl_guest_club($b)) return true;
     // V327: women's "(K)", reserve and youth sides never match the first team, even when the public names agree.
     $reserve = function (string $s): string { $f = ' ' . trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s))) . ' '; preg_match_all('/(?:^|\s)(ii|iii|u1[6-9]|u2[0-3]|youth|jong|primavera|kadin|kadinlar|women|fem|femenino|feminin)(?=\s|$)/u', $f, $m); if (preg_match('/\s(b|c|k|w)\s$/', $f, $bc)) $m[1][] = $bc[1]; $t = array_map(fn($x) => in_array($x, ['k', 'w', 'kadin', 'kadinlar', 'women', 'fem', 'femenino', 'feminin'], true) ? 'women' : $x, $m[1]); sort($t); return implode(',', array_unique($t)); };
     if ($reserve($a) !== $reserve($b)) return false;

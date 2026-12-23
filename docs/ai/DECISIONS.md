@@ -1,3 +1,7 @@
+## V420 · Claude
+
+T-600. gr.1 and sa.1 are leagues on the DC calendar path (DC_LEAGUES): stage week-N, no ties, learning phase 'league', postponed fixtures counted as void so a week can close. gr.1 left FR_COMPETITIONS because it has no season dataset (its review could never close). BSD goal detail lives in goal-details-<comp>.json and is merged only at display time (gd_apply); any goal count, side, minute or kind mismatch leaves the archive untouched. If the FotMob detail page is not available after a verified FT, a provisional story is built from BSD and replaced later; provisional rows never enter closed rounds or calibration. Forecast goal kinds use their own hash, existing random streams are unchanged. Volley and overhead kick are not supplied: plain goal.
+
 ## V419 · Codex
 
 T-599. Use the shared ordered kick records and a deterministic clock for drawing and audio. Keep regulation scores separate and avoid revealing winners early.

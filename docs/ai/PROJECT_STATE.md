@@ -1,3 +1,7 @@
+## V420 · Claude
+
+T-600. 26 competitions in the archive and review. server/goal-details.php (gd_*) adds how/body/assist/path to goals and type/gy/gz to shots. Super cups are not in BSD and rely on optional FotMob shot fields (names not verified live, FotMob is blocked from the build container). Turkish Cup has goals and assists in BSD but no shot map.
+
 ## V419 · Codex
 
 T-599. Multi-match and mixed competition videos now use one timed closing segment per knockout match with crests, competition badge and avatar.

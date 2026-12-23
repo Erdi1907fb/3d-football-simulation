@@ -16,7 +16,7 @@ try{
     }
     $fetch=fn($url)=>str_contains($url,'events?')?['events'=>$events]:(str_ends_with($url,'competitions')?$meta:[]);
     $rows=dc_schedule($cfg,$now,$fetch);
-    check380(count(array_unique(array_column($rows,'competitionId')))===14,'14 competitions');
+    check380(count(array_unique(array_column($rows,'competitionId')))===16,'16 competitions');
     $semi=array_filter($rows,fn($m)=>$m['source']['name']==='TFF');
     check380(count($semi)===2,'TFF draw');
     foreach($semi as $m){
@@ -32,7 +32,7 @@ try{
     dc_logos($cfg,[1=>['home'=>['name'=>'Home','logo'=>$url],'league'=>['name'=>'Cup']]]);
     check380(dc_warm($cfg,$now,$fetch,$get)['saved']===1,'warm');
     check380(dc_save($dir,$url,$get)&&$calls===1,'reuse');
-    echo "14 cups, TFF semifinals and PNG cache OK\n";
+    echo "16 competitions, TFF semifinals and PNG cache OK\n";
 }finally{
     foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($cfg['storage_dir'],FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST)as $file)
         $file->isDir()?rmdir($file->getPathname()):unlink($file->getPathname());

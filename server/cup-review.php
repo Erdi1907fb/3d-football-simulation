@@ -9,8 +9,11 @@ const DC_FEEDS=[
     'es.cup'=>[138,'copa-del-rey'],'es.super'=>[139,'super-cup'],
     'de.cup'=>[209,'dfb-pokal'],'de.super'=>[8924,'super-cup'],
     'it.cup'=>[141,'coppa-italia'],'it.super'=>[222,'super-cup'],
-    'fr.cup'=>[134,'coupe-de-france'],'fr.super'=>[207,'super-cup']
+    'fr.cup'=>[134,'coupe-de-france'],'fr.super'=>[207,'super-cup'],
+    'gr.1'=>[135,'super-league'],'sa.1'=>[536,'saudi-pro-league']
 ];
+// Leagues followed through their public calendar: weekly rounds, no legs, no knockout rules.
+const DC_LEAGUES=['gr.1','sa.1'];
 
 function dc_round(string $raw):?string {
     $raw=strtolower(trim($raw));
@@ -26,14 +29,16 @@ function dc_round(string $raw):?string {
 function dc_calendar(string $comp,array $events):array {
     $out=[];$pairs=[];
     foreach($events as $e){
-        $round=dc_round((string)($e['round']??''));$id=$e['id']??null;
+        $league=in_array($comp,DC_LEAGUES,true);$week=(string)($e['round']??'');
+        $round=$league&&ctype_digit($week)&&(int)$week>0?'week-'.(int)$week:dc_round($week);$id=$e['id']??null;
         if(!$round||!$id)continue;
         $e['stage']=$round;$e['kick']=strtotime($e['status']['utcTime']??'')?:0;
         $out[$id]=$e;
         $pairs[$round][$e['home']['id'].'-'.$e['away']['id']]=$id;
     }
     foreach($out as $id=>&$e){
-        $r=$e['stage'];$rev=$pairs[$r][$e['away']['id'].'-'.$e['home']['id']]??null;
+        $r=$e['stage'];if(str_starts_with($r,'week-'))continue;
+        $rev=$pairs[$r][$e['away']['id'].'-'.$e['home']['id']]??null;
         if($rev && $rev!=$id && $e['kick'] && $out[$rev]['kick'] && $out[$rev]['kick']!==$e['kick'])
             $e['stage'].=$e['kick']<$out[$rev]['kick']?'-leg-1':'-leg-2';
         elseif($r==='semi-final'&&in_array($comp,['en.efl','es.cup','it.cup'],true))$e['stage'].='-leg-1';
@@ -107,6 +112,7 @@ function dc_review(array $cfg,string $comp,DateTimeImmutable $now,?callable $fet
             pp_write("$dir/forecast-review-$comp-".$data['season'].'.json',$data);
             $data=['rounds'=>[],'partial'=>[],'models'=>[]];
         }
+        $weekEnd=static function(array $games):int{$k=array_column($games,'kick');sort($k);return $k[intdiv(count($k),2)]??0;};
         $data['season']=$season;$groups=[];$days=[];$changed=false;
         foreach($events as $e)if(($target[$e['stage']]??null)===$season)$groups[$e['stage']][]=$e;
         foreach($groups as $key=>$games){
@@ -123,6 +129,8 @@ function dc_review(array $cfg,string $comp,DateTimeImmutable $now,?callable $fet
                 [$p,$prior]=$records[$id]??[null,null];
                 $prev=$previous[$id]??null;
                 $actual=null;
+                // A fixture moved out of its week must not keep the whole week open. It joins the round once played.
+                if(in_array($comp,DC_LEAGUES,true)&&empty($s['finished'])&&(!$at||!empty($s['postponed'])||$at>$weekEnd($games)+5*86400)){$void++;continue;}
                 if($at && $at+5400<=$cut && empty($s['postponed'])){
                     try{$actual=dc_final($e,$comp,$cfg,$now,$fetcher);}catch(Throwable $ignore){}
                     if(!$actual&&!empty($s['finished']))$actual=$prev['result']??null;

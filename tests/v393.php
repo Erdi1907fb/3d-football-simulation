@@ -10,6 +10,7 @@ $fixed=pp_available_xi($xi,$m);
 check393($fixed['teams'][1]['players'][0]['name']==='A' && pp_available_xi($fixed,$m)===$fixed,'availability');
 check393(pp_available_xi($xi,['id'=>'other']+$m)===$xi,'fixture');
 foreach(DC_FEEDS as $id=>$feed){
+ if(in_array($id,DC_LEAGUES,true))continue; // leagues have no knockout final
  $t=fr_video_tie(['competitionId'=>$id,'round'=>'final']+$m,[],$cfg,$now);
  check393(!!$t,$id);
 }

@@ -32,13 +32,13 @@ function dc_schedule(array $cfg, DateTimeImmutable $now, ?callable $fetcher=null
     $draw=['2027-01-04'=>['Galatasaray','Konyaspor'],'2027-01-05'=>['Trabzonspor','Fenerbahçe']];
     foreach ($list['data'] as $m) {
         $name=$meta[$m['ci']]['n']??'';
-        $key=fr_competition($name)==='gr.1'?'gr.1':dc_key($name);
+        $key=dc_key($name);
         if (!$key || !$m['nm'] || !$m['i'] || !$m['hn'] || !$m['an'] || $m['d']<=$now->getTimestamp()) continue;
         $dt=$now->setTimestamp($m['d'])->setTimezone($tz);
         $yr=(int)$dt->format('Y')-((int)$dt->format('n')<7?1:0);
         $row=['date'=>$dt->format('Y-m-d'),'time'=>$dt->format('H:i'),'team1'=>$m['hn'],'team2'=>$m['an'],'round'=>''];
         $fixture=pp_normalize(['matches'=>[$row]],$key,$yr.'-'.substr((string)($yr+1),2),
-            ['name'=>$key==='gr.1'?'Yunanistan Süper Ligi':dc_cups()[$key]['tr'],'timezone'=>'Europe/Istanbul'],'https://www.iddaa.com/')[0];
+            ['name'=>dc_cups()[$key]['tr'],'timezone'=>'Europe/Istanbul'],'https://www.iddaa.com/')[0];
         $fixture['id']=pp_match_id($key,$fixture['season'],$m['hn'],$m['an'],'idd-'.$m['i']);
         if($key==='sa.super')$fixture['neutral']=true;
         if($key==='tr.super'){

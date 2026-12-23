@@ -1,3 +1,4 @@
+- T-600 · done · Claude · V420 gol anı, gol çeşitleri, Suudi Arabistan Pro Ligi, gol verileri.
 - T-599 · done · Codex · V419 çoklu maç eleme kapanışları.
 - T-598 · done · Codex · V418 Inter–Lazio arşivi ve V416 birleşik kurulum.
 - T-597 · done · Codex · V417 Yunanistan ve Suudi Süper Kupa.

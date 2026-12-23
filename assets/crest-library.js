@@ -16,7 +16,50 @@
    }
    return cache;
  }
+ // Saudi and Greek clubs ship with the site; every source spells them differently (see idl_guest_club in PHP).
+ const guests=new Map();
+ for(const [id,names] of [
+   [817,'nassr nasr'],
+   [929,'hilal'],
+   [8346,'ahli ahlijeddah'],
+   [2276,'ittihad ittihadjeddah itihad'],
+   [793,'shabab shababriyadh'],
+   [8363,'ettifaq ittifaq etifaq'],
+   [18459,'taawoun taawon taawun'],
+   [13033,'fateh fath fatah'],
+   [21827,'fayha feiha faiha'],
+   [21964,'hazem hazm'],
+   [21829,'khaleej khaleejsaihat khalij'],
+   [22028,'kholood khlood khulood kholoud khuloud'],
+   [21965,'riyadh riyad'],
+   [22022,'qadsiah qadisiyah qadisiyya qadsiya qadisiya qadisiah'],
+   [131746,'diriyah diraiyah diriya'],
+   [130899,'neom neomsports'],
+   [21446,'faisaly faisaliharmah faisali'],
+   [21833,'abha'],
+   [11431,'panetolikos paneitolikos gfspanetolikos'],
+   [2575,'iraklis potiraklis iraklisthessaloniki'],
+   [132429,'kalamata pskalamata'],
+   [11553,'aris aristhessaloniki'],
+   [8354,'asteras asterastripoli asterastripolis asterasaktor'],
+   [20043,'volos volosnps'],
+   [1010,'ofi oficrete'],
+   [21969,'kifisia aekifisia kifissia'],
+   [5276,'levadiakos'],
+   [6790,'atromitos atromitosathens apsatromitosathinon'],
+   [605,'paok paokthessaloniki paoksaloniki'],
+   [435,'olympiacos olympiakos olympiacospiraeus'],
+   [887,'aekathens aekatina'],
+   [443,'panathinaikos']
+ ])for(const n of names.split(' '))guests.set(n,'assets/logos/guest/'+id+'.png');
+ function guest(name){
+   const key=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ')
+     .replace(/\b(?:al|fc|sfc|sc|nfc|club|saudi|ksa|pae)\b/g,'').replace(/ /g,'');
+   return guests.get(key)||null;
+ }
  function find(rows,name,league,url,kind='team'){
+   const own=kind==='team'&&guest(name);
+   if(own)return {name,url:'',kind,leagues:[],ready:true,src:own};
    if(valid(url))return rows.find(r=>r.url===url&&r.kind===kind);
    const matches=rows.filter(r=>r.kind===kind&&norm(r.name)===norm(name));
    const scoped=matches.filter(r=>r.leagues.some(l=>norm(l)===norm(league)));
@@ -49,5 +92,5 @@
    panel.ontoggle=()=>{if(panel.open){until=0;render();}};
    search.oninput=render;
  }
- return {list,find,load};
+ return {list,find,load,guest};
 });

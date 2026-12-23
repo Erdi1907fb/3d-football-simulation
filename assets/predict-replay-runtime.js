@@ -12,7 +12,7 @@
   'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js?v=405',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=417', 'match.js?v=405'
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=420', 'match.js?v=420'
 ].map(path => path.split('?')[0] + '?v=417');
   // Only shootouts consume the 8 MB preferred-foot dictionary.
   function needsFeet(replay) {
@@ -69,7 +69,7 @@
     });
     const goals = match.events.filter(e => e.type === 'goal').map(e => ({
       min: minute(e), tick:ticks.get(e), side: e.team, scorer: name(e), playerId: e.playerId ?? null,
-      kind: e.pattern === 'penalty' ? 'penalty' : ['freeKick','corner'].includes(e.pattern) ? 'setpiece' : 'open'
+      kind: e.pattern === 'penalty' ? 'penalty' : ['freeKick','corner'].includes(e.pattern) ? 'setpiece' : 'open', pattern: e.pattern
     }));
     const events = [];
     for (const e of match.events) {
@@ -117,7 +117,7 @@
       const extraGoals = [], extraEvents = [];
       for (const event of events) {
         const row = {min:event.minute,added:event.added,side:event.team};
-        if (event.type==='goal') extraGoals.push({...row,scorer:name(event),kind:event.pattern==='penalty'?'penalty':'open'});
+        if (event.type==='goal') extraGoals.push({...row,scorer:name(event),pattern:event.pattern,kind:event.pattern==='penalty'?'penalty':'open'});
         else if (event.type==='substitution') extraEvents.push({...row,type:'sub',player:event.inName,out:event.outName,count:1});
         else extraEvents.push({...row,type:event.secondYellow?'second-yellow':event.type,player:name(event)});
       }

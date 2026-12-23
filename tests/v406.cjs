@@ -9,7 +9,8 @@ const spec={preds:[{match:{home:'A',away:'B'},story}],layout:'single',singleView
 for(const speed of [1,2,3]){
  const v=V.createShow({...spec,speed}),old=V.createShow({...spec,speed,singleView:'classic'});
  const ht=show=>show.sections.halfTime[1]-show.sections.halfTime[0];
- assert(Math.abs((v.duration-ht(v))-(old.duration-ht(old))-10.4)<1e-6);
+ assert(Math.abs((v.duration-ht(v))-(old.duration-ht(old))-10.4-v.goalMoments.reduce((n,g)=>n+g.length,0))<1e-6);
+ for(const g of v.goalMoments)assert(g.impact>=.3&&v.crowd.hush.includes(g.start+g.impact));
  assert(ht(v)>=1.849);
  for(const e of v.reviews){
   assert.equal(v.matchClock(e.start+.5),v.matchClock(e.start+4));

@@ -15,6 +15,7 @@ try{
             require_once __DIR__.'/server/finished-matches.php';
             $preferred=$_GET['competition']??null;
             fm_fast_tick($cfg,$now,is_string($preferred)?$preferred:null);
+            gd_tick(['_bsd_deadline'=>microtime(true)+7]+$cfg,$now,is_string($preferred)?$preferred:null);
             echo '{"ok":true}';
             exit;
         }

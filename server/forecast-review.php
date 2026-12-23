@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','pt.1','fr.1','gr.1','ucl','uel','uecl'];
+const FR_COMPETITIONS = ['tr.1','en.1','es.1','de.1','it.1','pt.1','fr.1','ucl','uel','uecl'];
 require_once __DIR__.'/availability.php';
 require_once __DIR__.'/score-calibration.php';
 function fr_supported(string $id):bool{return in_array($id,FR_COMPETITIONS,true)||isset(DC_FEEDS[$id]);}
@@ -49,6 +49,7 @@ function fr_video_round(array $match, string $storageDir): ?string {
         $map=pp_read("$storageDir/cup-stages-$competition.json");
         $raw=trim((string)($map[$match['id']??'']??$match['round']??''));
         if(!$raw)return null;
+        if(in_array($competition,DC_LEAGUES,true)&&($week=fr_video_week(['round'=>$raw])))return 'week-'.$week;
         return dc_round($raw)??strtolower($raw);
     }
     if (!in_array($competition, FR_COMPETITIONS, true)) return null;
@@ -149,7 +150,7 @@ function fr_context(array $m,array $history,DateTimeImmutable $now): array {
     $round=(int)($m['seasonRound']??$m['weeklyRound']??0);
     if (!$round && preg_match('/^(?:matchday|week|round)\s+(\d+)$/i', trim($m['round']??''),$match)) $round=(int)$match[1];
     $stage=$m['reviewStage']??($cup?fr_stage($m['round']??''):null);
-    if(isset(DC_FEEDS[$comp])){
+    if(isset(DC_FEEDS[$comp])&&!in_array($comp,DC_LEAGUES,true)){
         [$label,$leg]=array_pad(explode('-leg-',($m['round']??'')?:'knockout',2),2,null);
         $stage=['stage'=>$label,'leg'=>$leg?(int)$leg:null];
     }
@@ -253,10 +254,11 @@ function fr_club_features(array $match, array $overall, array $scoped, bool $exp
                 $other = $venue === 'home' ? 'away' : 'home';
                 $weight=1.0;
                 $src=$row['competitionId']??'';
-                if($scope==='overall' && $src!==($match['competitionId']??'') && (isset(DC_FEEDS[$src])||isset(DC_FEEDS[$match['competitionId']??'']))){
+                $knockout=static fn($id)=>isset(DC_FEEDS[$id])&&!in_array($id,DC_LEAGUES,true);
+                if($scope==='overall' && $src!==($match['competitionId']??'') && ($knockout($src)||$knockout($match['competitionId']??''))){
                     // One-off cup games and rotated squads are weaker evidence outside that tournament.
                     $super=str_ends_with($src,'.super')||$src==='en.shield';
-                    $weight=isset(DC_FEEDS[$src]) ? ($super ? .35 : .55) : .75;
+                    $weight=$knockout($src) ? ($super ? .35 : .55) : .75;
                     $age=max(0,(strtotime($match['kickoff']??'')-($row['kickoff']??0))/86400);
                     $weight*=pow(.5,$age/120);
                 }
@@ -373,6 +375,7 @@ function fr_model(string $dir,string $comp,string $family):array {
 }
 
 function fr_learning_phase(string $competition, string $stage): string {
+    if(in_array($competition,DC_LEAGUES,true))return 'league';
     if(isset(DC_FEEDS[$competition]))return explode('-leg-',$stage?:'knockout',2)[0];
     if (!in_array($competition,['ucl','uel','uecl'],true)) return 'league';
     return in_array($stage,['playoff','round-of-16','quarter-final','semi-final','final','knockout'],true) ? $stage : 'league-phase';

@@ -1,3 +1,7 @@
+## V420 · Claude
+
+T-600. Live BSD check: 18 competitions merged goal by goal, Turkish Cup assists only. Not tested live: FotMob Saudi calendar (league 536, slug saudi-pro-league) and Hostinger cron frequency; the one-minute refresh needs cron every minute or an open results page. V419 -> V420 installer tested. No live installation. Next: crowd anticipation sound research (no code yet).
+
 ## V419 · Codex
 
 T-599. V418 → V419 installer tested against 705 files. Previewed a 12-kick shootout in mobile Chromium. No live installation.

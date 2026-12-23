@@ -1,3 +1,7 @@
+## V420 · Claude
+
+T-600. Single-match goal moment (attack path, team colour, growing score, shaking graph, crowd hush), shot trails on the pressure pitch, rows that fill the frame for 1-9 matches. Goal banner names special goals only (header, corner, free kick, throw-in, counter, long range, penalty, own goal); the foot is never shown. Saudi Pro League added (last in the report list), Greek league weekly review repaired, 32 bundled club crests. Goal details from BSD for 19 competitions. Finished-match page polls every 30 s.
+
 ## V419 · Codex
 
 T-599. Extra-time scorers, per-kick reveals, sudden death scrolling and final winner card. Test v419 covers both languages, speeds 1 and 3, predictions and archives.

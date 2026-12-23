@@ -173,6 +173,21 @@
     "logo": "assets/competitions/fr.super.png",
     "source": "https://en.wikipedia.org/wiki/Trophée_des_Champions"
   },
+  "gr.1": {
+    "tr": "Yunanistan Süper Ligi",
+    "en": "Super League Greece",
+    "aliases": [
+      "Yunanistan Süper Lig",
+      "Yunanistan Süper Lig, Şampiyonluk Grubu",
+      "Greek Super League",
+      "Greek Super League 1"
+    ],
+    "accent": "#65bcff",
+    "dark": "#102c61",
+    "logo": "assets/competitions/gr.1.png",
+    "source": "https://www.fotmob.com/leagues/135/fixtures/super-league",
+    "league": true
+  },
   "sa.super": {
     "tr": "Suudi Arabistan Süper Kupası",
     "en": "Saudi Super Cup",
@@ -186,5 +201,22 @@
     "dark": "#04362d",
     "logo": "assets/competitions/sa.super.png",
     "source": "https://www.fotmob.com/leagues/10074/fixtures/super-cup"
+  },
+  "sa.1": {
+    "tr": "Suudi Arabistan Pro Ligi",
+    "en": "Saudi Pro League",
+    "aliases": [
+      "Suudi Arabistan Pro Lig",
+      "Suudi Arabistan Süper Ligi",
+      "Suudi Arabistan Ligi",
+      "Suudi Pro Lig",
+      "Roshn Saudi League",
+      "Saudi Arabia Pro League"
+    ],
+    "accent": "#8fd14f",
+    "dark": "#1d2b52",
+    "logo": "assets/competitions/sa.1.png",
+    "source": "https://www.fotmob.com/leagues/536/fixtures/saudi-pro-league",
+    "league": true
   }
 });

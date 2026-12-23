@@ -13,6 +13,8 @@ try {
     catch(Throwable $e) {$videoCleanup['retiredVideoCleanupError']=$e->getMessage();}
     require_once __DIR__.'/server/finished-matches.php';
     try {$fastFinals=fm_fast_tick($cfg,$clock);} catch(Throwable $e){$fastFinals=[];}
+    // Straight after the finals, before the long jobs of this run.
+    try {gd_tick(['_bsd_deadline'=>microtime(true)+8]+$cfg,$clock);} catch(Throwable $e){error_log('Goal details: '.$e->getMessage());}
     $competition=FR_COMPETITIONS[((int)floor($clock->getTimestamp()/60))%count(FR_COMPETITIONS)];
     // Rotate a few due sources per minute rather than starting one long shared-hosting process.
     $force=in_array('--force',$argv,true);if(!$force){$state=pp_read($cfg['storage_dir'].'/state.json');$due=pp_due_jobs(pp_source_jobs($cfg,$clock),$state,$cfg,$clock);$cfg['_only_jobs']=array_slice(array_keys($due),0,3);unset($state);}
@@ -39,6 +41,8 @@ try {
         $result['finishedDays']=['competition'=>$dayCompetition]+fm_collect_days($cfg,$dayCompetition,$clock);
     }
     catch(Throwable $e){ $result["finishedDays"]=["status"=>"retry","message"=>$e->getMessage()]; }
+    try { $result['goalDetails']=gd_tick(['_bsd_deadline'=>microtime(true)+15]+$cfg,$clock,null,5); }
+    catch(Throwable $e){ $result['goalDetails']=['status'=>'retry','message'=>$e->getMessage()]; }
     try { $result['crestLibrary']=dc_warm($cfg,$clock); }
     catch(Throwable $e){ $result['crestLibrary']=['status'=>'retry','message'=>$e->getMessage()]; }
     // Warm a bounded number of player snapshots without extending visitor refresh work.

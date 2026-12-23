@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/player-sources.php';
+require_once __DIR__.'/goal-details.php';
 
 // The video archive also follows domestic cups. League training stays separate.
 function fm_competitions():array {
@@ -95,7 +96,8 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
             && $shot['min']>=1 && $shot['min']<=$end) {
             $side = $shot['teamId']==($general['homeTeam']['id']??null)?0:($shot['teamId']==($general['awayTeam']['id']??null)?1:null);
             if ($side!==null) $shots[]=['side'=>$side,'min'=>(int)$shot['min'],'added'=>max(0,(int)($shot['minAdded']??0)),
-                'x'=>round($shot['x']/105,4),'y'=>round($shot['y']/68,4),'xg'=>min(1,max(0,(float)($shot['expectedGoals']??0)))];
+                'x'=>round($shot['x']/105,4),'y'=>round(1-$shot['y']/68,4),'xg'=>min(1,max(0,(float)($shot['expectedGoals']??0)))]
+                +fm_shot_detail($shot);
         }
         if (($shot['situation'] ?? '') !== 'Penalty' || ($shot['eventType'] ?? '') === 'Goal'
             || !in_array($shot['period'] ?? '', ['FirstHalf','SecondHalf','FirstHalfExtraTime','SecondHalfExtraTime'], true)) continue;
@@ -115,6 +117,13 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
     $order = static fn($a,$b) => ($a['min'] <=> $b['min']) ?: ($a['added'] <=> $b['added']);
     usort($events,$order);
     usort($goals,$order);
+    foreach ($goals as &$goal) {
+        if ($goal['kind'] !== 'open') continue;
+        $own = array_values(array_filter($shots,static fn($s)=>($s['type'] ?? '') === 'goal' && $s['side'] === $goal['side']
+            && $s['min'] === $goal['min'] && $s['added'] === $goal['added']));
+        if (count($own) === 1) $goal += ['how'=>$own[0]['how'] ?? null,'body'=>$own[0]['body'] ?? null];
+    }
+    unset($goal);
     $goalCount = array_count_values(array_column($goals, 'side'));
     if (($goalCount[0] ?? 0) !== $scores['home'] || ($goalCount[1] ?? 0) !== $scores['away']) return null;
 
@@ -157,6 +166,20 @@ function fm_normalize(array $page, string $competition, array $fixture, string $
         'competition'=>$competition, 'source'=>$url, 'score'=>[$regulation['home'],$regulation['away']],
         'story'=>['shots'=>$shots,'reviews'=>$reviews,'goals'=>$goals,'events'=>$events,'points'=>$points,'added'=>$added,'finalStats'=>$stats,'post'=>$post],
     ];
+}
+
+// Optional shot fields: absent ones simply leave the shot as a position.
+function fm_shot_detail(array $shot): array {
+    $type = ['Goal'=>'goal','AttemptSaved'=>'save','Miss'=>'miss','Post'=>'post'][$shot['eventType'] ?? ''] ?? null;
+    if (!$type || !empty($shot['isOwnGoal'])) return [];
+    if ($type === 'save' && !empty($shot['isBlocked'])) $type = 'block';
+    $row = ['type'=>$type,
+        'how'=>['FromCorner'=>'corner','FreeKick'=>'free-kick','SetPiece'=>'set-piece','ThrowInSetPiece'=>'throw-in-set-piece',
+            'FastBreak'=>'fast-break','Penalty'=>'penalty'][$shot['situation'] ?? ''] ?? null,
+        'body'=>($shot['shotType'] ?? '') === 'Header' ? 'head' : null];
+    if (is_numeric($shot['goalCrossedY'] ?? null) && $shot['goalCrossedY'] >= 0 && $shot['goalCrossedY'] <= 68) $row['gy'] = round(1-$shot['goalCrossedY']/68,4);
+    if (is_numeric($shot['goalCrossedZ'] ?? null)) $row['gz'] = round(min(1,max(0,$shot['goalCrossedZ']/2.44)),3);
+    return $row;
 }
 
 function fm_same(string $a, string $b): bool {
@@ -322,6 +345,7 @@ function fm_collect(array $cfg, string $competition, DateTimeImmutable $now, ?ca
         }
         $round['matches']=[];
         foreach ($review['results'] as $i=>$fixture) foreach ($saved as $match) {
+            if (!empty($match['provisional'])) continue;
             if (abs((strtotime($match['kickoff']??'')?:0)-$fixture['kickoff']) > 7200 ||
                 !fm_same($match['home'],$fixture['home']) || !fm_same($match['away'],$fixture['away']) ||
                 fr_score($match['score']??null) !== $fixture['actual']) continue;
@@ -426,7 +450,7 @@ function fm_cup_score(string $competition,array $fixture,array $game):?array {
             'added'=>[0,0,0,0],'finalStats'=>[[],[]],'post'=>null]];
 }
 
-function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?callable $fetcher=null,?array $calendar=null):array {
+function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?callable $fetcher=null,?array $calendar=null,?callable $details=null):array {
     if (!in_array($competition,fm_competitions(),true)) return ['status'=>'unsupported'];
     $dir=$cfg['storage_dir'];
     $path="$dir/matchday-view-$competition.json";
@@ -494,7 +518,9 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
                 ($cache['signatures'][$id]??null)===$signatures[$id] &&
                 (!isset($fixture['actual']) || fr_score($old['score'])===$fixture['actual'])) {
                 $matches[$id]=$old;
-                if (!isset(DC_FEEDS[$competition]) || !empty($old['story']['points'])) continue;
+                if (!empty($old['provisional'])) {
+                    if ($now->getTimestamp()-strtotime($old['verifiedAt']??'')<120) continue;
+                } elseif (!isset(DC_FEEDS[$competition]) || !empty($old['story']['points'])) continue;
                 if (!empty($old['story']['summaryOnly'])) {
                     $lastTry=$cache['attempts'][$id]??$cache['deferred'][$id]??0;
                     $retry=$now->getTimestamp()-$fixture['kickoff']<21600?45:3600;
@@ -516,6 +542,11 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
             try {
                 $match=fm_fetch_detail($cfg,$competition,$pending[$id],$group['games'][$id],$now,$fetcher);
             } catch (Throwable $e) { error_log('Finished day '.$id.': '.$e->getMessage()); }
+            if (!$match && empty($matches[$id]['provisional'])) {
+                // The whistle has gone and the score is verified: do not wait for a slow detail page.
+                try { $match=gd_match($cfg,$competition,$pending[$id],$group['games'][$id],$now,$details); }
+                catch (Throwable $e) { error_log('Finished day detail '.$id.': '.$e->getMessage()); }
+            }
             if ($match) {
                 $match['verifiedAt']=$now->format(DATE_ATOM);
                 $matches[$id]=$match;
@@ -539,7 +570,7 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
         if (($cache['visible']??[])===$previous && isset($cache['evidence'])) {
             $next['evidence']=$cache['evidence'];
         } elseif (!isset(DC_FEEDS[$competition]) && !empty($previous['matches'])) {
-            $rows=fr_verified_rows($previous,pp_read("$dir/state.json"),$now->getTimestamp());
+            $rows=fr_verified_rows(array_replace($previous,['matches'=>array_values(array_filter($previous['matches'],static fn($m)=>empty($m['provisional'])))]),pp_read("$dir/state.json"),$now->getTimestamp());
             if ($rows) $next['evidence']=['season'=>$previous['season'],'round'=>$previous['round'],
                 'evaluatedAt'=>$now->format(DATE_ATOM),'completedAfter'=>$now->getTimestamp(),'matches'=>$rows];
         }
@@ -605,8 +636,10 @@ function fm_fast_tick(array $cfg,DateTimeImmutable $now,?string $preferred=null,
         arsort($due);
         $clock['last']=$ts;
         $result=[];
-        $deadline=microtime(true)+10;
-        foreach (array_slice(array_keys($due),0,2) as $id) {
+        // Several competitions can finish in the same minute. Cron has room for all of them.
+        $cli=PHP_SAPI==='cli' && !$fetcher;
+        $deadline=microtime(true)+($cli?24:10);
+        foreach (array_slice(array_keys($due),0,$cli?8:3) as $id) {
             if (microtime(true)>$deadline-2) break;
             $clock['at'][$id]=$ts;
             pp_write($file,$clock);
@@ -619,6 +652,10 @@ function fm_fast_tick(array $cfg,DateTimeImmutable $now,?string $preferred=null,
 }
 
 function fm_display_rounds(array $cfg):array {
+    return gd_apply(fm_archive_rounds($cfg),$cfg['storage_dir']);
+}
+
+function fm_archive_rounds(array $cfg):array {
     $initial=pp_read(__DIR__.'/../assets/finished-days-initial.json');
     $rounds=array_column(fm_rounds($cfg),null,'competition');
     foreach (fm_competitions() as $id) {
