@@ -181,6 +181,8 @@ function fm_shot_detail(array $shot): array {
             'FastBreak'=>'fast-break','Penalty'=>'penalty'][$shot['situation'] ?? ''] ?? null,
         'body'=>($shot['shotType'] ?? '') === 'Header' ? 'head' : null];
     if (is_numeric($shot['goalCrossedY'] ?? null) && $shot['goalCrossedY'] >= 0 && $shot['goalCrossedY'] <= 68) $row['gy'] = round(1-$shot['goalCrossedY']/68,4);
+    if (!empty($shot['playerName'])) $row['player'] = (string)$shot['playerName'];
+    if (!empty($shot['isSavedOffLine'])) $row['line'] = true;
     if (is_numeric($shot['goalCrossedZ'] ?? null)) $row['gz'] = round(min(1,max(0,$shot['goalCrossedZ']/2.44)),3);
     return $row;
 }

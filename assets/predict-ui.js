@@ -1061,16 +1061,23 @@
       const lead=single?fixtures[0]:league;
       const title='⚽ '+[lead.length<=60?lead:single?lead.slice(0,56)+'…':'',heading,
         single&&lead.length+league.length<65?league:s.dateLabel].filter(Boolean).join(' | ');
+      // Without momentum data the text keeps its full form but only promises what the film shows.
+      const events=s.preds.some(p=>p.story?.goals?.length||p.story?.events?.length);
       const intro=limited
-        ? (single ? fixtures[0]+(english?' · Final score':' · Maç sonucu')
-          : english?'See the final scores from all '+matches.length+' matches.':matches.length+' maçın sonuçlarını bir arada izle.')
+        ? (single ? (english
+            ? 'How did '+fixtures[0]+' finish? '+(events?'Follow the goals, cards and key moments of this '+league+' match minute by minute.':'See the final score of this '+league+' match.')+' Who was your man of the match?'
+            : fixtures[0]+' maçı nasıl bitti? '+(events?league+' karşılaşmasının gollerini, kartlarını ve kritik anlarını dakika dakika izle.':league+' karşılaşmasının sonucunu izle.')+' Sence maçın adamı kimdi?')
+          : english?'Follow the goals and final scores across '+matches.length+' matches. Which result surprised you most?'
+            :matches.length+' maçın gollerini ve sonuçlarını aynı ekranda izle. Seni en çok hangi sonuç şaşırttı?')
         : single
         ? (english ? 'When did the momentum shift? Follow the pressure and key moments in '+fixtures[0]+' from kick-off to the final whistle.'
           : fixtures[0]+' maçında baskı ne zaman el değiştirdi? İlk düdükten son ana kadar maçın akışını ve kritik anları grafikte izle.')
         : (english ? 'Follow the momentum swings and final scores across '+matches.length+' matches. Which game had the biggest turning point?'
           : matches.length+' maçın skorlarını ve baskının nasıl değiştiğini aynı ekranda izle. Sence en kritik an hangi maçtaydı?');
       const list=single?'':[...groups].map(([name,rows])=>[name,...rows].join('\n')).join('\n\n');
-      const tags=limited?(english?'#Football #MatchResults':'#Futbol #MaçSonuçları'):english?'#Football #MatchResults #FootballStats #MatchAnalysis #MatchMomentum'
+      // Always five tags; a single match without momentum names both clubs instead of the momentum tags.
+      const clubTag=name=>'#'+name.normalize('NFC').replace(/\s+(FC|FK|SK|JK)$/i,'').replace(/[^\p{L}\p{N}]+/gu,'');
+      const tags=limited&&single?(english?'#Football #MatchResults #MatchAnalysis ':'#Futbol #MaçSonuçları #MaçAnalizi ')+[matches[0].home,matches[0].away].map(clubTag).join(' '):english?'#Football #MatchResults #FootballStats #MatchAnalysis #MatchMomentum'
         :'#Futbol #MaçSonuçları #Futbolİstatistikleri #MaçAnalizi #MaçAkışı';
       return {title,description:[intro,list,tags].filter(Boolean).join('\n\n')};
     }
@@ -1147,13 +1154,13 @@
     // V324: the site's own supporters bed and goal cheer (the same recordings the matches use), loaded only when sound is needed
     try {
       if (!window.PULSE_AUDIO) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/audio-data.js?v=334'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-      for (const k of ['ambient', 'goal']) { const raw = window.PULSE_AUDIO?.[k]; if (raw) whistles[k] = await c.decodeAudioData(Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)).buffer); }
+      for (const k of ['ambient', 'goal', 'miss']) { const raw = window.PULSE_AUDIO?.[k]; if (raw) whistles[k] = await c.decodeAudioData(Uint8Array.from(atob(raw), ch => ch.charCodeAt(0)).buffer); }
     } catch {}
     return whistles;
   }
   async function trackOf(v) {
     if (trackFor === v && trackJob) return trackJob;
-    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal, anticipation: w['crowd-goal'], crowd: v.crowd })).catch(() => null);
+    trackFor = v; trackJob = loadWhistles().then(w => PA.render({ duration: v.duration, cues: v.cues, whistles: w, ambient: w.ambient, goal: w.goal, miss: w.miss, anticipation: w['crowd-goal'], crowd: v.crowd })).catch(() => null);
     return trackJob;
   }
   function stopVoice() { if (voice) { try { voice.stop(); } catch {} voice = null; } }

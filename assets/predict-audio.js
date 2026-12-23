@@ -13,20 +13,21 @@
   const ROAR = 4.1, CHEER = 5.6;
   function goalWindows(spec) {
     const stops = spec.cues.filter(c => /^whistle(Half|Full|Foul)$/.test(c.kind)).map(c => c.t).sort((a, b) => a - b);
-    const full = [...spec.crowd.hush].sort((a, b) => a - b), windows = [];
-    for (const [i, at] of full.entries()) {
+    // Missed chances use the same build-up and held breath, but the recording leaves before its roar.
+    const full = [...spec.crowd.hush.map(at => ({ at })), ...(spec.crowd.misses || []).map(at => ({ at, miss: true }))].sort((a, b) => a.at - b.at), windows = [];
+    for (const [i, { at, miss }] of full.entries()) {
       const before = windows[i - 1];
       // Goals in quick succession: the first one keeps its cheer, the next enters later in the recording.
       const start = Math.max(0, at - ROAR, before ? Math.min(at - .25, before.at + 1.9) : 0);
       const stop = stops.find(t => t > at + .05) ?? Infinity;
-      let end = Math.min(spec.duration, at + CHEER, spec.anticipation.duration - ROAR + at);
+      let end = Math.min(spec.duration, at + (miss ? 3.2 : CHEER), spec.anticipation.duration - ROAR + at);
       if (stop < end) end = Math.max(at + .3, stop + .25);
       if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35);
-      windows.push({ at, start, end });
+      windows.push(miss ? { at, start, end, miss } : { at, start, end });
     }
     return windows;
   }
-  function goalRecording(ctx, out, spec, { at, start, end }) {
+  function goalRecording(ctx, out, spec, { at, start, end, miss }) {
     const src = ctx.createBufferSource(); src.buffer = spec.anticipation;
     const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.5;
     const strike = Math.max(start + .1, at - .45), quiet = at - start < 1;
@@ -38,6 +39,14 @@
     // Held breath while the shot is in the air: quieter and muffled, never digital silence.
     g.gain.setValueAtTime(curve.length ? curve.at(-1)[1] : quiet ? .5 : 1.3, strike);
     g.gain.linearRampToValueAtTime(.22, strike + (at - strike) * .55);
+    if (miss) {
+      const cut = Math.min(end, at + .02);
+      g.gain.setValueAtTime(.22, Math.max(strike + .01, cut - .1)); g.gain.linearRampToValueAtTime(0.0001, cut);
+      fl.frequency.setValueAtTime(12000, start); fl.frequency.setValueAtTime(12000, strike);
+      fl.frequency.exponentialRampToValueAtTime(900, strike + (at - strike) * .55);
+      src.connect(fl); fl.connect(g); g.connect(out);
+      src.start(start, Math.max(0, ROAR - (at - start))); src.stop(cut); return;
+    }
     g.gain.setValueAtTime(.22, at - .03);
     g.gain.linearRampToValueAtTime(.82, at + .12);
     const fade = Math.min(2.2, (end - at) * .55);
@@ -80,7 +89,7 @@
     master.connect(comp); comp.connect(ctx.destination);
     // Supporters bed. The recording is dark and boxy, so it is opened up instead of being low-passed:
     // rumble and the 300 Hz boom come down, voices and air come up. The loop seam is cross-faded.
-    const LEVEL = { bed: 0.2, goal: 0.34 };
+    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1 };
     // Single match: one real recording carries the whole goal (murmur, build-up, held breath, roar).
     const shots = spec.crowd && spec.anticipation ? goalWindows(spec) : [];
     if (spec.ambient) {
@@ -88,19 +97,20 @@
       const tone = [['highpass', 85, 0, .7], ['peaking', 290, -5, .9], ['peaking', 1700, 3.5, .7], ['highshelf', 3000, 8, 0], ['lowpass', 10500, 0, .5]].map(([type, f, gain, q]) => {
         const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; if (q) n.Q.value = q; return n;
       });
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(LEVEL.bed, 1.6);
-      g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(0.0001, dur);
+      const g = ctx.createGain(); g.gain.setValueAtTime(LEVEL.bed * JOIN, 0); g.gain.linearRampToValueAtTime(LEVEL.bed, 1.6);
+      g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(LEVEL.bed * JOIN, dur);
       if (spec.crowd) {
         // Single match: the bed breathes with the pressure and leaves the stage to the goal recording.
         const { level, step, hush } = spec.crowd, end = Math.max(1.7, dur - 2.2);
-        g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(0.0001, 0);
+        g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(LEVEL.bed * JOIN, 0);
         let smooth = level[0];
         for (let i = 1; i < level.length && i * step < dur; i++) {
           const t = i * step;
           smooth += (level[i] - smooth) * (level[i] > smooth ? 0.28 : 0.1);
           let v = 0.12 + 0.16 * smooth;
-          if (t < 1.2) v *= t / 1.2;
-          if (t > end) v *= Math.max(0, (dur - t) / (dur - end));
+          // The film ends at the level it starts with, so a repeat has no hole in the sound.
+          const rim = Math.min(t / 1.2, t > end ? Math.max(0, (dur - t) / (dur - end)) : 1);
+          if (rim < 1) v = LEVEL.bed * JOIN * (1 - rim) + v * rim;
           for (const w of shots) if (t > w.start && t < w.end) v *= Math.max(0, 1 - (t - w.start) / .7, 1 - (w.end - t) / 1.7);
           if (!shots.length && hush.some(h => t > h - 0.501 && t < h - 0.001)) v = 0.004;
           g.gain.linearRampToValueAtTime(Math.max(0.0001, v), t);
@@ -128,6 +138,15 @@
         g.gain.setValueAtTime(peak,end-Math.min(1.4,span*.42));
         g.gain.linearRampToValueAtTime(0,end);
         src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
+      } else if (c.kind === 'miss') {
+        // The site's own near-miss reaction; its first .3 s are silent.
+        if (!spec.miss) continue;
+        const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = spec.miss;
+        const end = Math.min(dur, c.t + 3.6, c.t + spec.miss.duration - .3), span = end - c.t;
+        if (span <= .1) continue;
+        g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(LEVEL.miss, c.t + .09);
+        g.gain.setValueAtTime(LEVEL.miss, end - Math.min(1.6, span * .5)); g.gain.linearRampToValueAtTime(0.0001, end);
+        src.connect(g); g.connect(master); src.start(c.t, .3); src.stop(end);
       } else if (c.kind === 'strike') {
         if (shots.length) ballStrike(ctx, master, c.t);
       } else if (/^whistle/.test(c.kind)) {

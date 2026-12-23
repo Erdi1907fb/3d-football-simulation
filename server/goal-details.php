@@ -9,7 +9,7 @@ require_once __DIR__.'/bsd-provider.php';
 const GD_LEAGUES=['tr.1'=>11,'en.1'=>1,'es.1'=>3,'it.1'=>4,'de.1'=>5,'fr.1'=>6,'pt.1'=>2,'gr.1'=>24,'sa.1'=>17,
     'ucl'=>7,'uel'=>8,'uecl'=>83,'tr.cup'=>110,'en.fa'=>39,'en.efl'=>40,'es.cup'=>41,'it.cup'=>42,'de.cup'=>43,'fr.cup'=>44];
 const GD_HOW=['corner','free-kick','set-piece','throw-in-set-piece','fast-break','penalty'];
-const GOAL_DETAIL_VERSION=3;
+const GOAL_DETAIL_VERSION=4;
 
 function gd_file(string $dir,string $comp):string { return "$dir/goal-details-$comp.json"; }
 
@@ -52,6 +52,10 @@ function gd_convert(array $stats,array $incidents,array $commentary=[]):array {
             'path'=>array_map(static fn($p)=>['u'=>round($p['pos']['x']/100,3),'v'=>round(1-$p['pos']['y']/100,3),
                 'event'=>(string)($p['event']??'pass'),'player'=>$p['player']??null],array_slice($seq,-9))];
     }
+    // Shots name their player by number only; the play-by-play and the line-ups carry the names.
+    $names=[];
+    foreach (['home','away'] as $side) foreach ($stats['average_positions'][$side]??[] as $p) if (isset($p['player_id'],$p['name'])) $names[$p['player_id']]=(string)$p['name'];
+    foreach ($commentary['commentary']??[] as $x) if (isset($x['player']['id'],$x['player']['name'])) $names[$x['player']['id']]=(string)$x['player']['name'];
     foreach ($stats['shotmap']??[] as $s) {
         $x=$num($s['pos']['x']??null);$y=$num($s['pos']['y']??null);
         if (($s['sit']??'')==='shootout' || $x===null || $y===null || !isset($s['home'],$s['min'])) continue;
@@ -60,10 +64,12 @@ function gd_convert(array $stats,array $incidents,array $commentary=[]):array {
             'x'=>round(min(1,max(0,1-$x/100)),4),'y'=>round(min(1,max(0,$y/100)),4),
             'gy'=>round(1-($num($s['gm']['y']??null)??50)/100,4),'gz'=>round(min(1,max(0,($num($s['gm']['z']??null)??0)/38)),3),
             'xg'=>round(min(1,max(0,(float)($s['xg']??0))),3),'type'=>$type==='blocked-off-line'?'block':$type,
-            'how'=>in_array($s['sit']??'',GD_HOW,true)?$s['sit']:null,'body'=>($s['body']??'')==='head'?'head':null];
+            'how'=>in_array($s['sit']??'',GD_HOW,true)?$s['sit']:null,'body'=>($s['body']??'')==='head'?'head':null]
+            +($type==='blocked-off-line'?['line'=>true]:[])+(isset($s['player_id'],$names[$s['player_id']])?['player'=>$names[$s['player_id']]]:[]);
     }
     $order=static fn($a,$b)=>($a['min']<=>$b['min'])?:($a['added']<=>$b['added']);
     usort($goals,$order);usort($shots,$order);
+    $reviews=gd_reviews($incidents,$goals);
     // How the numbers grew: minutes from the play-by-play, first-half values from the statistics.
     $moments=['corners'=>[],'offsides'=>[]];
     foreach ($commentary['commentary']??[] as $x) {
@@ -78,9 +84,32 @@ function gd_convert(array $stats,array $incidents,array $commentary=[]):array {
         $v=$stats['stats']['first_half'][$side][$from]??null;
         if (is_numeric($v)) $half[$i][$to]=(float)$v;
     }
-    return ['goals'=>$goals,'shots'=>$shots,'half'=>$half]+$moments+gd_story($stats,$incidents);
+    return ['goals'=>$goals,'shots'=>$shots,'reviews'=>$reviews,'half'=>$half]+$moments+gd_story($stats,$incidents);
 }
 const GD_HALF=['ball_possession'=>'possession','corner_kicks'=>'corners','passes'=>'passes','fouls'=>'fouls','offsides'=>'offsides'];
+
+/* Goals checked by VAR. `decision` names the call on the pitch and `confirmed` says whether it stood, so an
+ * unconfirmed "goalAwarded" is a goal that was ruled out. The provider's own sentence says the opposite, which is
+ * why the scorers' list has to agree before anything is kept (81 finals checked: 17 of 17 goal reviews agree). */
+function gd_reviews(array $incidents,array $goals):array {
+    $out=[];
+    foreach ($incidents['incidents']??[] as $x) {
+        $call=$x['decision']??'';
+        if (($x['type']??'')!=='varDecision' || !in_array($call,['goalAwarded','goalNotAwarded'],true) || !isset($x['is_home'],$x['minute'],$x['confirmed'])) continue;
+        $side=$x['is_home']?0:1;$min=(int)$x['minute'];$added=max(0,(int)($x['added_time']??0));$player=$x['player']??null;
+        $stands=($call==='goalAwarded')===(bool)$x['confirmed'];
+        $near=array_values(array_filter($goals,static fn($g)=>$g['side']===$side && abs($g['min']+$g['added']-$min-$added)<=3));
+        if ($stands) {
+            if (!$near) continue;
+            usort($near,static fn($a,$b)=>[$a['scorer']===$player?0:1,abs($a['min']+$a['added']-$min-$added)]<=>[$b['scorer']===$player?0:1,abs($b['min']+$b['added']-$min-$added)]);
+            ['min'=>$min,'added'=>$added,'scorer'=>$player]=$near[0];
+        } elseif (array_filter($near,static fn($g)=>$g['scorer']===$player && abs($g['min']+$g['added']-$min-$added)<=1)) continue;
+        $row=['side'=>$side,'min'=>$min,'added'=>$added,'player'=>$player,'allowed'=>$stands];
+        if (!in_array($row,$out,true)) $out[]=$row;
+    }
+    usort($out,static fn($a,$b)=>($a['min']<=>$b['min'])?:($a['added']<=>$b['added']));
+    return $out;
+}
 
 /* Cards, substitutions, stoppage time and full-time totals. */
 function gd_story(array $stats,array $incidents):array {
@@ -137,6 +166,20 @@ function gd_merge(array $match,array $doc):array {
         }
     }
     if (!$bare) $story['shots']=array_values($shots);
+    if (empty($story['reviews'])) {
+        $reviews=[];
+        foreach ($doc['reviews']??[] as $r) {
+            // A confirmed goal carries the archive's own minute, so the film can find it.
+            if ($r['allowed']) {
+                $hit=array_values(array_filter($story['goals'],static fn($g)=>$g['side']===$r['side'] && abs($g['min']+$g['added']-$r['min']-$r['added'])<=3));
+                if (!$hit) continue;
+                usort($hit,static fn($a,$b)=>abs($a['min']+$a['added']-$r['min']-$r['added'])<=>abs($b['min']+$b['added']-$r['min']-$r['added']));
+                $r=['min'=>$hit[0]['min'],'added'=>$hit[0]['added'],'player'=>$hit[0]['scorer']??$r['player']]+$r;
+            }
+            $reviews[]=$r;
+        }
+        $story['reviews']=$reviews;
+    }
     // The main source has no statistics or cards for some cups.
     $thin=empty($story['finalStats'][0]) && empty($story['finalStats'][1]);
     if ($thin && !empty($doc['final'][0]) && !empty($doc['final'][1])) $story['finalStats']=$doc['final'];

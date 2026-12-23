@@ -7,13 +7,13 @@ const pred=(goals,id='x')=>({match:{id,home:'A'+id,away:'B'+id,league:{name:'Sü
   story:{goals:goals.map(([min,kind])=>({min,side:0,kind:kind||'open',scorer:'S'})),shots:[],events:[],reviews:[],points:[],momentum:Array(91).fill(.2),
     stats:Array.from({length:91},(_,m)=>[line(m),line(m)]),lineups:[],endMinute:90,added:[0,0]}});
 const film=(goals,o={})=>V.createShow({lang:'tr',layout:'single',singleView:'pressure',preds:[pred(goals)],...o});
-const win=show=>S.goalWindows({duration:show.duration,cues:show.cues,crowd:show.crowd,anticipation:{duration:13}});
+const win=show=>S.goalWindows({duration:show.duration,cues:show.cues,crowd:show.crowd,anticipation:{duration:13}}).filter(w=>!w.miss); // V426: missed chances have windows of their own
 for(const singleView of ['pressure','classic'])for(const speed of [1,2,3]){
   const show=film([[20],[50,'penalty'],[75]],{singleView,speed}),w=win(show),goals=show.cues.filter(c=>c.kind==='goal');
   A.equal(w.length,3);
   w.forEach((x,i)=>{A(Math.abs(x.at-goals[i].t)<1e-6);A(x.start<x.at&&x.end>x.at&&x.end<=show.duration)});
   if(singleView==='pressure'){
-    A.equal(show.cues.filter(c=>c.kind==='strike').length,3);
+    A.equal(show.cues.filter(c=>c.kind==='strike').length,3+show.chances.length);
     if(speed===1)for(const x of w)A(Math.abs(x.at-x.start-S.ROAR)<1e-6,'whole build-up is heard');
     // The attack never starts before the crowd does.
     for(const [i,h] of show.goalMoments.entries())A(speed>1||h.start>=w[i].start-1e-6);
