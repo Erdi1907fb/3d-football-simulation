@@ -2,6 +2,9 @@
 
 T-605. BSD totals fill a finished match only when FotMob has none; the archive used for forecasts is untouched. Shots on target below the goals scored are dropped as impossible. The panel shows the five metrics that exist. BSD publishes no shots, xG, momentum, goal build-up or per-half values for this cup. iddaa past-match-detail holds goals, yellow cards and corner totals only, so it is not used.
 
+## 2026-12-23 · VAR iptalinde kullanıcının seçtiği yuh kaydı (V426)
+- Kaynak: YouTube `8nzwVaxdX00` ("Pfeifkonzert Fussballstadion…"), dosyayı kullanıcı verdi. Lisansı doğrulanmadı; telif riski kullanıcıya söylendi. Diğer modların `PULSE_AUDIO.boo` sesi (CC0) değişmedi.
+
 ## V424 · Claude
 
 T-604. Shots, on target, xG, corners, offsides and cards are counted from supplied minutes; possession uses the supplied first-half share, then the time-weighted running share; passes and fouls appear at half-time. A list more than two off the official total is not used and the cell shows a dash until full time. The last frame is always the official total. Goalless matches now receive details too.
