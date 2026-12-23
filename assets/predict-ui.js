@@ -856,6 +856,9 @@
             if (img) break;
           }
         } else img = await loadImage(remote);
+        // Sources spell small clubs differently (Muş Spor / Muş Spor Kulübü). The result's own team number is exact.
+        const id = String(match.fotmobTeamIds?.[side] ?? '');
+        if (!img && /^\d{1,8}$/.test(id)) img = await loadImage('logos.php?team=' + id);
         if (img) crests[name] = img;
       })());
     }

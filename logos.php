@@ -14,6 +14,14 @@ if(isset($_GET['id'])){
     if(isset($_GET['download']))header("Content-Disposition: attachment; filename*=UTF-8''".rawurlencode($index[$hash]['name'].'.png'));
     readfile($file);exit;
 }
+if(isset($_GET['team'])){
+    require_once __DIR__.'/server/finished-matches.php';
+    $file=is_string($_GET['team'])?fm_team_logo(pp_config(),$_GET['team']):null;
+    if(!$file){http_response_code(404);exit;}
+    header('Content-Type: image/png');
+    header('Cache-Control: public, max-age=86400');
+    readfile($file);exit;
+}
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 foreach($index as $hash=>&$entry)$entry['ready']=is_file($dir.'/'.$hash.'.png');

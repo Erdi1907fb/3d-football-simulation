@@ -1,3 +1,7 @@
+## V422 · Claude
+
+T-602. All 474 club entries of the live archive on 23 December resolve to a crest.
+
 ## V421 · Claude
 
 T-601. assets/audio/crowd-goal.mp3 is cut from a recording supplied by the owner (Freesound 528799, D.jones). Its licence page could not be opened from the build container; see ASSET-LICENSES.md.

@@ -1,3 +1,7 @@
+## V422 · Claude
+
+T-602. Finished matches: a club whose crest is not found by name now gets it by its FotMob number (Muş Spor, Erzincanspor and 68 more in the live archive).
+
 ## V421 · Claude
 
 T-601. Single match: one real crowd recording around each goal (murmur, build-up, held breath at the strike, roar on the frame the ball crosses the line), a soft ball strike, support bed off during the moment and back afterwards. Support bed cleaned up in every layout. Sounds are loaded once and shared.
