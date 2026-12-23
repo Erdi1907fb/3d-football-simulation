@@ -9,7 +9,7 @@ require_once __DIR__.'/bsd-provider.php';
 const GD_LEAGUES=['tr.1'=>11,'en.1'=>1,'es.1'=>3,'it.1'=>4,'de.1'=>5,'fr.1'=>6,'pt.1'=>2,'gr.1'=>24,'sa.1'=>17,
     'ucl'=>7,'uel'=>8,'uecl'=>83,'tr.cup'=>110,'en.fa'=>39,'en.efl'=>40,'es.cup'=>41,'it.cup'=>42,'de.cup'=>43,'fr.cup'=>44];
 const GD_HOW=['corner','free-kick','set-piece','throw-in-set-piece','fast-break','penalty'];
-const GOAL_DETAIL_VERSION=2;
+const GOAL_DETAIL_VERSION=3;
 
 function gd_file(string $dir,string $comp):string { return "$dir/goal-details-$comp.json"; }
 
@@ -78,15 +78,47 @@ function gd_convert(array $stats,array $incidents,array $commentary=[]):array {
         $v=$stats['stats']['first_half'][$side][$from]??null;
         if (is_numeric($v)) $half[$i][$to]=(float)$v;
     }
-    return ['goals'=>$goals,'shots'=>$shots,'half'=>$half]+$moments;
+    return ['goals'=>$goals,'shots'=>$shots,'half'=>$half]+$moments+gd_story($stats,$incidents);
 }
 const GD_HALF=['ball_possession'=>'possession','corner_kicks'=>'corners','passes'=>'passes','fouls'=>'fouls','offsides'=>'offsides'];
+
+/* Cards, substitutions, stoppage time and full-time totals. */
+function gd_story(array $stats,array $incidents):array {
+    $events=[];$added=[0,0,0,0];
+    foreach ($incidents['incidents']??[] as $x) {
+        $type=$x['type']??'';$min=(int)($x['minute']??0);$extra=max(0,(int)($x['added_time']??0));
+        $half=$min<=45?0:($min<=90?1:($min<=105?2:3));
+        if ($type==='injuryTime') { $added[$half]=max($added[$half],(int)($x['length']??0));continue; }
+        if (!in_array($type,['card','substitution','goal','penalty_missed'],true) || !isset($x['is_home']) || $min<0 || $min>120) continue;
+        $added[$half]=max($added[$half],$extra);
+        $base=['min'=>$min,'added'=>$extra,'side'=>$x['is_home']?0:1];
+        if ($type==='card') {
+            $card=strtolower((string)($x['card_type']??''));
+            $card=str_contains($card,'yellowred')?'second-yellow':(in_array($card,['yellow','red'],true)?$card:null);
+            if ($card) $events[]=$base+['type'=>$card,'player'=>$x['player']??null];
+        } elseif ($type==='substitution') $events[]=$base+['type'=>'sub','player'=>$x['player_in']??null,'out'=>$x['player_out']??null];
+        elseif ($type==='penalty_missed') $events[]=$base+['type'=>'penalty-miss','player'=>$x['player']??null];
+    }
+    usort($events,static fn($a,$b)=>($a['min']<=>$b['min'])?:($a['added']<=>$b['added']));
+    $final=[[],[]];$scored=[0,0];
+    foreach ($incidents['incidents']??[] as $x) if (($x['type']??'')==='goal' && isset($x['is_home']) && ($x['goal_type']??'')!=='ownGoal') $scored[$x['is_home']?0:1]++;
+    foreach (['home','away'] as $i=>$side) {
+        $s=$stats['stats'][$side]??[];
+        foreach (['possession'=>'ball_possession','passes'=>'passes','shots'=>'total_shots','onTarget'=>'shots_on_target','corners'=>'corner_kicks',
+            'fouls'=>'fouls','offsides'=>'offsides','yellow'=>'yellow_cards','red'=>'red_cards'] as $to=>$from) if (is_numeric($s[$from]??null)) $final[$i][$to]=(float)$s[$from];
+        $xg=$s['xg']['actual']??$s['expected_goals']??null;
+        if (is_numeric($xg)) $final[$i]['expected']=(float)$xg;
+    }
+    // Small cups are sometimes undercounted: fewer shots on target than goals cannot be right.
+    if (($final[0]['onTarget']??INF)<$scored[0] || ($final[1]['onTarget']??INF)<$scored[1]) unset($final[0]['onTarget'],$final[1]['onTarget']);
+    return ['events'=>$events,'added'=>$added,'final'=>$final];
+}
 
 /* Pair both sources goal by goal. Any disagreement keeps the archive exactly as it was. */
 function gd_merge(array $match,array $doc):array {
     $story=$match['story'];
     if (!empty($story['summaryOnly']) || !isset($doc['goals'],$doc['shots'])) return $match;
-    if (!$doc['goals'] && ($story['goals'] || !$doc['shots'])) return $match;
+    if (!$doc['goals'] && ($story['goals'] || (!$doc['shots'] && empty($doc['final'][0])))) return $match;
     // Some cups come without a shot map: the assists are still worth having.
     $shots=$doc['shots'];$bare=!$shots;
     foreach ([0,1] as $side) {
@@ -105,6 +137,15 @@ function gd_merge(array $match,array $doc):array {
         }
     }
     if (!$bare) $story['shots']=array_values($shots);
+    // The main source has no statistics or cards for some cups.
+    $thin=empty($story['finalStats'][0]) && empty($story['finalStats'][1]);
+    if ($thin && !empty($doc['final'][0]) && !empty($doc['final'][1])) $story['finalStats']=$doc['final'];
+    if ($thin && count($doc['events']??[])>count($story['events']??[])) {
+        $kept=array_filter($story['events']??[],static fn($e)=>$e['type']==='penalty-miss');
+        $story['events']=array_merge($kept,array_filter($doc['events'],static fn($e)=>!$kept || $e['type']!=='penalty-miss'));
+        usort($story['events'],static fn($a,$b)=>($a['min']<=>$b['min'])?:($a['added']<=>$b['added']));
+        foreach ($doc['added'] as $i=>$n) $story['added'][$i]=max($story['added'][$i]??0,$n);
+    }
     foreach (['corners','offsides'] as $key) if (!empty($doc[$key])) $story[$key]=$doc[$key];
     foreach ([0,1] as $side) if (!empty($doc['half'][$side])) $story['half'][$side]=($story['half'][$side]??[])+$doc['half'][$side];
     $match['story']=$story;
@@ -138,29 +179,7 @@ function gd_match(array $cfg,string $comp,array $fixture,array $game,DateTimeImm
     $points=[];
     foreach ($stats['momentum']??[] as $p) if (is_numeric($p['m']??null)&&is_numeric($p['v']??null)&&$p['m']>=1&&$p['m']<=90.5&&abs($p['v'])<=100) $points[]=[(float)$p['m'],$p['v']/100];
     if (!$points) return null;
-    $events=[];$added=[0,0,0,0];
-    foreach ($inc['incidents']??[] as $x) {
-        $type=$x['type']??'';$min=(int)($x['minute']??0);$extra=max(0,(int)($x['added_time']??0));$half=$min>45?1:0;
-        if ($type==='injuryTime') { $added[$half]=max($added[$half],(int)($x['length']??0));continue; }
-        if (!in_array($type,['card','substitution','goal','penalty_missed'],true) || !isset($x['is_home'])) continue;
-        $added[$half]=max($added[$half],$extra);
-        $base=['min'=>$min,'added'=>$extra,'side'=>$x['is_home']?0:1];
-        if ($type==='card') {
-            $card=strtolower((string)($x['card_type']??''));
-            $card=str_contains($card,'yellowred')?'second-yellow':(in_array($card,['yellow','red'],true)?$card:null);
-            if ($card) $events[]=$base+['type'=>$card,'player'=>$x['player']??null];
-        } elseif ($type==='substitution') $events[]=$base+['type'=>'sub','player'=>$x['player_in']??null,'out'=>$x['player_out']??null];
-        elseif ($type==='penalty_missed') $events[]=$base+['type'=>'penalty-miss','player'=>$x['player']??null];
-    }
-    usort($events,static fn($a,$b)=>($a['min']<=>$b['min'])?:($a['added']<=>$b['added']));
-    $final=[[],[]];
-    foreach (['home','away'] as $i=>$side) {
-        $s=$stats['stats'][$side]??[];
-        foreach (['possession'=>'ball_possession','passes'=>'passes','shots'=>'total_shots','onTarget'=>'shots_on_target','corners'=>'corner_kicks',
-            'fouls'=>'fouls','offsides'=>'offsides','yellow'=>'yellow_cards','red'=>'red_cards'] as $to=>$from) if (is_numeric($s[$from]??null)) $final[$i][$to]=(float)$s[$from];
-        $xg=$s['xg']['actual']??$s['expected_goals']??null;
-        if (is_numeric($xg)) $final[$i]['expected']=(float)$xg;
-    }
+    ['events'=>$events,'added'=>$added,'final'=>$final]=$doc;
     $goals=array_map(static fn($g)=>array_intersect_key($g,array_flip(['side','min','added','kind','scorer'])),$doc['goals']);
     return $row+['id'=>'fotmob-'.$game['id'],'competition'=>$comp,'source'=>'https://www.fotmob.com'.explode('#',$game['pageUrl']??'')[0],
         'score'=>array_values($fixture['actual']),'provisional'=>true,

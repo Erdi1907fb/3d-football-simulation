@@ -1,3 +1,7 @@
+## V425 · Claude
+
+T-605. The live site ran V423 at the last check; the installer covers V424 and V425 and accepts V422 to V424.
+
 ## V424 · Claude
 
 T-604. The live site runs V423 and shows Olympiacos-AEK; the installer accepts V422 and V423.
