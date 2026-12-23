@@ -692,3 +692,36 @@ function fm_archive_rounds(array $cfg):array {
     }
     return array_values($rounds);
 }
+
+/* Crest of a club in the results archive by its FotMob number, kept on the site after the first request.
+ * Only clubs that are in the archive are served, so this cannot be used to fetch anything else. */
+function fm_team_logo(array $cfg,string $id,?callable $get=null):?string {
+    if (!preg_match('/^[1-9]\d{0,7}$/D',$id)) return null;
+    $file=dc_dir($cfg)."/fotmob-$id.png";
+    if (is_file($file)) return $file;
+    $miss="$file.miss";
+    if (is_file($miss) && time()-filemtime($miss)<3600) return null;
+    $known=false;
+    foreach (fm_archive_rounds($cfg) as $round) foreach ($round['matches'] as $m)
+        if (in_array($id,array_map('strval',$m['fotmobTeamIds']??[]),true)) { $known=true;break 2; }
+    if (!$known) return null;
+    $bytes=($get??'fm_fetch_logo')("https://images.fotmob.com/image_resources/logo/teamlogo/$id.png");
+    if (strlen($bytes)<100 || strlen($bytes)>524288 || !str_starts_with($bytes,"\x89PNG\r\n\x1a\n")
+        || !str_ends_with($bytes,hex2bin('0000000049454e44ae426082'))) { @touch($miss);return null; }
+    $tmp=$file.'.'.bin2hex(random_bytes(4));
+    if (file_put_contents($tmp,$bytes)!==strlen($bytes) || !rename($tmp,$file)) { @unlink($tmp);return null; }
+    @unlink($miss);
+    return $file;
+}
+function fm_fetch_logo(string $url):string {
+    if (!function_exists('curl_init')) {
+        return (string)@file_get_contents($url,false,stream_context_create(['http'=>['timeout'=>4,'follow_location'=>0]]),0,524289);
+    }
+    $ch=curl_init($url);$data='';
+    curl_setopt_array($ch,[CURLOPT_TIMEOUT=>4,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,
+        CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$data){
+            if (strlen($data)+strlen($chunk)>524288) return 0;
+            $data.=$chunk;return strlen($chunk);
+        }]);
+    return curl_exec($ch)&&curl_getinfo($ch,CURLINFO_HTTP_CODE)===200?$data:'';
+}

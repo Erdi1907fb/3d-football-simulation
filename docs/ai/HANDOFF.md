@@ -1,3 +1,7 @@
+## V422 · Claude
+
+T-602. The live site runs V421; installer base is V421. No live installation by the agent.
+
 ## V421 · Claude
 
 T-601. Installer base is V419 because V420 was not installed; it also works over V420. No live installation. Licence of the crowd recording is to be confirmed by the owner.

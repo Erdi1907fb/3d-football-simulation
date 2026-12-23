@@ -1,3 +1,7 @@
+## V422 · Claude
+
+T-602. Names differ between iddaa and FotMob, numbers do not. logos.php?team=<id> serves only clubs present in the results archive and stores the PNG in crest-library. Order: bundled, catalog, iddaa library, FotMob number.
+
 ## V421 · Claude
 
 T-601. crowd-goal.mp3 has its roar at 4.1 s (ROAR in predict-audio.js); goalWindows() aligns it and shortens the lead when goals follow quickly. Attack length was fitted to the recording, not the recording stretched. Multi and mixed layouts keep plain goal cheers. The bed is no longer low-passed at 1900 Hz; tone is shaped with EQ and the loop seam is cross-faded.

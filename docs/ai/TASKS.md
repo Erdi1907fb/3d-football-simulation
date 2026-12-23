@@ -1,3 +1,4 @@
+- T-602 · done · Claude · V422 bitmiş maçlarda eksik armalar.
 - T-601 · done · Claude · V421 tek maç gol sesi ve destek sesi kalitesi.
 - T-600 · done · Claude · V420 gol anı, gol çeşitleri, Suudi Arabistan Pro Ligi, gol verileri.
 - T-599 · done · Codex · V419 çoklu maç eleme kapanışları.
