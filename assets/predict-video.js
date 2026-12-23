@@ -763,6 +763,48 @@
       ctx.restore();
     }
     const totals = single ? (finished ? [preds[0].story.finalStats] : P.singleStats(preds[0])) : null;
+    /* A finished match shows its numbers as they were at that minute. Shots, corners, offsides and cards are counted
+     * from their own minutes; possession is supplied per half; the rest appears at half-time and full-time.
+     * Nothing is estimated, and the last frame is always the official total. */
+    const liveStats = single && finished ? (() => {
+      const { story } = preds[0], final = [0, 1].map(k => story.finalStats?.[k] || {});
+      const at = e => Math.min(e.min <= 45 ? split : lastMinute, e.tick ?? chartMinute(e.min) + (e.added || 0));
+      const rows = (list, keep = () => true) => (list || []).filter(keep).map(e => ({ side: e.side, at: at(e), xg: e.xg || 0 }));
+      const shots = rows(story.shots), typed = (story.shots || []).some(s => s.type);
+      const lists = {
+        shots, onTarget: typed ? rows(story.shots, s => s.type === 'goal' || s.type === 'save') : [],
+        corners: rows(story.corners), offsides: rows(story.offsides),
+        yellow: rows(story.events, e => e.type === 'yellow' || e.type === 'second-yellow'), red: rows(story.events, e => e.type === 'red' || e.type === 'second-yellow')
+      };
+      const cards = { yellow: true, red: true }, usable = {};
+      for (const [key, list] of Object.entries(lists)) {
+        // Providers may differ by one or two; a larger gap means the list is incomplete.
+        usable[key] = final.every((f, k) => Number.isFinite(f[key]) && Math.abs(list.filter(e => e.side === k).length - f[key]) <= 2)
+          && (cards[key] || list.length > 0 || final.every(f => f[key] === 0));
+      }
+      const sum = [0, 1].map(k => shots.filter(e => e.side === k).reduce((n, e) => n + e.xg, 0));
+      const xg = usable.shots && final.every((f, k) => Number.isFinite(f.expected) && Math.abs(sum[k] - f.expected) <= Math.max(.35, f.expected * .3));
+      const keys = [...new Set(final.flatMap(f => Object.keys(f)))];
+      return mm => {
+        if (mm >= lastMinute - 1e-6) return final;
+        return final.map((f, k) => {
+          const half = story.half?.[k] || {}, out = {};
+          for (const key of keys) {
+            if (!Number.isFinite(f[key])) continue;
+            if (key === 'expected') {
+              if (xg) out[key] = sum[k] ? shots.filter(e => e.side === k && e.at <= mm).reduce((n, e) => n + e.xg, 0) / sum[k] * f[key] : 0;
+            } else if (key === 'possession') {
+              if (!Number.isFinite(half[key])) continue;
+              // Time-weighted: the first-half share, then what the whole match had reached by this minute.
+              const second = (f[key] * lastMinute - half[key] * split) / (lastMinute - split);
+              out[key] = mm <= split ? half[key] : Math.round((half[key] * split + second * (mm - split)) / mm);
+            } else if (usable[key]) out[key] = Math.min(f[key], lists[key].filter(e => e.side === k && e.at <= mm).length);
+            else if (mm >= split && Number.isFinite(half[key])) out[key] = half[key];
+          }
+          return out;
+        });
+      };
+    })() : null;
     const teamColors = spec.teamColors || themeColors;
     const feed = single ? [0, 1].map(side => [
       ...preds[0].story.goals.map(goal => ({ ...goal, type: 'goal' })),
@@ -770,7 +812,7 @@
     ].filter(event => event.side === side).sort((a, b) => tick(a) - tick(b))) : [];
     function singleDraw(ctx, t) {
       const p = preds[0], m = p.match, minute = minuteAt(t);
-      const whole = Math.min(totals.length - 1, Math.floor(minute + 1e-7)), score = p.story.summaryOnly ? p.score : P.scoreAt(p.story, minute + 1e-7);
+      const now = liveStats ? liveStats(minute + 1e-7) : totals[Math.min(totals.length - 1, Math.floor(minute + 1e-7))], score = p.story.summaryOnly ? p.score : P.scoreAt(p.story, minute + 1e-7);
       const x = 76, w = 820, right = x + w, mid = x + w / 2;
       const text = (s, xx, y, size, col = '#fff', align = 'left', max = w) => {
         ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle';
@@ -906,7 +948,7 @@
       }
 
       panel(1125, 377);
-      text(finished ? (tr ? 'MAÇ SONU İSTATİSTİKLERİ' : 'FULL-TIME STATISTICS') : extra ? (tr ? '90 DAKİKA İSTATİSTİKLERİ' : '90-MINUTE STATISTICS') : (tr ? 'İSTATİSTİKLER' : 'STATISTICS'), x + 25, 1150, 25, th.accent);
+      text(finished && minute >= lastMinute - 1e-6 ? (tr ? 'MAÇ SONU İSTATİSTİKLERİ' : 'FULL-TIME STATISTICS') : extra && !finished ? (tr ? '90 DAKİKA İSTATİSTİKLERİ' : '90-MINUTE STATISTICS') : (tr ? 'İSTATİSTİKLER' : 'STATISTICS'), x + 25, 1150, 25, th.accent);
       const rows = [
         ['expected', 'Gol beklentisi (xG)', 'Expected goals (xG)'],
         ['possession', 'Topa sahip olma', 'Possession'],
@@ -919,9 +961,9 @@
         ['red', 'Kırmızı kart', 'Red cards']
       ];
       for(const row of [['fouls','Faul','Fouls'],['saves','Kurtarış','Saves'],['accuracy','Pas isabeti','Pass accuracy']])
-        if(totals[whole].some(side=>Number.isFinite(side[row[0]]))) rows.push(row);
+        if((finished?totals[0]:now).some(side=>Number.isFinite(side[row[0]]))) rows.push(row);
       for (const [i, [key, turkish, english]] of rows.entries()) {
-        const yy = 1182 + i * (rows.length>9?305/(rows.length-1):35), a = totals[whole][0][key], b = totals[whole][1][key];
+        const yy = 1182 + i * (rows.length>9?305/(rows.length-1):35), a = now[0][key], b = now[1][key];
         const format = v => v == null ? '—' : key === 'expected' ? v.toFixed(2) : String(v) + (['possession','accuracy'].includes(key) ? '%' : '');
         const fs=rows.length>9?21:25; text(format(a), left, yy, fs); text(format(b), right - 25, yy, fs, '#fff', 'right');
         text(tr ? turkish : english, mid, yy, fs, '#d2ddec', 'center');
@@ -1356,11 +1398,11 @@
         }
         text(final?(decisions[0]?.winner||''):shootout[count]?.player||'',336,620,22,mint,'center',486);
       }else if(final&&decisions[0]){box(86,604,500,49,'#081426e8',6);text(decisions[0].line,336,628,21,ink,'center',470)}
-      const stats=totals[Math.min(totals.length-1,Math.floor(mm))];
+      const stats=liveStats?liveStats(mm):totals[Math.min(totals.length-1,Math.floor(mm))];
       c.translate(0,-14);
       c.save();c.globalAlpha=1-open;
       box(38,696,596,111,'#0a1326e8',12);
-      if(finished)text(en('MAÇ SONU VERİLERİ','FULL-TIME STATS'),336,715,13,muted);
+      if(finished)text(mm>=lastMinute-1e-6?en('MAÇ SONU VERİLERİ','FULL-TIME STATS'):en('MAÇ İSTATİSTİKLERİ','MATCH STATS'),336,715,13,muted);
       // The pitch layout is scaled from 720 units. Snap both borders to physical pixels.
       const scale=c.canvas.width/720;
       function chip(x,y,w,k){
