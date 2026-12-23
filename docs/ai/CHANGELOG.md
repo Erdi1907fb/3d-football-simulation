@@ -1,3 +1,342 @@
+## V420 · Claude
+
+T-600. Single-match goal moment (attack path, team colour, growing score, shaking graph, crowd hush), shot trails on the pressure pitch, rows that fill the frame for 1-9 matches. Goal banner names special goals only (header, corner, free kick, throw-in, counter, long range, penalty, own goal); the foot is never shown. Saudi Pro League added (last in the report list), Greek league weekly review repaired, 32 bundled club crests. Goal details from BSD for 19 competitions. Finished-match page polls every 30 s.
+
+## V419 · Codex
+
+T-599. Extra-time scorers, per-kick reveals, sudden death scrolling and final winner card. Test v419 covers both languages, speeds 1 and 3, predictions and archives.
+
+## V418 · Codex
+
+T-598. Connected domestic cup reviews to the video archive. Added FotMob fixture 6400772 from https://www.fotmob.com/matches/lazio-vs-inter/2fv2k6#6400772 and regression tests for outages and score corrections.
+
+## V417 · Codex
+
+T-597. Added gr.1 and sa.super for iddaa, shared replays, match results and video. FotMob league badges 135 and 10074, club crests 8638, 8563, 2530, 101918 from https://images.fotmob.com/image_resources/logo/ . The fixture and squad source links are in assets/fixtures-v417.json.
+
+## V416 · Codex
+
+T-596. Added domestic cup stages, pending competition labels, event timelines without momentum, and score-only cards. Tested Amed and Fenerbahçe in mobile previews.
+
+## V415 · Codex
+
+T-595. Tested 663 player labels in 32 squads, old replay reads, v396, v402 and V414 upgrade (698 files).
+
+## V414 · Codex
+
+T-594. Amed alias, TFF fallback, anonymous replay repair, user score retention and source label. Tested v380, v385, v396, v400–403, v405, v406, v410, v413, v414 plus 0–4 match simulation.
+
+## V413 · Codex
+
+T-593. Cup standings labels, new scenario weighting for division gaps, dated re-evaluation and replay cache check. Tests v326, v380, v385, v393, v395, v396, v405, v410, v412 and v413.
+
+## V412 · Codex
+
+T-592. Shared stripe boundary, profile-safe single covers, standings adjustment, sparse sample shrinkage, stage pressure and scenario selection. Tests v326, v385, v393, v395, v396, v405, v406, v410–412.
+
+## V411 · Codex
+
+T-591. TR/EN sonuç başlığı, açıklama ve dosya adı yenilendi. tests/v411.cjs iki dilde alt yazıyı denetler.
+
+## V410 · Codex
+
+T-590. Gün sonu bekleme kaldırıldı. Kısıtlı POST yenilemesi, arşiv ve rapor güncellemesi, Portekiz sezon okuma ve 16. hafta Süper Lig verisi. tests/v399.php ve tests/v410.php.
+
+## V409 · Codex
+
+T-589. Sayılar büyütüldü, göstergeler piksel sınırına hizalandı. tests/v409.cjs katalogda 1728 sıralı renk örneğini denetler.
+
+## V408 · Codex
+
+T-588. V407’de rakibin otomatik renklerini değiştiren hatayı giderdik. tests/v407.cjs her iki yönde seçim ve sıfırlamayı denetler.
+
+## V407 · Codex
+
+T-587. İki taraf için bağımsız forma ve renk sırası, otomatik kontrast, daha belirgin gol dalgası ve sonuçlarda lig logosu. tests/v407.cjs renk kontrolleri.
+
+## V406 · Codex
+
+T-586. Tahmin ve bitmiş tek maçlarda varsayılan baskı sahası ve klasik seçenek. Devre arası, VAR, iki renkli grafikler, yoğun olaylar için çift sütun. tests/v406.cjs ve tests/v406.php eklendi.
+
+## V405 · Codex
+
+T-585. History Studio arma ve portre çerçeveleri kaldırıldı. Puan ve şampiyonluk tabloları kayarak geçiyor. Rekabette maç başına gol farkı eklendi. Portekiz ortak tahmin, bülten ve sezon desteği. Testler v405.php, v405.cjs, v401.cjs, v404.cjs, v400.php ve v396.php.
+
+## V404 · Codex
+
+T-584. Oyuncu, şampiyonluk, sezon, ikili rekabet ve dönemler arası simülasyon videoları. TR/EN başlık ve açıklama, portre MP4.
+
+## V403 · Codex
+
+T-583. Celta örneğiyle sekme eşitleme, analiz ve video skor etiketleri, ortak gol akışı denetimi.
+
+## V402 · Codex
+
+T-582. Serie A ve dört kupa adresi yenilendi. Özel skorlar 11v11 ve skor videolarında ortak analizden üretiliyor.
+
+## V401 · Codex
+
+Amed Sportif, Deportivo A Coruña ve St.Truiden adları düzeltildi. Tahmin ve bitmiş maç düzenleri ortak yedek arma yüklemesini kullanıyor.
+
+## V400 · Codex
+
+Bitmiş Maçlar karma listesinde grafiği henüz hazır olmayan ligler görünür. Serie A 16. hafta cuma grafikleri eklendi.
+
+## V399 · Codex
+
+Bitmiş Maçlar artık hafta kapanmadan biten maç günlerini gösteriyor. Geciken grafikler sonraki taramada yeniden deneniyor.
+
+## V398 · Codex
+
+Kadro eksikliğinde ortak maç kaydının reddedilmesi giderildi. Tahmin ve 11v11 ekranları temsili numara kullanılan takımı bildiriyor.
+
+## V397 · Codex
+
+11’e 11 oyuncu değişikliğinde EX başvuru hatası giderildi. Mobil önizleme katmanı küçültüldü, yüz yükleme grupları tek oyuncuya indirildi. Ortak kayıt için geçici 409 ve 503 yanıtlarında sınırlı tekrar eklendi. Video çizim hatası kodlayıcıyı yeniden başlatmaz.
+
+## V396 · Codex
+
+Ortak tahmin ilk yayında kilitlenir. Tam maç girdileri ilk ortak açılışta saklanır. İki kulübeye gidiş rotası VAR ve dördüncü hakemin saha tarafından geçer.
+
+## V395 · Codex
+
+Maç öncesi son model ve video artık ayrı puanlanıyor. Eski stüdyo önizlemeleri video sayılmıyor.
+
+## V394 · Codex
+
+90 dakika önizleme ve başarılı video kayıtları ayrıldı. Lig ve kupa karşılaştırmaları, takım ve tur özetleri video skorunu kullanır.
+
+## V393 · Codex
+
+Kadro uygunluğu, mobil bellek, skor dağılımı, kupa kararları ve basketbol yükü güncellendi.
+
+## V392 · Codex
+
+Ortak maç hazırlığında geçici Worker hatası için yeni Worker ile tekrar deneme, maç bazında sayfa yedeği, sürümlü betikler ve azaltılmış kare belleği.
+
+## V391 · Codex
+
+Korner ve şutlar özet sahnelerinin dışındaki oyun süresini de kapsar. Kapanan haftalarda mevcut maç istatistikleri ölçülür. Quiz paylaşımında beş etiket ve ayrı lisans bölümü bulunur.
+
+## V390 · Codex
+
+Quiz kapanışındaki dört görsel sınırı kaldırıldı. Uzun cevaplar beşli listeye, diğerleri en çok onlu sayfalara yerleşir.
+
+## V389 · Codex
+
+Quiz bölüm etiketi ekrandan ve paylaşım metninden kaldırıldı. Puanları gizle seçimi şablon değiştirirken korunuyor.
+
+## V388 · Codex
+
+Video sonuna etkileşim sorusu, metin önizlemesi ve kapanışa atlama eklendi. Kısa, orta ve ayrıntılı metinlerde önerilen süreler 2,5 / 4 / 6 saniye.
+
+## V387 · Codex
+
+Génesis PN, Juticalpa FC ve Olancho FC için ESPN Honduras armaları eklendi. Şüpheli görseller, tekrarlar ve milli bayraklar arma modlarından ayrıldı. Quiz görsel önbellek sürümü güncellendi.
+
+## V386 · Codex
+
+Arma, bulmaca, hafıza ve forma şablonları eklendi. Görsel sorularda sabit veya 2–10 aşamalı bulanıklık ve mozaik seçilebilir. Rennes ve Paderborn için özel maske eklendi.
+
+## V385 · Codex
+
+Kupa maçlarında iki takımın son lig kayıtlarına göre gol payı ayarlanır. İki veya daha fazla farkla sürpriz seçildiğinde taraf ve skor olasılıkları birlikte denetlenir. Başlamış karşılaşmalar korunur.
+
+## V384 · Codex
+
+Serbest 11v11 hücum tercihleri maç öncesi xG, takım gücü, pas güvenliği, savunma baskısı ve şut açısıyla güncellendi.
+
+## V383 · 2026-12-15 · Codex
+
+11v11 dönüşte ayak basışı ve top kontrolü, baskı ve kademe, serbest oyunda erken şut kararı. 5v5 yaklaşma mesafesi, penaltıda koşu temposu ve kaleci yüklenmesi, araba futbolunda el freni, pas ve kutlama başlangıcı değişti.
+
+## V382 · 2026-12-15 · Codex
+
+11v11 taşıyıcının hız, dönüş ve baskıya göre topa dokunması, geniş orta kavisi, kafa vuruşu ve kaleci hazırlığı güncellendi.
+
+## V381 · 2026-12-14 · Codex
+
+Yerel kupalarda tur ve ayak raporları, takım ve turnuva geri bildirimi, sınırlı FotMob kadro etkisi ve maç içi sekiz ek oyunda dinamik kadrolar. Geç yüklenen logo hazır oyunu sıfırlamaz.
+
+## V380 · 2026-12-14 · Codex
+
+Kupa şablonları, ortak maç kadroları, logo arşivi ve PNG indirme eklendi. TFF yarı final eşleşmeleri için https://www.tff.org/default.aspx?pageID=267&ftxtID=52116 esas alındı. Turkcell Süper Kupa için önceki kupa amblemi kullanılıyor.
+
+## V379 · 2026-12-13 · Codex
+
+Özel skorlar MP4 adına ekleniyor. Skor, sıralama veya düzen değişince eski indirme kapatılıyor.
+
+## V378 · 2026-12-13 · Codex
+
+Skor Tahmini 90 Dakika ekranında dokunmatik skor girişi, otomatik video senaryosu ve Tahmine dön düğmesi. İngilizce Premier League adı karma modda eşleştirilir.
+
+## V377 · 2026-12-13 · Codex
+
+Futbol tahmin ve bitmiş maç videolarında devre ve maç sonu düdükleri geç golün sevinç sesini bekler. Tekli, çoklu ve karma düzenlerde önizleme ve dışa aktarım aynı çizelgeyi kullanır.
+
+## V376 · 2026-12-12 · Codex
+
+NBA ve EuroLeague haftalık karşılaştırma, kapanan haftalardan takım ve lig düzeltmesi, açıklama sadeleştirme ve futbol ile basketbol videolarında büyük yuvarlak logo.
+
+## V375 · 2026-12-12 · Codex
+
+Soru akışında bölümün tüm cevaplarını veya tek tek seçilenleri yorumlara bırakma. Karma basketbolda ayrı başlıklar ve geri sayımlar. V370 ve üzeri için birikimli PHP.
+
+## V374 · Football Quiz Studio ve ortak basketbol süresi
+
+Quiz arşivi, TR/EN video editörü, seri üretim, 1440p60, karma maçlarda tek periyot saati ve potalı parke. Kurulum V370–V373. Ayrıntılar QUIZ-V374.md içinde.
+
+## V373 · Basketbol salon sesi ve periyot sayacı
+
+- NBA, EuroLeague ve karma çoklu videolarda kalan süre.
+- Özgün parke ve salon arka planı, sayıyla yükselen salon desteği, top ve pota efektleri.
+
+## V372 · Basketbol çeyrek skorları ve takım armaları
+
+- Çeyrek vurgusu canlı skor değiştikçe güncellenir ve çeyrek sonunda sabitlenir.
+- Tekli ve çoklu basketbol videolarında arma boyutu dosyanın dış kenarına göre değil görünen armaya göre hesaplanır.
+
+## V371 · Doğru futbol haftası ve okunur video işaretleri
+
+- Sonuç paneli teyitli başlama saatine göre yeni haftaya geçer ve biten karşılaşmaları tek tek karşılaştırır.
+- Basketbolda EuroLeague amblemi kartını doldurur, skorlar aynı renkte görünür, beş faul işareti sınırı gösterir.
+- Ortak next90sim logosu bütün stüdyo ve video görünümlerinde yuvarlak gösterilir.
+
+## V370 · Basketbol video yerleşimi ve futbol uyarısı
+
+- Sekiz günlük NBA ve EuroLeague bülteni, lig başlıkları, hafta/tur, dört bölümlü süre göstergesi ve TR/EN sosyal paylaşım metni.
+- Tekli skor kartına takım faulleri, bonus sonrası serbest atışlar, forma paleti ve kazanan çeyrek vurgusu.
+- Futbol tekli tahmin videosunda ve basketbolun tüm düzenlerinde +18 tahmin uyarısı.
+
+## V369 · Basketbol, maç maç karşılaştırma ve stüdyo düzeltmeleri
+
+- NBA ve EuroLeague için üç düzenli tahmin stüdyosu, periyot skoru ve skor farkı grafiği, yerel MP4 ve PNG kapak.
+- Futbolun 90 Dakika ekranı, hafta sürerken doğrulanan her maçı gösterir.
+- Üst direk temas oranı iki girişte de yükseldi. Araba Futbolu golcü kartı Barış Alper Yılmaz dahil mevcut portreleri maçtan önce yükler.
+
+## V368 · Yerel video indirme
+
+- MP4 ve kapak cihazdan kaydedilir. Eski video bağlantıları ve geçici çıktı kopyaları temizlenir. Uzak bilgisayar render uç noktası devreden çıkarıldı.
+
+## V367 · Hafta raporu ve maç arşivi
+
+- Ana sayfa ve 90 Dakika raporu güncel sürümü gösterir. Sürüm üreticisi bu etiketleri VERSION dosyasından eşitler.
+- Tamamlanmış video arşivindeki doğrulanmış sonuçlar, 90 Dakika’da kayıtlı maç önü tahminleriyle hemen karşılaştırılır. Cron eksik raporu kaydeder, yarım kalan arşive yeniden döner ve tamamlanan haftaları saklar.
+
+## V366 · Maç sonu kaynak eşleştirmesi
+
+- İddaa ve FotMob eşleştirmesi takım adlarındaki farklılıkları ve doğrulanmış saat düzeltmelerini kapsar. İki UEFA haftası gerçek momentum kayıtlarıyla pakete eklendi.
+
+## V365 · 2026-12-11
+
+- Eski Safari maç motoru uyumluluğu ve Worker kullanılamadığında ortak video hazırlama desteği.
+
+## V364 · 2026-12-11
+
+- Ortak 11-11 kaydının eski Safari isteği ve video hazırlama hataları düzeltildi.
+
+## V363 · 2026-12-10
+
+- Tekli Bitmiş Maçlar skor kartında oyuncu değişiklikleri gizlenir. Momentum simgeleri korunur.
+
+## V362 · 2026-12-10
+
+- 11-11, tekli tahmin ve bitmiş maçlarda uzatma ve seri penaltılar. Karışık Bitmiş Maçlar alt başlığı Maç Akışı / Match Timeline.
+
+## V361 · 2026-12-10
+
+- Bitmiş Maçlar ve 90 Dakika videolarında hafta, eleme turu ve ayak etiketleri.
+
+## V360 · 2026-12-10
+
+- Bitmiş Maçlar ve 90 Dakika çoklu videolarında üç momentum grafiği genişliği.
+
+## V359 · 2026-12-10
+
+- Bitmiş Maçlar videosunun alt markalaması ve istatistik başlığı güncellendi.
+
+## V358 · 2026-12-10
+
+- Bitmiş Maçlar stüdyosu, tamamlanan dokuz turnuva turu için arşiv ve 90+ olayları.
+- Tekli ve iki çoklu tahmin düzeninde sürekli momentum çizimi geri alındı.
+
+## V357 · 90 Dakika ortak kayıt kapsamı
+
+- Sağlayıcı takım adları ve yinelenen kayıtlar aynı 11-11 kimliğine bağlanır. İki stüdyoda sekiz günlük yayın aralığı ve otomatik hazırlama.
+
+## V356 · 11-11 ve 90 Dakika ortak tekrar
+
+- Altı lig ve üç UEFA kupasının 90 Dakika videoları aynı maç önü analizini kullanır. Olay dakikaları ve uzatmalar korunur. Ortak kayıt beklenirken video ve kapak üretimi durur.
+
+## V355 · 90 Dakika hafta ve tur sonuçları
+
+- Lig ve kupa sonuçlarının son kapanan haftası, maç önü tahminleri ve gerçek skorlarla birlikte gösterilir. Türkçe ve İngilizce görünüm, gün grupları, takım armaları ve tahmin doğruluğu etiketleri eklendi.
+
+## V354 · Ortak maç olayları
+
+- 11-11 analizi bulunan maçlarda 90 Dakika aynı kadroları, golcüleri, dakikaları, kartları ve maç istatistiklerini gösterir.
+
+## V353 · Trabzonspor–Jablonec
+
+- Statü gereği oynayamayan altı futbolcu o karşılaşmanın muhtemel kadrosundan çıkarıldı.
+
+## V352 · Tek ligde turnuva renkleri
+
+- Çoklu Lig ekranında seçilen maçların tamamı aynı lige aitse grafik o ligin mevcut renklerini kullanır.
+
+## V351 · Momentum renkleri
+
+- Çoklu ligde bütün grafikler ortak mavi ve mor palet kullanır.
+
+## V350 · Çoklu lig maç günü
+
+- 90 Dakika’da tek videoda farklı liglerden 10 maça kadar seçim. Liglerin ve her ligdeki maçların sırası düzenlenebilir.
+
+## V349 · Çoklu maç sırası
+
+- Skor Tahmini 90 Dakika’da fikstür sırası veya maçların işaretlenme sırası seçilebilir.
+
+## V348 · Araba futbolu düdükleri
+
+- Açılış ve yeniden başlama tek düdük, maç sonu üç düdük.
+
+## V347 · Tek güncel maç önü tahmini
+
+- Kapanan turnuva sonuçlarıyla 11v11, Kupon ve 90 Dakika aynı tahmin üzerinden yenilenir.
+
+## V346 · Avrupa sonuçlarının yerel lig tahminine etkisi
+
+- Erken yayımlanan yaklaşan maçlara maç önü xG ve 1X2 karşılaştırması eklendi. Kaynak turnuva ve takım gösterilir.
+
+## V340 · Takım defterleri
+
+- İddaa turnuva geçmişi yeni tahminlere ayrı bağlanır, hafta raporları takım özetleri verir.
+- Paylaşım metninin dil seçimi ayrıldı, başlıklara yerel maç günü eklendi.
+
+## V339 · Haftalık tahmin değerlendirmesi ve kısa video açıklamaları
+
+- Dokuz organizasyon için tekrarlanan sonuç karşılaştırması ve doğrulanmış kalibrasyon.
+- 90 Dakika ile Kupon otomatik tahminlerinin zaman damgalı sunucu arşivi.
+- Başlıkta geçen bilgileri tekrarlamayan kısa paylaşım açıklamaları.
+
+## V338 · Türkçe ve İngilizce paylaşım metinleri
+
+- 13 modda, Kupon ve 90 Dakika ekranlarında ayrı başlık ve skorsuz açıklama şablonları.
+- İngilizce Langırt adı sayfada, arenada, oyun içi başlıklarda ve paylaşım metninde Pinball.
+- Tek PHP güncelleyici canlı V336 tabanından V337 ve V338 değişikliklerini birlikte kurar.
+
+## V337 · Paylaşım başlığı ve açıklaması, iPhone kaydı, forma kontrastı
+
+Günün Kuponu ve Skor Tahmini · 90 Dakika’da Türkçe/İngilizce, skorsuz, beş etiketli paylaşım alanları eklendi. iPhone’da videoyu kaydettikten sonra maç seçimine dönülebilir. Benzer forma setleri otomatik olarak ayrılır.
+
+## V336 · Kupon JSON ve iki dilli video
+
+Günün Kuponu’na kayıtlı kuponu yeniden videoya dönüştürme eklendi. İngilizce maç kartlarında ilk yarı ve yaygın lig adları İngilizce gösterilir.
+
+## V335 · Dev Langırt skor canlandırma ve 11v11 maç akışı
+
+Dev Langırt’a istenen skoru fiziksel senaryolardan seçme eklendi. 11v11 değişiklik kamerası LED tabelayı ve iki oyuncuyu takip eder. Taç hedefi, ikinci toplara reaksiyon, baskıda devam pası ve çizgiden çıkış kuralları güncellendi.
+
 ## V306 · Günün Kuponu
 - Kupon: önümüzdeki 5 günden karışık maç seçimi, takım arama, "her maç her kupona"; videoda istenen kuponlar istenen sırada (tek ya da 2–3 kupon + karşılaştırma), kısa/normal/uzun, 1–3× video hızı; tarih-saat "itibarıyla" satırı kaldırıldı; Türkçe "RİSK".
 - Penaltı/serbest vuruş/üst direk/karşı karşıya: koşucu topta durmaz; hakem yan durur, başı topa döner, canlı bekleme.

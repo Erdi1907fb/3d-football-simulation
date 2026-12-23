@@ -1,3 +1,247 @@
+## V420 · Claude
+
+T-600. 26 competitions in the archive and review. server/goal-details.php (gd_*) adds how/body/assist/path to goals and type/gy/gz to shots. Super cups are not in BSD and rely on optional FotMob shot fields (names not verified live, FotMob is blocked from the build container). Turkish Cup has goals and assists in BSD but no shot map.
+
+## V419 · Codex
+
+T-599. Multi-match and mixed competition videos now use one timed closing segment per knockout match with crests, competition badge and avatar.
+
+## V418 · Codex
+
+T-598. Inter–Lazio 1–2 is in the Italian Super Cup archive with three goals and 92 momentum points. V417 Greek league and Saudi Super Cup support is included.
+
+## V417 · Codex
+
+T-597. Greek Super League and Saudi Super Cup are included in the 25 studio competitions. The dated roster fallback is an estimate, not an announced lineup.
+
+## V416 · Codex
+
+T-596. Finished Matches includes the 10 leagues and 13 domestic cups. The initial archive includes five Turkish Cup fixtures on 22 December.
+
+## V415 · Codex
+
+T-595. Normal case for uppercase TFF starters and bench on both new and cached cup replays.
+
+## V414 · Codex
+
+T-594. Amed alias and 32 dated TFF sheets for cup estimates. Keep provider XI priority. Anonymous sides retry, roster-only replays carry prior revision for private score edits.
+
+## V413 · Codex
+
+T-593. Turkish Cup compares TFF levels, group standings and market signals. Dec 22–24 standings fallback is time limited. Other rounds use dated notebooks and TFF tables for mapped IDs.
+
+## V412 · Codex
+
+T-592. Single pressure pitch has a common seam. Both single covers inset for profile crop. Verified matchday stats supplement team profiles.
+
+## V411 · Codex
+
+T-591. Bitmiş maçlarda video altı boş. Üst marka, kaynak bilgisi bulunan stüdyo paneli ve tahmin uyarıları korunuyor.
+
+## V410 · Codex
+
+T-590. Bitmiş maç arşivi 10 turnuvada maç bazında çalışır. Açık ve boşta sayfa 60 saniyede bir kontrol yapar. Cron olağan sıraya ek olarak bitiş saatine yakın ligleri öne alır.
+
+## V409 · Codex
+
+T-589. Tek maç baskı görünümündeki sayıların kontrastı ve çubuk boyları telefon okunurluğu için ayarlanır. Forma seçimleri bağımsız kalır.
+
+## V408 · Codex
+
+T-588. Tek maçta iki tarafın forma seçimi ve renk sırası bağımsız. Otomatik seçeneği yalnız ilgili tarafı başlangıç tercihine döndürür.
+
+## V407 · Codex
+
+T-587. Tek maç baskı görünümünde iki takımın forması ve çizgi/dolgu sırası maç bazında sekmede değiştirilebilir. Katalog ve arma renkleri kullanılır.
+
+## V406 · Codex
+
+T-586. Tek maçta baskı görünümü ortak kayıtla çalışır. FotMob arşivinde şut konumları ve VAR kararı varsa kullanılır. Eski arşivde eksik olaylar üretilmez.
+
+## V405 · Codex
+
+T-585. Liga Portugal pt.1, ESPN por.1, FotMob 61, İddaa 566. 18 takım, 306 maç. History lig arşivi 2018/19–2024/25, şampiyonlar 1973–2025. Oyuncu karşılaştırması altı ligle sınırlı.
+
+## V404 · Codex
+
+T-584. History Studio history.html üzerinden açılır. 248 oyuncu, 64 tam sezon, yedi şampiyonluk serisi. Oyuncu verisi tools/history-data.py ile Kaggle player-scores arşivinden yeniden hazırlanır.
+
+## V403 · Codex
+
+T-583. Aynı tarayıcının diğer sekmelerinde video skoru değiştiğinde açık önizleme ortak kayıttan yenilenir.
+
+## V402 · Codex
+
+T-582. FotMob 55/serie adresinden 18 ve 19 Aralık için beş maç çekildi. Tekli, çoklu ve karma düzende 3-1 akışı eşleşti.
+
+## V401 · Codex
+
+V401. Dokuz turnuva için FotMob kimlikleri 19 Aralık 2026 fikstüründen alındı. Yeni sezon başında tests/teams401.json kapsamını kontrol edin.
+
+## V400 · Codex
+
+V400 Bitmiş Maçlar taramasında bağımsız sıra ve istek sınırı kullanır. İki Serie A grafiği FotMob 5749794 ve 5749796 kayıtlarından alındı.
+
+## V399 · Codex
+
+V399 günlük Bitmiş Maçlar yayını mevcut cron üzerinden sırayla dokuz turnuvayı tarar. Her turda en fazla üç eksik grafik için istek yapılır.
+
+## V398 · Codex
+
+V398 küçük PHP güncellemesi V397 tabanlı. tests/v398.php eksik kadro, önbellek ve tekrar okuma kontrolleri içeriyor.
+
+## V397 · Codex
+
+V397, V396 tabanlı küçük PHP güncellemesidir. Sahne, video çekirdeği ve ilgili sayfalar güncellendi. Analiz ve kayıt biçimleri aynı kaldı.
+
+## V396 · Codex
+
+V396 güncelleyici V393, V394 ve V395 üzerinde 670 dosya ile doğrulandı. Hostinger kurulumunu kullanıcı yapacak. GitHub için önceki V395 aktarım izni reddedildi.
+
+## V395 · Codex
+
+V395 güncelleyici V393 ve V394 üzerinde 670 dosya ile doğrulandı. Canlı kurulumu kullanıcı yapacak.
+
+## V394 · Codex
+
+V393 tabanlı V394 kurucu 670 dosya doğruladı. Canlı kurulum kullanıcıda. Konferans Ligi 18 video tahmininin 16 farklı skoru düzeltildi.
+
+## V393 · Codex
+
+V392 tabanlı V393 kurucu 669 dosya doğruladı. Canlı kurulum kullanıcıda. Fiziksel iOS kontrolü açık.
+
+## V392 · Codex
+
+90 Dakika artık geçmiş 3D karelerini bırakır. Ortak kaydın olayları, skorları ve istatistikleri aynı motordan gelir.
+
+## V391 · Codex
+
+11v11 ve 90 Dakika istatistikleri ortak maç saatinde üretilir. Quiz paylaşım metni 60 modda iki dillidir.
+
+## V390 · Codex
+
+Quiz Studio açık cevapları soru sırasıyla klasik ve etkileşimli kapanışlarda gösterir. Gizli cevaplar soru işaretidir.
+
+## V389 · Codex
+
+Quiz videolarında bölüm etiketi yok. Ana panelde Puanları gizle seçeneği mevcut.
+
+## V388 · Codex
+
+Quiz Studio tüm modlarda dört kapanış sorusunu üç uzunlukta sunar. Türkçe ve İngilizce metinler soru sayısına uyarlanır.
+
+## V387 · Codex
+
+Arma havuzu 1.764 kayıt. V387 puansız videolarda zorluk etiketi ve tüm Quiz sahnelerinde sağ üstte next90sim gösterir.
+
+## V386 · Codex
+
+Quiz Studio 60 tür ve dört seviyeyi destekler. Arma havuzu 1.871 görsel, forma havuzu 349 iç saha, deplasman ve alternatif forma içerir.
+
+## V385 · Codex
+
+V385 ortak tahminde yerel kupa seviye farkı ve düşük olasılıklı fark kontrolünü uygular. Yeni kurulum V379–V384 kaynaklarından 650 dosyayla doğrulandı.
+
+## V384 · Codex
+
+Serbest 11v11 için free-football.js maç bağlamını aktarır. possession-engine.js içinde attackOptions sadece serbest oyundaki saha oyuncuları için çağrılır. Kayıtlı skor akışı korunur.
+
+## V383 · 2026-12-15 · Codex
+
+11v11 top taşıma ve savunma için player-motion, match, football-intent ve possession-engine. Ortak yürüyüş için athlete-motion. Penaltı, 5v5 ve araba futbolu ayarları kendi motorlarında. tests/v383-turns.cjs iki yöndeki dönüş, üç hızda ayak basışı ve 5v5 yaklaşmayı denetler.
+
+## V382 · 2026-12-15 · Codex
+
+11v11 analiz maçlarında match.js, serbest oyunda possession-engine.js adım ve baskı verisini player-motion.js üzerinden kullanır. scene.js yeni hareketleri oyuncu alanlarıyla etkinleştirir.
+
+## V381 · 2026-12-14 · Codex
+
+server/cup-review.php ile 13 kupa fikstürü cron tarafından sırayla kontrol edilir. forecast-review-*.json içinde partial ilk sonuçtan itibaren görünür. Yalnızca rounds öğrenmeye girer. Kadro değerleri squad-values-*.json içinde özel tutulur. API forecast-review ve skor ekranında toplam 22 turnuva seçilir.
+
+## V380 · 2026-12-14 · Codex
+
+13 ulusal turnuva için assets/domestic-cups.json ortak kaynaktır. Cron dc_warm ile tur başına en fazla beş maç ve 16 PNG işler. Özel crest-library dizinini yedekle. logos.php kayıtlı kimlikleri sunar. Takım ve turnuva logoları kaynağın kapsamına bağlıdır.
+
+## V379 · 2026-12-13 · Codex
+
+V370–378 üzerinden V379 kurulumunda 630 dosya doğrulandı. Test fikstüründe üç düzende indirilen MP4 karelerinde 3-0 görüldü.
+
+## V378 · 2026-12-13 · Codex
+
+assets/predict-ui.js ortak replay ve kadroları hazır tutar. Kullanıcı skor değiştirirse orijinal maç kaydını değiştirmeden hedef skoru yeni 11-11 senaryosuna verir. Bitmiş maçlar salt okunur kalır.
+
+## V377 · 2026-12-13 · Codex
+
+V377 geç gol aralığı assets/predict-video.js içinde, sevinç sesinin yumuşak bitişi assets/predict-audio.js içinde. Testler tests/late-goal-audio.cjs ve tests/v323-results-predict.cjs.
+
+## V376 · 2026-12-12 · Codex
+
+basketbol.html altındaki NBA ve EuroLeague karşılaştırmaları basketbol-api.php?reviews=1 ile okunur. Cron beş dakika arayla bb_window çağırır. Özel dizindeki bb-review-<yıl>-<lig>.json maç öncesi kayıtları, raporları ve düzeltmeleri saklar. Eski tahmin üretilmez.
+
+## V375 · 2026-12-12 · Codex
+
+Quiz’de her bölümün soru düzenleyicisi cevap görünürlüğünü denetler. Karma basketbol videosunda her lig kendi saatini ve ilerleme çubuğunu gösterir. 1440p60 ve iki dil desteği korunur.
+
+## V374 · Football Quiz Studio
+
+Ana menüden quiz.html açılır. Tarayıcı dört gzip veri bölümünü, gerekirse bayrakları yükler. Çizim ve ses aynı zaman çizelgesini kullanır. SekmeVideo videoyu yerelde işler. Kaynak yenileme ve testler için QUIZ-V374.md dosyasına bakın.
+
+## V358 · Bitmiş Maçlar
+
+`bitmis-maclar.php` arşiv verisiyle çalışan ayrı stüdyodur. `api.php?action=finished-matches` turnuva başına en son eksiksiz turu verir. `cron.php`, kapanış raporuyla doğrulanan maçları FotMob etkinlikleri ve xT değerleriyle eşleştirip özel depolamaya yazar. İlk yayımlanan tur Şampiyonlar Ligi 2026–27 6. haftadır. 90 Dakika ön izlemesi ve dışa aktarım aynı sürekli momentum çizimini kullanır.
+
+## V357 · Ortak maç kaydı kapsamı
+
+İddaa etkinlikleri sunucuda 11-11 bültenindeki maç kimliğine bağlanır. Dokuz turnuva iki stüdyoda da sekiz takvim günü kullanır. Var olan tahminler korunur. Doğrulanmış ve yayımlanabilir bir maçın tahmini eksikse, ortak hazırlama çağrısı yalnız o maçı sunucu kilidi altında oluşturur.
+
+## V356 · Ortak 11-11 tekrar kaydı
+
+Altı lig ve üç UEFA kupasında 11-11 Analiz tahmini ve 90 Dakika `replay&shared=1` kaydını kullanır. İlk 11 ve yedekler yayınlanan tahmin revizyonuna bağlanır. 90 Dakika önizleme, kapak ve tüm dışa aktarma biçimleri için ortak olayları bekler. Uzatma süresi 11-11 saatiyle gösterilir.
+
+## V355 · Tamamlanan hafta sonuçları
+
+90 Dakika sayfası dokuz turnuvanın son kapanan hafta veya turunu maç bazında karşılaştırır. `forecast-review&view=latest` mevcut sunucu arşivinden maç önü tahmini ve doğrulanmış skoru döndürür. Yeni tur kapanana kadar önceki rapor görünür.
+
+## V354 · 90 Dakika ortak maç olayları
+
+11-11 tekrar verisi mevcutsa gol, kart, değişiklik ve ortak istatistikler aynı maç motorundan alınır. 90 Dakika Web Worker kullanır. Tek maç görünümünde paylaşılan ilk 11’ler açılabilir.
+
+## V350 · 90 Dakika çoklu lig
+
+İddaa bültenindeki altı lig ve üç UEFA kupası karma videoda birleştirilebilir. Her grup lig rengi ve logosu taşır. Lig ve maç sırası birlikte önizleme, kapak ve dışa aktarmaya yansır.
+
+## V347 · Tek güncel maç önü tahmini
+
+V346’nın ayrı yerel analizini ortak tahmin kaydının güncellenmesi devralır. Cron kapanan verileri kickoff öncesi uygular. 11v11, Kupon ve 90 Dakika ortak xG, olasılık ve senaryoya erişir.
+
+## V346 · Yayımlanmış yerel lig tahminlerinin güncel analizi
+
+Cron, yayımdan sonra tamamlanan UEFA maçlarını başlayan maçlara dokunmadan takım bazında yerel fikstürlere bağlar. Arşivde `domesticOutlook`, Maç Merkezi’nde Analizin dayanakları altında ilk ve güncel değerleri gösterir. Yeni tahminlerde `forecastReview.early.clubSources` turnuva ve takım düzeyindeki ortak katkıyı gösterir.
+
+## V340 · Takım defterleri ve paylaşım dili
+
+İddaa geçmişi maçın turnuvasına göre ayrılır. Kupon, 90 Dakika ve yeni 11v11 tahminleri aynı bağlamı kullanır. Maç merkezi başlıkları yerelleştirilmiş haftanın gününü gösterir. Paylaşım dili bağımsızdır.
+
+## V339 · Haftalık tahmin değerlendirmesi
+
+Hostinger cron işi tamamlanmış hafta ve turları inceleyerek sunucudaki maç önü tahminlerini kesin sonuçlarla karşılaştırır. Kalibrasyon yeni tahminlere uygulanır. Stüdyoların otomatik tahminleri sunucuda ayrı saklanır. Paylaşım açıklamaları kısaltıldı.
+
+## V338 · Moda göre paylaşım metinleri
+
+Maç merkezi, bağımsız stüdyolar ve turnuva bölümleri, seçilen dilde kopyalanabilir video başlığı ve skorsuz açıklama sunar. Günün Kuponu ile 90 Dakika ayrı şablon kullanır. İngilizce Langırt adı sayfada ve videoda Pinball’dır.
+
+## V337 · Paylaşım metni, iPhone kaydı ve forma ayrımı
+
+İki video stüdyosu seçilen dilde skorsuz başlık ve açıklama üretir. iOS dosya paylaşımı uygulama içinde başlar ve gerektiğinde Safari bağlantısı kopyalanabilir. Ortak forma seçimi şort ve çorap kontrastını da hesaba katar. [Sürüm notu](research/social-save-v337/README.md)
+
+## V336 · Kupon JSON’unu videoda yeniden açma
+
+Günün Kuponu, Kupon Sonucu dosyasını açarak kayıtlı maç sırası, seçim, oran ve ihtimallerle aynı kuponu çizer. V2 dosya video ayarlarını ve iki dilli analiz notunu da içerir. V1 okumaya devam eder. Video ve sonuç metni ortak etiket çevirisini kullanır.
+
+## V335 · Değişiklik kamerası, ikinci toplar ve Dev Langırt skor seçimi
+
+Ortak 11v11 sahnesi değişiklik boyunca dördüncü hakeme ve iki oyuncuya kadraj önceliği verir. Değişiklik segmenti ile sonrasındaki oyun akışı ayrı zamanlanır. Uzun taç ceza sahasının kenarına yönelir. Direkten veya kaleciden dönen toplarda iki takımın yetişme ve temas şansı değerlendirilir. Dev Langırt istenen skoru aynı fizik motorunda tohumlu senaryo aramasıyla bulabilir.
+
 ## V334 · Araba futbolu yapay zekâsı (topa giriş, yan takla, kaleci okuması), devre/maç sonu hakem çakışması, uzak çekimde okunur kafalar
 - Ayrıntı: HANDOFF V334. Kurulum paketi 315 tabanlı (V316–V334).
 

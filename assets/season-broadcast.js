@@ -7,11 +7,12 @@ const images=new Map(),themes={
  'es.1':{bg:'#20100f',panel:'#321b18',accent:'#ff7966',stripe:'#c53c32',motif:'bars'},
  'de.1':{bg:'#1d0b0e',panel:'#321016',accent:'#ff5967',stripe:'#b41e2d',motif:'slash'},
  'it.1':{bg:'#06192d',panel:'#0b2944',accent:'#6bc9ff',stripe:'#085bba',motif:'bars'},
+ 'pt.1':{bg:'#101e36',panel:'#132340',accent:'#ffcc35',stripe:'#dd9416',motif:'bars'},
  'fr.1':{bg:'#08172d',panel:'#10243e',accent:'#d4fa52',stripe:'#3f6893',motif:'bars'},
  'tr.1':{bg:'#1b0b11',panel:'#2b141f',accent:'#ff6a81',stripe:'#9d1c39',motif:'slash'}};
 function club(id,r){return r.teams.find(t=>t.id===id)||{id,name:id};}
 function source(id,r){const t=club(id,r),catalog=typeof SekmeCatalog!=='undefined'?SekmeCatalog.all.find(t=>t.id===id):null;return catalog?.logo||t.logo;}
-const brand='assets/next90sim.png';
+const brand='assets/next90sim-avatar.svg';
 const mark=r=>'assets/competitions/broadcast/'+r.comp.id+'-light.png';
 function load(r){const paths=[brand,mark(r),...r.teams.map(t=>source(t.id,r))];return Promise.all(paths.filter(Boolean).map(src=>{if(images.has(src))return images.get(src).ready;const im=new Image(),entry={image:im,ok:false};entry.ready=new Promise(resolve=>{const timer=setTimeout(resolve,8000);im.onload=()=>{entry.ok=true;clearTimeout(timer);resolve();};im.onerror=()=>{clearTimeout(timer);resolve();};});images.set(src,entry);im.crossOrigin='anonymous';im.src=src;return entry.ready;}));}
 function chronological(ms){return ms.map((m,i)=>({m,i})).sort((a,b)=>{const x=Date.parse(a.m.kickoff||a.m.date),y=Date.parse(b.m.kickoff||b.m.date);return(Number.isFinite(x)?x:Infinity)-(Number.isFinite(y)?y:Infinity)||a.i-b.i;}).map(x=>x.m);}

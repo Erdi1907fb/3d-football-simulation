@@ -122,6 +122,7 @@ testi değildir — raporda böyle belirt.
   `build.php`, `index.php` ve `assets/penalty-link.js` build numaralarını güncelle →
   `node tools/make-release.cjs` (assets/release-vNNN.json; `build.php` bunu kullanır) →
   `php build.php` ile filesMatch doğrula → `docs/ai/CHANGELOG.md`. Manifest kod değişikliklerinden sonra üretilir.
+- Codex, Claude ve diğer ajanlar her sürümde `VERSION` dosyasını günceller ve `node tools/make-release.cjs` çalıştırır. Bu komut ana sayfanın başlık, üst ve alt sürüm etiketlerini, 90 Dakika rapor etiketini ve sunucu sürüm bilgisini manifestten önce eşitler. Yeni rapor kayıtları çalıştıkları sürümü `VERSION` dosyasından alır.
 - Eski sürüm giriş adresleri (`next90sim-vNN.html`, `penalty-vNN.html`) `.htaccess` ile
   kanonik sayfaya yönlenir; yeni sürüm kopyası HTML üretme.
 
@@ -352,9 +353,15 @@ dosyalardır.
 - Önce mevcut `build.php` sürümünü doğrula; `VERSION`/HTML önbellekleri/build/manifest normal sürüm prosedürüyle hazırlanır. Sonra `node tools/make-hostinger-update.cjs --base <kurulu-sürüm> --landing <mod>.html --out docs/ai/research/<rapor>` kullan. V278'e sabit eski kurucu artefaktını başka sürüm için tekrar kullanma.
 - Araç şu an manifestteki izinli kod/metin yollarını paketler. Yeni ikili model/görsel/ses klasörleri gerekiyorsa yalnız yeni/değişen varlıklar için izin listesini ve doğrulama testlerini ayrıca genişlet; bütün model arşivini otomatik pakete alma. `config.php`, `.env`, secrets/credentials/private ve `data/private` hiçbir zaman kamuya açık pakete giremez.
 - Kurucu GET'te yazmaz; kod doğrulamalı POST, doğru document root, temel dosya hashleri, yol/symlink kontrolü, özel yedek, hazırlama→rename, hata geri dönüşü, son manifest doğrulaması ve başarıda kendini silme korunur. Bilinmeyen eski kopyaları silme.
-- `NEXT90_UPDATE_DIR=<raporun-tam-yolu> node tests/hostinger-update.cjs`, `node tests/update-generator.cjs` ve aynı env ile `node tests/browser-hostinger-update.cjs` doğrulanır. Kurucunun son sürümü ZIP'e **tek kök PHP, 0644 izinleriyle** konur; ZIP byte/hash eşliği kontrol edilir.
+- `NEXT90_UPDATE_DIR=<raporun-tam-yolu> node tests/hostinger-update.cjs`, `node tests/update-generator.cjs` ve aynı env ile `node tests/browser-hostinger-update.cjs` doğrulanır. Kullanıcı ZIP isterse arşive tek kök PHP dosyası koy ve açılan dosyanın özetini doğrula.
 - Özel kurulum kodunun kendisini GitHub'a veya stdout'a yazma. `NEXT90_UPDATE_KEY_FILE` ya da `/tmp/next90-v<sürüm>-install-key.txt` dosyasında tut; kullanıcıya özel dosya bağlantısıyla ver. Kamuya açık kurucuda yalnız SHA256 özeti bulunur.
-- Teslim: küçük ZIP + özel kod dosyası + sitenin `/next90-update-v<sürüm>.php` adresi ve kısa kurulum adımları. Main push'u Hostinger kurulmuş gibi raporlama. Kodu/raporu aynı commit ile devam eden diğer ajana bırak.
+- Teslim: doğrudan indirilen tek PHP dosyası, özel kurulum kodu dosyası, sitenin `/next90-update-v<sürüm>.php` adresi ve kısa kurulum adımları. Main push'u Hostinger kurulmuş gibi raporlama. Kodu/raporu aynı commit ile devam eden diğer ajana bırak.
+
+## Dosya ve video teslimi (kalıcı kullanıcı tercihi)
+- V382 tesliminde kullanıcı doğruladı. PHP, kod ve TXT için sohbet bağlantısında doğrudan /workspace/V<sürüm>/dosya biçimini kullan. sandbox: ön eki kullanma. Kurulum sayfasını yalnız kullanıcıya ilet.
+
+- Kurulum dosyası, video ve diğer çıktılarda sohbet mesajındaki bağlantıya tıklanınca doğrudan dosya indirmesi başlasın. Dosya adını ve uzantısını koru.
+- Teslimden önce bağlantının doğru dosyayı döndürdüğünü ve tarayıcının onu indirme olarak açtığını doğrula. Özel dosyaları yetkili indirme mekanizmasıyla teslim et.
 
 ## V279 — Dev Langırt
 - `foosball.html`: takım kapışması, 11'er oyuncu, sekiz diziliş, her hat için çubuk; GK dahil bütün takım havuzu, karşılıklı slot/numara değişimi. Deplasmanda sol/sağ kendi hücum yönüne göre aynalıdır.

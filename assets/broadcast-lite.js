@@ -9,6 +9,7 @@
     'en.1': ['Premier Lig', 'Premier League', 'English Premier League'],
     'es.1': ['LALIGA EA SPORTS', 'LALIGA EA SPORTS', 'La Liga', 'LaLiga'],
     'de.1': ['Bundesliga', 'Bundesliga'],
+    'pt.1':['Liga Portugal','Liga Portugal','Portekiz Premier Lig'],
     'fr.1': ['Ligue 1 McDonald’s', 'Ligue 1 McDonald’s', 'Ligue 1'],
     'it.1': ['Serie A Enilive', 'Serie A Enilive', 'Serie A'],
     ucl: ['UEFA Şampiyonlar Ligi', 'UEFA Champions League', 'Şampiyonlar Ligi'],
@@ -20,7 +21,8 @@
     world: ['Dünya Kupası', 'FIFA World Cup'],
   };
   const norm = n => String(n).toLocaleLowerCase('tr-TR').replace(/^(uefa|fifa)\s+/, '');
-  function competitionKey(fixture) {
+  for(const [id,c] of Object.entries((typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{})))competitionNames[id]=[c.tr,c.en,...c.aliases];
+function competitionKey(fixture) {
     const name = typeof fixture === 'string' ? fixture : (fixture && fixture.competition) || '', id = typeof fixture === 'object' ? fixture && fixture.competitionId : fixture;
     return id && competitionNames[id] ? id : Object.keys(competitionNames).find(k => competitionNames[k].some(n => norm(n) === norm(name.trim()))) || null;
   }

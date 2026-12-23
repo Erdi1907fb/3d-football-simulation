@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__."/availability.php";
 /* Field-level metadata: a historical XI is never evidence of today's manager. */
 function pp_lineup_trace(?string $provider=null,string $status='',?string $detail=null):array{static $rows=[];if($provider==='__reset'){$rows=[];return [];}if($provider!==null)$rows[$provider]=['provider'=>$provider,'status'=>$status,'detail'=>$detail];return array_values($rows);}
 function pp_current_coach_save(array $m,string $side,array $coach,array $cfg):void{$id=(string)($m[$side]['espnId']??'');if(!preg_match('/^\d{1,12}$/D',$id)||empty($coach['name'])||empty($coach['asOf']))return;$previous=pp_read($cfg['storage_dir'].'/coach-current-'.$id.'.json');if((strtotime($previous['coach']['asOf']??'')?:0)>(strtotime($coach['asOf'])?:0))return;pp_write($cfg['storage_dir'].'/coach-current-'.$id.'.json',['teamId'=>$id,'name'=>$m[$side]['name'],'coach'=>$coach]);}
@@ -8,6 +9,7 @@ function pp_coach_override(array $team,string $date):?array{static $rules=null;i
  foreach($rules as $r){if(empty($r['coach']['name']))continue;$match=($id!==''&&(string)($r['espnId']??'')===$id)||($name!==''&&pp_public_name($r['team']??'')===$name);if(!$match)continue;if(!empty($r['from'])&&$date!==''&&$date<$r['from'])continue;if(!empty($r['until'])&&$date!==''&&$date>$r['until'])continue;
   return $r['coach']+['asOf'=>gmdate('c'),'basis'=>'user-override','stale'=>false];}return null;}
 function pp_coaches_finalize(array $snapshot,array $m,array $cfg,DateTimeImmutable $now):array{
+ $snapshot=pp_available_xi($snapshot,$m);
  if(($m['date']??'')<$now->format('Y-m-d')||!empty($m['concept']))return $snapshot;
  if(function_exists('pp_national_callup_filter'))$snapshot=pp_national_callup_filter($snapshot,$m,$now,$cfg);
  foreach(['home','away']as$i=>$side){if(empty($snapshot['teams'][$i]))continue;$t=&$snapshot['teams'][$i];$id=(string)($m[$side]['espnId']??'');$saved=pp_read($cfg['storage_dir'].'/coach-current-'.$id.'.json');$fresh=((string)($saved['teamId']??'')===$id&&pp_public_name($saved['name']??'')===pp_public_name($m[$side]['name']??''))?($saved['coach']??null):null;$entry=pp_club_entry($m[$side]);$club=$entry['team']['coach']??null;

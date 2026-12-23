@@ -21,9 +21,15 @@ function support(p,carrier,ownGoal,targetGoal,slot,players=[],time=0,style={widt
  let shift=0;for(const q of players){if(!q.active||q.team===p.team||q.keeper)continue;const d=dist(base,q);if(d<2.5)shift+=(baseSide-(-q.x*fz+q.z*fx)>=0?1:-1)*(2.5-d)*.5;}
  const side=clamp(shift,-1.3,1.3),anchor={x:base.x+tx*side,z:base.z+tz*side},tick=Math.floor(time*5);if(p.supportTick!==tick||p.supportCarrier!==Intelligence.key(carrier)){const offer=Intelligence.support(p,carrier,anchor,players.filter(q=>q.team!==p.team),players.filter(q=>q.team===p.team),{radius:role.startsWith('defender')?1.1:1.8,speed:12});p.supportOffset={x:offer.x-anchor.x,z:offer.z-anchor.z};p.supportTick=tick;p.supportCarrier=Intelligence.key(carrier);}return{x:anchor.x+p.supportOffset.x,z:anchor.z+p.supportOffset.z};
 }
-function defend(p,carrier,g,primary,slot,opponents=[]){
+function defend(p,carrier,g,primary,slot,opponents=[],five=false){
  const depth=(g.x-carrier.x)*g.nx+(g.z-carrier.z)*g.nz,lat=-carrier.x*g.nz+carrier.z*g.nx,fx=-g.nx,fz=-g.nz;
- if(primary){const dx=g.x-carrier.x,dz=g.z-carrier.z,d=Math.hypot(dx,dz)||1,gap=p.challengeActive?.55:1.22;return{x:carrier.x+dx/d*gap+(carrier.vx||0)*.22,z:carrier.z+dz/d*gap+(carrier.vz||0)*.22};}
+ if(primary){const dx=g.x-carrier.x,dz=g.z-carrier.z,d=Math.hypot(dx,dz)||1,gap=p.challengeActive?.55:1.22;
+  if(five&&!p.challengeActive){
+   const vx=carrier.vx||0,vz=carrier.vz||0,closing=(vx*dx+vz*dz)/d;
+   const lead=clamp(dist(p,carrier)*.055,.08,.24),hold=clamp(.87+.13*closing,.76,1.52);
+   return{x:carrier.x+dx/d*hold+(vx-closing*dx/d)*lead,z:carrier.z+dz/d*hold+(vz-closing*dz/d)*lead};
+  }
+  return{x:carrier.x+dx/d*gap+(carrier.vx||0)*.22,z:carrier.z+dz/d*gap+(carrier.vz||0)*.22};}
  const isBack=p.role.startsWith('defender'),back=clamp(depth-3.7,2.5,10.4),line=isBack?back:p.role==='midfielder'?back+3:back+6,side=p.role==='defender'?-2.5:p.role==='defender2'?2.5:p.role==='midfielder'?clamp(lat*.55,-3,3):clamp(lat*.4,-3,3),threats=opponents.filter(q=>q.active&&!q.keeper&&q!==carrier).sort((a,b)=>dist(a,g)-dist(b,g)),mark=threats[slot%Math.max(1,threats.length)];
  let cover=line,lateral=side+lat*.18;
  if(mark){const horizon=clamp(dist(p,mark)/7,.12,.42),mx=mark.x+(mark.vx||0)*horizon,mz=mark.z+(mark.vz||0)*horizon,markedDepth=(g.x-mx)*g.nx+(g.z-mz)*g.nz,markedSide=-mx*g.nz+mz*g.nx;cover=clamp(line*.25+(markedDepth-1.0)*.75,1.3,isBack?Math.min(12,depth+1):17);lateral=side*.22+markedSide*.78;}

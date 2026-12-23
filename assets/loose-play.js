@@ -1,6 +1,24 @@
 /* Team reactions while a rebound, recovery and clearance are still live. */
 (function(r,f){if(typeof module==='object'&&module.exports)module.exports=f(require('./open-football-adapter.js'));else r.SekmeLoosePlay=f(r.Next90OpenFootball);})(typeof globalThis!=='undefined'?globalThis:this,function(OpenFootball){'use strict';
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+ function firstTouch(players,ball,foot,eligible=()=>true){
+  if(ball.y>.80)return null;
+  let best=null,closest=.80;
+  for(const p of players){if(p.dismissed||!eligible(p))continue;const d=gap(foot(p),ball);if(d<closest){closest=d;best=p;}}
+  return best;
+ }
+ function firstArrival(players,ball,velocity){
+  const pace=Math.hypot(velocity.x,velocity.z),lead=ball.y<.2?OpenFootball.rollDistance(pace,.26)/Math.max(.001,pace):.26;
+  const point={x:ball.x+velocity.x*lead,z:ball.z+velocity.z*lead};
+  let best=null,earliest=Infinity;
+  for(const p of players){if(p.dismissed)continue;
+   const d=gap(p,point),along=((p.vx||0)*(point.x-p.x)+(p.vz||0)*(point.z-p.z))/Math.max(.01,d);
+   const eta=d/(p.keeper?4.7:6.2)+clamp((2.5-along)/9,0,.65);
+   if(eta<earliest){earliest=eta;best=p;}
+  }
+  return best;
+ }
  function targets(players,anchors,ball,{team,actor,owned=false,out=false,velocity={x:0,z:0}}){
   const active=players.filter(p=>!p.keeper&&!p.dismissed&&p.id!==actor),rank=[0,1].map(side=>active.filter(p=>p.team===side).sort((a,b)=>gap(a,ball)-gap(b,ball))),carrier=players[actor],ownerTeam=owned?carrier.team:null;
   const speed=Math.hypot(velocity.x,velocity.z),lead=ball.y<.20?OpenFootball.rollDistance(speed,.22)/Math.max(.001,speed):.22,bx=clamp(ball.x+velocity.x*lead,-50.5,51),bz=clamp(ball.z+velocity.z*lead,-32.5,32.5),initial=anchors.ball||ball,shiftX=bx-initial.x,shiftZ=bz-initial.z;
@@ -9,7 +27,7 @@
    else if(out)q={x:home.x+shiftX*.12,z:home.z+shiftZ*.12};
    else if(index<2&&ownerTeam!==p.team){
     // First player closes the carrier; the second shuts the adjacent passing lane.
-    q={x:bx-dir*(index===0?(owned?1.05:.82):2.6),z:bz+(index===0?side*(owned?.65:.62):side*2.7)};
+    q=index===0&&!owned?{x:bx,z:bz}:{x:bx-dir*(index===0?1.05:2.6),z:bz+side*(index===0?.65:2.7)};
    }else if(index<3&&ownerTeam===p.team){
     // Offer a short, diagonal outlet, rather than bunching at the ball.
     q={x:bx-dir*(index===0?4.2:index===1?6.5:9),z:bz+(index%2?-1:1)*(index===2?9:5.2)};
@@ -30,5 +48,5 @@
   for(let pass=0;pass<3;pass++)for(let i=0;i<players.length;i++)for(let j=0;j<i;j++){const a=players[i],b=players[j];if(a.dismissed||b.dismissed||fixed.has(a.id)&&fixed.has(b.id))continue;const d=gap(a,b);if(d<.86){const nx=d>.0001?(a.x-b.x)/d:1,nz=d>.0001?(a.z-b.z)/d:0,push=Math.min(.86-d,1.5*dt),share=fixed.has(a.id)?0:fixed.has(b.id)?1:.5;a.x+=nx*push*share;a.z+=nz*push*share;b.x-=nx*push*(1-share);b.z-=nz*push*(1-share);}}
   for(const p of players){if(fixed.has(p.id))continue;const o=old[p.id];const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),cap=(p.keeper?4.7:6.4)*dt;if(d>cap){p.x=o.x+dx/d*cap;p.z=o.z+dz/d*cap;}p.vx=(p.x-o.x)/dt;p.vz=(p.z-o.z)/dt;p.speed=Math.hypot(p.vx,p.vz);p.travel=(o.travel||0)+gap(o,p);const heading=p.speed>.25?Math.atan2(p.vx,p.vz):p.heading;p.heading=o.heading+clamp(Math.atan2(Math.sin(heading-o.heading),Math.cos(heading-o.heading)),-4.7*dt,4.7*dt);}
  }
- return{targets,step};
+ return{targets,step,firstTouch,firstArrival};
 });

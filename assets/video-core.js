@@ -231,13 +231,22 @@ async function create(job){job=withSpeed(job,job.env||globalThis);let framesDone
 async function encode(job){
  const env=job.env||globalThis,cfg=settings(job),media=job.media||env.Mediabunny,signal=job.signal,onProgress=job.onProgress||(()=>{});check(signal);
  const canvas=job.canvas||env.document.createElement('canvas');canvas.width=cfg.width;canvas.height=cfg.height;
- const info={duration:job.duration,events:exportAudioEvents(job.events||[]),score:job.score},draw=job.draw;
+ const info={duration:job.duration,events:exportAudioEvents(job.events||[]),score:job.score};
+ // Changing the encoder cannot repair a failed simulation frame.
+ const draw=t=>{
+  try{return job.draw(t);}
+  catch(error){
+   if(error?.name==='AbortError'||['webgl-context-lost','storage-stall'].includes(error?.code))throw error;
+   const failure=new Error('Frame '+t.toFixed(2)+'s · '+(error?.message||String(error)));
+   failure.code='frame-render';failure.cause=error;throw failure;
+  }
+ };
  try{cfg.expectedDuration=info.duration;onProgress(0);if(!Number.isFinite(info.duration)||info.duration<=0)throw Error('Invalid match duration');
   const native=job.encodingConfig||await preflight({...job,env,media},cfg);
   if(native?.software)return await softwareEncode(job,env,media,canvas,draw,info,cfg);
   if(native){
    const parallelAudio=job.withAudio&&native.audioMode==='recorded'?prepareSoftwareAudio(job,env,media,info,cfg):null;let result;
-   try{try{result=await serialEncode(parallelAudio?{...job,withAudio:false}:job,env,media,canvas,draw,info,cfg,parallelAudio?{...native,audioMode:'native'}:native);}catch(e){if(e.name!=='AbortError'&&useSoftware(env,job.quality)&&!job.forceNative){const retry=new Error(e.message||String(e));retry.name=e.name||'Error';retry.code=typeof e.code==='string'?e.code:'native-encode-failed';retry.cause=e;retry.softwareRetryAvailable=true;throw retry;}throw e;}
+   try{try{result=await serialEncode(parallelAudio?{...job,withAudio:false}:job,env,media,canvas,draw,info,cfg,parallelAudio?{...native,audioMode:'native'}:native);}catch(e){if(e.name!=='AbortError'&&e.code!=='frame-render'&&useSoftware(env,job.quality)&&!job.forceNative){const retry=new Error(e.message||String(e));retry.name=e.name||'Error';retry.code=typeof e.code==='string'?e.code:'native-encode-failed';retry.cause=e;retry.softwareRetryAvailable=true;throw retry;}throw e;}
     job.onFramesComplete?.();if(parallelAudio)result=await softwareAudio(result,job,env,media,info,cfg,parallelAudio.task);job.onStage?.('verify');return await verifyResolution(result,media,cfg,signal);
    }catch(e){await result?.dispose?.();throw e;}finally{await parallelAudio?.dispose();}
   }
@@ -292,12 +301,12 @@ const liveStorageNames=new Set();let lastStorageSweep=0,diskDisabled=false;
 function storageFailure(error){diskDisabled=true;const e=Error("Video storage stopped responding");e.code="storage-stall";e.cause=error;return e;}
 async function cleanupStorage(directory,now=Date.now(),protectedNames=new Set()){
  if(!directory?.entries||now-lastStorageSweep<60000)return 0;lastStorageSweep=now;let removed=0,seen=0;
- try{for await(const [name]of directory.entries()){if(++seen>512)break;const match=/^sekme-export-(\d{13})-[a-z0-9]+\.mp4$/.exec(name);if(match&&now-Number(match[1])>2*3600000&&!liveStorageNames.has(name)&&!protectedNames.has(name)){await directory.removeEntry(name);removed++;}}}catch{}return removed;
+ try{for await(const [name]of directory.entries()){if(++seen>512)break;const match=/^sekme-(?:session-)?export-(\d{13})-[a-z0-9]+\.mp4$/.exec(name);if(match&&now-Number(match[1])>2*3600000&&!liveStorageNames.has(name)&&!protectedNames.has(name)){await directory.removeEntry(name);removed++;}}}catch{}return removed;
 }
-async function workerWritable(env,name){const worker=new env.Worker('assets/video-storage-worker.js?v=187');let seq=0;const pending=new Map(),send=m=>wait(new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});try{worker.postMessage({...m,id},m.data?[m.data]:[]);}catch(e){pending.delete(id);reject(e);}}),null,15000);worker.onmessage=({data})=>{const p=pending.get(data.id);if(!p)return;pending.delete(data.id);data.error?p.reject(Error(data.error)):p.resolve();};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||'Device storage worker failed'));pending.clear();};try{await send({type:'open',name});}catch(e){worker.terminate();throw e;}return{write:({position,data})=>send({type:'write',position,data:data.buffer}),async close(){try{await send({type:'close'});}finally{worker.terminate();}},async abort(){try{await send({type:'abort'});}finally{worker.terminate();}}};}
+async function workerWritable(env,name){const worker=new env.Worker('assets/video-storage-worker.js?v=368');let seq=0;const pending=new Map(),send=m=>wait(new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});try{worker.postMessage({...m,id},m.data?[m.data]:[]);}catch(e){pending.delete(id);reject(e);}}),null,15000);worker.onmessage=({data})=>{const p=pending.get(data.id);if(!p)return;pending.delete(data.id);data.error?p.reject(Error(data.error)):p.resolve();};worker.onerror=e=>{for(const p of pending.values())p.reject(Error(e.message||'Device storage worker failed'));pending.clear();};try{await send({type:'open',name});}catch(e){worker.terminate();throw e;}return{write:({position,data})=>send({type:'write',position,data:data.buffer}),async close(){try{await send({type:'close'});}finally{worker.terminate();}},async abort(){try{await send({type:'abort'});}finally{worker.terminate();}}};}
 async function streamStorage(env,media,cfg){
  let directory,handle,writable,name,workerDisk=false,closed=false,bytes=0;const blocks=new Map(),BLOCK=65536;
- try{directory=diskDisabled&&!cfg.ios?null:await wait(env.navigator?.storage?.getDirectory?.(),null,5000);if(directory){await wait(cleanupStorage(directory,Date.now(),new Set([Delivery?.pending(env)?.fileName].filter(Boolean))),null,5000);name='sekme-export-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.mp4';handle=await wait(directory.getFileHandle(name,{create:true}),null,5000);try{writable=await wait(handle.createWritable(),null,5000);}catch(error){if(!env.Worker)throw error;writable=await workerWritable(env,name);workerDisk=true;}liveStorageNames.add(name);}}catch{try{if(name)await wait(directory?.removeEntry(name),null,3000);}catch{}liveStorageNames.delete(name);directory=handle=writable=null;}
+ try{directory=diskDisabled&&!cfg.ios?null:await wait(env.navigator?.storage?.getDirectory?.(),null,5000);if(directory){await wait(cleanupStorage(directory),null,5000);name='sekme-session-export-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.mp4';handle=await wait(directory.getFileHandle(name,{create:true}),null,5000);try{writable=await wait(handle.createWritable(),null,5000);}catch(error){if(!env.Worker)throw error;writable=await workerWritable(env,name);workerDisk=true;}liveStorageNames.add(name);}}catch{try{if(name)await wait(directory?.removeEntry(name),null,3000);}catch{}liveStorageNames.delete(name);directory=handle=writable=null;}
  const stream=new WritableStream({async write({data,position}){
   if(!Number.isSafeInteger(position)||position<0)throw Error('Invalid MP4 write position');const end=position+data.byteLength;if(end>cfg.maxBytes)throw Error('Video file too large');if(!writable&&cfg.ios&&end>32*1024*1024){const e=Error(env.document?.documentElement?.lang==='tr'?'Geçici disk alanı kullanılamıyor. Telefonda yer açıp Safari’de yeniden dene.':'Temporary disk storage is unavailable. Free device storage and retry in Safari.');e.code='storage-unavailable';throw e;}
   const copy=new Uint8Array(data.byteLength);copy.set(data);

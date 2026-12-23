@@ -59,11 +59,14 @@ function stepWall(A,c,input,dt){let up=c.up,f=nrm(v3(c.fwd.x-up.x*dot(c.fwd,up),
  return boosting;}
 function stepCar(A,c,input,dt,rng){if(c.onWall){const b=stepWall(A,c,input,dt);return b;}const ax=carAxes(c),speedF=c.vx*ax.f.x+c.vz*ax.f.z,speedR=c.vx*ax.r.x+c.vz*ax.r.z;let boosting=false;
  if(c.onGround){
-  // steering: tighter at low speed; handbrake-free arcade grip
+  // Preserve a fraction of lateral inertia when the chassis turns under braking.
   const turn=lerp(3.35,input.handbrake?2.65:1.45,clamp(Math.abs(speedF)/VBOOST,0,1))*(speedF>=0?1:-1)*clamp(Math.abs(speedF)/3,0,1);c.yaw=wrap(c.yaw+input.steer*turn*dt);
   let f=speedF;const want=input.throttle;if(want>0&&f<VMAX)f=Math.min(VMAX,f+ACC*want*dt);else if(want<0)f=Math.max(-10,f+(f>0?-30:-ACC)*-want*dt);else f*=1-1.1*dt;
   if(input.boost&&c.boost>0&&f>=0){f=Math.min(VBOOST,f+BOOST_ACC*dt);c.boost=Math.max(0,c.boost-BOOST_USE*dt);boosting=true;}else if(f>VMAX)f=Math.max(VMAX,f-6*dt);
-  const ax2=carAxes(c),side=speedR*Math.max(0,1-(input.handbrake?4.8:10)*dt);c.vx=ax2.f.x*f+ax2.r.x*side;c.vz=ax2.f.z*f+ax2.r.z*side;c.vy=0;c.y=0;c.pitch*=.8;c.roll*=.8;
+  const ax2=carAxes(c),slip=input.handbrake?clamp(Math.abs(speedF)/14,0,1)*.42:0;
+  const lateral=speedR+(c.vx*ax2.r.x+c.vz*ax2.r.z-speedR)*slip;
+  const side=lateral*Math.max(0,1-(input.handbrake?4.8:10)*dt);
+  if(slip&&Math.abs(side)>Math.abs(speedR))f=Math.sign(f)*Math.sqrt(Math.max(0,f*f+speedR*speedR-side*side));c.vx=ax2.f.x*f+ax2.r.x*side;c.vz=ax2.f.z*f+ax2.r.z*side;c.vy=0;c.y=0;c.pitch*=.8;c.roll*=.8;
   if(input.jump&&c.jumpReady<=0){c.onGround=false;c.vy=JUMP;c.airTime=0;c.canDodge=true;c.jumpReady=.35;c.events.push('jump');}
  }else{
   c.airTime+=dt;c.vy-=G_CAR*dt;
@@ -216,9 +219,9 @@ if(!p)return{throttle:0,steer:0};if(c.onWall){const u=c.up,f=c.fwd,tgt={x:p.x-c.
   const fwd=ball.x*d,laneFree=(tx,tz)=>!opp.some(o=>{const sx=tx-ball.x,sz=tz-ball.z,l2=sx*sx+sz*sz||1,u=clamp(((o.x-ball.x)*sx+(o.z-ball.z)*sz)/l2,0,1);return Math.hypot(ball.x+sx*u-o.x,ball.z+sz*u-o.z)<2.6;});
   let kind=null,tx=0,tz=0,loft=0;
   const wide=Math.abs(ball.z)>A.goalW*.62&&fwd>A.L*.27,goalX=d*A.L/2;
-  const mate=mates.map(m=>({m,ahead:(m.x-ball.x)*d,dist:Math.hypot(m.x-ball.x,m.z-ball.z)})).filter(o=>o.ahead>-1&&o.dist>6&&o.dist<32&&Math.abs(o.m.x)<A.L/2-2).sort((a,b)=>(b.m.x*d)-(a.m.x*d))[0];
-  if(wide&&rng()<.7){kind='cross';tx=goalX-d*(5+rng()*4);tz=(rng()-.5)*A.goalW*.6;loft=6+rng()*4;}
-  else if(mate&&fwd>-A.L*.15&&rng()<(fwd>A.L*.25&&Math.abs(ball.z)<A.goalW*.8?.15:.55)){const lead=.55;tx=mate.m.x+mate.m.vx*lead+d*2;tz=mate.m.z+mate.m.vz*lead;if(laneFree(tx,tz))kind='pass';}
+  const mate=mates.map(m=>({m,ahead:(m.x-ball.x)*d,dist:Math.hypot(m.x-ball.x,m.z-ball.z)})).filter(o=>o.ahead>-(wide?10:3)&&o.dist>5&&o.dist<35&&Math.abs(o.m.x)<A.L/2-2).sort((a,b)=>(b.m.x*d)-(a.m.x*d))[0];
+  if(wide&&(mate||rng()<.7)){kind='cross';tx=goalX-d*(5+rng()*4);tz=mate?clamp(mate.m.z+mate.m.vz*.36,-A.goalW*.42,A.goalW*.42):(rng()-.5)*A.goalW*.6;loft=6+rng()*4;}
+  else if(mate&&fwd>-A.L*.15&&rng()<(fwd>A.L*.25&&Math.abs(ball.z)<A.goalW*.8?.15:.55)){const lead=clamp(mate.dist/Math.max(hs,12),.18,.76);tx=mate.m.x+mate.m.vx*lead+d*2;tz=mate.m.z+mate.m.vz*lead;if(laneFree(tx,tz))kind='pass';}
   if(!kind&&fwd>-A.L*.05&&c.ai.plan.aim){kind='shot';tx=c.ai.plan.aim.x;tz=c.ai.plan.aim.z;}
   if(!kind&&fwd<=-A.L*.05){kind='clear';tx=d*A.L*.3;tz=Math.sign(ball.z||(rng()-.5))*A.W*.4;}
   if(!kind)return;
@@ -237,11 +240,11 @@ if(!p)return{throttle:0,steer:0};if(c.onWall){const u=c.up,f=c.fwd,tgt={x:p.x-c.
  // drivers climb out and jump with their supporters; the losers roll to a stop and stay in their cars.
  const CELEB=Celebration.DURATION;function celebrate(t){Celebration.move(cars,A,n,winner,t,DT);
   ball.vx*=.98;ball.vz*=.98;stepBall(A,ball,DT,null);}
- let pred=predict(),time=0,goalPause=0,halt=false;/* V287: no 3-2-1 countdown — the video opens on BAŞLA and play starts at once */let KICKOFF_WAIT=.6;const GOAL_WAIT=4.2,SAFETY=seconds+120;events.push({type:'kickoff',at:0,wait:KICKOFF_WAIT});
+ let groundedFor=0,pred=predict(),time=0,goalPause=0,halt=false;/* V287: no 3-2-1 countdown — the video opens on BAŞLA and play starts at once */let KICKOFF_WAIT=.6;const GOAL_WAIT=4.2,SAFETY=seconds+120;events.push({type:'kickoff',at:0,wait:KICKOFF_WAIT});
  while(time<SAFETY+180){
   if(phase==='kickoff'){phaseT+=DT;if(phaseT>=KICKOFF_WAIT){phase='play';phaseT=0;}}
-  else if(phase==='goal'){phaseT+=DT;stepBall(A,ball,DT,null);settleCars(time);if(phaseT>=GOAL_WAIT){if(options.allowDraw===true&&clock>=seconds){winner=score[0]===score[1]?null:score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:winner==null});}else if(winner!==null){phase='end';phaseT=0;}else if(clock>=seconds&&!overtime&&score[0]!==score[1]){/* V334: a goal on the buzzer decides it */winner=score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else{if(clock>=seconds&&!overtime&&options.allowDraw!==true){/* V334: level after a buzzer goal: straight into overtime (no one-frame restart) */overtime=true;events.push({type:'overtime',at:time});}phase='kickoff';phaseT=0;/* V318: each kickoff can start its own random stream (scripted score search picks segment by segment) */{const k=events.filter(e=>e.type==='goal').length;if(Array.isArray(options.kickSeeds)&&options.kickSeeds[k]!=null)rng.reseed(options.kickSeeds[k]);}kickoffPositions();pred=predict();KICKOFF_WAIT=1.2;events.push({wait:1.2,type:'kickoff',at:time});}}}
-  else if(phase==='end'){phaseT+=DT;settleCars(time);if(winner!=null&&phaseT>.35&&(cars.every(c=>c.onGround&&!c.onWall)||phaseT>4.2)){phase='celebrate';phaseT=0;events.push({type:'celebrate',at:time,team:winner});}else if(winner==null&&phaseT>3)break;}
+  else if(phase==='goal'){phaseT+=DT;stepBall(A,ball,DT,null);settleCars(time);if(phaseT>=GOAL_WAIT){if(options.allowDraw===true&&clock>=seconds){winner=score[0]===score[1]?null:score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:winner==null});}else if(winner!==null){phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else if(clock>=seconds&&!overtime&&score[0]!==score[1]){/* V334: a goal on the buzzer decides it */winner=score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else{if(clock>=seconds&&!overtime&&options.allowDraw!==true){/* V334: level after a buzzer goal: straight into overtime (no one-frame restart) */overtime=true;events.push({type:'overtime',at:time});}phase='kickoff';phaseT=0;/* V318: each kickoff can start its own random stream (scripted score search picks segment by segment) */{const k=events.filter(e=>e.type==='goal').length;if(Array.isArray(options.kickSeeds)&&options.kickSeeds[k]!=null)rng.reseed(options.kickSeeds[k]);}kickoffPositions();pred=predict();KICKOFF_WAIT=1.2;events.push({wait:1.2,type:'kickoff',at:time});}}}
+  else if(phase==='end'){phaseT+=DT;settleCars(time);groundedFor=cars.every(c=>c.onGround&&!c.onWall&&c.y<.1)?groundedFor+DT:0;if(winner!=null&&phaseT>.35&&groundedFor>=.08){phase='celebrate';phaseT=0;events.push({type:'celebrate',at:time,team:winner});}else if(winner==null&&phaseT>3)break;}
   else if(phase==='celebrate'){phaseT+=DT;celebrate(phaseT);if(phaseT>CELEB)break;}
   if(phase==='play'){clock+=DT;
    if(Math.round(time*60)%6===0){pred=predict();think(time,pred);}
@@ -253,7 +256,7 @@ if(!p)return{throttle:0,steer:0};if(c.onWall){const u=c.up,f=c.fwd,tgt={x:p.x-c.
    if(Math.abs(ball.x)>A.L/2+A.ballR&&Math.abs(ball.z)<A.goalW/2&&ball.y<A.goalH){const scoredOn=ball.x>0?1:0,team=1-scoredOn;score[team]++;const credit=touches.slice().reverse().find(t=>t.team===team&&time-t.t<4)/* V272: a shot deflected in by a defender is credited to the shooter */,scorer=credit?cars[credit.car]:null,own=!credit&&lastTouch&&lastTouch.team!==team?cars[lastTouch.car]:null,assist=scorer&&prevTouch&&prevTouch.team===team&&prevTouch.car!==scorer.id&&time-prevTouch.t<6?cars[prevTouch.car]:null,shotSpeed=Math.hypot(ball.vx,ball.vy,ball.vz);
     events.push({type:'goal',at:time,clock,team,scorer:scorer?.id??null,scorerName:scorer?.player?.name||null,own:!!own,ownBy:own?.id??null,assist:assist?.id??null,assistName:assist?.player?.name||null,speed:+(shotSpeed*3.6).toFixed(0),score:score.slice(),overtime});
     phase='goal';phaseT=0;if(overtime)winner=team;if(options.haltAtGoal&&events.filter(e=>e.type==='goal').length>=options.haltAtGoal)halt=true;}
-   if(clock>=seconds&&!overtime&&phase==='play'){if(Math.abs(ball.y)<A.ballR+.5||clock>=seconds+3){/* buzzer when the ball is grounded or after 3 s of grace */if(score[0]!==score[1]){winner=score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else if(options.allowDraw===true){phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:true});}else{overtime=true;events.push({type:'overtime',at:time});phase='kickoff';phaseT=0;kickoffPositions();pred=predict();}}}
+   if(clock>=seconds&&!overtime&&phase==='play'){if(Math.abs(ball.y)<A.ballR+.5||clock>=seconds+3){/* buzzer when the ball is grounded or after 3 s of grace */if(score[0]!==score[1]){winner=score[0]>score[1]?0:1;phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice()});}else if(options.allowDraw===true){phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:true});}else{overtime=true;events.push({type:'overtime',at:time});phase='kickoff';phaseT=0;kickoffPositions();pred=predict();events.push({type:'kickoff',at:time,wait:KICKOFF_WAIT});}}}
    if(overtime&&clock>=SAFETY&&phase==='play'){phase='end';phaseT=0;events.push({type:'fulltime',at:time,score:score.slice(),draw:true});}}
   record();time+=DT;if(halt)break;}
  if(winner===null&&score[0]!==score[1])winner=score[0]>score[1]?0:1;

@@ -81,12 +81,36 @@ function apply(a,p,s){delete a.root.userData.athleteMotion;if(a.official||p.keep
   /* Preserve planted feet while damping the upper-body oscillation in slow side-on movement. */
   const sideLoad=smooth(ramp(Math.abs(lateral),.32,.82))*(1-smooth(ramp(speed,2,4.2)));
   a.body.rotation.z*=1-.32*sideLoad;a.waist.rotation.z*=1-.28*sideLoad;
-  const lockReset=(()=>{const travel=(p.gait||0)*2.15/(2*Math.PI),L=a.root.userData.footLock,d=L?travel-L.travel:NaN,ok=Number.isFinite(d)&&d>-.01&&d<.8;a.root.userData.footLock={travel,k:ok?L.k:[null,null]};if(!ok)return true;a.root.updateMatrixWorld(true);return false;})(),FL=a.root.userData.footLock;
+  // In a cut, a planted boot must not re-anchor mid-step. Drop anchors
+  // across seeks, substitutions and camera cuts to another play.
+  const prior=a.root.userData.footLock,clock=s.presentationTime??s.time;
+  const continuous=prior&&travel>=prior.travel&&travel-prior.travel<.8&&
+   prior.id===(p.playerId??p.id)&&prior.play===s.chance?.start&&
+   (!Number.isFinite(clock)||clock>=prior.clock&&clock-prior.clock<.15);
+  const FL=a.root.userData.footLock={travel,clock,id:p.playerId??p.id,play:s.chance?.start,k:continuous?prior.k:[null,null]};
+  a.root.updateMatrixWorld(true);
   const feet=[];for(let k=0;k<2;k++){const s0=k?'l':'r',leg=a.legs[k],side=k?1:-1,fy=Math.max(0,g[s0+'ty']||0)*style.lift,x=leg.hip.position.x+(g[s0+'tx']||0),heel=Math.max(0,-((g[s0+'pitch']||0)-REST_PITCH))*.17/* heel rises as the foot rolls onto the toes at push-off (ankle above the toe), keeping the stance foot within reach */,y=.080+fy+heel-a.waist.position.y;let z=g[s0+'tz']||0;{const reach=(leg.knee.position.length()+leg.boot.position.length())*.97,dy=y-leg.hip.position.y,dx=x-leg.hip.position.x,zmax=Math.sqrt(Math.max(.0001,reach*reach-dy*dy-dx*dx));if(Math.abs(z)>zmax)z=Math.sign(z)*zmax;/* never ask the IK for a foot the leg cannot reach (floating feet) */}let target=new T.Vector3(x,y,z);
    /* V293 stance lock: the gait path is only right on average (speed changes, curved runs, crossover blending), and every
     * error showed up as a skating stance foot (11v11 median 1.2 m/s). The planted foot now keeps its world x/z from touch-down
     * to toe-off; at lift-off the remaining offset fades out over the first 6 cm of swing height instead of popping. */
-   if(!lockReset&&leg.hip.parent){const P=leg.hip.parent,w=P.localToWorld(target.clone()),L=FL.k[k];if(fy<.012){if(!L||!L.on)FL.k[k]={on:true,x:w.x,z:w.z,off:null};else if(Math.hypot(w.x-L.x,w.z-L.z)>.32*hsc)FL.k[k]={on:false,x:L.x,z:L.z,off:P.worldToLocal(new T.Vector3(L.x,w.y,L.z)).sub(target),fy:0};else target=P.worldToLocal(new T.Vector3(L.x,w.y,L.z));}else if(L){if(L.on)L.off=P.worldToLocal(new T.Vector3(L.x,w.y,L.z)).sub(target),L.on=false;if(L.off){const keep=1-smooth(fy/.06);if(keep<.01)FL.k[k]=null;else target.add(L.off.clone().multiplyScalar(keep));}}}
+   if(leg.hip.parent){
+    const P=leg.hip.parent,L=FL.k[k],w=P.localToWorld(target.clone());
+    if(fy<.012){
+     if(!L?.on)FL.k[k]={on:true,x:w.x,z:w.z};
+     else{
+      // Yield progressively near the reach limit, never reset to a new
+      // contact while the foot is still on the ground.
+      const dx=w.x-L.x,dz=w.z-L.z,d=Math.hypot(dx,dz),limit=.30*hsc;
+      if(d>limit){const yieldBy=(d-limit)/d;L.x+=dx*yieldBy;L.z+=dz*yieldBy;}
+      target=P.worldToLocal(new T.Vector3(L.x,w.y,L.z));
+     }
+    }else if(L){
+     if(L.on){L.dx=L.x-w.x;L.dz=L.z-w.z;L.on=false;}
+     const keep=1-smooth((fy-.012)/.065);
+     if(keep<.01)FL.k[k]=null;
+     else target=P.worldToLocal(new T.Vector3(w.x+L.dx*keep,w.y,w.z+L.dz*keep));
+    }
+   }
    {const reach=(leg.knee.position.length()+leg.boot.position.length())*.995,d=target.clone().sub(leg.hip.position);if(d.length()>reach)target=leg.hip.position.clone().addScaledVector(d.normalize(),reach);}M.solveLeg(a,k,target,1);leg.boot.quaternion.copy(leg.knee.quaternion).premultiply(leg.hip.quaternion).invert();leg.boot.rotation.x+=-((g[s0+'pitch']||0)-REST_PITCH)*.75;
    const arm=a.arms[k];const sw=g[s0+'swing']||0,mean=SWING_MEAN(g,s0);arm.shoulder.rotation.set(-((sw-mean)*.9*style.arm+mean*.35),0,side*(.05+(g[s0+'abd']||0)*.45+Math.abs(lateral)*.10));/* V257: keep the real swing but not its full backward offset/abduction: on our skin those raised the shoulder skin to the jaw and hid heads from the broadcast camera */arm.elbow.rotation.x=-((g[s0+'elbow']||0)+style.elbow*Math.min(1,run+.3));feet.push({stance:fy<.012,height:fy});}
   M.blend(snap,weight);a.root.userData.athleteMotion={build:300,source:'mocap',capture:captured.run&&g.fwd>.2&&speed>1.4?'lafan1':null,transition:TRANS?{pitch:+transition(p,speed).pitch.toFixed(3),drop:+transition(p,speed).drop.toFixed(3)}:null,mode:(g.crossover||0)>.5?'crossover':Math.abs(lateral)>.55?'shuffle':forward<-.25?'backpedal':run>.6?'run':'jog',feet};return;}

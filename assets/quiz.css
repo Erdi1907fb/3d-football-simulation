@@ -1,0 +1,14 @@
+@font-face{font-family:Barlow Condensed;src:url(fonts/BarlowCondensed-Bold.ttf);font-weight:700;font-display:swap}
+*{box-sizing:border-box;min-width:0}body{color-scheme:dark;background:radial-gradient(ellipse at 60% -10%,#133638,transparent 55%) fixed,#08151c;color:#eff8f7;font:15px/1.5 system-ui;margin:0}
+header,main{width:min(1110px,94vw);margin:auto}header,#home,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:22px 0;border-bottom:1px solid #30515a}#home{color:white;font-weight:800}img{width:38px;height:38px;object-fit:contain;vertical-align:middle}
+h1{font:700 clamp(38px,6vw,68px)/1 'Barlow Condensed';margin:32px 0 10px}i,a{color:#b1f77c;text-decoration:none}h2{font:700 25px 'Barlow Condensed';margin:12px 0}
+p,small{color:#b6cbd1;overflow-wrap:anywhere}#workspace{display:grid;grid-template-columns:1.28fr 1fr;gap:24px;margin:24px 0;align-items:start}
+section,aside,main>details{padding:clamp(13px,2vw,24px);border-radius:20px;border:1px solid #2c4954;background:#0f232d;margin-bottom:15px}aside{position:sticky;top:8px;text-align:center}
+canvas{width:min(100%,36vh);background:#071018;display:block;margin:auto;border-radius:12px}
+input,select,button,textarea,#files a{font:inherit;border:1px solid #375660;background:#091a23;color:white;border-radius:10px;padding:10px;width:100%;max-width:100%;min-height:43px}
+select[multiple]{height:145px}textarea{height:108px}label{display:block;font-size:13px;color:#bdd1da;margin:8px 0}label>*{margin-top:5px}
+button,#files a{width:auto;cursor:pointer;background:#1a3640;font-weight:650;display:inline-block;margin:4px 0}button:hover,button:focus{border-color:#bef899}button:disabled{opacity:.5;cursor:wait}.primary,#files a{background:#b1f77c;color:#092121}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}details{border-top:1px solid #2a444e;margin:10px 0}summary{padding:11px 0;cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+#status{margin:7px 0}#controls .actions{justify-content:center}#seek{padding:0;accent-color:#b1f77c;min-height:25px}.accent{color:#b1f77c}option{padding:4px}#edit img{margin:4px}#edit a{overflow-wrap:anywhere}
+@media(max-width:740px){#workspace{display:flex;flex-direction:column}#workspace>*,aside{width:100%;position:static}#workspace>div{display:contents}#edit{order:3}canvas{width:min(100%,38vh)}input,select,textarea{font-size:16px}section,aside{margin:0}.grid{gap:0 7px}}
+#encyclopedia{padding-block:8px}#encyclopedia details{border:0;margin:0}#library{max-height:380px;overflow:auto}#library article{padding:12px;border-top:1px solid #34505b}#library img{margin-right:14px;width:58px;height:58px}#library p{margin:5px 0;font-size:13px}#library button{font-size:13px}

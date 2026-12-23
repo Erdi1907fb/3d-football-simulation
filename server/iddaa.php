@@ -15,8 +15,8 @@ const IDD_SITE_PRIORITY = 22;
 const IDD_LIST_MARKETS = [3, 12, 788, 789, 791, 792, 793, 797, 798, 799, 852, 855, 859, 890, 912, 913, 914, 915, 917, 918, 942];
 
 function idd_path_ok(string $p): bool {
-    return (bool)preg_match('~^(?:events\?st=1&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
-        . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false'
+    return (bool)preg_match('~^(?:events\?st=[12]&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
+        . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[01]&isOnlyCurrentTournament=true'
         . '|statistics/soccer/standings/\d{1,10}\?standingType=[012]&isLive=false|statistics/soccer/(?:card-corners|player-details|bet-insights)/\d{1,10}|statistics/soccer/match-card/\d{1,10}\?isLive=false|statistics/soccer/lineup/\d{1,10}'
         . '|live-results\?sportId=1&date=\d{4}-\d{2}-\d{2})$~D', $p);
 }
@@ -135,7 +135,7 @@ function idd_compact(string $p, array $d): ?array {
             }
             if ($os) $ms[] = ['i' => (int)($m['i'] ?? 0), 't' => (int)($m['t'] ?? 0), 'st' => (int)($m['st'] ?? 0), 'sov' => isset($m['sov']) ? (string)$m['sov'] : null, 'mbc' => (int)($m['mbc'] ?? 1), 'o' => $os];
         }
-        return ['i' => (int)$d['i'], 'hn' => (string)($d['hn'] ?? ''), 'an' => (string)($d['an'] ?? ''), 'd' => (int)($d['d'] ?? 0), 'mbc' => (int)($d['mbc'] ?? 1), 'm' => $ms];
+        return ['i' => (int)$d['i'], 'hn' => (string)($d['hn'] ?? ''), 'an' => (string)($d['an'] ?? ''), 'd' => (int)($d['d'] ?? 0), 'ci' => (int)($d['ci'] ?? 0), 'mbc' => (int)($d['mbc'] ?? 1), 'm' => $ms];
     }
     return null;
 }
@@ -146,7 +146,7 @@ function idd_meta(array $cfg, DateTimeImmutable $now, ?callable $fetcher): array
 }
 
 function idd_site_league(array $comp): bool {
-    return ($comp['p'] ?? 9999) <= IDD_SITE_PRIORITY || (bool)preg_match('/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/u', (string)($comp['n'] ?? ''));
+    return in_array((int)($comp['i']??0),[262,402,1923,5441,58615],true) || ($comp['p'] ?? 9999) <= IDD_SITE_PRIORITY || (bool)preg_match('/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/u', (string)($comp['n'] ?? ''));
 }
 
 /* Matches of one Istanbul calendar day from the iddaa bulletin (football, not started, priced, real fixtures only). */
@@ -172,7 +172,7 @@ function idd_day(array $cfg, string $date, DateTimeImmutable $now, ?callable $fe
         if (preg_match('/Özel|Haftalık|Sezonluk|Uzun Vadeli/u', $comp['n'])) continue; // outright/special books, not fixtures
         $seen[$id] = true;
         $matches[] = ['id' => $id, 'kickoff' => gmdate('Y-m-d\TH:i:s\Z', $ts), 'league' => ['id' => $e['ci'], 'name' => $comp['n'], 'priority' => $comp['p']],
-            'siteLeague' => idd_site_league($comp), 'home' => $e['hn'], 'away' => $e['an'], 'homeId' => null, 'awayId' => null,
+            'siteLeague' => idd_site_league($comp+['i'=>$e['ci']]), 'home' => $e['hn'], 'away' => $e['an'], 'homeId' => null, 'awayId' => null,
             'prediction' => null, 'mbs' => max(1, $e['mbc']), 'marketCount' => $e['oc']];
     }
     usort($matches, fn($a, $b) => [$b['siteLeague'], $a['league']['priority'], $a['kickoff'], $a['id']] <=> [$a['siteLeague'], $b['league']['priority'], $b['kickoff'], $b['id']]);
@@ -219,7 +219,7 @@ function idd_results_compact(string $p, array $d): ?array {
     foreach (($d['events'] ?? []) as $e) {
         if (!is_array($e) || !isset($e['eventId'])) continue;
         $id = (int)$e['eventId']; $x = $sc[(string)$id] ?? null;
-        $side = function ($t) { return is_array($t) ? ['g' => (int)($t['r'] ?? 0), 'ht' => (int)($t['ht'] ?? 0), 'co' => isset($t['co']) ? (int)$t['co'] : null,
+        $side = function ($t) { return is_array($t) ? ['g' => isset($t['r']) && is_numeric($t['r']) ? (int)$t['r'] : null, 'ht' => isset($t['ht']) && is_numeric($t['ht']) ? (int)$t['ht'] : null, 'co' => isset($t['co']) ? (int)$t['co'] : null,
             'hco' => isset($t['hco']) ? (int)$t['hco'] : null, 'yc' => isset($t['yc']) ? (int)$t['yc'] : null, 'rc' => isset($t['rc']) ? (int)$t['rc'] : null] : null; };
         $o[(string)$id] = ['h' => mb_substr((string)($e['homeTeam'] ?? ''), 0, 60), 'a' => mb_substr((string)($e['awayTeam'] ?? ''), 0, 60), 'd' => (int)($e['eventDate'] ?? 0),
             'phase' => (int)($e['phase'] ?? 0), 's' => is_array($x) ? (int)($x['s'] ?? 0) : 0, 'min' => is_array($x) ? (int)($x['min'] ?? 0) : 0,

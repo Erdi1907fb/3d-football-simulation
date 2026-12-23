@@ -1,3 +1,199 @@
+## V420 · Claude
+
+T-600. gr.1 and sa.1 are leagues on the DC calendar path (DC_LEAGUES): stage week-N, no ties, learning phase 'league', postponed fixtures counted as void so a week can close. gr.1 left FR_COMPETITIONS because it has no season dataset (its review could never close). BSD goal detail lives in goal-details-<comp>.json and is merged only at display time (gd_apply); any goal count, side, minute or kind mismatch leaves the archive untouched. If the FotMob detail page is not available after a verified FT, a provisional story is built from BSD and replaced later; provisional rows never enter closed rounds or calibration. Forecast goal kinds use their own hash, existing random streams are unchanged. Volley and overhead kick are not supplied: plain goal.
+
+## V419 · Codex
+
+T-599. Use the shared ordered kick records and a deterministic clock for drawing and audio. Keep regulation scores separate and avoid revealing winners early.
+
+## V418 · Codex
+
+T-598. Use the cup review calendar for immediate archive collection. Keep verified FT scores while waiting for detail, preserving a matching seeded graph. Never treat shootout totals as regulation scores.
+
+## V417 · Codex
+
+T-597. Verify unknown cup stages by matching both teams and kickoff in the FotMob competition calendar. The Saudi Super Cup uses direct penalties per the published competition format (https://en.wikipedia.org/wiki/Saudi_Super_Cup#Competition_rules). No 2026-specific federation PDF was verified.
+
+## V416 · Codex
+
+T-596. Use the verified match detail when a late live cup listing lags. An FT fixture with no matching event feed gets a score card only. Keep cup learning separate from league evidence.
+
+## V415 · Codex
+
+T-595. Preserve stored snapshots, revision, team names and mixed-case names. Handle Turkish and international I separately.
+
+## V414 · Codex
+
+T-594. Never label a league match sheet as a confirmed cup XI. Enforce pre-match cutoff and 28-day freshness. Simulation positions are estimated. TFF match IDs come from dated league results.
+
+## V413 · Codex
+
+T-593. A complete 1X2 with a floor price is used as normalized evidence at reduced weight, never as a coupon price. Preserve exports and previous scores in the requested pre-kickoff round repair. Group ranks reconstructed from fixtures are estimates.
+
+## V412 · Codex
+
+T-592. Keep forecast mass separate from representative seeded score. Preserve locks. No Cup feed switch. Partial retrospective on 688 fixtures improved mean log loss 0.9998 to 0.9887 but TR regressed 0.8723 to 0.8758. Monitor draw and wide margin frequency.
+
+## V411 · Codex
+
+T-591. Biten maçların paylaşım metni seçili takımları ve turnuvaları içerir. Kaynak ve marka satırı eklenmez.
+
+## V410 · Codex
+
+T-590. Doğrulanmış maçları takım formunda kullan. Tam tur kapanınca ara kayıt aynı tura eklenmez. Tur eğitimi, maç öncesi tahminler ve 90 dakika skor doğrulaması korunur.
+
+## V409 · Codex
+
+T-589. Dolgu ve kontur parlaklığını istatistiklere özel sınırla. Saha ve momentum eğrisinin renklerini koru.
+
+## V408 · Codex
+
+T-588. Manuel forma için otomatik renk sırasını rakibin başlangıç renklerine göre çöz. Rakibin sonradan yaptığı seçimleri kullanma.
+
+## V407 · Codex
+
+T-587. Grafik dolgusu ve saha renk çiftlerini birlikte karşılaştır. Forma tercihi maç kaydına yazılmaz. Gol öncesi yükselme sadece animasyondur. Lig logosunda turnuva kimliği önceliklidir.
+
+## V406 · Codex
+
+T-586. Baskı hareketini momentum ve olaylardan türet. Devre arasında sahayı dengele. İstatistik ve momentumda ikinci rengi dolgu, ilk rengi kontur olarak kullan. Çoklu maç görünümünü koru.
+
+## V405 · Codex
+
+T-585. Portekiz başlangıç penceresi yalnız tarihli sonuçları kullanır. 14 yeni kulüp için ESPN armaları ve çevrimdışı küçük kopyalar. OpenFootball sezonları ve ESPN tarih eşlemesi. Açık pazarı olmayan kupa maçı uydurulmaz. Sıralama ağırlığı değişmedi.
+
+## V404 · Codex
+
+T-584. Kupa yılları bitiş yılıdır. Lig puanları maçlardan, averaj ve gol sırasıyla hesaplanır. İdari cezalar hariçtir. Tarihsel simülasyonlar ligler arası güç düzeltmesi olmadan ayrı tutulur ve tahmin geçmişine yazmaz.
+
+## V403 · Codex
+
+T-583. Kişisel skor analizden ayrı etiketlenir. 90 dakika gol akışı doğrulanır. Özel skor uzaktan yayımlanmaz.
+
+## V402 · Codex
+
+T-582. FotMob kalıcı yönlendirmesi aynı alan, lig kimliği ve sayfa türünde bir kez izlenir. Video tercihi maç ve sürüm bazında tarayıcıda tutulur. Analiz kaydı korunur.
+
+## V401 · Codex
+
+Takım kimliği ile doğrulanan arma öncelikli. Önce yerel dosya, sonra gömülü yedek, küçük arma ve arşiv denenir. Kaynak bulunamazsa kullanıcıya o oturumda görsel seçme olanağı sunulur.
+
+## V400 · Codex
+
+Günlük arşiv taramasının sırası her cron çalışmasında ilerler. İlk veriler yalnız görüntüleme içindir. Zamanlanmış işin sunucu günlükleri olmadan önceki atlamanın kesin nedeni bilinmiyor.
+
+## V399 · Codex
+
+İstanbul başlama gününe göre her turnuvanın hafta veya tur maçları gruplandırılır. Günlük liste matchday-view dosyalarında tutulur. fm_rounds yalnız kapanmış haftaları sunmaya devam eder.
+
+## V398 · Codex
+
+Eksik ilk 11 için önce aynı maçın kadro kaydı denenir. Bulunmazsa yalnızca kilitli simülasyonda temsili numaralar kullanılır. Ham veriye ve oyuncu analizine aktarılmaz. Yeni kadro bilgisi mevcut ortak kaydı değiştirmez.
+
+## V397 · Codex
+
+Oyuncu değişikliğinde el hedefi ve rota aynı SUB_EXCHANGE_X değerini kullanır. Çizim hataları frame-render olarak süreyle bildirilir. WebGL ve depolama kurtarma yolları korunur.
+
+## V396 · Codex
+
+Desteklenen 22 turnuvada resmî model kaydı tek kaynaktır. Eski video veya özel skor yalnız ayrı ve farklıysa gösterilir. Sonradan gelen haber zaten kilitli tahmini değiştirmez. Kupa stüdyosu ortak veri olmadan bağımsız tahmin üretmez.
+
+## V395 · Codex
+
+Model, kulüp ve öğrenme hesapları yalnız maç öncesi sunucu tahminini kullanır. Video ölçümü yalnız yayımlanmış veya başarıyla dışa aktarılmış kayıtları sayar. API prediction alanı V394 uyumluluğu içindir. Yeni arayüz modelPrediction ve videoPrediction okur.
+
+## V394 · Codex
+
+İlk başarılı maç öncesi dışa aktarım karşılaştırmada korunur. Model girdileri ve sonuçlar ayrı kalır. Eski stüdyo kayıtlarında yalnız tek anlamlı skor kullanılır. Kullanıcının 17 Aralık videoları ile doğrulanan eşleşmeler maç kimliğine ve saate bağlıdır.
+
+## V393 · Codex
+
+Skor dağılımını sivriltme. Ek kalibrasyon eğitim ve sonraki zaman diliminde ayrı ayrı başarılı olmalı. 90 dakika skoru tur kararından ayrıdır.
+
+## V392 · Codex
+
+Seri penaltılarda vuruş sırasını ve rastgele sayı akışını korumak için tercih edilen ayak verisini toplam eşitlik halinde yükle. Son sahnenin karelerini ve kutlama sürelerini sakla.
+
+## V391 · Codex
+
+İstatistiklerin maç öncesi ortalama hatası ile video senaryosu ayrıldı. Haftalık ölçüm ve doğrulama sınırları V391-analysis.txt içinde. Elle değişen skorlar arşive eğitim örneği olarak eklenmez.
+
+## V390 · Codex
+
+Kapanışta görsellerin benzersizliğine göre eleme yapılmaz. Her sorunun sırası korunur. Çok sayfalı kapanışlarda sayfa başına en az üç saniye ayrılır.
+
+## V389 · Codex
+
+Dosya numarası toplu dışa aktarma için korunur. Puan görünürlüğü mevcut score=none değerini kullanır.
+
+## V388 · Codex
+
+Klasik kapanış varsayılan kalır. Kapanışın süresini kullanıcı değiştirebilir. Sıfır saniye kapanışı kapatır.
+
+## V387 · Codex
+
+Arma seviyeleri sabit yüzdelere bağlı değil. Tanınırlık için örnek kulüpler, kupa ve maç geçmişi ile uluslararası karşılaşmalar kullanılır. ESPN takım numaraları 131282, 17939 ve 21583. Üretici sadece kontrol edilmiş dosya özetlerini kabul eder.
+
+## V386 · Codex
+
+Seviyeler filtre öncesi her tür içinde tanınırlık, sezon ve soru özelliklerine göre sıralanır. Ölçülmüş doğru cevap oranı değildir. Ek armalar football-logos/football-crests 888c1d3 kaynağından 16 pakette gerektiğinde yüklenir. Marka hakları kulüplere aittir.
+
+## V385 · Codex
+
+İki güncel lig kaydı eşleşmeden seviye atanmaz. Seviye başına 0,28 log düzeltmesi 0,82 ile sınırlı ve piyasa ağırlığıyla azalıyor. Toplam gol beklentisi korunur. Bunlar başlangıç katsayılarıdır. Gelecek turlarda geriye dönük sınama gerekir.
+
+## V384 · Codex
+
+T-564. Maç öncesi xG varsa takım gücü etkisi azaltılır. Bağlam katsayısı en fazla ±0,21. Bu başlangıç ayarıdır. Hedef skoru serbest oyun kararlarına sokma.
+
+## V383 · 2026-12-15 · Codex
+
+T-563. Ayak basış anında erişim sınırı aşılınca kilit yeniden kurulmaz. Yük kademeli aktarılır. 5v5 savunma hedefi yalnız iki takımlı düzende devreye girer. 11v11 serbest oyunda açık koridorda erken şut değerlendirilir. Yayınlanmış skor defteri, görüntü oranı ve kamera kodu korunur.
+
+## V382 · 2026-12-15 · Codex
+
+runningTouch yalnız 11v11 akışlarında çağrılır. Pas, şut ve alım temaslarına yaklaşınca ek mesafe söner. Ortak ballAtFoot, video kodlayıcısı ve kamera ayarları korunur.
+
+## V381 · 2026-12-14 · Codex
+
+Turnuva dışı takım kanıtı için kupa 0,55, süper kupa 0,35, lig veya Avrupa maçından kupaya 0,75 başlangıç ağırlığı. 120 gün yarılanma. Kadro değeri en fazla 0,018 ve puan 0,006 log gol katsayısı. İki tarafta da en az 14 değer ve %70 kapsama gerekir. Bu başlangıç parametreleri ileri tarihli sonuçlarla izlenmeli. Manuel video skorları kalibrasyon verisi olmaz.
+
+## V380 · 2026-12-14 · Codex
+
+Bülten armaları için bilinen İddaa PNG adreslerini kullan. Eksik logoları tekrar dene. Dinamik logoları sürüm paketinden ayrı tut. Türkiye Süper Kupası yarı final ve finali tek maç uzatma kuralını kullanır. Bilinmeyen finalistleri üretme.
+
+## V379 · 2026-12-13 · Codex
+
+Dışa aktarım başında her dil için maç dizisini sabitle ve düzenlenen skorları gol akışıyla karşılaştır. Senaryo hatasında özgün tahmine sessiz dönüşü engelle.
+
+## V378 · 2026-12-13 · Codex
+
+Video skoru düzenlemesi tahmin arşivine yazılmaz. İlk kaydın gol sırası yalnız orijinal skora aittir. Kişisel senaryo yeniden oluşurken dışa aktarım kilitlenir. Eski ve gecikmiş yanıtlar uygulanmaz.
+
+## V377 · 2026-12-13 · Codex
+
+Devre başına en geç gol esas alınır. Düdük için gerçek zamanda en az 1,65 saniye bırakılır. Sevinç sesi 120 ms önce sıfıra iner. Oyun saati devre sonunu aşmaz. Aynı anda birden fazla maçta gol olursa bekleme süreleri toplanmaz.
+
+## V376 · 2026-12-12 · Codex
+
+NBA haftası New York pazartesi, EuroLeague tur ve aşama bazlı. Son kayıtlı maç önü tahmini, uzatma dahil video skoru ile karşılaştırılır. Eksikler isabet hesabına girmez. Takım başına ortalama mutlak hata raporlanır. Tam haftaların hataları 60 gün ölçekli üstel ağırlık ve küçük örneklem azaltmasıyla hücum, savunma ve saha tarafına dağıtılır. Ek düzeltme takım başına en çok üç sayıdır. Mevcut sezon formu ayrı güncellenir.
+
+## V375 · 2026-12-12 · Codex
+
+V374 ortak 10 dakika gösterimi kaldırıldı. Periyot ilerlemesi ortak, NBA 720 ve EuroLeague 600 saniyeden başlar. Uzatma 300 saniyedir. Gizli cevap süresinde yorum çağrısı gösterilir. Kapanışta resimler atlanır ve cevap sesi çalınmaz.
+
+## V374 · Zaman ve veri kapsamı
+
+Karma basketbol ortak ilerlemeyi 10 dakika üzerinden gösterir. Tek ligde NBA 12, EuroLeague 10 dakika ve uzatma 5 dakika kalır. Quiz, tarihsel anlık görüntülerden üretim yapar. Canlı futbol analizi ve özel depolamaya yazmaz. CC BY-SA veri türevleri kaynak ve lisans metniyle birlikte dağıtılır.
+
+## V347 · Kapanan değerlendirmeler ortak tahmini günceller
+
+Başlamamış bir fikstürün yayımlanması güncellemeyi kilitlemez. Maç başladıktan sonra tahmin korunur. Kupon güncel dağılımı piyasa oranlarıyla birleştirir.
+
+## V346 · Yayımlanan tahmin ve maç önü güncellemesi
+
+İlk yayımlanan 1X2, skor ve tekrar arşiv kaydı olarak saklanır. Sonradan kapanan UEFA verisinden üretilen yerel lig analizi maç öncesinde ayrı kaydedilir. Avrupa sonuçları yalnızca ilgili kulübün puanlanmış maçlarından küçük bir katkı verir.
+
 ## D-082 · V312 · Kendi kuponlarında analiz yok; zaman aşımı sayfa meşguliyetini saymaz
 
 Kullanıcının kendi kurduğu kuponlar yalnız seçim, oran ve toplam oranı gösterir: ihtimal, risk seviyesi, gerekçe ve "kişisel seçim" ibaresi yazılmaz. Video dışa aktarma beklemelerinde geç tetiklenen zamanlayıcı (ana iş parçacığı uzun bir kare çizdi) iş askıda sayılmaz; süre bir kez daha verilir.

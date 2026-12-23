@@ -1,3 +1,406 @@
+## V420 · Claude
+
+T-600. Live BSD check: 18 competitions merged goal by goal, Turkish Cup assists only. Not tested live: FotMob Saudi calendar (league 536, slug saudi-pro-league) and Hostinger cron frequency; the one-minute refresh needs cron every minute or an open results page. V419 -> V420 installer tested. No live installation. Next: crowd anticipation sound research (no code yet).
+
+## V419 · Codex
+
+T-599. V418 → V419 installer tested against 705 files. Previewed a 12-kick shootout in mobile Chromium. No live installation.
+
+## V418 · Codex
+
+T-598. Combined V416 → V418 installation verified with 705 files. No live installation. Single, multi and mixed mobile preview checks passed.
+
+## V417 · Codex
+
+T-597. V416 → V417 installation verified against 705 files. No live installation. Browser tests replayed the two 23 December fixtures at 1–1 in single, multi and mixed modes.
+
+## V416 · Codex
+
+T-596. V415 → V416 installation verified against 698 files. Mobile and desktop downloads passed. No live installation.
+
+## V415 · Codex
+
+T-595. V414 → V415 installer and downloads verified. No live installation.
+
+## V414 · Codex
+
+T-594. V413 → V414 installer and desktop/mobile downloads tested, 698 files. No live install. Check next cup round roster recency.
+
+## V413 · Codex
+
+T-593. V412 → V413. Local installer 697/697 and Chromium mobile/desktop passed. No live installation. Cup fixtures continue to come from iddaa.
+
+## V412 · Codex
+
+T-592. V411 → V412. Hostinger local 697/697, mobile and desktop installer passed. Cup source unchanged.
+
+## V411 · Codex
+
+T-591. V410 → V411 kurulum ve indirme testleri başarılı. Üç sonuç modu tarayıcıda kontrol edildi.
+
+## V410 · Codex
+
+T-590. V409 → V410 yerel testte 697 dosya eşleşti. Trabzonspor–Kocaelispor 0–1, FotMob 5904839, 91 nokta. Tarayıcıda üç mod ve seçim koruma test edildi. Hostinger zamanlayıcısının çalışma sıklığı doğrulanmadı.
+
+## V409 · Codex
+
+T-589. V407 ve V408 kurulumlarından V409 yerel geçişi 697 dosya eşleşti. İki sayfada kısa 1080p60 ve 1440p60 MP4 kontrol edildi.
+
+## V408 · Codex
+
+T-588. V407 → V408 yerel kurulum 697 dosya eşleşti. Tahmin ve bitmiş maçlarda diğer takımın seçimini sabit tutan mobil genişlik testi, kısa 1080p60 ve 1440p60 MP4 başarılı.
+
+## V407 · Codex
+
+T-587. V406 → V407 yerel kurulum 697 dosya eşleşti. Mobil genişlikte iki sayfada forma/sıra ve yerel lig logosu kontrol edildi. 1080p60 ve 1440p60 kısa MP4 alındı. Canlı kurulumu kullanıcı yapacak.
+
+## V406 · Codex
+
+T-586. V405 → V406 güncellemesi yerelde kuruldu, 697 dosya doğrulandı. Canlı kurulum kullanıcıda. Sesli 1080p60 tam video ve kısa 1440p60 çıktı kontrol edildi.
+
+## V405 · Codex
+
+T-585. V404 → V405 kurulumunda 697 dosya doğrulandı. 5 History modu mobil Chromium 720p H264/AAC. Canlı kurulum kullanıcıda. 21 Aralık kontrolünde İddaa 1983 için açık karşılaşma yoktu.
+
+## V404 · Codex
+
+T-584. V402 ve V403 üzerine 677 dosya eşleşti. Beş MP4 mobil Chromium 720p30, oyuncu örneği masaüstü Chromium 1440p60 ve AAC doğrulandı. Fiziksel iPhone testi yapılmadı. tests/v404.cjs ile veri testleri. Kurulum kullanıcıda.
+
+## V403 · Codex
+
+T-583. Canlı V402 Celta 86b30c5ff9e35723ca2c6166 kaydı 18 Aralık tarihli 2-2. Önceki 1-2 kaynağı doğrulanamadı. İki sekmede 2-2 ve özel 1-2 geçişi, 11v11 ve özet karşılaştırmaları, V402 üzerine 671 dosya doğrulandı. Hostinger kurulumu kullanıcıda.
+
+## V402 · Codex
+
+T-582. V401 üzerine kurulumda 671 dosya doğrulandı. tests/v400.php, tests/v402.cjs ve mobil Chromium senaryoları geçti. Canlı kurulum kullanıcıda.
+
+## V401 · Codex
+
+T-581. tests/v401.cjs 274 katalog girdisi ve 180 farklı FotMob kulübünü denetler. Mobil Chromium sonuç ekranında tekli, çoklu ve karma önizleme, 88 arşiv maçı, tahmin sayfasında katalog ve engellenen PNG denemeleri geçti. V400 üzerine kurulum doğrulandı.
+
+## V400 · Codex
+
+T-580. V399 canlı 8 turnuva verisiyle mobil Chromium karma testinde V400 dokuz turnuva ve 88 maç gösterdi. Üç ligde beş cuma maçı önizlemesi açıldı. V399 üzerine 671 dosya doğrulandı. tests/v400.php, v399.php, forecast-review ve live-review geçti.
+
+## V399 · Codex
+
+T-579. tests/v399.php, live-review, forecast-review ve v396 geçti. 18 Aralık Süper Lig ve Serie A FotMob verileriyle mobil Chromium Bitmiş Maçlar önizlemeleri hazırlandı. V398 üzerine 670 dosya eşleşti.
+
+## V398 · Codex
+
+T-578. Milizac–PSG V397 canlı ortak kayıt 409, ilk takım null. Canlı tahmin ve kadro yanıtlarıyla yerel V398 testinde 11v11 ve özet golleri aynı. Mobil Chromium tek maç sessiz 540×960 1558 kare MP4 indirildi ve çözüldü. Çoklu ve karma çizim denendi. V397 kurulumunda 670 dosya eşleşti.
+
+## V397 · Codex
+
+T-577. V396 üzerine kurulumda 670 dosya doğrulandı. tests/v397.cjs iki taraf için değişiklik animasyonunu gerçek scene.update içinde çalıştırır. Rota, 5v5, penaltı, iOS kodlayıcı, ses ve turnuva bölüm testleri geçti. Chromium mobil benzetimi kullanıldı. Fiziksel iPhone ve tam uzunlukta tüm modların MP4 testi yapılmadı.
+
+## V396 · Codex
+
+T-576. tests/v396.php, v396.cjs ve v391–393 ortak akış, uzatma, penaltı ve istatistik testleri geçti. Mobil Chromium tek, çoklu ve karma MP4 testleri geçti. V385 aynı lig regresyonu V393 dağılımıyla doğrulanıyor. V393 öncesi tüm olaylar geriye dönük yeniden oluşturulamaz.
+
+## V395 · Codex
+
+T-575. tests/v395.php, V394, canlı ve kapalı rapor testleri geçti. Chromium 390 ve 1280 genişlikte 15 sonuçlu örnek doğrulandı. Kızılyıldız video 0-1, model 3-2, gerçek 2-1.
+
+## V394 · Codex
+
+T-574. tests/v394.php ve mobil Chromium tek, çoklu, karma MP4 geçti. Stüdyo dışa aktarım işareti başarılı üretimde gönderilir. Sosyal ağ paylaşımı tespit edilmez. V393 öncesi birden fazla stüdyo skoru varsa doğrulanmamış seçimi model yerine koyma.
+
+## V393 · Codex
+
+T-573. tests/v393.php ve tests/v393.cjs geçti. Mobil Chromium 90 dakika tek, çoklu ve karma MP4 geçti. Gerçek iPhone tam 3B video ve tüm ülkelerin sezon statüleri ayrıca doğrulanmalı.
+
+## V392 · Codex
+
+V387–391 kurulumları 668 dosya ile doğrulandı. Chromium mobil görünümünde dokuz canlı kayıtla karma önizleme 52,05 sn. Worker kapalı tek maç denemesi geçti. Fiziksel iOS üzerinde hata yeniden üretilemedi. tests/v391.cjs ve tests/v392.cjs geçti.
+
+## V391 · Codex
+
+V385–V390 başlangıçları ve 668 dosya doğrulandı. tests/v391.php, tests/v391.cjs ve V391-analysis.txt dosyalarına bakın.
+
+## V390 · Codex
+
+V390 kurucusu V385–V389 için hazırlandı. tests/v390-answers.cjs kapanışı sınar. ARTIFACT_DIR ile MP4 örneği üretir.
+
+## V389 · Codex
+
+V389 kurucusu V387 ve V388 üzerinde denendi. 668 dosya eşleşti. tests/v388-outro.cjs puan seçimini de kontrol eder.
+
+## V388 · Codex
+
+V379–V387 üzerinden V388 kurulumu 668 dosyayla doğrulandı. Kapanış testi için tests/v388-outro.cjs çalıştırın.
+
+## V387 · Codex
+
+V379–386 kurulumlarında 668 dosya doğrulandı. node tests/v387-quiz.cjs çalıştır. Yeni armaları görsel olarak inceleyip tools/quiz-audit/approved.json listesine kulüp adı ve SHA-256 ile ekle.
+
+## V386 · Codex
+
+V379–V385 kurulumlarından 668 dosya doğrulandı. node tests/v386-quiz.cjs dört seviyeyi ve ek görsel paketlerini sınar. Arma yazılarının görünürlüğü yeni veri eklenince ayrıca kontrol edilmeli.
+
+## V385 · Codex
+
+Kurulum sonrası cron yenilemesini bekle. Başlamamış maçlarda forecastReview.early.divisionEvidence ve scoreSelection.supportCheck alanlarını kontrol et. V385 testleri için php tests/v385.php çalıştır.
+
+## V384 · Codex
+
+T-564. v384-attack, free-football, free-football-realism, eleven-touch, v335-match-flow ve actual-video-timeline geçti. 6 kısa serbest denemede 7 şut ve 3 gol. Kayıtlı 1–3 maçında 13.228 kare kontrol edildi. V379–383 yerel kurulumları, 650 dosya ve tarayıcı indirme testleri geçti. Canlı kurulum ve fiziksel cihaz testi yapılmadı.
+
+## V383 · 2026-12-15 · Codex
+
+T-563. engine-test (18 maç, 54 korunan gol, 500 seri) ve japon-camera geçti. V379–382 üzerinde kurulum, 650 dosya ve geri alma doğrulandı. tests/v383-turns.cjs, eleven-touch (yeni hava topu örneği 19), actual-video-timeline, v335-match-flow, movement-passing, free-football-realism, penalty, futsal-five, carball, carball-recovery, v318-carball, carball-aerial, carball-camera ve touchline-safe geçti. Önceki örnek 47 yeni kararda yerden bitiyor. Serbest moddaki altı kısa senaryoda 6 şut ve 1 gol var. Daha büyük örneklemde hücum üretimini izle. WebGL kareleri ve bu karelerden 18 kare sessiz MP4 test edildi. Tam dışa aktarım, fiziksel cihaz ve tüm test paketi denenmedi. Referanslar kullanıcı Reels Dg5FnNtC95g, AnshChoudhary/Football-Tracking 08fd33_4, Boobalamurugan/FootBallAi trim ve ArmanShaik08/Football_Analysis_using_YOLOv11 15sec_input_720p. Videolar pakete eklenmedi.
+
+## V382 · 2026-12-15 · Codex
+
+T-562. V379–381 kurulumlarında 650 dosya eşleşti. eleven-touch, engine-test, free-football, free-football-realism, v335-match-flow, actual-video-timeline, contact-motion, futsal-five, crossbar-shootout ve audio-export geçti. Chromium yazılım WebGL ile 47 tohumlu maç kareleri ve bu karelerle sessiz 18 kare 1080×1920 60 FPS MP4 denendi. Tam maç dışa aktarımı, fiziksel telefon ve tüm test paketi denenmedi. Diğer oyunların fiziği ayrı aşamalar.
+
+## V381 · 2026-12-14 · Codex
+
+T-561. V379 ve V380 üzerine kurulum sonrası 650 dosya eşleşti. tests/v381-review.php, v380-cups, forecast-review, live-review, v323-results, v326-iddaa-insight, v323-league-identity, v323-results-predict, v326-predict-events geçti. 14 Aralık kayıtlarında 11/11 kupa eşleşmesi ve iki gerçek kadro değeri okundu. Chromium’da Zaragoza–Barcelona için sekiz ek oyunun hazırlığı denendi. Her video dışa aktarılmadı. Bazı portreler bulunamadı. Fiziksel telefon ve canlı Hostinger kurulumu denenmedi.
+
+## V380 · 2026-12-14 · Codex
+
+T-560. V370–379 kopyalarının her birinde kurulum sonrası 648 dosya eşleşti. tests/v380-cups.php, v323-league-identity, v323-results-predict ve v326-predict-events geçti. 14 Aralık bülteninden 11 kupa karşılaşması, beş kadro çifti ve on arma ile yerel deneme yapıldı. Chromium tekli, çoklu, karma ve Zaragoza–Barcelona 5v5 hazırlığı denendi. Her kupa için dışa aktarım ve fiziksel telefon test edilmedi. Hostinger kurulumunu kullanıcı yapar.
+
+## V379 · 2026-12-13 · Codex
+
+MP4_DIR tanımlıysa tests/browser-score-edit.cjs üç düzende MP4 indirip ffmpeg ile son bölümden kare çıkarır. Mobil Chromium testi fiziksel iOS paylaşımını kapsamıyor.
+
+## V378 · 2026-12-13 · Codex
+
+T-558. V370–V377 tabanları üzerinde PHP kurulumundan sonra 630 dosya eşleşti. Mobil ve masaüstü tarayıcı kurulumları geçti. Fiziksel iOS ve canlı Hostinger kurulumu kullanıcıda. tests/browser-score-edit.cjs yerel HTTP sunucusunda test fikstürü ve gerçek 11-11 motorunu kullanır.
+
+## V377 · 2026-12-13 · Codex
+
+T-557. V370–V376 üzerinde 630 dosya eşleşti. Mobil ve masaüstü Chromium kurulumları, 18 zamanlama senaryosu, gerçek kayıtlarla OfflineAudioContext örneği geçti. Üretim kurulumunu kullanıcı yapar. V376 ve sonraki teslimlerde özel indirme sayfası, tarayıcıda üretilen kod ve kurulum bağlantısı kullanılır. ZIP veya Drive kullanılmaz.
+
+## V376 · 2026-12-12 · Codex
+
+T-556. V370–V375 üzerinde PHP kuruldu, 630 dosya eşleşti. 390 ve 1000 px Chromium kurulum testleri ile telefon ve masaüstü indirme taklitleri geçti. Fiziksel iOS ve canlı Hostinger doğrulanmadı. Kurulumdan sonra cron ve iki ligin ilk canlı sonuçlarını kontrol edin.
+
+## V375 · 2026-12-12 · Codex
+
+T-555. V370–V374 kurulumları yerelde denendi. Her birinde 630 dosya eşleşti. Kurucu, tarayıcı, indirme bütünlüğü, basketbol ve quiz kontrolleri geçti. Canlı kurulum kullanıcıda. V374 kapsam sınırları QUIZ-V374.md içinde.
+
+## [2026-12-12] Codex · V374
+
+T-554. quiz.html, assets/quiz* ve tools/quiz-data.py. Karma basketbolda süre ortak 10 dakika ölçeğine çekildi. 132 test geçti. Beş PHP testi ctype, iconv ve mbstring yüklü PHP ile tekrarlandı. Kurucu V370–V373 dosyalarıyla denenip 630 özet doğrulandı. Üretim kurulumu kullanıcıda. Sınırlar ve lisanslar QUIZ-V374.md içinde.
+
+## [2026-12-12] Codex · V373 Basketbol salonu ve çoklu saat
+
+- Tek ligli çoklu maçlar kendi periyot saatini, karma maçlar NBA ve EuroLeague kalan sürelerini birlikte gösterir. Uzatma ortak beş dakikalık ölçek kullanır.
+- Önizleme ve MP4 salon desteğini, top sürme ve pota efektlerini aynı yerel ses hattından alır. Kayıtlar CC0 ve kaynakları ASSET-LICENSES dosyasında.
+
+## [2026-12-12] Codex · V372 Basketbol çeyrek ve arma görünümü
+
+- Çeyrek tablosu devam eden çeyreğin şu an önde olan skorunu vurgular. Biten çeyrek kapanış skorunu, gelecek çeyrek kısa çizgiyi gösterir. Berabere skorlar vurgusuz kalır.
+- NBA ve EuroLeague takım armaları, özgün varlıklardaki şeffaf kenar boşlukları ve koyu fonda görünmeyen yazılar hesaba katılarak tüm video düzenlerinde aynı alana oturur.
+
+## [2026-12-12] Codex · V371 Teyitli hafta geçişi ve yuvarlak marka
+
+- Futbol sonuç paneli aynı tur ve takım eşleşmesiyle teyitli fikstür saatini bulur. İlk maç başladığında yeni turu açar ve doğrulanan skorları ayrı sayar. Elche–Sevilla ve Hamburg–Schalke testleri eski fikstür tarihlerini kapsar. Hafta sonu eğitim ve arşiv işlemleri kendi mevcut yollarından çalışır.
+- Tekli basketbolda toplam skorlar ortak renkte. Çeyrek skorları takım rengini korur ve kazananın sayısı ayrıca vurgulanır. Normal periyotta beş faul işareti, NBA uzatmasında dört işaret var.
+- Yuvarlak next90sim avatarı maç ve stüdyo görünümlerinde ortak kaynaktır. EuroLeague amblemi beyaz lig kartında orijinal yatay logonun amblem bölümünden çizilir.
+
+## [2026-12-11] Codex · V370 Basketbol sunumu ve sekiz günlük bülten
+
+- Basketbol API’si tek çağrıda sekiz İstanbul günü sağlar. Yeni düzende tek lig ve karma seçimlerle yeniden üretilen TR/EN başlık ve açıklama, gruplu lig armaları ve maç haftası/eleme bilgisi vardır. NBA için ESPN turnuva notları ve sezon hafta sayımı, EuroLeague için resmî tur verisi kullanılır.
+- Tekli skor kartı için forma paletleri team catalog içindedir. Fikstüre özel forma ataması açık olarak gelmediğinde takım paleti kullanılır. Sabit çoklu grafik paleti korunur.
+- NBA takım faul kotası ve son iki dakika istisnası, EuroLeague dördüncü periyottan uzatmaya devreden kural uygulanır. Sezon serbest atış ve faul örnekleri modelde kullanılır.
+- 90 Dakika futbol tahmin videoları tekli dahil aynı +18 uyarısını taşır.
+
+## [2026-12-11] Codex · V369 Basketbol ve futbol sonuçları
+
+- 90 Dakika ekranı açık turun doğrulanan skorlarını okur. Futbol modeli ve kalıcı hafta raporu mevcut tur kapanışında işlenir.
+- Basketbol modunda İddaa fikstürü, NBA için ESPN ve EuroLeague için resmî maç verileriyle eşlenir. Başlangıç paketinde 355 NBA ve 156 EuroLeague maçının oyuncu istatistiği var. Yeni maçların kutu skorlarını cron toplar.
+- Üst direk takım/düello dahil ortak fizik yolunda daha sık hedeflenir. Araba Futbolu golcü kartı doğrulanmış portre dizinini kullanır.
+
+## [2026-12-11] Codex · V368 Yerel video indirme
+
+- Ortak video teslimi yalnız açık sayfadaki ön izleme, paylaşım ve yerel indirmeyi kullanır. Eski cihaz kopyaları site tekrar açılınca temizlenir. Sunucuda cron yalnız video-exports içindeki tanımlı eski çıktı dosyalarını temizler. Maç verisine ve eleme senaryolarına dokunulmadı.
+
+## [2026-12-11] Codex · V367 Hafta raporu ve arşiv
+
+- Ana sayfa ve 90 Dakika sürüm etiketleri yayın sırasında VERSION dosyasından güncellenir. Yeni rapor ve cron kayıtları çalıştıkları sürümü belirtir.
+- V366 canlı Avrupa Ligi 6. hafta raporu 01.37’de kapandı. 18 karşılaştırmada 11 doğru maç sonucu ve bir doğru skor görüldü.
+- Sonuç görünümü tamamlanan maç arşivinden cron beklemeden güvenilir skorları okur. Eksik rapor cron tarafından gerçek maç önü tahminleriyle arşive alınır. Bitmiş maç geçmişi sekiz turla sınırlanmaz.
+
+## [2026-12-11] Codex · V366 Maç sonu kaynak eşleştirmesi
+
+- Marsilya adı normalize edildi. Aynı turnuva ve haftada kesinleşen FotMob fikstüründen güncel başlangıç saati alınabiliyor. İki kaynak skoru ayrışırsa rapor bekliyor.
+- Avrupa Ligi 6. hafta ve Konferans Ligi 5. hafta, 18’er doğrulanmış maç ve gerçek momentumla Bitmiş Maçlar arşivine eklendi. Avrupa Ligi tahmin karşılaştırmasını cron sunucudaki maç önü kayıtlarıyla oluşturur.
+
+## [2026-12-11] Codex · V365 Eski Safari video motoru
+
+- Arka plan motorunda Array.at ve Object.hasOwn bulunmadığında yaşanan hata ekran görüntüsündeki beş maçla yeniden üretildi. Bu yöntemler sayfa ve worker ortamında tamamlanır. Worker kullanılamazsa aynı ortak motor sayfada çalıştırılır. Her iki yol beş maçla sınandı.
+
+## [2026-12-11] Codex · V364 Ortak maç uyumluluğu
+
+- Beş canlı maçın sunucu kayıtları ve ilk 11 bilgileri hazırdı. AbortSignal.timeout eksikliği beşinde de aynı arızayı tetikledi. Ortak istek AbortController ile zamanlanır. Video worker koparsa tek maç için tekrar açılır.
+
+## [2026-12-10] Codex · V362 Eleme senaryoları
+
+- UEFA finalleri ve doğrulanmış rövanşlar ortak 90 dakika sonucundan sonra eşitlik halinde uzatma üretir. 3B 11-11 ve tekli 90 Dakika aynı olayları ve fiziksel penaltı serisini kullanır. Çoklu videolar 90 dakikadır.
+- FotMob AET/Pen kayıtlarında 90 dakika ile uzatma ve seri penaltıya ait skor ve olaylar ayrı saklanır. Sonraki senaryolar oyuncu ve takım kayıtlarını değerlendirebilir. Yeni kupa kuralları için sunucudaki video_knockout_rules alanı kullanılabilir.
+
+## [2026-12-10] Codex · V361 Video hafta ve tur etiketleri
+
+- 90 Dakika ve Bitmiş Maçlar tekli, çoklu ve karışık video yerleşimlerinde doğrulanan hafta ve turlar TR/EN gösterilir.
+- Yeni UEFA fikstürleri eşleşme tarihine ve sağlayıcı kimliğine göre ayrı kalır. Ay sınırında canlı kaynak sekiz günlük bültenin tamamına yetişir.
+
+## [2026-12-10] Codex · V360 Çoklu maç momentum genişliği
+
+- Orijinal, Orta ve Geniş seçenekleri iki çoklu maç düzeninde açılır. Genişlik maç sayısına göre artar. Seçim ön izleme, kapak ve video çıktısına uygulanır.
+
+## [2026-12-10] Codex · V359 Bitmiş Maçlar video metni
+
+- Alt markalama Next90Sim. Tekli maç istatistik başlığı TR/EN kaynak ekini içermez.
+
+## [2026-12-10] Codex · V358 Bitmiş Maçlar ve momentum
+
+- `bitmis-maclar.php` ortak 90 Dakika video motorunu kullanır. Tek maç, aynı lig ve karışık lig; en fazla 10 maç. Gerçek kaynak akışı, uzatma olayları ve tam zaman istatistikleri tahmin kayıtlarına yazılmaz.
+- Şampiyonlar Ligi 6. hafta başlangıç arşivi 18 maçla doğrulandı. Cron, kapanış raporu hazır olunca turdaki FotMob maçlarını üçerli çeker. Turun tüm maçları eşleşene kadar önceki tur görünür.
+- Tahmin şeridi eski sürekli basınç hesabını ortak 11-11 skor ve olayları üzerine yeniden uygular. Form renkleri ve lig paletleri korunur. Gerçek uzatma xT verisi devre başına toplu değerdir. 120 dakika ve seri penaltılar için mevcut tur doğrulamasından bağımsız kapsam eklenmedi.
+- Chromium: tekli, 10 maç ve üç turnuva sonuç ekranı; üç tahmin düzeni; 90+2 gol ve 90+8 kart. Arşiv normalizasyonu dokuz turnuvada örnek gerçek maçlarla doğrulandı. V354–V357 kurucusu temiz kurulum kopyalarında doğrulandı.
+
+## [2026-12-10] Codex · V357 ortak kayıt kapsamı
+
+- Canlı bülten örneğindeki isim ayrılıkları ve arşivdeki sağlayıcı kopyaları giderildi. 63/63 maç 11-11 kimliğine bağlandı. Kontrol edilen takımların yerel kadro arşivinde tam ilk 11 var.
+- Geçici hazırlama durumları otomatik denenir. Eksik kadro yanıtında doğrulanmış kulüp kadrosu veya aynı maçın önceki ilk 11 kaydı kullanılır. V354–V356 için birikimli PHP kurucusu.
+
+## [2026-12-10] Codex · V356 ortak senaryo zorunluluğu
+
+- Resmî analiz ve 90 Dakika aynı yayımlanmış revizyona bağlı kadroyu, skoru ve motor ayarlarını kullanır. Ortak veri gelmezse kapsamdaki maçın videosu oluşturulmaz. 90 Dakika ortak skor alanları salt okunur.
+- Bayer Leverkusen–Beşiktaş: 8′ Oh Hyeon-Gyu, 45′ ve 90+4′ Patrik Schick, 69′ Edmond Tapsoba kartı. Worker ve 11-11 istatistikleri eşleşti. Tekli, çoklu ve çoklu lig görünümünde uzatma doğrulandı. V354 ve V355 için birikimli PHP kurucusu.
+
+## [2026-12-10] Codex · V355 hafta ve tur sonuçları
+
+- 90 Dakika bölümünde dokuz turnuva seçilebilir. Maçlar güne göre ve armalarıyla listelenir. Tam skor, doğru 1X2 ve tutmayan tahmin ayrı görünür.
+- Mevcut kapanış raporu esas alınır. Bir sonraki tur tamamlanana kadar önceki tur gösterilir. Sezon geçişinde aktif sezonun ilk raporuna kadar geçmiş sezon görünür. V354 → V355 PHP kurucusu.
+
+## [2026-12-10] Codex · V354 ortak 11-11 maç olayları
+
+- 90 Dakika, bültende 11-11 ortak tahmini olan maçlarda aynı tekrar ve kadro uçlarını okuyup Web Worker içinde aynı motorla olayları çıkarır. Gol, dakika, golcü, kart ve oyuncu değişiklikleri ortak. Tek maç ekranında 11-11 ile ortak ilk 11 ve maç istatistikleri gösterilir.
+- Trabzonspor–Jablonec canlı analiz bilgileri ve V353 kadro düzeltmesi ile 56. dakikada Onuachu ve 69. dakikada Cenk Özkacar kartı iki akışta eşleşti. Elle skor değişikliklerinde mevcut 90 Dakika senaryosu üretilir.
+
+## [2026-12-10] Codex · V353 Trabzonspor–Jablonec kadrosu
+
+- Kullanıcının Habertürk kaynaklı bildirimindeki altı futbolcu yalnız 10 Aralık 2026 Trabzonspor–Jablonec Konferans Ligi maçının tahmini kadrosundan çıkarılır. Resmî kadro önceliklidir. Süper Lig ve sonraki UEFA maçlarına taşınmaz.
+
+## [2026-12-10] Codex · V352 tek lig için momentum paleti
+
+- Çoklu Lig ekranında yalnız bir ligden maç seçilirse momentum grafiği o ligin paletini kullanır. İki ve üzeri ligde ortak mavi/mor palet kullanılır. V345 tabanlı kurucu.
+
+## [2026-12-10] Codex · V351 ortak momentum paleti
+
+- Çoklu lig maçlarının grafikleri klasik mavi/mor, lig başlıkları kendi paletinde. Tek ligli çoklu maçın eski turnuva paleti ve tek maçın forma renkleri korunuyor. Kurucu V345 tabanlı.
+
+## [2026-12-10] Codex · V350 çoklu lig maç günü
+
+- 90 Dakika’ya altı yerel lig ile üç UEFA kupasını ortak bültenden birleştiren üçüncü düzen eklendi. En fazla 10 maç. Lig sırası ve ligdeki maçların sırası ayrı taşınır.
+- Yayın ızgarası, kapak ve açıklamalar ortak sıralamayı kullanır. TR/EN video başlığı Maç Günü/Match Day ve her lig için mevcut yerel logo. Kurucu V345 tabanlıdır.
+
+## [2026-12-10] Codex · V349 90 Dakika çoklu maç sırası
+
+- Fikstür sırası varsayılan. Kutuyu kaldırınca seçilen maçlar ilk işaretlenenden başlayarak sıralanır. Numara listede, sıra önizleme ve dışa aktarmada ortaktır. V345 tabanlı kurucu V348’i kapsar.
+
+## [2026-12-10] Codex · V348 araba futbolu düdükleri
+
+- Başlangıç ve her başlama için ortak tek futbol düdüğü, maç sonu için ortak üç vuruşlu düdük. Ön izleme ve MP4 aynı ses olaylarını kullanır. Turnuva içindeki araba maçları aynı sesleri maç saatine göre çalar. Uzatma bitişi de bir tam zaman olayı taşır.
+
+## [2026-12-10] Codex · V347 üç modda tek güncel tahmin
+
+- Kapanan turnuva ve takım verisi, başlamamış maçın ortak tahminini günceller. Yayımlanmış fikstürlerde de aynı kaydın xG, dağılım ve tohumlu skoru birlikte hesaplanır. V346 ayrı yerel analiz paneli kaldırıldı.
+- 11v11 tekrar, Kupon ve 90 Dakika ortak tahmini kullanır. Stüdyolar ortak xG için PHP ile aynı gol dağılımını kullanır. Kupon piyasa ağırlığı devam eder. Başlamış ve korunan kayıtlar değişmez.
+
+## [2026-12-10] Codex · V346 Avrupa sonuçlarından yerel lig görünümü
+
+- Yeni tahminler UEFA takım katkılarını turnuva ve takım bazında gösterir. Yayımlanan yerel lig maçlarında, ilk tahminden sonra oynanan ve kapanmış UEFA turuna giren maçlardan güncel 1X2 ve xG hesaplanır. Orijinal skor, olasılıklar ve tekrar korunur.
+- Arşiv, Maç Merkezi ve normal cron döngüsü üzerinden çalışır. V345 arşivi ve altıncı UEFA turunun kamuya açık kayıtlarıyla yerelde 23 yaklaşan maç eşleşti.
+- PHP model, kilit, tur değerlendirme, kurucu ve Chromium kurulum testleri geçti. Hostinger canlı kurulum kullanıcının adımıdır.
+
+## [2026-12-10] Codex · V345 kapanan turdan erken düzeltme
+
+- Tek kapanmış turdan başlayarak xG üzerinde sınırlı turnuva ve kulüp düzeltmesi yapılır. UEFA lig aşaması ve eleme ayrı ağırlık taşır. Turnuvalar arasında yalnız takım sinyali düşük ağırlıkla aktarılır.
+- Maç öncesinde düzeltmesiz ve kullanılan tahmin birlikte saklanır. Sonraki rapor ikisini aynı gerçek sonuç üzerinde karşılaştırır. Son ölçümlerde hata belirgin artarsa erken düzeltme azalır.
+- Tam tahmin geçmişi en az 1095 gün tutulur. Kapanan raporlar ve mevcut sezon arşivleri korunur. Korunan ya da yayımlanan karşılaşmaların skorları bu işlemle değiştirilmez.
+
+## [2026-12-09] Codex · V341 maç listesi, momentum ve tur raporları
+
+- Tekli maç listesindeki radyo kutusu taşması düzeltildi. Tekli ve çoklu videolar aynı momentum çizimini ve forma renklerini kullanır.
+- 90 Dakika sayfası dokuz turnuvanın kapanmış hafta/tur ve toplam grafiğini gösterir. Takım geneli, turnuva geneli ve takım-turnuva raporları sunulur. Gelecek tahminler yalnız önceden kapanmış raporları okur. Yeni takım sinyalinin ağırlığı kronolojik doğrulamadan geçerse uygulanır.
+
+## [2026-12-09] Codex · V340 tur dersleri ve tek maç istatistikleri
+
+- Kapanan turda en büyük skor sapmaları, sonuç isabeti, tahmini olmayan maçlar ve gol farkı ölçülür. Takım için son altı tur özetlenir. Yeni ağırlıkların geçmişten ayrılmış maçlarda üstün gelmesi gerekir.
+- Önceki ESPN maç istatistikleri kendi ve rakip değerleriyle okunur. Aynı turnuva ve saha durumu daha yüksek ağırlık alır. Tek maçta pas, şut, isabetli şut, topa sahip olma, ofsayt, korner ve kart üretimi bu geçmişten yararlanır.
+
+## [2026-12-09] Codex · V340 çoklu maç video yerleşimi
+
+- 90 Dakika çoklu maçta Orijinal veya Reels güvenli alanı seçilir. Ön izleme ve MP4 aynı seçimi kullanır, her ikisi de 9:16. Tek maç kendi yerleşimini kullanır.
+
+## [2026-12-09] Codex · V340 90 Dakika kapakları ve pas sayısı
+
+- Tek ve çoklu maç için ilk dakikayı kullanan 9:16 PNG. Çoklu kapağın bütün satırları güvenli alanda, video düzeni aynı. TR ve EN toplu çıktılar ayrı PNG verir.
+- Tek maçta pas sayısı topa sahip olmanın altında. ESPN bitmiş maç pas toplamları turnuva ve saha eşleşmesine göre ağırlıklandırılır. Yetersiz örnekte simüle edilen topa sahip olma oranı esas alınır. Oyuncu değişikliği toplamı istatistik panelinden kaldırıldı.
+
+## [2026-12-09] Codex · V340 tek maç yayın düzeni
+
+- Skor, saat ve isimli gol/kart olayları tek panelde. Oyuncu değişiklikleri olay olarak momentum grafiğinde, değişiklik sayıları istatistik panelinde. Eski top animasyonu, penaltı ve kendi kalesine gol işaretleri, ek süre ve dört düdük.
+- Kart olayları takım ortalamalarını, dakika baskısını ve oyuncu mevkisini kullanır. Tek maç stüdyosu, ilgili turnuvadaki ESPN sezon kadrosundan doğrulanabilen oyuncuların maç, kart ve faul sayılarını da alır. Bu yalnızca canlandırmayı etkiler.
+- Mevcut V339 için tek PHP ile kurulum.
+
+## [2026-12-09] Codex · V340 paket güncellemesi
+
+- Yedi eksik Şampiyonlar Ligi takımı için doğrulanmış alternatif kaynaklar assets/seasons/v340-team-form.json içinde. Yerel lig ve Avrupa maç örneklerinin doğrulaması 66/66.
+- 90 Dakika stüdyosu aynı bültenden tek veya çoklu maç hazırlar. Tek maç düzeninde model istatistikleri, kadro ve kit renkleri kullanılır. Elle girilen skorlar resmi tahmin arşivine yazılmaz.
+- Canlı V339 üzerine doğrudan kurulum paketi. 1080×1920 ve 1440×2560 MP4 çıkışları Chromium’da doğrulandı.
+
+## [2026-12-09] Codex · V340 — Takım defterleri, hafta günü ve paylaşım dili
+
+- İddaa’nın aynı turnuva geçmişi ve karışık maç geçmişi birlikte kullanılır. Altı büyük ligin dışındaki Avrupa takımlarına ayrı yerel fixture ligleri eklemeden form görülebilir.
+- Gol modeli, yeterli örnek varsa maçın organizasyonunu formda öne alır. Başka organizasyonlar sınırlı destek sağlar. Bağlam bazlı model ayrı kalibrasyon ailesidir.
+- Kapalı hafta ve tur raporları takım istatistiklerini de gösterir. V339’daki arşivler aynı dosyalarla okunur.
+- TR/EN paylaşım metni sayfa ve MP4 dilinden bağımsız seçilir. Ana sayfa ve maç başlığında gün adı eklenir, MP4 değişmez.
+- V339 tabanlı tek PHP. [Doğrulama ve kapsam](research/team-notebooks-v340/README.md)
+
+## [2026-12-09] Codex · V339 — Tekrarlanan hafta değerlendirmesi ve kısa paylaşım açıklamaları
+
+- Dokuz organizasyonun mevcut cron rotasyonu ayrı hafta/tur raporları üretir. Tam fikstür bitmeden kapanış yapılmaz. İddaa bitmiş maç sonuçları ve yayımlanan istatistikler kullanılır. Uyuşmayan skorlar tekrar kontrol edilir.
+- Ana tahmin, sonuç, ilk yayımlanma zamanı ve model sürümü saklanır. Otomatik 90 Dakika ve Kupon kayıtları sunucuya önceden zaman damgalı olarak yazılır. Tarayıcıdan gelen stüdyo kayıtları raporda görünür ve model eğitiminde kullanılmaz.
+- Yeni kalibrasyon yalnız ayrı haftalarda ölçülen iyileşmeyle devreye girer. Lig sırası, UEFA ilk 8/24, dinlenme, sonraki fikstür ve doğrulanmış rövanş bağlamı kayıtlıdır. İddaa’da bulunmayan kupon istatistikleri değerlendirme dışı kalır.
+- Tek maçın takımları başlıkta varsa açıklamada tekrar etmez. Kısa Türkçe/İngilizce metin ve beş futbol etiketi kullanılır.
+- V338 tabanlı PHP. [Doğrulama ve çalışma notu](research/forecast-review-v339/README.md)
+
+## [2026-12-08] Codex · V338 — modlara paylaşım alanı ve Pinball
+
+- Yerel değişiklik, Next90Sim başlığı ve skorsuz paylaşım açıklamasını maç merkezi, alt oyun modları ve bağımsız stüdyoların çıktı bölümüne ekler. Turnuva metni seçilen video bölümünün maçlarını listeler.
+- Kullanıcının YouTube Studio görüntülerindeki 11’e 11, 5v5, Penaltılar, Ayak Tenisi, Araba Futbolu, Üst Direk Kapışması ve Langırt başlıkları referanstır. İngilizce Foot Tennis için son örnekteki ⚽ 🏓, Türkçe Ayak Tenisi için ⚽ 🎾 kullanılır. Karşı Karşıya, Ayak Basketbolu ve Futbol Bowlingi aynı ayraç düzenine uyarlandı.
+- Kullanıcı İngilizce Langırt adını Pinball olarak belirledi. Türkçe Langırt adı korunur. Kupon ve 90 Dakika ekranları ayrı Türkçe ve İngilizce şablon kullanır.
+- Canlı V336 doğrulandı. V338 güncelleyicisi V337 içeriğini de kurar.
+
+## [2026-12-08] Codex · V337 — Paylaşım metni, iOS kaydı ve forma kontrastı
+
+- Social-copy alanları seçilen çıktı dilini, maç listesini ve turnuvayı kullanır. Tahminler, kupon seçimleri ve oranlar paylaşım başlığına veya açıklamasına girmez. Tekrarlanan maçlar ilk video sırasındaki konumda gösterilir.
+- iOS video kaydı Web Share üzerinden çalışır. Kullanılamadığında sayfa içi Safari bağlantısı gösterilir. Fiziksel iPhone testi açık.
+- Ortak otomatik forma seçimi palet, şort, çorap kontrastını dikkate alır. LASK–Fenerbahçe siyah/açık forma kullanır. Analiz ve fikstür verileri aynı kalır.
+- V336 tabanına tek PHP. [Kurulum ve test notları](research/social-save-v337/README.md)
+
+## [2026-12-08] Codex · V336 — Kupon JSON’u yeniden üretim ve dil
+
+- Kaynak V335. Canlı V334 doğrulandığı için birikimli tek PHP V334 tabanlıdır. V335 kopyasında da mevcut dosyalar korunarak kurulur.
+- Günün Kuponu `kpFile`: V1 ve V2 Kupon Sonucu JSON’unu açar. Dosya, live oran API'sine gitmeden maç ve kupon sırasını, seçimleri, fiyatları ve olasılıkları kullanır. V2 ayrıca kaynak, iki dilli açıklama, tempo, hız, çözünürlük, ihtimal görünürlüğü ve ses ayarını kaydeder.
+- İngilizce seçimde sağlayıcıdan gelen İY/2Y etiketleri ve maç kartındaki lig adı işlenir. Sonuç sayfası da aynı seçim biçimleyicisini kullanır.
+- Chromium’da eski formatı açma, iki video dili, kayıtlı sıra ve oran, V2 yeniden indirme, ayarları geri yükleme ve gerçek MP4 üretimi doğrulandı. [Güncelleme notu](research/coupon-replay-v336/README.md)
+
+## [2026-12-08] Codex · V335 — Dev Langırt skoru, değişiklik yayını, 11v11 ikinci top ve taç
+
+- Başlangıç `e00e46c2` V334. Canlı Hostinger V334 ve dosyaları eşleşiyordu.
+- Oyuncu değişikliği 4,2 saniye. Dördüncü hakem, kırmızı/yeşil LED, el teması, sahaya giriş ve kulübe tarafına dönüş aynı kesmede. Genel top takibi bu kesmeyi devralmıyor. Kulübe görseli çıkan oyuncuyu girenin eski koltuğuna yerleştiriyor. Aktif yedek listesi ayrı izleniyor ve çıkan oyuncu tekrar oyuna alınmıyor.
+- Uzun taçta kalenin dibine doğrudan hazır forvet konumu kaldırıldı. Kayıtlı toplayan oyuncu yerine gerçek temasa önce ulaşan aday dikkate alınır. Analize ayrılan bir seken top golünde savunma önce temas ederse veya vuruş çok gecikirse var olan doğrudan bitiriş rotası yeniden kurulur. Baskı ve dar açıda ikinci top pasla ya da sürülerek devam edebilir. Serbest 11v11’de çizgi ve son dokunuş taç, köşe ve aut atışını ayırır.
+- Dev Langırt istenen skoru aynı kurallar ve fizik altında en çok 24 tohumla arar. Eşleşme bulununca kullanılabilir senaryo kodunu gösterir. Bulunamayan skor için kullanıcıya durum mesajı verir.
+- V334 tabanına tek PHP, ZIP yok. Kurulum kodu ayrı verilir. [V335 doğrulama notu](research/match-flow-v335/README.md)
+
 ## [2026-12-07] Claude · V334 — Araba futbolu yapay zekâsı, devre/maç sonu hakem çakışması, uzak çekimde okunur kafalar
 
 - Hakem (`end-sequence.js`): devre/maç sonunda hakem oyuncuların ağırlık merkezine konuyordu (çoğu kez bir oyuncunun içine); hakem + iki yardımcı artık oyunculardan ≥1.6 m boş noktaya itilir, yürüyen oyuncular hakemlerin 1.05 m çevresinden dolanır (200 rastgele senaryoda min. mesafe 1.05 m).

@@ -1,0 +1,37 @@
+Next90Sim V391 | Futbol istatistikleri ve doğrulama
+
+Kornerin kaynağı
+11'e 11'in özet sahnelerinde kullanılan ya da kazanılan kornerler, maçın tamamının sayısı gibi gösteriliyordu. Artık görünmeyen oyun bölümleri de aynı maçın istatistiklerine ekleniyor. Korner sayısına zorunlu alt sınır konmadı. Tek takımın bir korner kullanmasıyla iki takımın maç boyu toplam bir korner kullanması farklı durumlardır.
+
+İncelenen maçlar
+Football-Data, 2024–25. E0, SP1, D1, I1, F1, T1. Gol, şut, isabetli şut ve korner sütunları dolu 2.092 maç. İki takımın toplam korneri en fazla bir olan maç sayısı 1. Bir takımın 0 veya 1 korner kullandığı gözlem sayısı 4.184 içinde 398.
+https://www.football-data.co.uk/mmz4281/2425/data.zip
+
+Lig başına maç sayısı ve ev / deplasman korner ortalaması
+İngiltere   380   5,43 / 4,87
+Türkiye     341   5,36 / 4,35
+İspanya     380   5,37 / 4,15
+Almanya     305   5,45 / 4,19
+İtalya      380   5,17 / 4,14
+Fransa      306   4,91 / 4,44
+
+Aynı maçta takımın gol sayısıyla Pearson korelasyonu
+İsabetli şut 0,596, şut 0,331, korner 0,056. Gol de isabetli şut sayılabildiğinden bu ilişki maç öncesi tahmin gücü olarak yorumlanamaz. Gelecekteki maçın istatistikleri tahmine girmez.
+
+Ayrı sezon kontrolü
+https://www.football-data.co.uk/mmz4281/2526/data.zip
+2025–26 sezonu, aynı altı lig, gerekli şut ve korner sütunları dolu 2.058 maç. Her ligde maçlar pazartesi başlayan takvim haftalarına ayrıldı. Haftayı tahmin ederken yalnız önceki haftaların gerçekleşen istatistikleri kullanıldı. Her iki tarafın tahmin ve gerçekleşen değerleri arasındaki mutlak farkların ortalaması alındı. Küçük değer daha iyi.
+
+Ölçü                2024–25 saha ortalaması    V391 takım ve rakip profili
+Korner                        2,1857                     2,1455
+Şut                           3,9877                     3,8064
+İsabetli şut                  1,9022                     1,8237
+
+Bu kontrol yalnız maç öncesi ortalamaları kapsar. Videoda oynatılan rastlantısal senaryoyu, kesin skoru, bahis kazancını, kartları veya kupaları ölçmez. Canlı verideki eksik istatistikler ve farklı isimler sonuçları etkileyebilir.
+
+İşleyiş
+• Son 365 gün içinde uygun en fazla 16 maç. Aynı turnuvaya ve aynı saha durumuna daha fazla ağırlık verilir. Güncellik ağırlığı 70 günde yarıya iner. Takımın ürettiği ve rakibin izin verdiği sayılar birlikte değerlendirilir. Az örnek lig ortalamasına yaklaştırılır.
+• Mevcut skor modelindeki kadro, form, seviye ve maç bağlamı korunur. Ek xG, isabetli şut ve şut sinyali takım başına gol oranını en fazla yaklaşık %5,7 artırabilir veya %5,4 düşürebilir. Bu sınır ve ağırlıklar model tercihleridir. Korner tek başına skora yön vermez.
+• Futbolcu skor katkısı eşleşen aktif oyuncularda sınırlı etki eder. Kartlar ve penaltılar olay akışından gelir. Tekrarlanan haftalık işlemler, elle girilen video skorlarını eğitim verisi olarak kullanmaz.
+• Tamamlanmış haftalarda ortak maç öncesi ortalamalar ile mevcut gerçek istatistikler eşleştirilir. Uygun eşleşmelerde sapma ve mutlak hata kaydedilir. Tam istatistik akışı altı lig ve üç Avrupa kupasına bağlıdır. Yerel kupalarda kapsam, eldeki sonuç ve takım geçmişine bağlıdır. Uzatmalı maçların tam maç toplamları 90 dakika ortalamasına alınmaz.
+• Videodaki değerler tek senaryodur. Analiz tahminlerinin hatasız olacağına dair güvence yoktur.

@@ -286,3 +286,27 @@ canonical name and DOB, without duplicating the model. This is incomplete covera
 ## LaFAN1 özel hareket profili
 
 Kaynak Ubisoft La Forge Animation Dataset. Kurulumda kullanılan özel koşu ve sıçrama eğrileri AES-256-GCM ile paketlenir ve etkinleştirilen tarayıcıya sunulur. Ham veri ile şifrelenmemiş eğriler sürüm deposunda bulunmaz. [Kaynak ve lisans](https://github.com/ubisoft/ubisoft-laforge-animation-dataset)
+
+## Basketbol · V369
+
+- NBA ve EuroLeague kulüp ve lig armaları. [FootyLogos NBA](https://www.footylogos.com/competition/nba) ve [FootyLogos EuroLeague](https://www.footylogos.com/competition/euroleague) kataloğu, eksik varyantlarda ESPN ve EuroLeague kaynakları. Arma ve markaların hakları ilgili kulüplere ve liglere aittir. Bu bölüm proje lisansını bu armalara genişletmez.
+- Basketbol stüdyosunun video arayüzü proje içinde Canvas ile çizilir. Periyot kornası ve düdükleri tarayıcıda üretilir. Fikstür ve sezon istatistikleri İddaa, ESPN ve EuroLeague'in erişime açık verilerinden alınır.
+
+## Basketbol forma paletleri · V370
+
+- NBA renkleri ESPN takım kataloğundaki ana/alternatif renklere, EuroLeague paletleri kulüplerin kullanılan forma renklerine dayanır. Görünen renkler grafiğin arka planında okunacak şekilde aydınlatılabilir. Yeni forma görseli veya yayın grafiği kullanılmaz.
+
+## Basketbol salon sesi · V373
+
+Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi ayarlandı. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+- Salon desteği. Joedeshon, [basketball_crowd_noise_01.wav](https://freesound.org/people/joedeshon/sounds/264291/).
+- Top sürme. OBXJohn, [Dribbling basketball](https://freesound.org/people/OBXJohn/sounds/262507/).
+- Pota ve file. Hchehabi14, [Editedbasketball_mixdown](https://freesound.org/people/hchehabi14/sounds/786013/).
+
+## V374 · Football Quiz Studio
+
+- Normalized data in assets/quiz/{facts,players,matches}.json adapted from OpenFootballBase-Data release data-1.46.3, https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/data-1.46.3 . Wikipedia contributors (https://www.wikipedia.org/), Wikidata (CC0), OpenFootball (public domain). Data adaptation licensed CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Changes include selection, normalization, joins, name matching with date of birth, removal of columns, derived ratings, compression. Upstream MIT software license does not cover all data and images.
+- assets/quiz/world.json adapts The Fjelstul World Cup Database, © 2023 Joshua C. Fjelstul, Ph.D., https://github.com/jfjelstul/worldcup . CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Men's finals 1930–2022, selected fields, joined starting elevens and non-own goals. Derived tables and data shared under the same terms. No endorsement or warranties.
+- assets/quiz/flags.json packages 4:3 SVGs from https://github.com/lipis/flag-icons under MIT. Full copyright and permission notice in quiz-license.html.
+- Existing local logos, FM kit atlas crops and portrait paths are referenced, not relicensed. See assets/faces/player-portraits.json, assets/faces/portrait-sources-v106.json, assets/kit-manifest.js, assets/logos/EUROPEAN-SOURCES.json. No new portrait, trademark or television rights are granted. Clear commercial uses with the respective rights holders. The court, hoop, quiz graphics and synthesized tones are original.

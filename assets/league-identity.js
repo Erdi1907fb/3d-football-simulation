@@ -14,6 +14,7 @@
     'es.1': { tr: 'LALIGA EA SPORTS', en: 'LALIGA EA SPORTS', upTr: 'LALIGA EA SPORTS', upEn: 'LALIGA EA SPORTS', accent: '#ff5058', dark: '#161719' },
     'it.1': { tr: 'Serie A Enilive', en: 'Serie A Enilive', upTr: 'SERIE A ENILIVE', upEn: 'SERIE A ENILIVE', accent: '#00d2ff', dark: '#063eab' },
     'de.1': { tr: 'Bundesliga', en: 'Bundesliga', upTr: 'BUNDESLIGA', upEn: 'BUNDESLIGA', accent: '#e90028', dark: '#16191b' },
+    'pt.1':{tr:'Liga Portugal',en:'Liga Portugal',upTr:'LIGA PORTUGAL',upEn:'LIGA PORTUGAL',accent:'#ffcc35',dark:'#132340',logo:'assets/competitions/pt.1.png'},
     'fr.1': { tr: 'Ligue 1 McDonald’s', en: 'Ligue 1 McDonald’s', upTr: 'LIGUE 1 MCDONALD’S', upEn: 'LIGUE 1 MCDONALD’S', accent: '#dcff01', dark: '#101b44' },
     ucl: { tr: 'UEFA Şampiyonlar Ligi', en: 'UEFA Champions League', upTr: 'UEFA ŞAMPİYONLAR LİGİ', upEn: 'UEFA CHAMPIONS LEAGUE', accent: '#36a9ff', dark: '#041267' },
     uel: { tr: 'UEFA Avrupa Ligi', en: 'UEFA Europa League', upTr: 'UEFA AVRUPA LİGİ', upEn: 'UEFA EUROPA LEAGUE', accent: '#ff8500', dark: '#111111' },
@@ -24,11 +25,12 @@
   /* brand names keep their own spelling in capitals (PREMIER, ENILIVE), so each competition carries both */
   const upper = (s, lang) => String(s || '').toLocaleUpperCase(lang === 'en' ? 'en-GB' : 'tr-TR');
   /* key -> { key, name, upper, accent, dark, logo (white mark for the dark scoreboards) } or null */
+  for(const [key,c] of Object.entries((typeof module==='object'&&module.exports?require('./domestic-cups.json'):globalThis.Next90Cups||{}))) T[key]={...c,upTr:c.tr.toLocaleUpperCase('tr-TR'),upEn:c.en.toUpperCase()};
   function theme(key, lang) {
     const t = typeof key === 'string' && Object.prototype.hasOwnProperty.call(T, key) ? T[key] : null;
     if (!t) return null;
     const name = lang === 'en' ? t.en : t.tr;
-    return { key, name, upper: lang === 'en' ? t.upEn : t.upTr, accent: t.accent, dark: t.dark, logo: 'assets/competitions/broadcast/' + key + '-light.png?v=126' };
+    return { key, name, upper: lang === 'en' ? t.upEn : t.upTr, accent: t.accent, dark: t.dark, logo: t.logo || 'assets/competitions/broadcast/' + key + '-light.png?v=126' };
   }
   /* theme from the page URL (?theme=..), or null for the plain studio */
   function fromLocation(search, lang) { try { return theme(new URLSearchParams(search).get('theme'), lang); } catch { return null; } }
@@ -55,7 +57,7 @@
   function iconSet(th, onload) {
     if (onload) waiting.push(onload);
     const done = () => { for (const f of waiting.splice(0)) try { f(); } catch {} };
-    if (!icons[th.key]) icons[th.key] = { light: load(th, done), dark: load({ logo: 'assets/competitions/broadcast/' + th.key + '-dark.png?v=126' }, done) };
+    if (!icons[th.key]) icons[th.key] = { light: load(th, done), dark: load({ logo: T[th.key]?.logo || 'assets/competitions/broadcast/' + th.key + '-dark.png?v=126' }, done) };
     return icons[th.key];
   }
   function boardHeight(th, w) { return w / 940 * (th && th.key === 'en.1' ? 132 : th && /^(tr|es|it|de|fr)\.1$/.test(th.key) ? 96 : 91); }

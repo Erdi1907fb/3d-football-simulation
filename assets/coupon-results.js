@@ -11,23 +11,23 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const FORMAT = 'next90-coupon';
-  const VERSION = 1;
+  const VERSION = 2;
 
   /* Coupons -> file object. C is Next90Coupons (labels in both languages are stored so the file reads on its own). */
   function pack(coupons, C, extra) {
     const list = (coupons || []).filter(Boolean).map((c, i) => ({
       title: { tr: C && C.title ? C.title(c, 'tr') : (c.name || 'Kupon ' + (i + 1)), en: C && C.title ? C.title(c, 'en') : (c.name || 'Coupon ' + (i + 1)) },
-      tier: c.tier || null, custom: !!c.custom, mix: !!c.mix, totalOdds: round2(c.totalOdds), hitChance: c.hitChance != null ? Math.round(c.hitChance * 10000) / 10000 : null,
+      tier: c.tier || null, custom: !!c.custom, mix: !!c.mix, source: c.source, name: c.name, totalOdds: c.totalOdds, hitChance: c.hitChance ?? null,
       legs: c.legs.map(l => ({
-        match: { id: l.match.id, home: l.match.home, away: l.match.away, kickoff: l.match.kickoff, league: l.match.league ? { id: l.match.league.id, name: l.match.league.name } : null },
-        pick: { st: l.selection.st, line: l.selection.line == null ? null : l.selection.line, outcome: l.selection.outcome, odds: round2(l.selection.odds),
-          market: l.selection.marketName || null, p: l.selection.p != null ? Math.round(l.selection.p * 1000) / 1000 : null,
+        match: { id: l.match.id, homeId: l.match.homeId, awayId: l.match.awayId, home: l.match.home, away: l.match.away, kickoff: l.match.kickoff, league: l.match.league ? { id: l.match.league.id, name: l.match.league.name, nameEn: l.match.league.nameEn } : null },
+        pick: { st: l.selection.st ?? null, marketKey: l.selection.market, key: l.selection.key, line: l.selection.line == null ? null : l.selection.line, outcome: l.selection.outcome, odds: l.selection.odds,
+          market: l.selection.marketName || null, p: l.selection.p ?? null,
+          reason: C && !c.custom && l.selection.p != null ? { tr: C.reason(l.selection, l.match, 'tr'), en: C.reason(l.selection, l.match, 'en') } : null,
           label: { tr: C ? C.label(l.selection, l.match, 'tr') : l.selection.outcome, en: C ? C.label(l.selection, l.match, 'en') : l.selection.outcome } },
       })),
     }));
     return Object.assign({ format: FORMAT, version: VERSION, created: new Date().toISOString(), coupons: list }, extra || {});
   }
-  function round2(x) { return Math.round(Number(x) * 100) / 100; }
 
   /* File text -> validated object (throws a readable error). Only the fields above are kept. */
   function unpack(text) {
@@ -35,24 +35,49 @@
     try { d = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { throw new Error('bad-json'); }
     if (!d || d.format !== FORMAT || !Array.isArray(d.coupons) || !d.coupons.length || d.coupons.length > 6) throw new Error('bad-format');
     const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const number = (v, min, max = Infinity) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
+    const localized = (v, n) => ({ tr: str(v?.tr, n), en: str(v?.en, n) });
     const coupons = d.coupons.map(c => {
-      if (!Array.isArray(c.legs) || !c.legs.length || c.legs.length > 40) throw new Error('bad-format');
+      if (!Array.isArray(c?.legs) || !c.legs.length || c.legs.length > 40) throw new Error('bad-format');
       return {
         title: { tr: str(c.title && c.title.tr, 60), en: str(c.title && c.title.en, 60) }, tier: c.tier ? str(c.tier, 12) : null, custom: !!c.custom, mix: !!c.mix,
-        totalOdds: Number(c.totalOdds) || 1, hitChance: c.hitChance != null && isFinite(c.hitChance) ? Number(c.hitChance) : null,
+        source: c.source === 'bsd' ? 'bsd' : 'iddaa', name: str(c.name, 60), totalOdds: number(Number(c.totalOdds), 1) ?? 1, hitChance: number(c.hitChance, 0, 1),
         legs: c.legs.map(l => {
-          const m = l.match || {}, p = l.pick || {};
+          const m = l?.match || {}, p = l?.pick || {};
           const id = Number(m.id);
-          if (!(id > 0) || !isFinite(Number(p.st))) throw new Error('bad-format');
+          const st = p.st == null && p.marketKey && p.marketKey !== 'iddaa' ? null : Number(p.st ?? 0);
+          if (!Number.isSafeInteger(id) || id < 1 || (st !== null && (!Number.isSafeInteger(st) || st < 0)) || !m.home || !m.away || !localDay(m.kickoff) || !p.outcome || number(Number(p.odds), 1) === null) throw new Error('bad-format');
           return {
-            match: { id, home: str(m.home, 60), away: str(m.away, 60), kickoff: str(m.kickoff, 30), league: m.league ? { id: m.league.id, name: str(m.league.name, 60) } : null },
-            pick: { st: Number(p.st), line: p.line == null || p.line === '' ? null : Number(p.line), outcome: str(p.outcome, 80), odds: Number(p.odds) || 1, market: p.market ? str(p.market, 80) : null,
-              p: p.p != null && isFinite(p.p) ? Number(p.p) : null, label: { tr: str(p.label && p.label.tr, 120), en: str(p.label && p.label.en, 120) } },
+            match: { id, homeId: number(Number(m.homeId), 1), awayId: number(Number(m.awayId), 1), home: str(m.home, 60), away: str(m.away, 60), kickoff: str(m.kickoff, 30), league: m.league ? { id: m.league.id, name: str(m.league.name, 120), nameEn: str(m.league.nameEn, 120) } : null },
+            pick: { st, marketKey: str(p.marketKey, 40), key: str(p.key, 250), line: p.line == null || p.line === '' ? null : number(Number(p.line), -Infinity), outcome: str(p.outcome, 80), odds: Number(p.odds) || 1, market: p.market ? str(p.market, 80) : null,
+              p: number(p.p, 0, 1), label: localized(p.label, 250), reason: p.reason ? localized(p.reason, 700) : null },
           };
         }),
       };
     });
-    return { format: FORMAT, version: Number(d.version) || 1, created: str(d.created, 40), lang: d.lang === 'en' ? 'en' : 'tr', coupons };
+    return { format: FORMAT, version: Number(d.version) || 1, created: str(d.created, 40), lang: d.lang === 'en' || d.lang === 'tr' ? d.lang : null, video: videoOptions(d.video), coupons };
+  }
+
+  function videoOptions(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    for (const key of ['legChance', 'couponChance', 'audio']) if (typeof raw[key] === 'boolean') out[key] = raw[key];
+    if (['short', 'normal', 'long'].includes(raw.pace)) out.pace = raw.pace;
+    if (['1080', '1440'].includes(raw.quality)) out.quality = raw.quality;
+    if (typeof raw.speed === 'number' && raw.speed >= 1 && raw.speed <= 3) out.speed = raw.speed;
+    return out;
+  }
+
+  function restore(c, i) {
+    return {
+      tier: c.tier || 'c' + (i + 1), index: i + 1, custom: c.custom, mix: c.mix, source: c.source, name: c.name,
+      titles: c.title, totalOdds: c.totalOdds, hitChance: c.hitChance,
+      legs: c.legs.map(({ match, pick: p }) => ({
+        match, selection: { market: p.marketKey || 'iddaa', st: p.st, line: p.line, outcome: p.outcome,
+          odds: p.odds, p: p.p, marketName: p.market, labels: p.label, reasons: p.reason || {},
+          key: p.key || [match.id, p.st, p.line ?? '', p.outcome].join('|') },
+      })),
+    };
   }
 
   /* Istanbul calendar day of a kick-off (the results feed is grouped by it). */
@@ -181,5 +206,5 @@
   /* Total odds after void legs (counted as 1.00). */
   function settledOdds(legs, statuses) { return legs.reduce((v, l, i) => v * (statuses[i] === 'void' ? 1 : l.pick.odds), 1); }
 
-  return { FORMAT, VERSION, pack, unpack, days, localDay, facts, settle, grade, verdict, settledOdds };
+  return { FORMAT, VERSION, pack, unpack, restore, days, localDay, facts, settle, grade, verdict, settledOdds };
 });

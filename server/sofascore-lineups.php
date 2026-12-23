@@ -18,7 +18,7 @@ function pp_sofa_get(string $path,array $cfg,DateTimeImmutable $now,?callable $f
  }catch(Throwable $e){pp_write($file.'.failure',['retryAt'=>$now->getTimestamp()+300,'reason'=>substr($e->getMessage(),0,120)]);throw $e;}
 }
 function pp_sofa_event_ok(array $e,array $m):bool{
- $ut=['en.1'=>17,'es.1'=>8,'de.1'=>35,'it.1'=>23,'fr.1'=>34,'tr.1'=>52,'ucl'=>7,'uel'=>679,'uecl'=>17015];$competition=$e['tournament']['uniqueTournament']['id']??null;
+ $ut=['en.1'=>17,'es.1'=>8,'de.1'=>35,'it.1'=>23,'pt.1'=>238,'fr.1'=>34,'tr.1'=>52,'ucl'=>7,'uel'=>679,'uecl'=>17015];$competition=$e['tournament']['uniqueTournament']['id']??null;
  if(!isset($ut[$m['competitionId']??''])||(int)$competition!==$ut[$m['competitionId']])return false;
  $stamp=strtotime($m['kickoff']??'')?:0;if(!$stamp||abs((int)($e['startTimestamp']??0)-$stamp)>900)return false;
  foreach(['home','away']as$side)if(pp_public_name($e[$side.'Team']['name']??'')!==pp_public_name($m[$side]['name']??''))return false;return preg_match('/^\d{1,15}$/D',(string)($e['id']??''))===1;

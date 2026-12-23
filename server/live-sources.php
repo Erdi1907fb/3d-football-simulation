@@ -3,9 +3,9 @@ declare(strict_types=1);
 // Small cached monthly feeds. Date ranges are not supported by this soccer endpoint.
 function pp_live_jobs(array $cfg,DateTimeImmutable $now):array {
  if(!($cfg['live_sources_enabled']??false))return [];
- $codes=['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'];
+ $codes=['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','pt.1'=>'por.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'];
  $names=['ucl'=>'Şampiyonlar Ligi','uel'=>'Avrupa Ligi','uecl'=>'Konferans Ligi','unl'=>'UEFA Uluslar Ligi','intl'=>'Uluslararası Hazırlık Maçı'];$jobs=[];
- $local=$now->setTimezone(new DateTimeZone('Europe/Istanbul'));$months=[$local->format('Ym')];foreach([$local->setTime(0,0)->setTimezone(new DateTimeZone('UTC'))->format('Ym'),$local->modify('+5 days')->setTime(23,59)->setTimezone(new DateTimeZone('UTC'))->format('Ym')]as$month)if(!in_array($month,$months,true))$months[]=$month;
+ $local=$now->setTimezone(new DateTimeZone('Europe/Istanbul'));$months=[$local->format('Ym')];foreach([$local->setTime(0,0)->setTimezone(new DateTimeZone('UTC'))->format('Ym'),$local->modify('+7 days')->setTime(23,59)->setTimezone(new DateTimeZone('UTC'))->format('Ym')]as$month)if(!in_array($month,$months,true))$months[]=$month;
  foreach($months as$i=>$month)foreach($codes as$league=>$code){
   if(!isset($cfg['leagues'][$league])&&!($cfg[$league.'_enabled']??false))continue;
   $key=($i?'live-next/':'live/').$league;$year=(int)substr($month,0,4)-((int)substr($month,4,2)<7?1:0);
@@ -44,6 +44,11 @@ function pp_espn_month(array $doc,array $job):array {
    $row['score']=['ft'=>[(int)$h,(int)$a]];
   }
   $rows=pp_normalize(['matches'=>[$row]],$job['league'],$job['season'],$job['meta'],$job['url']);if(count($rows)!==1)throw new RuntimeException('Invalid live fixture');$m=$rows[0];
+  foreach (array_merge([$c['series']['summary']??'', $e['season']['slug']??''],array_column($c['notes']??[],'headline')) as $label) {
+   if (!is_string($label) || !function_exists('fr_stage') || !($stage=fr_stage($label,false))) continue;
+   if ($stage['leg'] !== null) {$m['reviewStage']=$stage;break;}
+   $m['videoStage'] ??= $stage;
+  }
   $m['id']=substr(hash('sha256','espn|'.$job['league'].'|'.$id),0,24);$m['providerMatchId']=$id;$m['espnEventId']=$id;foreach(['home','away']as$side)if(isset($sides[$side]['team']['id']))$m[$side]['espnId']=(string)$sides[$side]['team']['id'];$m['source']=['name'=>'ESPN','url'=>$job['url'],'providerMatchId'=>$id,'license'=>'provider-terms'];if(!empty($job['observedAt'])&&($status['state']??'')==='pre'&&!empty($c['odds'])){try{$observed=new DateTimeImmutable($job['observedAt']);$marketOdds=$c['odds'];foreach($marketOdds as&$price){if(!isset($price['homeTeamOdds'])&&isset($price['moneyline'])){$money=$price['moneyline'];$converted=[];$valid=true;foreach(['home','draw','away']as$side){$v=$money[$side]['close']??null;if(!is_array($v)||!isset($v['odds'])){$valid=false;break;}$tracking=$v['link']['tracking']['tags']??[];if(isset($tracking['gameId'])&&(string)$tracking['gameId']!==$id){$valid=false;break;}if(isset($tracking['betSide'])&&$tracking['betSide']!==$side){$valid=false;break;}$converted[$side]=$v['odds'];}if($valid){$price['homeTeamOdds']=['team'=>['id'=>(string)($sides['home']['team']['id']??'')],'moneyLine'=>$converted['home']];$price['awayTeamOdds']=['team'=>['id'=>(string)($sides['away']['team']['id']??'')],'moneyLine'=>$converted['away']];$price['drawOdds']=['moneyLine'=>$converted['draw']];}}}unset($price);$marketDoc=['header'=>['id'=>$id,'competitions'=>[$c]],'odds'=>$marketOdds];$extra=pp_analysis_summary($marketDoc,$m,$observed);if($extra['marketOdds'])$m['marketSnapshot']=['odds'=>$extra['marketOdds'],'provider'=>$extra['marketProvider'],'capturedAt'=>$observed->format(DATE_ATOM),'eventId'=>$id];}catch(Throwable $e){}}$m['providerStatus']=$status['name']??'unknown';$m['scheduleProvisional']=!($c['timeValid']??true);$out[]=$m;$ids[$id]=true;
  }
  $calendar=in_array($job['league'],['unl','intl'],true)?[]:($doc['leagues'][0]['calendar']??[]);foreach($calendar as$day)if(is_string($day)&&substr(str_replace('-','',$day),0,6)===$job['month']){
@@ -68,8 +73,22 @@ function pp_overlay_live(array $all,array $sources,array $jobs,array $checks):ar
  $byPair=[];foreach($all as$id=>$m)$byPair[pp_fixture_identity($m)][]=$id;
  // Explicit provider job order: ESPN monthly first, official TFF schedule last.
  foreach($jobs as$key=>$job){if(!in_array($job['format'],['espn-month','tff-week'],true)||!isset($sources[$key]))continue;
-  foreach($sources[$key]['matches']as$m){$identity=pp_fixture_identity($m);$candidates=$byPair[$identity]??[];$id=count($candidates)===1?$candidates[0]:$m['id'];
-   if(count($candidates)>1){$nearest=null;$gap=PHP_INT_MAX;foreach($candidates as$c){$g=abs(strtotime($all[$c]['date'])-strtotime($m['date']));if($g<$gap){$nearest=$c;$gap=$g;}}if($gap<28*86400)$id=$nearest;}
+  foreach($sources[$key]['matches']as$m){$identity=pp_fixture_identity($m);$candidates=$byPair[$identity]??[];
+   $cup=in_array($m['competitionId'],['ucl','uel','uecl'],true);
+   $sameEvent=array_values(array_filter($candidates,fn($key)=>!empty($m['espnEventId'])&&
+     (string)$m['espnEventId']===(string)($all[$key]['espnEventId']??'')));
+   if($cup&&!$sameEvent){
+    $candidates=array_values(array_filter($candidates,fn($key)=>empty($all[$key]['espnEventId'])&&
+      abs(strtotime($all[$key]['kickoff']??$all[$key]['date'])-strtotime($m['kickoff']??$m['date']))<=36*3600));
+   }
+   $id=$sameEvent[0]??(count($candidates)===1?$candidates[0]:$m['id']);
+   if(!$cup&&!$sameEvent&&count($candidates)>1){$nearest=null;$gap=PHP_INT_MAX;foreach($candidates as$c){$g=abs(strtotime($all[$c]['date'])-strtotime($m['date']));if($g<$gap){$nearest=$c;$gap=$g;}}if($gap<28*86400)$id=$nearest;}
+   $prior=$all[$id]??[];
+   if(function_exists('fr_video_week')&&($week=fr_video_week($prior)))$m['seasonRound']??=$week;
+   if(function_exists('fr_stage')&&($stage=$prior['reviewStage']??fr_stage($prior['round']??'',false)??$prior['videoStage']??null)){
+    if($stage['leg']!==null&&(!isset($m['videoStage'])||$m['videoStage']['stage']===$stage['stage']))$m['reviewStage']??=$stage;
+    $m['videoStage']??=$stage;
+   }
    $m['id']=$id;$m['source']['fetchedAt']=$sources[$key]['fetchedAt'];$m['source']['cached']=!in_array($checks[$key]['status']??'',['ok','recent'],true);
    if($job['format']==='tff-week'&&isset($all[$id])){if(isset($all[$id]['espnEventId']))$m['espnEventId']=$all[$id]['espnEventId'];foreach(['home','away']as$side)if(isset($all[$id][$side]['espnId']))$m[$side]['espnId']=$all[$id][$side]['espnId'];if(isset($all[$id]['marketSnapshot']))$m['marketSnapshot']=$all[$id]['marketSnapshot'];$m['result']=$all[$id]['result'];$m['resultSource']=$all[$id]['resultSource']??$all[$id]['source'];}
    $all[$id]=$m;if(!in_array($id,$byPair[$identity]??[],true))$byPair[$identity][]=$id;
@@ -81,8 +100,17 @@ function pp_overlay_live(array $all,array $sources,array $jobs,array $checks):ar
 // Restore a short, verified schedule while the hosting provider gets HTTP 403.
 // A current provider fixture, an existing score, or a cancellation wins over the snapshot.
 function pp_live_schedule_recovery(array $state,DateTimeImmutable $now):array {
- static $seed=null;
- $seed??=pp_read(__DIR__.'/../assets/espn-fixture-window-v291.json');
+ static $legacy=null,$pt=null;
+ $legacy??=pp_read(__DIR__.'/../assets/espn-fixture-window-v291.json');
+ $pt??=pp_read(__DIR__.'/../assets/pt-window.json');
+ $state=pp_merge_window(pp_merge_window($state,$now,$legacy),$now,$pt);
+ $window=pp_read(__DIR__.'/../assets/fixtures-v417.json');
+ foreach($window['matches']??[] as $index=>$fixture){
+  if(isset($state['matches'][$fixture['id']]))unset($window['matches'][$index]);
+ }
+ return pp_merge_window($state,$now,$window);
+}
+function pp_merge_window(array $state,DateTimeImmutable $now,array $seed):array{
  $at=strtotime($seed['generatedAt']??'');
  $age=$at?$now->getTimestamp()-$at:PHP_INT_MAX;
  if($age<0||$age>7*86400)return $state;

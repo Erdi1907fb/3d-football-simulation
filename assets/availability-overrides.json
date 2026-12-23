@@ -9,6 +9,93 @@
       "status": "unavailable",
       "source": "user-report",
       "note": "Kullanıcının sakatlık bildirimi; dönüş tarihi doğrulanmadı. Resmi maç kadrosu önceliklidir."
+    },
+    {
+      "team": "Trabzonspor",
+      "opponent": "Jablonec",
+      "competitionId": "uecl",
+      "name": "Okay Yokuşlu",
+      "aliases": [
+        "O. Yokuşlu"
+      ],
+      "from": "2026-12-10",
+      "until": "2026-12-10",
+      "status": "unavailable",
+      "source": "Habertürk",
+      "note": "Trabzonspor–Jablonec maçında statü gereği kadroda yer alamıyor."
+    },
+    {
+      "team": "Trabzonspor",
+      "opponent": "Jablonec",
+      "competitionId": "uecl",
+      "name": "Mehmet Umut Nayir",
+      "aliases": [
+        "Umut Nayir",
+        "U. Nayir",
+        "M. Umut Nayir"
+      ],
+      "from": "2026-12-10",
+      "until": "2026-12-10",
+      "status": "unavailable",
+      "source": "Habertürk",
+      "note": "Trabzonspor–Jablonec maçında statü gereği kadroda yer alamıyor."
+    },
+    {
+      "team": "Trabzonspor",
+      "opponent": "Jablonec",
+      "competitionId": "uecl",
+      "name": "Metehan Mimaroğlu",
+      "aliases": [
+        "M. Mimaroğlu"
+      ],
+      "from": "2026-12-10",
+      "until": "2026-12-10",
+      "status": "unavailable",
+      "source": "Habertürk",
+      "note": "Trabzonspor–Jablonec maçında statü gereği kadroda yer alamıyor."
+    },
+    {
+      "team": "Trabzonspor",
+      "opponent": "Jablonec",
+      "competitionId": "uecl",
+      "name": "Ali Habeşoğlu",
+      "aliases": [
+        "A. Habeşoğlu"
+      ],
+      "from": "2026-12-10",
+      "until": "2026-12-10",
+      "status": "unavailable",
+      "source": "Habertürk",
+      "note": "Trabzonspor–Jablonec maçında statü gereği kadroda yer alamıyor."
+    },
+    {
+      "team": "Trabzonspor",
+      "opponent": "Jablonec",
+      "competitionId": "uecl",
+      "name": "Cihan Çanak",
+      "aliases": [
+        "C. Çanak"
+      ],
+      "from": "2026-12-10",
+      "until": "2026-12-10",
+      "status": "unavailable",
+      "source": "Habertürk",
+      "note": "Trabzonspor–Jablonec maçında statü gereği kadroda yer alamıyor."
+    },
+    {
+      "team": "Trabzonspor",
+      "opponent": "Jablonec",
+      "competitionId": "uecl",
+      "name": "Ruslan Malinovskyi",
+      "aliases": [
+        "R. Malinovskyi",
+        "Ruslan Malinovsky"
+      ],
+      "from": "2026-12-10",
+      "until": "2026-12-10",
+      "status": "unavailable",
+      "source": "Habertürk",
+      "note": "Trabzonspor–Jablonec maçında statü gereği kadroda yer alamıyor."
     }
   ]
 }

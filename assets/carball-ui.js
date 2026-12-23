@@ -30,8 +30,45 @@ function populate(i,keep){const box=$('cbDrivers'+i),old=keep?[...box.querySelec
   if(guests.length){const g=document.createElement('optgroup');g.label=tr('Yıldızlar ve ikonlar','Stars and icons');for(const q of guests)g.append(new Option(q.name+' · '+((lang==='en'?q.teamNameEn:q.teamNameTr)||q.teamName||''),'guest:'+q.id));sel.append(g);}
   const want=old[k]&&[...sel.options].some(o=>o.value===old[k])?old[k]:def[k]?'club:'+def[k]:sel.options[k]?.value;if(want)sel.value=want;sel.onchange=invalidate;box.append(sel);}Next90SelectionOrder.bind(box.querySelectorAll('select'));}
 function playerFrom(value,i){if(value.startsWith('guest:'))return guests.find(g=>String(g.id)===value.slice(6));const p=pool(i);return[...p.xi,...p.bench,...p.out].find(q=>'club:'+q.id===value);}
-const cbFaces=new Map();function cbFace(p){const url=p?.portrait||p?.photo||p?.image||null;if(!url)return null;let im=cbFaces.get(url);if(!im){im=new Image();im.decoding='async';im.src=url;cbFaces.set(url,im);}return im.complete&&im.naturalWidth?im:null;}
-function invalidate(){playing=false;contest=null;$('cbPlay').disabled=true;$('cbExport').disabled=true;$('cbSeek').disabled=true;status(tr('Seçim değişti. Maçı yeniden hazırla.','Selection changed. Prepare the match again.'));}
+const cbFaces=new Map();
+let cbPortraits;
+function loadPortraitCatalog(){
+ if(!cbPortraits)cbPortraits=fetch('assets/faces/player-portraits.json?v=369').then(r=>r.ok?r.json():{}).then(r=>{
+  const byPerson=new Map();
+  for(const p of Object.values(r.players||{}))if(p.dateOfBirth&&p.path){
+   const key=nmKey(p.name)+'|'+p.dateOfBirth;
+   const paths=byPerson.get(key)||new Set();paths.add(p.path);byPerson.set(key,paths);
+  }
+  return {byId:r.players||{},byPerson};
+ }).catch(()=>{cbPortraits=null;return {byId:{},byPerson:new Map()};});
+ return cbPortraits;
+}
+function cbLoadFace(url){
+ return new Promise(resolve=>{
+  const image=new Image();
+  let timer;
+  const done=result=>{clearTimeout(timer);image.onload=image.onerror=null;resolve(result);};
+  image.onload=()=>done(image.naturalWidth?image:null);
+  image.onerror=()=>done(null);
+  timer=setTimeout(()=>done(null),3500);
+  image.src=url;
+ });
+}
+async function cbPrepareFaces(game){
+ cbFaces.clear();
+ if(!game.goals.length)return;
+ const {byId,byPerson}=await loadPortraitCatalog();
+ const scorers=new Set(game.goals.map(g=>game.cars[g.own?g.ownBy:g.scorer]?.player).filter(Boolean));
+ await Promise.all([...scorers].map(async p=>{
+  const id=String(p.id||'');
+  const person=p.dateOfBirth?byPerson.get(nmKey(p.name)+'|'+p.dateOfBirth):null;
+  const known=byId[id]?.path||(person?.size===1?[...person][0]:null);
+  const urls=[...new Set([known,p.portrait,p.photo,p.image].filter(Boolean))];
+  for(const url of urls){const face=await cbLoadFace(url);if(face){cbFaces.set(p,face);return;}}
+ }));
+}
+function cbFace(p){return cbFaces.get(p)||null;}
+function invalidate(){playing=false;contest=null;$('cbPlay').disabled=true;$('cbExport').disabled=true;$('cbSeek').disabled=true;status(tr('Seçim değişti. Maçı yeniden hazırla.','Selection changed. Prepare the match again.'));refreshPost?.();}
 // ---------------------------------------------------------------- extras (match of the week: latest analysed squads)
 function applyExtras(){if(!params.get('extras'))return;try{extras=JSON.parse(sessionStorage.getItem('next90.matchExtras')||'null');}catch{extras=null;}if(!extras)return;
  for(const side of['home','away']){const latest=extras[side],reg=registry.teams[String(latest?.id||'')];if(!reg?.team||!(latest.players||[]).length)continue;const all=[...reg.team.players,...(reg.team.bench||[])],find=p=>all.find(x=>String(x.id)===String(p.id))||all.find(x=>nmKey(x.name)===nmKey(p.name))||{id:String(p.id),name:p.name,number:p.number??null,roles:[p.slot?.role||p.position||'CM'],naturalRoles:[p.slot?.role||p.position||'CM']};
@@ -85,8 +122,8 @@ function sizeFor(w,h){screen.width=w;screen.height=h;glCanvas.width=w;glCanvas.h
 // ---------------------------------------------------------------- audio
 const hitSamples=Next90CarBallAudio.samples;
 const bufferOf=(ac,data)=>{const b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);return b;};
-function audioEvents(){const out=[];for(const e of contest.events){const v=timeline.toVideo(e.at);if(v==null)continue;if(e.type==='kickoff')out.push({at:v+Math.max(0,(e.wait??3)-.1),type:'penalty',audioKey:'whistleRestart',audioGain:.6});else if(e.type==='touch'&&e.power!=='touch')out.push({at:v,type:'kick',audioKey:'hit',audioGain:clamp(e.speed/40,.25,1)});else if(e.type==='post')out.push({at:v,type:'post',audioKey:'clang',audioGain:.8});else if(e.type==='goal')out.push({at:v,type:'goal'});else if(e.type==='fulltime')out.push({at:v,type:'fulltime',audioKey:'whistleRestart',audioGain:.8});else if(e.type==='celebrate')out.push({at:v+.4,type:'goal'});}/* V287 supportive crowd bed under hits/posts/goals */const sorted=out.sort((a,b)=>a.at-b.at);for(const e of sorted)e.audioProfile={ambient:'carCrowd'};return sorted;}
-async function ensureAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();for(const key of['goal','ambient','whistleRestart']){const raw=window.PULSE_AUDIO?.[key];if(raw)try{buffers[key]=await audio.decodeAudioData(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer);}catch{}}buffers.hit=bufferOf(audio,hitSamples(audio.sampleRate));if(window.Next90CrossbarSound)buffers.clang=window.Next90CrossbarSound.buffer(audio);}catch{audio=null;}}
+function audioEvents(){const out=[];for(const e of contest.events){const v=timeline.toVideo(e.at);if(v==null)continue;const whistle=Next90CarBallAudio.whistleCue({...e,at:v});if(whistle)out.push(whistle);else if(e.type==='touch'&&e.power!=='touch')out.push({at:v,type:'kick',audioKey:'hit',audioGain:clamp(e.speed/40,.25,1)});else if(e.type==='post')out.push({at:v,type:'post',audioKey:'clang',audioGain:.8});else if(e.type==='goal')out.push({at:v,type:'goal'});else if(e.type==='celebrate')out.push({at:v+.4,type:'goal'});}/* V287 supportive crowd bed under hits/posts/goals */const sorted=out.sort((a,b)=>a.at-b.at);for(const e of sorted)e.audioProfile={ambient:'carCrowd'};return sorted;}
+async function ensureAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();for(const key of['goal','ambient','whistleStart','whistleFull']){const raw=window.PULSE_AUDIO?.[key];if(raw)try{buffers[key]=await audio.decodeAudioData(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer);}catch{}}buffers.hit=bufferOf(audio,hitSamples(audio.sampleRate));if(window.Next90CrossbarSound)buffers.clang=window.Next90CrossbarSound.buffer(audio);}catch{audio=null;}}
 function crowdBed(ac,src,gain){const b=ac.createBuffer(src.numberOfChannels,src.length,src.sampleRate);for(let c=0;c<src.numberOfChannels;c++){const a=src.getChannelData(c),o=b.getChannelData(c);for(let i=0;i<a.length;i++)o[i]=a[i]*gain;}return b;}
 let bed=null;function crowdPreview(on){if(bed&&(!on||!playing)){try{bed.s.stop();}catch{}bed=null;}if(on&&playing&&!bed&&audio&&buffers.ambient&&$('cbSound').checked){const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffers.ambient;s.loop=true;g.gain.value=.3;s.connect(g);g.connect(audio.destination);s.start();bed={s,g};}}
 function playSound(e){if(!$('cbSound').checked||!audio)return;const key=e.audioKey||(e.type==='goal'?'goal':null),b=buffers[key];if(!b)return;const s=audio.createBufferSource(),g=audio.createGain();s.buffer=b;g.gain.value=(e.audioGain??.4)*(key==='goal'?.5:.7);s.connect(g);g.connect(audio.destination);s.start();}
@@ -95,17 +132,18 @@ function playSound(e){if(!$('cbSound').checked||!audio)return;const key=e.audioK
 function wantedScore(){if($('cbScoreMode').value!=='set')return null;return[0,1].map(i=>Math.max(0,Math.min(12,Math.round(Number($('cbGoals'+i).value)||0))));}
 function scoreLimits(){const max=C.maxGoals(Number($('cbSeconds').value)||120);for(const i of[0,1])$('cbGoals'+i).max=String(max);$('cbScoreBox').hidden=$('cbScoreMode').value!=='set';$('cbScoreNote').textContent=tr('Bu sürede toplam en fazla '+max+' gol.','At most '+max+' goals in total at this length.');}
 async function scriptedOptions(base,target){const it=C.scriptSearch(base,target);let v=it.next(),last=0;while(!v.done){if(performance.now()-last>120){status(tr('İstenen skor için maç kuruluyor… ','Building the match for the chosen score… ')+(v.value.goal<v.value.of?tr('gol ','goal ')+(v.value.goal+1)+'/'+v.value.of:tr('son bölüm','final stretch'))+' · '+tr('deneme ','try ')+v.value.tries);await new Promise(r=>setTimeout(r,0));last=performance.now();}v=it.next();}return v.value;}
-async function prepare(){if(busy)return;playing=false;setBusy(true);try{const sides=[0,1].map(i=>{const e=registry.teams[$('cbTeam'+i).value];return{name:e?.name||'',strength:e?.strength,players:[...$('cbDrivers'+i).querySelectorAll('select')].map(s=>playerFrom(s.value,i)).filter(Boolean)};});
+const refreshPost=window.Next90StudioSharing?.mountSimulation($('cbStatus'),()=>contest?{mode:'carball',groups:[teamsInfo.map(t=>t.name)]}:null);
+async function prepare(){if(busy)return;refreshPost?.(false);playing=false;setBusy(true);try{const sides=[0,1].map(i=>{const e=registry.teams[$('cbTeam'+i).value];return{name:e?.name||'',strength:e?.strength,players:[...$('cbDrivers'+i).querySelectorAll('select')].map(s=>playerFrom(s.value,i)).filter(Boolean)};});
  if(sides.some(s=>s.players.length<perSide()))return status(tr('Her taraf için sürücü seç.','Choose drivers for both sides.'));const ids=sides.flatMap(s=>s.players.map(p=>String(p.id)));if(new Set(ids).size!==ids.length)return status(tr('Aynı oyuncu iki kez seçilemez.','The same player cannot be chosen twice.'));
  status(tr('Maç oynanıyor…','Simulating the match…'));await new Promise(r=>setTimeout(r,30));const seed=crypto.getRandomValues(new Uint32Array(1))[0];
  const base={seed,perSide:perSide(),seconds:Number($('cbSeconds').value)||120,sides,allowDraw:true},want=wantedScore();
  if(want&&want[0]+want[1]>C.maxGoals(base.seconds))return status(tr('Bu süre için çok gol: toplam en fazla '+C.maxGoals(base.seconds)+'.','Too many goals for this length: at most '+C.maxGoals(base.seconds)+' in total.'));
  const plan=want?await scriptedOptions(base,want):base;if(!plan)return status(tr('Bu skor bu sürede kurulamadı; süreyi uzat ya da tekrar dene.','This score could not be built in this time; make the match longer or try again.'));
- contest=C.create(plan);for(const g of contest.events||[])if(g.type==='goal')cbFace(g.own?contest.cars[g.ownBy]?.player:contest.cars[g.scorer]?.player);timeline=buildTimeline(contest,{replayRate:1});cameraPlan=Next90CarBallCamera.create(contest);
+ contest=C.create(plan);const readyFaces=cbPrepareFaces(contest);timeline=buildTimeline(contest,{replayRate:1});cameraPlan=Next90CarBallCamera.create(contest);
  const pair=[0,1].map(i=>catalogTeam(i));applyKits();teamsInfo=sides.map((s,i)=>({name:pair[i]?.name||s.name}));
- crests=await Promise.all(pair.map(t=>new Promise(resolve=>{if(!t?.logo)return resolve(null);const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=t.logo;})));
+ [crests]=await Promise.all([Promise.all(pair.map(t=>new Promise(resolve=>{if(!t?.logo)return resolve(null);const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=t.logo;}))),readyFaces]);
  view?.dispose();view=View.create(glCanvas,contest,{kits,fanKits,crests,teams:pair,crowd:$('cbCrowd').value,weather:$('cbWeather').value});await view.ready;if(view.kitInfo?.failed?.length)throw Error(tr('Forma yüklenemedi. Tekrar hazırla.','Kit could not load. Prepare again.'));sizeFor(1080,1920);clock=0;playing=false;$('cbPlay').disabled=false;$('cbExport').disabled=false;$('cbSeek').disabled=false;$('cbSeed').value='NEXT90-CB-'+seed.toString(36).toUpperCase();
- updateDuration();status(tr('Hazır: ','Ready: ')+teamsInfo[0].name+' '+contest.score.join('–')+' '+teamsInfo[1].name+tr(' · Oynat’a bas.',' · Press play.'));draw(0);}catch(e){contest=null;throw e;}finally{setBusy(false);}}
+ updateDuration();refreshPost?.();status(tr('Hazır: ','Ready: ')+teamsInfo[0].name+' '+contest.score.join('–')+' '+teamsInfo[1].name+tr(' · Oynat’a bas.',' · Press play.'));draw(0);}catch(e){contest=null;throw e;}finally{setBusy(false);}}
 function setBusy(value){busy=value;for(const e of document.querySelectorAll('select,input,#cbBuild,#cbPlay,#cbExport'))e.disabled=value;if(!value)for(const id of['cbPlay','cbExport','cbSeek'])$(id).disabled=!contest;}
 // ---------------------------------------------------------------- preview loop
 function animate(now){try{if(playing&&contest&&!busy){if(last){const prev=clock;clock=Math.min(timeline.total,clock+Math.min(.1,(now-last)/1000));if(soundLast!=null)for(const e of audioEvents())if(e.at>prev&&e.at<=clock)playSound(e);soundLast=clock;draw(clock);if(clock>=timeline.total)playing=false;}last=now;}else last=0;if(bed&&!playing)crowdPreview(false);}catch(e){playing=false;status(tr('Ön izleme durdu: ','Preview stopped: ')+(e.message||e));console.error(e);}requestAnimationFrame(animate);}requestAnimationFrame(animate);
@@ -113,7 +151,7 @@ function animate(now){try{if(playing&&contest&&!busy){if(last){const prev=clock;
 async function exportVideo(){if(busy||!contest)return;playing=false;setBusy(true);controller=new AbortController();let ac=null;if($('cbSound').checked){try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.().catch(()=>{});}catch{ac=null;}}
  $('cbVideo').hidden=true;$('cbDownload').hidden=true;$('cbShare').hidden=true;$('cbCancel').hidden=false;$('cbExport').disabled=true;if(url){URL.revokeObjectURL(url);url=null;}
  try{status(tr(SekmeVideo.quality()+'p / 60 FPS video hazırlanıyor…','Preparing '+SekmeVideo.quality()+'p / 60 FPS video…'));{const r=SekmeVideo.size(SekmeVideo.quality());sizeFor(r.width,r.height);}/* V311 */motionBlur=$('cbBlur')?.checked?{samples:5,window:.5*(Number($('cbSpeed').value)||1)/60}:null;const bufs={};let withAudio=!!ac;if(ac){try{await ac.resume();}catch{}if(ac.state!=='running')withAudio=false;}
-  if(withAudio){for(const key of['ambient','goal','miss','whistleRestart']){const raw=window.PULSE_AUDIO?.[key];if(raw)try{bufs[key]=await ac.decodeAudioData(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer);}catch{}}bufs.whistleStart=bufs.whistleRestart;if(bufs.ambient)bufs.carCrowd=crowdBed(ac,bufs.ambient,.8);bufs.hit=bufferOf(ac,hitSamples(ac.sampleRate));if(window.Next90CrossbarSound)bufs.clang=window.Next90CrossbarSound.buffer(ac);}
+  if(withAudio){for(const key of['ambient','goal','miss','whistleStart','whistleFull']){const raw=window.PULSE_AUDIO?.[key];if(raw)try{bufs[key]=await ac.decodeAudioData(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer);}catch{}}if(bufs.ambient)bufs.carCrowd=crowdBed(ac,bufs.ambient,.8);bufs.hit=bufferOf(ac,hitSamples(ac.sampleRate));if(window.Next90CrossbarSound)bufs.clang=window.Next90CrossbarSound.buffer(ac);}
   const job={downloadName:'next90sim-CarFootball-'+contest.seed+'.mp4',canvas:screen,duration:timeline.total,speed:Number($('cbSpeed').value)||1,score:contest.score,orientation:'portrait',quality:SekmeVideo.quality(),fps:60,withAudio,audioBuffers:bufs,audioContext:ac,forceNative:false,signal:controller.signal,events:audioEvents(),draw:t=>draw(t),isCut:()=>false,onProgress:p=>status(tr('Video hazırlanıyor · ','Preparing video · ')+Math.round(p*100)+'%')};if($('cbSoftware').checked)job.encodingConfig={software:true,width:screen.width,height:screen.height};
   let produced;try{produced=await SekmeVideo.create(job);}catch(error){if(error.name==='AbortError'||job.encodingConfig?.software||!SekmeVideo.useSoftware?.(window,'1080'))throw error;status(tr('Hızlı kodlayıcı yok; yazılım kodlayıcıyla tamamlanıyor…','Fast encoder unavailable; completing with the software encoder…'));produced=await SekmeVideo.create({...job,encodingConfig:{software:true,width:screen.width,height:screen.height}});}
   result=produced;url=SekmeVideo.resultUrl(result);$('cbVideo').src=url;$('cbVideo').hidden=false;$('cbDownload').href=url;$('cbDownload').download='next90sim-CarFootball-'+contest.seed+'-'+Number($('cbSpeed').value).toFixed(1)+'x.'+result.extension;$('cbDownload').hidden=false;$('cbShare').hidden=false;status(tr('Video hazır. iPhone’da Kaydet paylaşım menüsünü açar.','Video ready. On iPhone, Save opens the share sheet.'));}
@@ -130,7 +168,7 @@ $('cbSpeedLabel').textContent=tr('İndirme için video hızı','Video speed for 
 $('cbFormat').onchange=()=>{for(const i of[0,1])populate(i,true);invalidate();};
 for(const [id,opts] of[['cbFormat',[1,2,3,4,5].map(n=>[n,n+'v'+n])],['cbSeconds',[[60,tr('1 dakika','1 minute')],[90,tr('1,5 dakika','1.5 minutes')],[120,tr('2 dakika','2 minutes')],[180,tr('3 dakika','3 minutes')]]],['cbCamera',[['broadcast',tr('Yayın · yakın aksiyon','Broadcast · close action')],['high',tr('Kuşbakışı · yakın takip','Bird’s eye · close follow')],['side',tr('Yan tribün · yakın takip','Side stand · close follow')]]],['cbWeather',[['clear',tr('Açık hava','Clear')],['rain',tr('Yağmurlu','Rain')],['snow',tr('Karlı','Snow')]]],['cbCrowd',[['home',tr('1. takımın sahası · ev sahibi çoğunlukta, deplasman bölümü','Side 1 at home · home majority, away section')],['away',tr('2. takımın sahası · ev sahibi çoğunlukta, deplasman bölümü','Side 2 at home · home majority, away section')],['equal',tr('Tarafsız saha · eşit bölüm','Neutral venue · equal sections')]]]])for(const [v,t] of opts)$(id).add(new Option(t,v));
 $('cbFormat').value='2';$('cbSeconds').value='120';$('cbScoreMode').innerHTML='';for(const [v,l] of[['free',tr('Serbest (maç kendi akışında)','Free (the match decides)')],['set',tr('İstediğim skor','Chosen score')]]){const o=document.createElement('option');o.value=v;o.textContent=l;$('cbScoreMode').append(o);}$('cbScoreMode').onchange=scoreLimits;$('cbSeconds').addEventListener('change',scoreLimits);scoreLimits();$('cbCrowd').value=params.get('extras')?'home':'equal';/* V272: match of the week is played at the home side's ground */
-(async()=>{try{status(tr('Takımlar yükleniyor…','Loading teams…'));registry=await(await fetch('assets/club-rosters-v75.json?v=180')).json();for(const e of Object.values(registry.teams))if(e.national&&window.SekmeCatalog?.localName)e.name=SekmeCatalog.localName(e.catalogId,lang);applyExtras();
+(async()=>{try{status(tr('Takımlar yükleniyor…','Loading teams…'));registry=await(await fetch('assets/club-rosters-v75.json?v=180')).json();await window.next90CupRosters?.(registry);for(const e of Object.values(registry.teams))if(e.national&&window.SekmeCatalog?.localName)e.name=SekmeCatalog.localName(e.catalogId,lang);applyExtras();
  try{const g=await(await fetch('assets/penalty-guests.json?v=108')).json();guests=Array.isArray(g.players)?g.players:[];}catch{guests=[];}
  for(const i of[0,1]){const sel=$('cbTeam'+i);for(const[id,t]of Object.entries(registry.teams).sort((a,b)=>a[1].name.localeCompare(b[1].name)))sel.add(new Option(t.name,id));const want=params.get(i?'away':'home');sel.value=want&&registry.teams[want]?want:i?'432':'436';if(!registry.teams[sel.value])sel.selectedIndex=i;populate(i);populateKits(i);sel.onchange=()=>{populate(i);populateKits(i);invalidate();};}
  await prepare();}catch(e){status(e.message);console.error(e);}})();

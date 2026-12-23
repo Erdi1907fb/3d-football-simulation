@@ -3,6 +3,15 @@ var Next90BP=typeof Next90Proportions!=='undefined'?Next90Proportions:typeof req
 'use strict';
 const CelebrationPack=globalThis.Next90CelebrationPack||(typeof module==='object'&&module.exports?require('./celebration-pack.js'):null);
 const SUB_EXCHANGE_X=-2.1;const stepVec=new T.Vector3(),spinQ=new T.Quaternion(),spinAxis=new T.Vector3();
+// Clear the arriving player first. Use the pitch-side lane past both
+// the fourth official (-3.35,35.55) and the review screen (0,35.8).
+function substitutionRoute(team,incoming,duration){
+ const x=SUB_EXCHANGE_X;
+ if(incoming)return [[0,x-.3,35.15],[.65,x-.3,35.15],[1.05,x-.3,34.35],[1.55,x-.3,34.35],[duration,x-.3,27.2]];
+ const side=team?1:-1;
+ return [[0,x+.3,31.1],[1.05,x+.3,34],[1.55,x+.3,34],[1.88,x+.3,34.52],
+   [2.55,team?1.6:-4.65,34.52],[3.02,side*(team?3.65:6.15),35.62],[duration,side*9.7,37]];
+}
 const Weather=globalThis.Next90Weather||(typeof module==='object'&&module.exports?require('./weather.js'):null);
 // V111: real boot colourways (stable per player) instead of two fixed colours.
 const BOOTS=[0x111418,0xf2f2ee,0x9cf02b,0xff4f8b,0x2f7bff,0xf2b632,0xe83a3a,0x1fd1c1,0xff7a1a,0x6b3cf0];const GLOVES=[0xf4f4f0,0x9cf02b,0xff7a1a,0x2f7bff,0xff4f8b,0x111418];function gloveColour(identity,team){const k=String(identity?.id??identity?.name??team);let h=40503;for(const c of k)h=Math.imul(h^c.charCodeAt(0),2654435761);return GLOVES[(h>>>0)%GLOVES.length];}
@@ -365,7 +374,7 @@ if(!options.penaltyCrowd){
   const bench=options.lineups?.[team]?.bench,count=Array.isArray(bench)?Math.min(15,bench.length):7;
   for(let i=0;i<count;i++){
    const row=Math.floor(i/8),x=cx-5.25+(i%8)*1.5,z=38.3+row*1.2;box(stadium,.82,.13,.65,teams[stadiumTeam].primary,x,.58,z);box(stadium,.82,.80,.10,teams[stadiumTeam].primary,x,1.01,z+.35);
-   const item=addSideline(team,12+i,'substitute',x,z,bench?.[i]);item.warmupSlot=i>=count-3?i-(count-3):null;
+   const item=addSideline(team,12+i,'substitute',x,z,bench?.[i]);item.seat=i;item.warmupSlot=i>=count-3?i-(count-3):null;
   }
   const manager=options.lineups?.[team]?.coach,coach=addSideline(team,22,'coach',cx,35.8,{id:'coach:'+teams[team].id,name:manager?.name||'Coach',staffRole:'manager'});if(options.competitionAwards)for(let j=0;j<2;j++){const tech=addSideline(team,23+j,'technical',cx+2+j,36.2,{id:'generic-technical:'+team+':'+j,name:'Technical staff',staffRole:'technical'});badge(tech.actor.waist,team,.09,.12,-.10,.42,.181);}coach.actor.root.scale.setScalar(1.10);badge(coach.actor.waist,team,.09,.12,-.10,.42,.181);box(coach.actor.waist,.025,.45,.014,teams[team].secondary,0,.30,.17);
  }
@@ -442,7 +451,7 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
  // Broadcast cameras stay below the roof line and inside the occupied bowl.
  // Framing compensates with a bounded field of view instead of moving outside.
  function keepInterior(state,critical=[]){
-  if(state.pregame?.ceremony){scene.userData.interiorCamera={active:false};return;}
+  if(state.pregame?.ceremony||state.substitution){scene.userData.interiorCamera={active:false};return;}
   if(scene.userData.setPieceCamera?.critical)critical=[...critical,...scene.userData.setPieceCamera.critical];
   if(scene.userData.offsideCamera?.critical)critical=[...critical,...scene.userData.offsideCamera.critical];
   const aim=camera.userData.framingAim?.clone()||new T.Vector3(state.ball.x,.8,state.ball.z);
@@ -585,7 +594,17 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
    if(p.missed&&!p.celebrate){const q=p.missed;a.head.rotation.x=-.22*q;a.arms.forEach((arm,k)=>{arm.shoulder.rotation.x=-2*q;arm.shoulder.rotation.z=(k?1:-1)*.20*q;arm.elbow.rotation.x=-1.7*q;});}
    if(p.kicking){const pose=Motion.begin(a,'kick'),q=p.kickPhase,contact=.22/.52,u=Math.max(0,Math.min(1,(q-contact)/(1-contact))),swing=q<contact?.48-1.30*(q/contact)**2*(3-2*q/contact):-.82-.4*Math.sin(u*Math.PI)+.82*u*u*(3-2*u);a.legs[1].hip.rotation.x=swing;a.legs[1].knee.rotation.x=q<contact?.65*(1-q/contact):.08;a.legs[1].boot.rotation.x=q<contact?-.22:.14;a.legs[0].hip.rotation.x=-.10;a.arms[0].shoulder.rotation.z=.45*Math.sin(q*Math.PI);a.arms[1].shoulder.rotation.x=-.6*Math.sin(q*Math.PI);a.waist.rotation.y=-.30*Math.sin(q*Math.PI);a.waist.rotation.z=-.045*Math.sin(q*Math.PI);a.legs[0].knee.rotation.x=.18+.10*Math.sin(q*Math.PI);a.head.rotation.x=-.08*Math.sin(q*Math.PI);a.body.rotation.x=p.finish==='volley'?-.12:p.finish==='halfVolley'?.22:.10;if(p.finish==='halfVolley'){/* V317: half-volley -- chest over the bounce, short knee snap, toe down to keep it low */a.legs[1].knee.rotation.x=q<contact?1.05*(1-q/contact)**.7:.04;a.legs[1].boot.rotation.x=q<contact?-.38:-.10;a.legs[1].hip.rotation.x=swing*.82;a.legs[0].knee.rotation.x+=.14;a.head.rotation.x+=.10;}Motion.blend(pose,Motion.kickWeight(p));}
    if(!official)FootballClips.action(a,p,state);if(p.kicking&&p.kickFoot!=='left'){for(const key of ['hip','knee','boot']){const q=a.legs[0][key].quaternion.clone();a.legs[0][key].quaternion.copy(a.legs[1][key].quaternion);a.legs[1][key].quaternion.copy(q);}a.waist.rotation.y*=-1;a.waist.rotation.z*=-1;}
-   if(p.headingBall){a.body.position.y=p.jump||0;a.body.rotation.x=.25*Math.sin((state.physicsTime-(Number.isFinite(p.headingContact)?p.headingContact:M.SHOT))*7)-.08;a.head.rotation.x=-.18;}if(!official)FootballClips.heading?.(a,p,state);if(p.fvMove&&!official)window.Next90FootvolleyPose?.(a,p,state);if(p.wallSet){a.arms.forEach(arm=>{arm.shoulder.rotation.x=-.30;arm.elbow.rotation.x=-1.35;});a.legs.forEach(leg=>leg.knee.rotation.x=.10);}if(Number.isFinite(p.throwIn)){/* V317 throw-in: both hands over the head, the ball taken back behind it, then whipped forward; feet stay planted */const w=Math.min(1,p.throwIn),r=Math.max(0,p.throwIn-1),f=Math.sin(Math.min(1,r*1.6)*Math.PI/2);a.arms.forEach((arm,k)=>{arm.shoulder.rotation.x=-2.55-.42*w+1.55*f;arm.shoulder.rotation.z=(k?-1:1)*.10;arm.elbow.rotation.x=-1.05-.65*w+1.55*f;});a.body.rotation.x=-.16*w*(1-f)+.20*f*(1-r*.6);a.head.rotation.x=-.12*w*(1-f)+.06*f;a.legs.forEach(leg=>{leg.knee.rotation.x+=.10+.12*w*(1-f);leg.hip.rotation.x+=-.05*w;});}if(p.wallJump){a.body.position.y=p.wallJump;a.arms.forEach(arm=>{arm.shoulder.rotation.x=-.4;arm.elbow.rotation.x=-1.1;});}if(p.aerialContest){a.body.position.y=p.aerialContest;a.arms.forEach((arm,k)=>arm.shoulder.rotation.z=(k?1:-1)*.7);}
+   if(Number.isFinite(p.headerAge)&&p.headingBall){
+    const age=p.headerAge,ease=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
+    const air=ease((age+.34)/.18)*ease((.22-age)/.16),snap=ease((age+.105)/.155);
+    a.body.position.y+=(p.jump||0)-a.body.position.y*air;
+    a.body.rotation.x+=air*(-.21+.51*snap-a.body.rotation.x);
+    a.head.rotation.x+=air*(-.17+.29*snap-a.head.rotation.x);
+    a.arms.forEach((arm,i)=>{arm.shoulder.rotation.z+=air*((i?1:-1)*(.94-.43*snap)-arm.shoulder.rotation.z);
+     arm.shoulder.rotation.x+=air*(-.39+.78*snap-arm.shoulder.rotation.x);});
+    a.legs.forEach((leg,i)=>{leg.knee.rotation.x+=air*((i?.58:.88)-leg.knee.rotation.x);
+     leg.hip.rotation.x+=air*((i?-.37:-.13)-leg.hip.rotation.x);});
+   }else if(p.headingBall){a.body.position.y=p.jump||0;a.body.rotation.x=.25*Math.sin((state.physicsTime-(Number.isFinite(p.headingContact)?p.headingContact:M.SHOT))*7)-.08;a.head.rotation.x=-.18;}if(!official)FootballClips.heading?.(a,p,state);if(p.fvMove&&!official)window.Next90FootvolleyPose?.(a,p,state);if(p.wallSet){a.arms.forEach(arm=>{arm.shoulder.rotation.x=-.30;arm.elbow.rotation.x=-1.35;});a.legs.forEach(leg=>leg.knee.rotation.x=.10);}if(Number.isFinite(p.throwIn)){/* V317 throw-in: both hands over the head, the ball taken back behind it, then whipped forward; feet stay planted */const w=Math.min(1,p.throwIn),r=Math.max(0,p.throwIn-1),f=Math.sin(Math.min(1,r*1.6)*Math.PI/2);a.arms.forEach((arm,k)=>{arm.shoulder.rotation.x=-2.55-.42*w+1.55*f;arm.shoulder.rotation.z=(k?-1:1)*.10;arm.elbow.rotation.x=-1.05-.65*w+1.55*f;});a.body.rotation.x=-.16*w*(1-f)+.20*f*(1-r*.6);a.head.rotation.x=-.12*w*(1-f)+.06*f;a.legs.forEach(leg=>{leg.knee.rotation.x+=.10+.12*w*(1-f);leg.hip.rotation.x+=-.05*w;});}if(p.wallJump){a.body.position.y=p.wallJump;a.arms.forEach(arm=>{arm.shoulder.rotation.x=-.4;arm.elbow.rotation.x=-1.1;});}if(p.aerialContest){a.body.position.y=p.aerialContest;a.arms.forEach((arm,k)=>arm.shoulder.rotation.z=(k?1:-1)*.7);}
    if(p.celebrate){
     const age=p.celebrationTime,style=a.index%3;
     if(p.celebrationStage==='run'||p.celebrationStage==='solo'&&!p.goalScorer){if(p.goalScorer){a.arms[1].shoulder.rotation.x=-1.35+Math.sin(age*5)*.16;a.arms[1].elbow.rotation.x=-1.0;a.arms[0].elbow.rotation.x=-.7;a.head.rotation.y=Math.sin(age*3)*.18;}a.head.rotation.y*=.35;}
@@ -646,7 +665,10 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
    }
    if(state.matchPresentation?.big&&p.celebrate&&p.celebrationStage==='group'&&!p.goalScorer)a.body.position.y*=1.3;
    if(p.keeper&&!p.dive&&!p.celebrate&&p.speed>.1){a.body.rotation.x=.06;a.arms.forEach((arm,k)=>{arm.shoulder.rotation.z=(k?1:-1)*.32;arm.elbow.rotation.x=-.65;});}if(p.keeperSet){const pose=Motion.begin(a,'keeperReady');// Ready-stance signature per goalkeeper: classic, low and wide, or hands high; all stay live on the toes.
- const kid=String(p.player?.id??p.playerId??p.name??p.id??''),style=[...kid].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%3,kt=state.presentationTime??state.time??0,bounce=Math.sin(kt*6.2+style)*.012,sway=Math.sin(kt*1.7+style*2)*.03;const S=[[.065,.24,.48,.48,.7],[.115,.36,.72,.64,.42],[.05,.18,.36,.3,1.2]][style];a.waist.position.y-=Next90BP.drop(S[0]+bounce);a.body.rotation.z+=sway;a.legs.forEach(l=>{l.hip.rotation.x=-S[1];l.knee.rotation.x=S[2];});a.arms.forEach((arm,k)=>{arm.shoulder.rotation.z=(k?1:-1)*S[3];arm.elbow.rotation.x=-S[4];});Motion.blend(pose,Motion.readyWeight(p,state));}if(p.dive){const q=p.dive;const full=['fullStretch','parryWide','tipOver','reflex'].includes(p.saveStyle);a.legs.forEach((l,k)=>{l.hip.rotation.x=(k?-.3:.25)*q;l.knee.rotation.x=(full?.2:.65)*q;l.boot.rotation.x=-.12*q;});const smother=p.saveStyle==='smother';a.body.rotation.z=-p.diveSide*q*(smother?.38:1.42);a.body.position.y=smother?-.16*q:.12*q+Math.sin(q*Math.PI)*.30+(1-Math.cos(1.42*q))*.34;a.head.rotation.z=p.diveSide*q*.32;a.arms.forEach(arm=>{arm.shoulder.rotation.x=-1.9*q;arm.elbow.rotation.x=-.08;});}
+ const kid=String(p.player?.id??p.playerId??p.name??p.id??''),style=[...kid].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%3,kt=state.presentationTime??state.time??0,bounce=Math.sin(kt*6.2+style)*.012,sway=Math.sin(kt*1.7+style*2)*.03;const S=[[.065,.24,.48,.48,.7],[.115,.36,.72,.64,.42],[.05,.18,.36,.3,1.2]][style];a.waist.position.y-=Next90BP.drop(S[0]+bounce);a.body.rotation.z+=sway;a.legs.forEach(l=>{l.hip.rotation.x=-S[1];l.knee.rotation.x=S[2];});a.arms.forEach((arm,k)=>{arm.shoulder.rotation.z=(k?1:-1)*S[3];arm.elbow.rotation.x=-S[4];});if(p.setLoad){a.waist.position.y-=Next90BP.drop(.042*p.setLoad);a.body.rotation.x+=.08*p.setLoad;
+  for(const leg of a.legs){leg.knee.rotation.x+=.19*p.setLoad;leg.hip.rotation.x-=.095*p.setLoad;}
+  for(const [i,arm] of a.arms.entries())arm.shoulder.rotation.z+=(i?1:-1)*.14*p.setLoad;}
+ Motion.blend(pose,Motion.readyWeight(p,state));}if(p.dive){const q=p.dive;const full=['fullStretch','parryWide','tipOver','reflex'].includes(p.saveStyle);a.legs.forEach((l,k)=>{l.hip.rotation.x=(k?-.3:.25)*q;l.knee.rotation.x=(full?.2:.65)*q;l.boot.rotation.x=-.12*q;});const smother=p.saveStyle==='smother';a.body.rotation.z=-p.diveSide*q*(smother?.38:1.42);a.body.position.y=smother?-.16*q:.12*q+Math.sin(q*Math.PI)*.30+(1-Math.cos(1.42*q))*.34;a.head.rotation.z=p.diveSide*q*.32;a.arms.forEach(arm=>{arm.shoulder.rotation.x=-1.9*q;arm.elbow.rotation.x=-.08;});}
    if(p.penaltyDive&&p.dive){a.body.position.y+=p.diveLift||0;}if(p.gesture==='wall'&&CelebrationPack)CelebrationPack.gesture(a,p);if(p.dive&&p.saveStyle==='tipOver'){a.body.rotation.z*=.45;a.body.position.y+=Math.sin(p.dive*Math.PI)*.30;a.arms[1].shoulder.rotation.x=-2.7*p.dive;}if(p.dive&&p.saveStyle==='foot'){a.body.rotation.z*=.30;a.waist.position.y-=Next90BP.drop(.14*p.dive);a.legs[1].hip.rotation.z=.7*p.dive;a.legs[1].knee.rotation.x=.08;}
    if(!official){FootballClips.goalkeeper(a,p,state);Motion.keeperRecovery(a,p,state);}
    const hold=Motion.holdWeight(p,state);if(hold){const pose=Motion.begin(a,'keeperHold');a.body.rotation.z=0;a.body.position.y=-.08;a.legs.forEach(l=>{l.hip.rotation.x=-.18;l.knee.rotation.x=.36;});Motion.blend(pose,hold);}
@@ -698,7 +720,9 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
     if(v===2){armTarget(a,1,[.12,.54,.43]);a.arms[0].shoulder.rotation.set(-.1,0,-.15);a.arms[0].elbow.rotation.x=-.25;}
     if(v===3){armTarget(a,0,[-.04,.49,.20]);armTarget(a,1,[.04,.49,.20]);}}
    if(!official)CelebrationClips.apply(a,p,state);
-   if(!official){enhancement.pose(a,p,state);Athlete?.capturedBalance?.(a,p,state);Motion.strikeApproach?.(a,p,state);Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);Motion.plantSupport?.(a,p,state);Motion.strikeContact?.(a,p);Motion.receiveContact?.(a,p,state);}
+   if(!official){enhancement.pose(a,p,state);Athlete?.capturedBalance?.(a,p,state);if(p.carryBalance){a.body.rotation.y+=p.carryBalance*.055;a.head.rotation.y-=p.carryBalance*.035;
+    a.arms.forEach((arm,i)=>arm.shoulder.rotation.z+=(i?1:-1)*Math.abs(p.carryBalance)*.10);}
+   Motion.strikeApproach?.(a,p,state);Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);Motion.plantSupport?.(a,p,state);Motion.strikeContact?.(a,p);Motion.receiveContact?.(a,p,state);}
    // Final lower-body constraint also covers crouched celebration variants.
    // Use the exact transformed sole ellipsoid, avoiding a full actor Box3 scan.
    if(p.celebrate||p.photoPose){a.root.updateMatrixWorld(true);let floor=Infinity;for(const l of a.legs){const m=l.sole.matrixWorld.elements;floor=Math.min(floor,m[13]-Math.hypot(m[1],m[5],m[9]));}if(floor<.003)a.waist.position.y+=(.003-floor)/Math.max(.2,Math.abs(a.body.matrixWorld.elements[5]));}
@@ -717,16 +741,25 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
    /* V330: real substitution routine beside the fourth official (never through the VAR station at x=0): the outgoing player
       walks to the touchline, the two slap hands, the substitute steps onto the pitch and the outgoing player turns away
       toward his own bench along the outside of the touchline. */
-   const EX=SUB_EXCHANGE_X,side=team?1:-1,keys=j?[[0,EX-.3,35.15],[.65,EX-.3,35.15],[1.05,EX-.3,34.35],[1.5,EX-.3,34.35],[3,EX-.3,30.7]]:[[0,EX+.3,31.1],[1.05,EX+.3,34.0],[1.5,EX+.3,34.0],[1.95,EX+.3+side*.8,34.75],[3,EX+.3+side*3.3,34.9]];
-   const t=Math.max(0,Math.min(3,sub.age));let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;const [t0,x0,z0]=keys[k],[t1,x1,z1]=keys[k+1],f=t1>t0?Math.max(0,Math.min(1,(t-t0)/(t1-t0))):1,x=x0+(x1-x0)*f,z=z0+(z1-z0)*f,dx=x1-x0,dz=z1-z0,moving=f>0&&f<1&&Math.hypot(dx,dz)>.05;
+   const side=team?1:-1,keys=substitutionRoute(team,j,sub.duration);
+   const t=Math.max(0,Math.min(sub.duration,sub.age));let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;const [t0,x0,z0]=keys[k],[t1,x1,z1]=keys[k+1],f=t1>t0?Math.max(0,Math.min(1,(t-t0)/(t1-t0))):1,x=x0+(x1-x0)*f,z=z0+(z1-z0)*f,dx=x1-x0,dz=z1-z0,moving=f>0&&f<1&&Math.hypot(dx,dz)>.05;
    const greet=t>=.95&&t<=1.6,heading=greet?(j?Math.PI/2:-Math.PI/2)+.35:moving?Math.atan2(dx,dz):j?Math.PI:(t<1?0:Math.atan2(side,.25));
    poseActor(a,{x,z,heading,speed:moving?Math.hypot(dx,dz)/Math.max(.01,t1-t0):0,gait:sub.age*7,lookAngle:0});
-   if(t>=1.1&&t<=1.45)armTarget(a,j?0:1,[j?-.16:.16,1.52,.24]);}
+   const pulse=Math.min(1,Math.max(0,(t-1.05)/.14),Math.max(0,(1.56-t)/.16));
+   if(pulse>0){a.root.updateWorldMatrix(true,true);const hand=a.waist.worldToLocal(new T.Vector3(SUB_EXCHANGE_X,1.18,34.17));Motion.solveArm(a,1,hand.toArray(),pulse);}
+  }
   const party=state.competitionCeremony,guestItems=options.competitionAwards&&party?.fullSquad?sidelines.filter(item=>item.team===party.winner&&['substitute','coach','technical'].includes(item.kind)&&!(item.kind==='substitute'&&state.players.some(p=>!p.dismissed&&p.team===item.team&&(String(p.playerId)===String(item.actor.root.userData.playerId)||String(p.playerId).endsWith('-'+item.actor.root.userData.playerId))))):[];scene.userData.competitionGuests=[];
   for(const item of sidelines){const {actor:a,base,kind,team,index}=item,age=goalAge,cheer=['coach','substitute'].includes(kind)&&lastGoal?.team===team&&age>=0&&(kind==='coach'||index%4!==0)&&(age<4.5+energy||supporting)&&state.phase!=='finished',important=energy>1.3;
    const guestIndex=guestItems.indexOf(item),guest=guestIndex>=0?options.competitionGuestPose?.(party,guestIndex,guestItems.length,kind):null;const partyMember=['substitute','coach','technical'].includes(kind);if(options.competitionAwards&&partyMember&&!party?.fullSquad)a.root.visible=true;if(options.competitionAwards&&party?.fullSquad&&partyMember){a.root.visible=!!guest;if(!guest){a.root.userData.competitionGuest=null;continue;}}a.root.userData.competitionGuest=guest?{...guest,kind,team,name:a.identity?.name||a.root.userData.shirtName||kind}:null;
-   if(kind==='substitute'){const onField=state.players.some(p=>p.playerId&&p.playerId===a.root.userData.playerId);a.root.scale.setScalar(onField?0:1);}
-   const warm=kind==='substitute'&&item.warmupSlot!=null&&!cheer&&state.minute>25&&state.minute<88;
+   const benchIdentity=state.lineups?.[team]?.sidelineBench?.[item.seat];
+   if(kind==='substitute'){
+    if(benchIdentity)jersey(a,benchIdentity.number,benchIdentity.id,benchIdentity);
+    const exchanging=benchIdentity?.substitutedOut&&state.substitution?.out.id===benchIdentity.id;
+    const onField=state.players.some(p=>p.playerId&&p.playerId===a.root.userData.playerId);
+    a.root.visible=!exchanging;if(exchanging)continue;
+    a.root.scale.setScalar(onField?0:1);
+   }
+   const warm=kind==='substitute'&&!benchIdentity?.substitutedOut&&item.warmupSlot!=null&&!cheer&&state.minute>25&&state.minute<88;
    let x=base.x,z=base.z,speed=0,heading=Math.PI;
    if(warm){const u=showTime*.7+index,run=Math.sin(u);x=(team?1:-1)*42+run*5;z=36.8+item.warmupSlot*.8;speed=Math.abs(Math.cos(u))*3.5;heading=Math.cos(u)>0?Math.PI/2:-Math.PI/2;}
    if(['medic','ballboy','photographer'].includes(kind))heading=Math.atan2(-x,-z);
@@ -747,8 +780,16 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
   positionCamera(state,aspect,view);const rawCamera=scene.userData.attackCamera;if(rawCamera)stabilizeCamera(state,aspect,view,rawCamera.critical,fitCamera);scene.userData.attackCamera=rawCamera;
 
 
-  if(state.substitution){camera.fov=42;camera.position.set(SUB_EXCHANGE_X-5.2,3.4,26.6);camera.lookAt(SUB_EXCHANGE_X-.6,1.3,34.4);camera.userData.framingAim=new T.Vector3(SUB_EXCHANGE_X-.6,1.3,34.4);camera.updateProjectionMatrix();camera.updateMatrixWorld();}
-  if(state.cardCut){const p=state.players[state.cardCut.actor],r=state.officials[0];if(p&&r){const x=(p.x+r.x)/2,z=(p.z+r.z)/2;camera.fov=38;camera.position.set(x-3.8,2.5,z+5.8);camera.lookAt(x,1.35,z);camera.userData.framingAim=new T.Vector3(x,1.35,z);}}
+  if(state.substitution){
+   const pair=substitutionActors[state.substitution.team].map(a=>a.root.position),board=officials[3].root.position;
+   const aim=new T.Vector3((pair[0].x+pair[1].x+board.x)/3,1.38,(pair[0].z+pair[1].z+board.z)/3);
+   camera.fov=40;camera.position.copy(aim).add(new T.Vector3(-2.8,1.8,aspect<1?-9:-7));
+   camera.lookAt(aim);camera.userData.framingAim=aim;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   const points=[...pair.map(p=>[p.x,1.85,p.z]),...pair.map(p=>[p.x,.10,p.z]),[board.x,2.55,board.z]];
+   const inverse=camera.matrixWorldInverse;let tan=Math.tan(camera.fov*Math.PI/360);
+   for(const p of points){const q=new T.Vector3(...p).applyMatrix4(inverse);if(q.z<-.1)tan=Math.max(tan,Math.abs(q.x)/(-q.z*aspect*.78),Math.abs(q.y)/(-q.z*.72));}
+   camera.fov=Math.atan(tan)*360/Math.PI;
+  }else if(state.cardCut){const p=state.players[state.cardCut.actor],r=state.officials[0];if(p&&r){const x=(p.x+r.x)/2,z=(p.z+r.z)/2;camera.fov=38;camera.position.set(x-3.8,2.5,z+5.8);camera.lookAt(x,1.35,z);camera.userData.framingAim=new T.Vector3(x,1.35,z);}}
   keepInterior(state,rawCamera?.critical);camera.updateProjectionMatrix();camera.updateMatrixWorld();press.face(camera);let smokeIndex=0;for(const e of flares){if(e.active)e.halo.quaternion.copy(camera.quaternion);for(const p of e.smoke){if(p.visible){p.quaternion.copy(camera.quaternion);p.updateMatrix();smokeBatch.setMatrixAt(smokeIndex,p.matrix);}else smokeBatch.setMatrixAt(smokeIndex,effectHidden);smokeIndex++;}}smokeBatch.visible=flares.some(e=>e.active);smokeBatch.instanceMatrix.needsUpdate=true;scene.updateMatrixWorld(true);
   for(const a of [...allVisualActors,...substitutionActors.flat()]){const detailed=actors.includes(a)||substitutionActors.some(side=>side.includes(a))||camera.position.distanceTo(a.root.position)<(quality.id==='high'?105:quality.id==='balanced'?85:65);globalThis.Next90BootDetail?.setLOD(a,camera.position.distanceTo(a.root.position));Characters.setLOD(a,detailed);FullBody.setLOD(a,detailed);if(!a.fullBody?.visible){Characters.sync(a);Characters.setLOD(a,detailed);}const ai=actors.indexOf(a);FullBody.sync(a,ai<0?{}:state.players[ai],state);}
   if(!options.penaltyStudio)updateJerseyDetail();faceRuntime?.updateLOD(camera);remaster.update(state,camera);
@@ -874,5 +915,5 @@ function overlay(ctx,w,h,state,images={},lang='tr'){
  ctx.fillStyle='#e3ece6';ctx.font=`bold ${16*s}px Arial`;ctx.textAlign='left';ctx.fillStyle='#8ca4ad';ctx.font=`${9*s}px Arial`;ctx.textAlign='right';ctx.fillText('WORLD OF SIMULATION',w*.945,h*.95);
  if(state.transition>0&&!['finished','intro','kickoff'].includes(state.phase)){ctx.fillStyle=`rgba(210,222,230,${state.transition*.45})`;ctx.fillRect(0,h*.115,w,Math.max(1,h*.0015));}ctx.restore();
 }
-return{build:106,create,netResponse,createPlayer:player,overlay,layout,crowdLayout,visibleEvents,eventText,broadcastNotice,goalAtmosphere,crowdReaction,scoreGeometry,statRows};
+return{build:106,substitutionRoute,create,netResponse,createPlayer:player,overlay,layout,crowdLayout,visibleEvents,eventText,broadcastNotice,goalAtmosphere,crowdReaction,scoreGeometry,statRows};
 });

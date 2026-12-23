@@ -20,7 +20,7 @@
     pLow: ['Sadece düşük', 'Low only'], pMedium: ['Sadece orta', 'Medium only'], pHigh: ['Sadece yüksek', 'High only'], pUp: ['Üçü: düşük → yüksek', 'All: low → high'], pDown: ['Üçü: yüksek → düşük', 'All: high → low'],
     audio: ['Müzik ve efektler (chill, videoya göre)', 'Music and effects (chill, timed to the video)'],
     counts: ['Her kupona maç seç', 'Pick matches for each coupon'], countsNote: ['Her risk kuponu için hangi maçların gireceğini ayrı ayrı işaretle (örn. düşükte 4, ortada 7, yüksekte 10 maç). Kendi kuponlarında her maçta “bu maç kupona girmesin” seçeneği var. Video ve paylaşım metni buna göre değişir.', 'Tick which matches go into each risk coupon separately (e.g. 4 in low, 7 in medium, 10 in high). In your own coupons each match can be left out. The video and caption follow.'],
-    legChance: ['Videoda maç ihtimallerini göster', 'Show per-match chances in the video'], couponChance: ['Videoda ve metinde kupon tutma ihtimalini göster', 'Show the coupon hit chance in the video and caption'],
+    legChance: ['Videoda maç ihtimallerini göster', 'Show per-match chances in the video'], couponChance: ['Videoda kupon tutma ihtimalini göster', 'Show the coupon hit chance in the video'],
     pace: ['Video uzunluğu', 'Video length'], paceShort: ['Kısa (maç başı ~3 sn)', 'Short (~3 s per match)'], paceNormal: ['Normal (maç başı ~4 sn)', 'Normal (~4 s per match)'], paceLong: ['Uzun (maç başı ~6 sn)', 'Long (~6 s per match)'], speed: ['Video hızı (hızlı = daha kısa, daha hızlı üretim)', 'Video speed (faster = shorter, quicker export)'], tierLow: ['Düşük Risk', 'Low Risk'], tierMedium: ['Orta Risk', 'Medium Risk'], tierHigh: ['Yüksek Risk', 'High Risk'],
     videoLang: ['Video dili', 'Video language'], export: ['Videoyu üret', 'Create video'], cancel: ['İptal', 'Cancel'], download: ['İndir', 'Download'], share: ['Paylaş', 'Share'],
     step4: ['4 · Kendi kuponun', '4 · Your own coupon'],
@@ -34,15 +34,21 @@
     mixIntro: ['Analiz kuponundan başla ya da boş başla; her maçta pazarı ve seçimi istediğin gibi değiştir, beğenmediklerini işaretleyip yeniden analiz ettir. Kuponun ihtimali, risk seviyesi ve maç analizleri ortaya çıkan seçimlere göre yeniden hesaplanır ve videoya girer. En fazla 3 kupon.', 'Start from an analysis coupon or from scratch; change any match’s market and pick, mark the ones you do not like and have them re-analysed. The chance, risk level and match analysis are recomputed for the resulting picks and go into the video. Up to 3 coupons.'],
     mixAdd: ['+ Karma kupon ekle', '+ Add mixed coupon'], mixFill: ['Analiz kuponundan doldur', 'Fill from the analysis coupon'], mixFrom: ['Başlangıç', 'Start from'], srcMix: ['Karma kuponlarım (analizli)', 'My mixed coupons (with analysis)'],
     resultLink: ['→ Kupon Sonucu sayfası (biz ne dedik, ne oldu)', '→ Coupon Result page (what we said, what happened)'],
-    saveFile: ['Kupon dosyasını indir (sonuç kontrolü için)', 'Download coupon file (for the result check)'], saveNote: ['Maçlar bitince bu dosyayı “Kupon Sonucu” sayfasına yükle: ne dedik, ne oldu videosu hazırlanır.', 'When the matches are over, load this file on the “Coupon Result” page to make the what-we-said / what-happened video.'],
-    batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], captionLabel: ['Paylaşım metni', 'Post caption'], copy: ['Metni kopyala', 'Copy caption'],
+    importFile: ['Kupon JSON’unu yükle', 'Load coupon JSON'], importNote: ['Kaydettiğin kuponu aynı seçimler ve oranlarla yeniden videoya dönüştür.', 'Recreate a saved coupon video with the original picks and odds.'],
+    srcSaved: ['Yüklenen kupon', 'Loaded coupon'],
+    saveFile: ['Kupon JSON’unu indir', 'Download coupon JSON'], saveNote: ['Bu dosyayla videoyu yeniden üret veya Kupon Sonucu sayfasında sonuçları kontrol et.', 'Recreate the video with this file or use it to check your picks on the Coupon Result page.'],
+    batch: ['Hepsini üret · 3 kupon × TR/EN = 6 video', 'Create all · 3 coupons × TR/EN = 6 videos'], postTitle: ['Paylaşım başlığı', 'Post title'], copyTitle: ['Başlığı kopyala', 'Copy title'],
+    captionLabel: ['Video açıklaması', 'Video description'], copy: ['Açıklamayı kopyala', 'Copy description'],
+    closePreview: ['Önizlemeyi kapat ve maç seç', 'Close preview and pick matches'],
+    close: ['Kapat', 'Close'], copyLink: ['Bağlantıyı kopyala', 'Copy link'], downloadLink: ['Video indirme bağlantısı', 'Video download link'],
   };
   for (const el of document.querySelectorAll('[data-text]')) { const v = TEXT[el.dataset.text]; if (v) el.textContent = tr(v[0], v[1]); }
+  for (const el of document.querySelectorAll('[data-aria]')) el.setAttribute('aria-label', tr(...TEXT[el.dataset.aria]));
   $('kpSearch').placeholder = tr('Takım ara (ör. Galatasaray)', 'Search team (e.g. Arsenal)');
   if (en) { document.documentElement.lang = 'en'; document.title = 'next90sim · Daily Picks'; $('kpLang').value = 'en'; }
 
   const canvas = $('kpCanvas'), ctx = canvas.getContext('2d');
-  const logo = new Image(); logo.src = 'assets/next90sim.png';
+  const logo = new Image(); logo.src = 'assets/next90sim-avatar.svg';
   let picked = [], own = [], mixes = [];
   /* V318 re-analysis state per risk level: marked match ids, fixed new picks, turned-down picks, freshly changed ids. */
   let marks = {}, overrides = {}, avoid = {}, fresh = {}, base = null, analysed = [], seq = Math.floor(Math.random() * 1e6);
@@ -50,8 +56,12 @@
   resetRe();
   let day = null, odds = null, result = null, excluded = new Set(), video = null, clock = 0, playing = false, last = 0, busy = false, controller = null, url = null, produced = null, stale = false;
   const batchUrls = [];
+  let savedCoupons = [];
+  const savedMode = () => $('kpSource').value === 'saved';
 
   const status = s => { $('kpStatus').textContent = s + (stale && !busy ? tr(' · Kupon değişti: yeni video için “Videoyu üret”e tekrar bas.', ' · Coupon changed: press “Create video” again for the new video.') : ''); };
+  const Share = window.Next90StudioSharing;
+  const sharing = Share.bind(window, { prefix: 'kp', matchPicker: $('kpLoad'), batch: $('kpBatchList'), status, tr });
   const tz = 'Europe/Istanbul';
   function timeOf(m, lang, withDay) {
     const d = new Date(m.kickoff);
@@ -281,6 +291,12 @@
     base = C.build(ms, events, opts);
     result = { pricedMatches: base.pricedMatches, coupons: {} };
     for (const k of C.ORDER) result.coupons[k] = overrides[k] && overrides[k].size ? C.withPicks(base.coupons[k], overrides[k], ms, events, opts) : base.coupons[k];
+    const automatic = C.ORDER.flatMap(tier => overrides[tier]?.size ? [] : (base.coupons[tier]?.legs || [])
+      .filter(leg => leg.selection.market === 'iddaa')
+      .map(({ match, selection }) => ({ id: Number(match.id), kickoff: match.kickoff, tier,
+        market: selection.st, outcome: selection.outcome, line: selection.line ?? null,
+        probability: selection.p, odds: selection.odds })));
+    if (automatic.length) void Next90StudioSharing.archivePredictions('coupon', automatic);
     renderCoupons();
     renderOwn();
     renderMix();
@@ -291,6 +307,21 @@
     const box = $('kpCoupons'); box.textContent = '';
     if (!result) { const p = document.createElement('p'); p.className = 'note'; p.textContent = tr(TEXT.couponsEmpty[0], TEXT.couponsEmpty[1]); box.append(p); return; }
     const lang = en ? 'en' : 'tr';
+    const matches = new Map();
+    for (const coupon of Object.values(result.coupons)) for (const leg of coupon?.legs || []) {
+      if (leg.match.stats?.insight) matches.set(leg.match.id, leg.match);
+    }
+    if (matches.size) {
+      const section = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = tr('Maçların takım defterleri', 'Team notebooks by match');
+      section.append(heading);
+      for (const match of matches.values()) {
+        const notebook = Share.teamNotebook(document, match.home + ' – ' + match.away, ['home', 'away'].map(side => ({ name: match[side], book: match.stats.insight[side]?.notebook })), lang);
+        if (notebook) section.append(notebook);
+      }
+      if (section.children.length > 1) box.append(section);
+    }
     for (const key of C.ORDER) {
       const c = result.coupons[key];
       const card = document.createElement('div'); card.className = 'coupon'; card.style.setProperty('--c', COLORS[key]);
@@ -423,7 +454,7 @@
     $('kpOwnAdd').disabled = busy || own.length >= OWN_MAX;
   }
   $('kpOwnAdd').onclick = () => { if (own.length < OWN_MAX) { own.push({ name: '', picks: {} }); renderOwn(); ownChanged(); } };
-  $('kpSource').onchange = () => { $('kpSlots').hidden = ownMode() || mixMode(); prepareVideo(); };
+  $('kpSource').onchange = () => { $('kpSlots').hidden = ownMode() || mixMode() || savedMode(); prepareVideo(); };
 
   function reanalyseTier(key) {
     const c = result && result.coupons[key], b = base && base.coupons[key];
@@ -614,13 +645,21 @@
     for (const id of ['kpSlot1', 'kpSlot2', 'kpSlot3']) { const v = $(id).value; if (v !== 'none' && !out.includes(v)) out.push(v); }
     return out;
   }
-  function videoCoupons(tiers) { return ownMode() ? ownCoupons() : mixMode() ? mixCoupons() : (tiers || []).map(k => result && result.coupons[k]).filter(Boolean); }
+  function videoCoupons(tiers) { return savedMode() ? savedCoupons : ownMode() ? ownCoupons() : mixMode() ? mixCoupons() : (tiers || []).map(k => result && result.coupons[k]).filter(Boolean); }
+  function couponDates(coupons) {
+    return [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
+  }
+  function couponDateLabel(dates, lang) {
+    return dates.length > 1 ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang);
+  }
   function spec(tiers, lang) {
     const coupons = videoCoupons(tiers);
     if (!coupons.length) return null;
-    const multi = coupons.some(c => C.spansDays(c));
-    const dates = [...new Set(coupons.flatMap(c => c.legs.map(l => localDate(l.match))))].sort();
-    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, legChance: $('kpLegChance').checked, couponChance: $('kpCouponChance').checked, dateLabel: multi ? rangeLabel(dates, lang) : dateLabel(dates[0] || day.date, lang), timeOf: m => timeOf(m, lang, multi) };
+    const dates = couponDates(coupons);
+    return { coupons, coupon: coupons[0], lang, logo, crests, pace: $('kpPace').value, legChance: $('kpLegChance').checked, couponChance: $('kpCouponChance').checked, dateLabel: couponDateLabel(dates, lang), timeOf: m => timeOf(m, lang, dates.length > 1) };
+  }
+  function postCopy(s) {
+    return Share.socialCopy(s ? s.coupons.flatMap(c => c.legs.map(l => l.match)) : [], s?.lang, 'coupon', s?.dateLabel);
   }
   function clockText(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function showDuration() {
@@ -632,7 +671,7 @@
      * it used to stay on screen with its Save link, so the old coupon was downloaded after a re-analysis. */
     if (!busy && (produced || url)) {
       if (url) { URL.revokeObjectURL(url); url = null; }
-      produced = null; $('kpVideo').removeAttribute('src'); $('kpVideo').hidden = $('kpDownload').hidden = $('kpShare').hidden = true;
+      produced = null; sharing.hidePreview(); $('kpDownload').hidden = $('kpShare').hidden = true;
       stale = true;
     }
     const tiers = chosenTiers();
@@ -644,9 +683,9 @@
     clock = 0; playing = false; stopVoice(); $('kpPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
-    $('kpBatch').disabled = busy || !result || ownMode() || mixMode() || !C.ORDER.some(k => result.coupons[k]);
-    $('kpCopy').disabled = !s; $('kpSave').disabled = !s;
-    $('kpCaption').value = s ? C.caption(s.coupons, s.lang, { dateLabel: s.dateLabel, time: s.timeOf, couponChance: s.couponChance }) : '';
+    $('kpBatch').disabled = busy || !result || ownMode() || mixMode() || savedMode() || !C.ORDER.some(k => result.coupons[k]);
+    $('kpSave').disabled = busy || !s;
+    sharing.showCopy(lang => postCopy(spec(tiers, lang)), '', s?.lang);
     showDuration();
     draw();
   }
@@ -706,12 +745,12 @@
 
   function setBusy(v) {
     busy = v;
-    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpAudio', 'kpLang', 'kpSoftware']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
+    for (const id of ['kpLoad', 'kpDate', 'kpScope', 'kpAll', 'kpNone', 'kpSearch', 'kpSlot1', 'kpSlot2', 'kpSlot3', 'kpPace', 'kpSpeed', 'kpAudio', 'kpLang', 'kpSoftware', 'kpFile', 'kpLegChance', 'kpCouponChance']) $(id).disabled = v || ((id === 'kpAll' || id === 'kpNone' || id === 'kpSearch') && !day);
     for (const i of document.querySelectorAll('#kpMatches input,.coupon button,[data-preset]')) i.disabled = v;
     $('kpBuild').disabled = v || !selectedIds().length;
     const ok = !!video && !v;
     $('kpPlay').disabled = $('kpSeek').disabled = $('kpExport').disabled = !ok;
-    $('kpBatch').disabled = v || !result || ownMode() || mixMode() || !C.ORDER.some(k => result && result.coupons[k]);
+    $('kpBatch').disabled = v || !result || ownMode() || mixMode() || savedMode() || !C.ORDER.some(k => result && result.coupons[k]);
     $('kpSource').disabled = v; $('kpOwnAdd').disabled = v || !ownMatches().length || own.length >= OWN_MAX;
     for (const i of document.querySelectorAll('#kpOwn input,#kpOwn select,#kpOwn button,#kpMix input,#kpMix select,#kpMix button')) i.disabled = v;
     $('kpMixAdd').disabled = v || !(result && ownMatches().length) || mixes.length >= MIX_MAX;
@@ -723,14 +762,14 @@
     const dates = cs.length ? [...new Set(cs.flatMap(c => c.legs.map(l => localDate(l.match))))].sort() : [day ? day.date : ''];
     const tag = dates.length > 1 ? dates[0] + '_' + dates[dates.length - 1] : dates[0];
     const sp = Number($('kpSpeed').value) || 1;
-    return 'next90sim-kupon-' + tag + '-' + (ownMode() ? 'kendi-' + cs.length : mixMode() ? 'karma-' + cs.map(c => c.tier).join('-') : tiers.join('-')) + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
+    return 'next90sim-kupon-' + tag + '-' + (savedMode() ? 'arsiv-' + cs.length : ownMode() ? 'kendi-' + cs.length : mixMode() ? 'karma-' + cs.map(c => c.tier).join('-') : tiers.join('-')) + '-' + lang + (sp > 1 && !noSpeed ? '-' + sp.toFixed(1) + 'x' : '') + '.mp4';
   }
   async function render(tiers, lang, onProgress) {
     const s = spec(tiers, lang);
     if (!s) return null;
     await fontsReady;
     const v = V.createShow(s);
-    const q = SekmeVideo.quality(), sz = SekmeVideo.size ? SekmeVideo.size(q, 'portrait') : { width: 1080, height: 1920 }; /* V333: 1080p / 1440p from the shared picker */
+    const q = resolution(), sz = SekmeVideo.size ? SekmeVideo.size(q, 'portrait') : { width: 1080, height: 1920 }; /* V333: 1080p / 1440p from the shared picker */
     const out = document.createElement('canvas'); out.width = sz.width; out.height = sz.height;
     const octx = out.getContext('2d');
     // Speed is applied here (not by withSpeed) so the soundtrack is built for the final timeline: same music tempo, accents on the sped-up cards.
@@ -754,18 +793,19 @@
   $('kpExport').onclick = async () => {
     if (busy || !video) return;
     playing = false; setBusy(true); controller = new AbortController();
-    $('kpVideo').hidden = $('kpDownload').hidden = $('kpShare').hidden = true; $('kpCancel').hidden = false;
+    sharing.hidePreview(); $('kpDownload').hidden = $('kpShare').hidden = true; $('kpCancel').hidden = false;
     if (url) { URL.revokeObjectURL(url); url = null; }
     const tiers = chosenTiers(), lang = $('kpLang').value;
     try {
-      status(tr('1080×1920 / 60 FPS video hazırlanıyor…', 'Preparing 1080×1920 / 60 FPS video…'));
+      status(tr('Video hazırlanıyor…', 'Preparing video…'));
       stale = false;
       produced = await render(tiers, lang, p => status(tr('Video hazırlanıyor · ', 'Preparing video · ') + Math.round(p * 100) + '%'));
       url = SekmeVideo.resultUrl(produced);
-      $('kpVideo').src = url; $('kpVideo').hidden = false;
+      sharing.showPreview(url);
       $('kpDownload').href = url; $('kpDownload').download = fileName(tiers, lang).replace(/\.mp4$/, '.' + (produced.extension || 'mp4'));
-      $('kpDownload').hidden = $('kpShare').hidden = false;
-      status(tr('Video hazır. iPhone’da Kaydet paylaşım menüsünü açar.', 'Video ready. On iPhone, Save opens the share sheet.'));
+      $('kpDownload').hidden = false;
+      $('kpShare').hidden = !!window.Next90VideoDelivery?.ios(window) || !navigator.canShare;
+      status(tr('Video hazır.', 'Video ready.'));
     } catch (e) {
       status(e.name === 'AbortError' ? tr('İptal edildi.', 'Cancelled.') : tr('Video üretilemedi: ', 'Video failed: ') + (e.message || e));
     } finally { $('kpCancel').hidden = true; controller = null; setBusy(false); }
@@ -776,19 +816,19 @@
     if (busy || !result) return;
     playing = false; setBusy(true); controller = new AbortController(); $('kpCancel').hidden = false;
     for (const u of batchUrls.splice(0)) URL.revokeObjectURL(u);
-    const list = $('kpBatchList'); list.textContent = '';
+    $('kpBatchList').replaceChildren();
     const jobs = [];
     for (const tier of C.ORDER) if (result.coupons[tier]) for (const lang of ['tr', 'en']) jobs.push([tier, lang]);
     try {
       for (let i = 0; i < jobs.length; i++) {
-        const [tier, lang] = jobs[i];
+        const [tier, lang] = jobs[i], postSpec = spec([tier], lang);
         const name = C.tierName(tier, en ? 'en' : 'tr') + ' · ' + (lang === 'tr' ? 'Türkçe' : 'English');
         const r = await render([tier], lang, p => status((i + 1) + '/' + jobs.length + ' · ' + name + ' · ' + Math.round(p * 100) + '%'));
         const u = SekmeVideo.resultUrl(r); batchUrls.push(u);
         const a = document.createElement('a'); a.className = 'primary'; a.href = u; a.download = fileName([tier], lang).replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         a.textContent = tr('İndir · ', 'Download · ') + name;
-        a.addEventListener('click', ev => shareFile(ev, r, a.download));
-        list.append(a);
+        a.onclick = event => sharing.save(event, r, a.download, u);
+        sharing.appendBatch(a, name, shareLang => postCopy({ ...postSpec, lang: shareLang, dateLabel: couponDateLabel(couponDates(postSpec.coupons), shareLang) }), lang);
       }
       status(tr('Tüm videolar hazır.', 'All videos ready.'));
     } catch (e) {
@@ -796,23 +836,62 @@
     } finally { $('kpCancel').hidden = true; controller = null; setBusy(false); }
   };
 
-  async function shareFile(event, res, name) {
-    if (!res?.blob) return;
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
-    if (event && event.currentTarget && event.currentTarget.tagName === 'A' && !ios) return;
-    const file = new File([res.blob], name, { type: res.blob.type });
-    if (navigator.canShare?.({ files: [file] })) { event?.preventDefault(); try { await navigator.share({ files: [file] }); } catch {} }
-  }
-  $('kpShare').onclick = e => shareFile(e, produced, $('kpDownload').download);
-  $('kpDownload').addEventListener('click', e => shareFile(e, produced, $('kpDownload').download));
+  const saveVideo = event => sharing.save(event, produced, $('kpDownload').download, url);
+  $('kpShare').onclick = $('kpDownload').onclick = saveVideo;
+
+  const resolutionSelect = () => document.querySelector('select[data-video-resolution]');
+  function resolution() { return resolutionSelect()?.value || SekmeVideo.quality(); }
+  $('kpFile').onchange = async () => {
+    const field = $('kpFile'), pickedFile = field.files[0];
+    if (!pickedFile || busy) return;
+    if (pickedFile.size > 400000) {
+      field.value = '';
+      status(tr('Dosya çok büyük.', 'File too large.'));
+      return;
+    }
+    let loaded = false;
+    setBusy(true);
+    try {
+      const R = window.Next90CouponResults;
+      const saved = R.unpack(await pickedFile.text());
+      const restored = saved.coupons.map(R.restore);
+      savedCoupons = restored;
+      loaded = true;
+      const option = $('kpSource').querySelector('[value="saved"]');
+      option.hidden = option.disabled = false;
+      $('kpSource').value = 'saved';
+      $('kpSlots').hidden = true;
+      if (saved.lang) $('kpLang').value = saved.lang;
+      const opts = saved.video || {};
+      if (opts.pace) $('kpPace').value = opts.pace;
+      if (opts.speed && [...$('kpSpeed').options].some(o => Number(o.value) === opts.speed)) $('kpSpeed').value = String(opts.speed);
+      if (opts.quality && resolutionSelect()) resolutionSelect().value = opts.quality;
+      for (const [key, id] of [['legChance','kpLegChance'], ['couponChance','kpCouponChance'], ['audio','kpAudio']]) {
+        if (key in opts) $(id).checked = opts[key];
+      }
+      for (const url of batchUrls.splice(0)) URL.revokeObjectURL(url);
+      $('kpBatchList').replaceChildren();
+      status(tr('Kupon yükleniyor…', 'Loading coupon…'));
+      await loadCrests(restored.flatMap(c => c.legs.map(l => l.match))).catch(() => {});
+      status(tr('Kupon yüklendi: ', 'Coupon loaded: ') + pickedFile.name);
+    } catch { status(tr('Bu dosya bir next90 kupon JSON’u değil.', 'This is not a next90 coupon JSON file.')); }
+    finally {
+      field.value = '';
+      setBusy(false);
+      if (loaded) prepareVideo();
+    }
+  };
 
   /* V323: the coupons of this video as a file for the result page (kupon-sonuc.html); also kept in this browser. */
   $('kpSave').onclick = () => {
     const R = window.Next90CouponResults, cs = videoCoupons(chosenTiers());
-    if (!R || !cs.length) return;
-    const lang = $('kpLang').value, file = R.pack(cs, C, { lang });
+    if (busy || !R || !cs.length) return;
+    const lang = $('kpLang').value, file = R.pack(cs, C, { lang, video: {
+      pace: $('kpPace').value, speed: Number($('kpSpeed').value) || 1, quality: resolution(),
+      legChance: $('kpLegChance').checked, couponChance: $('kpCouponChance').checked, audio: $('kpAudio').checked,
+    } });
     const day0 = R.days(file)[0] || 'kupon';
-    const name = 'next90-kupon-' + day0 + '-' + (ownMode() ? 'kendi' : mixMode() ? 'karma' : chosenTiers().join('-')) + '.json';
+    const name = 'next90-kupon-' + day0 + '-' + (savedMode() ? 'arsiv' : ownMode() ? 'kendi' : mixMode() ? 'karma' : chosenTiers().join('-')) + '.json';
     const blob = new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -822,10 +901,5 @@
     } catch {}
     status(tr('Kupon dosyası indirildi: ', 'Coupon file downloaded: ') + name);
   };
-  $('kpCopy').onclick = async () => {
-    try { await navigator.clipboard.writeText($('kpCaption').value); status(tr('Metin kopyalandı.', 'Caption copied.')); }
-    catch { $('kpCaption').select(); document.execCommand?.('copy'); }
-  };
-
   window.Next90CouponStudio = { get state() { return { day, odds, result, base, video, mixes, marks, overrides }; }, reanalyse: reanalyseTier, mark: (k, id) => { marks[k].add(Number(id)); renderCoupons(); }, draw: t => { clock = t; draw(); } };
 })();

@@ -38,7 +38,17 @@ function idl_exonym(string $s): string {
 }
 /* Clubs whose names share no distinctive token across providers. */
 function idl_canon(string $s): string {
-    static $alias = ['sporting lizbon' => 'sporting-cp', 'sporting lisbon' => 'sporting-cp', 'sporting cp' => 'sporting-cp', 'sporting clube de portugal' => 'sporting-cp',
+    static $alias = [
+        'omonia'=>'omonoia-nicosia', 'omonoia'=>'omonoia-nicosia', 'omonoia nicosia'=>'omonoia-nicosia',
+        'marsilya'=>'marseille', 'olympique marseille'=>'marseille', 'marseille'=>'marseille',
+        'lyon'=>'lyon', 'olympique lyonnais'=>'lyon', 'rc celta'=>'celta', 'celta vigo'=>'celta',
+        'marsilya'=>'marseille', 'marseille'=>'marseille', 'olympique marseille'=>'marseille', 'olympique de marseille'=>'marseille',
+        'kairat'=>'kairat', 'k almaty'=>'kairat', 'kairat almaty'=>'kairat',
+        'un craiova'=>'universitatea-craiova', 'universitatea craiova'=>'universitatea-craiova',
+        'fc iberia 1999'=>'iberia-1999', 'iberia 1999'=>'iberia-1999', 'iberia'=>'iberia-1999',
+        'kizil yildiz'=>'crvena-zvezda', 'kuopion'=>'kups', 'kuopion palloseura'=>'kups', 'kups'=>'kups',
+        'agf aarhus'=>'agf', 'agf'=>'agf',
+        'sporting lizbon' => 'sporting-cp', 'sporting lisbon' => 'sporting-cp', 'sporting cp' => 'sporting-cp', 'sporting clube de portugal' => 'sporting-cp',
         'kizilyildiz' => 'crvena-zvezda', 'crvena zvezda' => 'crvena-zvezda', 'red star belgrade' => 'crvena-zvezda', 'fk crvena zvezda' => 'crvena-zvezda',
         'bayern munih' => 'bayern', 'bayern munich' => 'bayern', 'bayern munchen' => 'bayern', 'fc bayern munchen' => 'bayern',
         'slavia prag' => 'slavia-praha', 'slavia prague' => 'slavia-praha', 'slavia praha' => 'slavia-praha', 'sk slavia praha' => 'slavia-praha',
@@ -54,14 +64,42 @@ function idl_canon(string $s): string {
 }
 
 /* Same club? Bulletin names are short ("B. Leverkusen", "Inter"); both sides and the kick-off must agree. */
+/* Saudi and Greek clubs are transliterated differently by every source (Khlood / Kholood, Paneitolikos / Panetolikos).
+ * Only complete, known names match here, so Al Ahli Doha or Olympiakos Nicosia never do. */
+function idl_guest_club(string $name): ?string {
+    static $names = null;
+    if ($names === null) foreach ([
+        'nassr' => 'nasr', 'hilal' => '', 'ahli' => 'ahlijeddah', 'ittihad' => 'ittihadjeddah itihad', 'shabab' => 'shababriyadh',
+        'ettifaq' => 'ittifaq etifaq ettifaqdammam', 'taawoun' => 'taawon taawun', 'fateh' => 'fath fatah', 'fayha' => 'feiha faiha',
+        'hazem' => 'hazm', 'khaleej' => 'khaleejsaihat khalij', 'kholood' => 'khlood khulood kholoud khuloud', 'riyadh' => 'riyad',
+        'qadsiah' => 'qadisiyah qadisiyya qadsiya qadisiya qadisiah quadisiya', 'diriyah' => 'diraiyah diriya dereya', 'neom' => 'neomsports',
+        'faisaly' => 'faisaliharmah faisali faisalyharmah', 'abha' => '', 'okhdood' => 'ukhdood akhdoud', 'damac' => 'dhamk damak', 'najma' => 'najmah',
+        'panetolikos' => 'paneitolikos gfspanetolikos', 'iraklis' => 'potiraklis iraklisthessaloniki', 'kalamata' => 'pskalamata',
+        'aris' => 'aristhessaloniki', 'asteras' => 'asterastripoli asterastripolis asterasaktor', 'volos' => 'volosnps', 'ofi' => 'oficrete',
+        'kifisia' => 'aekifisia kifissia', 'levadiakos' => '', 'atromitos' => 'atromitosathens apsatromitosathinon', 'paok' => 'paokthessaloniki paoksaloniki',
+        'olympiacos' => 'olympiakos olympiacospiraeus olympiakospiraeus', 'aekathens' => 'aekatina', 'panathinaikos' => 'panathinaikosathens',
+    ] as $key => $more) foreach (array_filter([$key, ...explode(' ', $more)]) as $n) $names[$n] = $key;
+    $s = preg_replace('/[^a-z0-9]+/', ' ', idl_fold($name));
+    $s = preg_replace('/\b(?:al|fc|sfc|sc|nfc|club|saudi|ksa|pae)\b/', '', $s);
+    return $names[str_replace(' ', '', $s)] ?? null;
+}
 function idl_team_same(string $a, string $b): bool {
     if ($a === '' || $b === '') return false;
+    if (($guest = idl_guest_club($a)) !== null && $guest === idl_guest_club($b)) return true;
     // V327: women's "(K)", reserve and youth sides never match the first team, even when the public names agree.
-    $reserve = function (string $s): string { $f = ' ' . trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s))) . ' '; preg_match_all('/(?:^|\s)(ii|iii|u1[6-9]|u2[0-3]|youth|jong|primavera|kadin|kadinlar|women|w|k|fem|femenino|feminin)(?=\s|$)/u', $f, $m); if (preg_match('/\s(b|c)\s$/', $f, $bc)) $m[1][] = $bc[1]; $t = array_map(fn($x) => in_array($x, ['k', 'w', 'kadin', 'kadinlar', 'women', 'fem', 'femenino', 'feminin'], true) ? 'women' : $x, $m[1]); sort($t); return implode(',', array_unique($t)); };
+    $reserve = function (string $s): string { $f = ' ' . trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s))) . ' '; preg_match_all('/(?:^|\s)(ii|iii|u1[6-9]|u2[0-3]|youth|jong|primavera|kadin|kadinlar|women|fem|femenino|feminin)(?=\s|$)/u', $f, $m); if (preg_match('/\s(b|c|k|w)\s$/', $f, $bc)) $m[1][] = $bc[1]; $t = array_map(fn($x) => in_array($x, ['k', 'w', 'kadin', 'kadinlar', 'women', 'fem', 'femenino', 'feminin'], true) ? 'women' : $x, $m[1]); sort($t); return implode(',', array_unique($t)); };
     if ($reserve($a) !== $reserve($b)) return false;
     $na = pp_public_name($a); $nb = pp_public_name($b);
     if ($na !== '' && $na === $nb) return true;
     // V327: iddaa writes Turkish exonyms (Sporting Lizbon, Bayern Münih, Slavia Prag, Kızılyıldız); compare their canonical forms.
+    static $portugal=null;
+    if($portugal===null){
+        $portugal=[];
+        foreach(pp_read(__DIR__.'/../assets/portugal.json') as $label=>$club)
+            $portugal[trim(idl_fold($label))]=$club;
+    }
+    $left=$portugal[trim(idl_fold($a))]??null;
+    if($left!==null&&$left===($portugal[trim(idl_fold($b))]??null))return true;
     $ka = idl_canon($a); $kb = idl_canon($b);
     if ($ka !== '' && $ka === $kb) return true;
     if ($ka !== '' && $kb !== '' && $ka !== $kb) return false;
@@ -81,6 +119,7 @@ function idl_team_same(string $a, string $b): bool {
 
 /* iddaa event id of a fixture: same kick-off (±10 min), both clubs the same, exactly one candidate. */
 function idl_event(array $m, array $cfg, DateTimeImmutable $now, ?callable $fetcher = null): ?int {
+    if(($m['source']['name']??'')==='iddaa'&&!empty($m['source']['eventId']))return (int)$m['source']['eventId'];
     $kick = strtotime((string)($m['kickoff'] ?? '')); if (!$kick) return null;
     $p = 'events?st=1&type=0&version=0';
     $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact', $fetcher)[$p] ?? null;
@@ -108,7 +147,7 @@ function idl_compact(string $p, array $d): ?array {
                 'x' => is_numeric($r['px'] ?? null) ? (float)$r['px'] : null, 'y' => is_numeric($r['py'] ?? null) ? (float)$r['py'] : null,
                 'j' => is_numeric($r['j'] ?? null) ? (int)$r['j'] : null, 'r' => (bool)($r['r'] ?? false), 'i' => (bool)($r['i'] ?? false), 's' => (bool)($r['s'] ?? false)];
         }
-        return ['n' => (string)($t['n'] ?? ''), 'f' => (string)($t['f'] ?? ''), 'm' => (string)($t['m'] ?? ''), 'p' => $rows];
+        return ['logo'=>ca_logo($t['lu']??''),'n' => (string)($t['n'] ?? ''), 'f' => (string)($t['f'] ?? ''), 'm' => (string)($t['m'] ?? ''), 'p' => $rows];
     };
     $h = $team($d['h'] ?? null); $a = $team($d['a'] ?? null);
     if (!$h && !$a) return null;
@@ -343,6 +382,14 @@ function pp_iddaa_enrich(array $m, array $teams, array $cfg, DateTimeImmutable $
         $ttl = $kick && $kick - $now->getTimestamp() < 10800 ? 120 : 900;
         $doc = idd_get_many([$p], $cfg, $now, $ttl, 'idl_compact', $fetcher)[$p] ?? null;
         if (!$doc) { pp_lineup_trace('iddaa', 'no-lineup'); return $teams; }
+        if(!$fetcher && function_exists('dc_logos')){
+            $x=['league'=>['name'=>$m['competition']??'']];
+            foreach(['home'=>'h','away'=>'a'] as $side=>$k){
+                $raw=$doc['data'][$k]??[];
+                $x[$side]=['name'=>$raw['n']??'','logo'=>$raw['logo']??''];
+            }
+            try{dc_logos($cfg,[$event=>$x]);}catch(Throwable $e){error_log('Cup lineup logos unavailable');}
+        }
         $probable = (bool)$doc['data']['pl'];
         foreach (['home' => 'h', 'away' => 'a'] as $side => $k) {
             $i = $side === 'home' ? 0 : 1; $raw = $doc['data'][$k] ?? null; if (!$raw) continue;

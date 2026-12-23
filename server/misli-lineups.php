@@ -12,7 +12,7 @@ function pp_misli_json(string $url,array $cfg,DateTimeImmutable $now,?callable $
  }catch(Throwable $e){pp_lineup_trace('Misli','unavailable',$e->getMessage());if($at&&$at<=$now->getTimestamp()&&$now->getTimestamp()-$at<21600)return array_merge($old,['stale'=>true]);throw $e;}
 }
 function pp_misli_competition(array $e,array $m):bool {
- $ids=['tr.1'=>584,'en.1'=>43,'de.1'=>45,'es.1'=>129,'it.1'=>143,'fr.1'=>381];$code=$m['competitionId']??'';if(isset($ids[$code]))return (int)($e['tournament']['id']??0)===$ids[$code];
+ $ids=['tr.1'=>584,'en.1'=>43,'de.1'=>45,'es.1'=>129,'it.1'=>143,'pt.1'=>566,'fr.1'=>381];$code=$m['competitionId']??'';if(isset($ids[$code]))return (int)($e['tournament']['id']??0)===$ids[$code];
  $cups=['ucl'=>'sampiyonlarligi','uel'=>'avrupaligi','uecl'=>'konferansligi'];$name=pp_public_name($e['tournament']['name']??'');return isset($cups[$code])&&str_contains($name,$cups[$code]);
 }
 function pp_misli_event(array $doc,array $m):?array {

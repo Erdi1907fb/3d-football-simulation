@@ -20,7 +20,7 @@ function pp_preserve_team(?array $fresh,?array $old):?array {
  if($retained)$fresh['source']['retainedFields']=['fields'=>$retained,'asOf'=>$old['source']['asOf']??null,'reason'=>'provider-field-unavailable'];return $fresh;
 }
 function pp_players_enabled(array $m):bool{return ($m['date']??'')>='2026-10-21';}
-function pp_players_code(array $m):?string{return ['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'][$m['competitionId']??'']??null;}
+function pp_players_code(array $m):?string{return ['tr.1'=>'tur.1','en.1'=>'eng.1','de.1'=>'ger.1','it.1'=>'ita.1','es.1'=>'esp.1','pt.1'=>'por.1','fr.1'=>'fra.1','ucl'=>'uefa.champions','uel'=>'uefa.europa','uecl'=>'uefa.europa.conf','unl'=>'uefa.nations','intl'=>'fifa.friendly'][$m['competitionId']??'']??null;}
 function pp_players_json(string $url,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):array{
  static $requests=0,$started=null;$started=$started??microtime(true);$path=$cfg['storage_dir'].'/players-source-'.hash('sha256',$url).'.json';$cache=pp_read($path);$stamp=strtotime($cache['fetchedAt']??'');
  $ttl=strpos($url,'/summary?')!==false?90:(strpos($url,'/roster')!==false?900:1800);
@@ -160,7 +160,14 @@ function pp_players_preferred_complete(array $teams,int $kick,DateTimeImmutable 
 function pp_players_snapshot(array $m,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):array{
  pp_lineup_trace('__reset');
  foreach(['home','away']as$side)if(empty($m[$side]['espnId'])){$club=pp_club_entry($m[$side]);if($club)$m[$side]['espnId']=$club['espnId'];}
- $none=['version'=>1,'status'=>'unavailable','teams'=>[null,null],'asOf'=>$now->format(DATE_ATOM)];if(!pp_players_enabled($m))return array_merge($none,['status'=>'legacy']);$id=(string)($m['id']??'');$code=pp_players_code($m);$cfg['_lineup_deadline']=microtime(true)+min(20,(int)($cfg['players_max_seconds']??20));if(!preg_match('/^[a-f0-9]{24}$/',$id)||!$code)return $none;
+ $none=['version'=>1,'status'=>'unavailable','teams'=>[null,null],'asOf'=>$now->format(DATE_ATOM)];if(!pp_players_enabled($m))return array_merge($none,['status'=>'legacy']);$id=(string)($m['id']??'');if((function_exists('dc_cups')&&isset(dc_cups()[$m['competitionId']??'']))){
+     $roster=pp_club_complete($none,$m,$cfg,$now);
+     $roster=pp_tff_complete($roster,$m,$cfg,$now,$fetcher);
+     $roster['teams']=pp_iddaa_enrich($m,$roster['teams'],$cfg,$now,$fetcher);
+     if(count(array_filter($roster['teams'],fn($t)=>count($t['players']??[])===11))===2)$roster['status']='ready';
+     return pp_tff_display_snapshot($roster);
+ }
+ $code=pp_players_code($m);$cfg['_lineup_deadline']=microtime(true)+min(20,(int)($cfg['players_max_seconds']??20));if(!preg_match('/^[a-f0-9]{24}$/',$id)||!$code)return $none;
  $file=$cfg['storage_dir'].'/players-match-'.$id.'.json';$cached=pp_read($file);$hadCached=!empty($cached);$cached=pp_club_complete(pp_source_fixture_fallback($cached?:$none,$m),$m,$cfg,$now);$cached['version']=$cached['version']??0;$cached['selectionVersion']=$cached['selectionVersion']??0;
 
  // Starter identities may arrive late. They do not rewrite the analysis/score;
@@ -185,4 +192,123 @@ function pp_players_snapshot(array $m,array $cfg,DateTimeImmutable $now,?callabl
   // Registry bounds portrait fetching to identities actually found in a validated XI.
   foreach($teams as$t)foreach(array_merge($t['players']??[],$t['bench']??[])as$p){$path=$cfg['storage_dir'].'/player-'.$p['id'].'.json';if(!is_file($path))pp_write($path,['id'=>$p['id'],'name'=>$p['name'],'dateOfBirth'=>$p['dateOfBirth']??null]);}return $out;
  }finally{flock($lock,LOCK_UN);fclose($lock);}
+}
+
+// TFF league sheets are evidence for an estimated XI, never an announced cup XI.
+function pp_tff_sheet(string $html,int $club,int $game):?array {
+ if(!mb_check_encoding($html,'UTF-8'))$html=mb_convert_encoding($html,'UTF-8','Windows-1254');
+ if(!preg_match('~lnkTakim([12])"[^>]*kulupId='.$club.'">~i',$html,$side) ||
+    !preg_match('~_lblTarih">\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*-\s*(\d\d):(\d\d)~',$html,$date))return null;
+ $at=sprintf('%04d-%02d-%02dT%02d:%02d:00+03:00',$date[3],$date[2],$date[1],$date[4],$date[5]);
+ $sheet=['match'=>$game,'kickoff'=>$at];$seen=[];
+ foreach(['Kadrolar'=>'xi','Yedekler'=>'bench'] as $kind=>$list){
+  $prefix='grdTakim'.$side[1].'_rpt'.$kind.'_ctl';
+  preg_match_all('~'.$prefix.'(\d+)_formaNo">\s*(\d+)\.</span>\s*<a [^>]*'.$prefix.'\1_lnkOyuncu"[^>]*kisiId=(\d+)">([^<]+)</a>~i',$html,$rows,PREG_SET_ORDER);
+  $sheet[$list]=[];
+  foreach($rows as [,$slot,$shirt,$id,$raw]){
+   $name=trim(preg_replace('/[\s,]+/u',' ',html_entity_decode($raw,ENT_QUOTES|ENT_HTML5,'UTF-8')));
+   if(!preg_match('/\p{L}/u',$name)||isset($seen[$id])||$shirt<1||$shirt>99)return null;
+   $seen[$id]=true;
+   $sheet[$list][]= [(int)$id,(int)$shirt,$name];
+  }
+ }
+ return count($sheet['xi'])===11?$sheet:null;
+}
+
+function pp_tff_recent(array $club,array $m,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):?array {
+ if(($m['competitionId']??'')!=='tr.cup'||!($key=dc_tr_id($club['name']??'')))return null;
+ static $seed=null;
+ $seed??=pp_read(__DIR__.'/../assets/tff-cup-rosters-v414.json');
+ $cut=min($now->getTimestamp(),strtotime($m['kickoff']??'')?:0);
+ $dir=$cfg['storage_dir'];$file="$dir/cup-sheet-$key.json";
+ $best=null;
+ $accept=static function($sheet)use(&$best,$cut){
+  $stamp=strtotime($sheet['kickoff']??'');
+  if($stamp && $stamp+7200<$cut && $stamp>$cut-28*86400 && $stamp>strtotime($best['kickoff']??'') && count($sheet['xi']??[])===11)$best=$sheet;
+ };
+ $accept($seed[$key]??[]);$accept(pp_read($file));
+ $tier=dc_tr_december()[$key][0]??null;
+ $page=[1=>198,2=>142,3=>976,4=>971][$tier]??null;
+ $cache=pp_read("$dir/cup-tff-$page.json");
+ $game=(int)($cache['rows'][$key]['latestMatch']??0);
+ if($game && ($cache['at']??0)<=$cut && $game!==($best['match']??null) && $cut===$now->getTimestamp()){
+  try{
+   $url='https://www.tff.org/Default.aspx?pageID=29&macId='.$game;
+   $raw=$fetcher?$fetcher($url):pp_fetch_raw($url,['request_timeout_seconds'=>3,'max_download_bytes'=>2000000]+$cfg);
+   if(is_string($raw) && ($new=pp_tff_sheet($raw,$key,$game))){
+    $accept($new);
+    if($best===$new)pp_write($file,$new);
+   }
+  }catch(Throwable $e){/* Retain only recent validated data. */}
+ }
+ return $best;
+}
+
+function pp_tff_complete(array $snapshot,array $m,array $cfg,DateTimeImmutable $now,?callable $fetcher=null):array {
+ if(($m['competitionId']??'')!=='tr.cup')return $snapshot;
+ foreach(['home','away'] as $i=>$side){
+  $old=$snapshot['teams'][$i]??[];
+  if(count($old['players']??[])===11 && !pp_numbered_team($old) &&
+     in_array($old['source']['status']??'',['provider-lineup','provider-predicted'],true))continue;
+  $club=$m[$side];
+  $sheet=pp_tff_recent($club,$m,$cfg,$now,$fetcher);
+  if(!$sheet)continue;
+  $used=[];
+  $pool=array_merge($old['players']??[],$old['bench']??[]);
+  $team=['teamId'=>(string)($club['espnId']??$club['id']??'tff-'.dc_tr_id($club['name'])),
+    'formation'=>'4-2-3-1','source'=>['name'=>'TFF','status'=>'estimated','basis'=>'previous-league-sheet',
+    'asOf'=>$sheet['kickoff'],'url'=>'https://www.tff.org/Default.aspx?pageID=29&macId='.$sheet['match']],
+    'unavailable'=>$old['unavailable']??[],'coach'=>$old['coach']??null,'bench'=>[],'players'=>[]];
+  foreach(['xi'=>'players','bench'=>'bench'] as $list=>$dest){
+   $roles=$list==='xi'?['GK','RB','CB','CB','LB','DM','DM','RW','AM','LW','ST']:['GK','CB','RB','LB','DM','CM','AM','RW','LW','ST'];
+   foreach($sheet[$list] as $slot=>[$id,$number,$name]){
+    $role=$roles[$slot]??'CM';
+    $prior=idl_match(['n'=>$name,'j'=>$number],$pool,85);
+    if($prior && isset($used[$prior['id']]))$prior=null;
+    if($prior)$used[$prior['id']]=true;
+    $parts=explode(' ',$name);
+    $short=count($parts)>1?mb_substr($name,0,1).'. '.end($parts):$name;
+    $team[$dest][]=['id'=>(string)($prior['id']??'tff-'.$id),'name'=>$name,'shortName'=>$short,
+      'number'=>$number,'position'=>$role,'roles'=>[$role],'naturalRoles'=>$prior['naturalRoles']??[$role],
+      'providerIds'=>['tff'=>(string)$id]+($prior['providerIds']??[])]+($prior??[]);
+   }
+  }
+  $snapshot['teams'][$i]=$team;
+ }
+ if(count(array_filter($snapshot['teams'],fn($t)=>count($t['players']??[])===11&&!pp_numbered_team($t)))===2)$snapshot['status']='ready';
+ return $snapshot;
+}
+
+function pp_numbered_team(array $team):bool {
+ foreach($team['players']??[] as $p)if(!empty($p['anonymous'])||preg_match('/^#?\d+$/',trim($p['name']??'')))return true;
+ return false;
+}
+
+// Only format all-caps TFF names. Turkish and international spellings occur
+// on the same sheet, so the locale of the video cannot decide how to read I.
+function pp_tff_display_name(string $name):string {
+ if(!preg_match('/\p{Lu}/u',$name)||preg_match('/\p{Ll}/u',$name))return $name;
+ static $dotless=null;
+ $dotless??=array_flip(explode(' ','AKIN ALKIŞ ALTIKARDEŞ ALTINTAŞ ANIL ANTALYALI ARICAN ASLIYÜKSEK ATINÇ AYAYDIN AYDIN AÇIL BAHADIR BAKIRBAŞ BALCI BALCIOĞLU BALTACI BARDAKCI BARIŞ BAYAZIT BAĞCI BAĞLI BUCANCIL DAĞBAŞI ELMALI FAKILI FIRAT FIRATCAN HACI HAYIR ILDIZ KALAYCI KALIN KALPAKLI KAVRAZLI KAYGISIZ KAZIMCAN KILINÇ KILIÇ KIRTAY KIZILATEŞ KIZILDAĞ KURUKALIP MATIŞLI NAZIM OVACIKLI RIDVAN SARI SARIDOĞAN SARIKAYA SATILMIŞ SAZDAĞI SAĞLIK TARIK TATLI TAŞCI TAŞKIRAN TUNALI TUZLACIK YAKIN YALIN YALÇIN YANIK YARDIM YAYIKCI YAZĞILI YAĞIZ YILDIRIM YILDIZ YILMAZ ÇAKIR ÇALIŞAN ÇALIŞKAN ÇINAR ÖZKANLI'));
+ return preg_replace_callback("~[\\p{L}]+(?:['’][\\p{L}]+)*~u",static function($match)use($dotless){
+  $word=$match[0];
+  $tail=mb_substr($word,1);
+  if(isset($dotless[$word])||preg_match('/[ÇĞİŞÜ]/u',$word))$tail=str_replace('I','ı',$tail);
+  $tail=mb_strtolower(str_replace('İ','i',$tail));
+  if(preg_match("~^[’']\\p{L}~u",$tail))$tail=mb_substr($tail,0,1).mb_strtoupper(mb_substr($tail,1,1)).mb_substr($tail,2);
+  return mb_substr($word,0,1).$tail;
+ },$name);
+}
+
+function pp_tff_display_snapshot(array $snapshot):array {
+ foreach($snapshot['teams']??[] as $i=>$team){
+  $tff=($team['source']['name']??'')==='TFF';
+  foreach(['players','bench'] as $list)foreach($team[$list]??[] as $j=>$player){
+   if(!$tff && !isset($player['providerIds']['tff']))continue;
+   foreach(['name','shortName','playingName','displayName'] as $key){
+    if(is_string($player[$key]??null))$snapshot['teams'][$i][$list][$j][$key]=pp_tff_display_name($player[$key]);
+   }
+  }
+ }
+ return $snapshot;
 }

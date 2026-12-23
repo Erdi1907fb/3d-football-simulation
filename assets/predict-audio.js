@@ -24,8 +24,27 @@
       const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 1900; fl.Q.value = 0.5;
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.linearRampToValueAtTime(LEVEL.bed, 1.6);
       g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(0.0001, dur);
+      if (spec.crowd) {
+        // Single match: the same calm loop breathes with the pressure (never far above its usual level) and stops
+        // for half a second before the ball goes in.
+        const { level, step, hush } = spec.crowd, end = Math.max(1.7, dur - 2.2);
+        g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(0.0001, 0);
+        fl.frequency.setValueAtTime(1500, 0);
+        let smooth = level[0];
+        for (let i = 1; i < level.length && i * step < dur; i++) {
+          const t = i * step;
+          smooth += (level[i] - smooth) * (level[i] > smooth ? 0.28 : 0.1);
+          let v = 0.1 + 0.23 * smooth;
+          if (t < 1.2) v *= t / 1.2;
+          if (t > end) v *= Math.max(0, (dur - t) / (dur - end));
+          if (hush.some(h => t > h - 0.501 && t < h - 0.001)) v = 0.004;
+          g.gain.linearRampToValueAtTime(Math.max(0.0001, v), t);
+          fl.frequency.linearRampToValueAtTime(1450 + 1250 * smooth, t);
+        }
+      }
       src.connect(fl); fl.connect(g); g.connect(master); src.start(0);
     }
+    const stops=(spec.cues||[]).filter(c=>c.shootout||c.kind==='whistleHalf'||c.kind==='whistleFull'||c.kind==='whistleFoul').map(c=>c.t);
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
@@ -33,10 +52,15 @@
         if (!spec.goal) continue;
         const src = ctx.createBufferSource(); src.buffer = spec.goal;
         const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2600; fl.Q.value = 0.5;
-        const g = ctx.createGain(), end = Math.min(dur, c.t + Math.min(3.4, spec.goal.duration));
-        g.gain.setValueAtTime(0.0001, c.t); g.gain.linearRampToValueAtTime(LEVEL.goal, c.t + 0.35);
-        g.gain.setValueAtTime(LEVEL.goal, Math.max(c.t + 0.4, end - 1.4)); g.gain.linearRampToValueAtTime(0.0001, end);
-        src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end + 0.05);
+        const nextStop=Math.min(Infinity,...stops.filter(t=>t>c.t));
+        const end=Math.min(dur,c.t+3.4,c.t+spec.goal.duration,nextStop-.12);
+        if(end<=c.t)continue;
+        const span=end-c.t,g=ctx.createGain();
+        g.gain.setValueAtTime(0,c.t);
+        g.gain.linearRampToValueAtTime(LEVEL.goal,c.t+Math.min(.35,span*.25));
+        g.gain.setValueAtTime(LEVEL.goal,end-Math.min(1.4,span*.42));
+        g.gain.linearRampToValueAtTime(0,end);
+        src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
         if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }

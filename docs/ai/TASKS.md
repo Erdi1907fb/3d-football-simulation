@@ -1,3 +1,104 @@
+- T-600 · done · Claude · V420 gol anı, gol çeşitleri, Suudi Arabistan Pro Ligi, gol verileri.
+- T-599 · done · Codex · V419 çoklu maç eleme kapanışları.
+- T-598 · done · Codex · V418 Inter–Lazio arşivi ve V416 birleşik kurulum.
+- T-597 · done · Codex · V417 Yunanistan ve Suudi Süper Kupa.
+- T-596 · done · Codex · V416 sonuç stüdyosu kupaları.
+- T-595 · done · Codex · V415 oyuncu adı yazımı.
+- T-594 · done · Codex · V414 kupa kadroları.
+- T-593 · done · Codex · V413 Türkiye Kupası lig farkı.
+- T-592 · done · Codex · V412 saha, kapak ve tahmin kalibrasyonu.
+- T-591 · done · Codex · V411 sonuç videoları ve paylaşım metni.
+- T-590 · done · Codex · V410 maç sonu hızlı sonuç akışı.
+- T-589 · done · Codex · V409 istatistik okunurluğu.
+- T-588 · done · Codex · V408 bağımsız forma ve renk sırası.
+- T-587 · done · Codex · V407 forma renkleri, baskı ve lig logoları.
+- T-586 · done · Codex · V406 tek maç baskı sahası ve klasik seçenek.
+- T-585 · done · Codex · History, Portekiz ve kupa bülteni.
+- T-584 · done · Codex · History Studio. files: history.html, assets/history*, tests/v404.cjs.
+- T-583 · done · Codex · V403 Celta ve ortak tahmin denetimi. files: assets/{app,predict-ui,replay-request}.js, index.html, tahmin.html, tests/v403.cjs, release.
+- T-582 · done · Codex · V402 maç günü arşivi ve ortak özel skor.
+- T-581 · done · Codex · V401 arma eşleştirme ve yedek yükleme.
+- T-580 · done · Codex · V400 Bitmiş Maçlar eksik lig kurtarma.
+- T-579 · done · Codex · V399 Bitmiş Maçlar günlük yayın.
+- T-578 · done · Codex · V398 eksik kadrolu kupa maçları.
+- T-577 · done · Codex · V397 3D video açılış ve render.
+- T-576 · done · Codex · V396 ortak maç kilidi ve kulübe yolu. files: server/{lib,forecast-review,video-review,iddaa-insight,bulletin}.php, assets/{app,scene,predict-ui}.js, index.html, tahmin.html, tests/v396.*, release
+- T-575 · done · Codex · V395 model ve video ölçümlerini ayır.
+- T-574 · done · Codex · V394 video tahmini ve rapor eşliği.
+- T-573 · done · Codex · V393 kadro, mobil, skor ve eleme.
+- T-572 · done · Codex · V392 ortak video hazırlama.
+- T-571 · done · Codex · V391 maç istatistikleri ve Quiz paylaşım metinleri.
+- T-570 · done · Codex · V390 Quiz kapanışında sıralı cevaplar.
+- T-569 · done · Codex · V389 Quiz bölüm etiketi ve puan görünürlüğü.
+- T-568 · done · Codex · V388 çok dilli Quiz kapanış soruları. files: assets/quiz-*, quiz.html, tests/v388*.
+- T-567 · done · Codex · V387 arma denetimi, puansız yarışma, marka ve zorluk. files: assets/quiz*, tests/v387*.
+- T-566 · done · Codex · V386 quiz, zorluk ve görsel ipuçları. files: assets/quiz*, quiz.html.
+- T-565 · done · Codex · V385 kupa tahminleri. files: server/cup-review.php, server/lib.php, server/forecast-review.php, tests/v385.php.
+- T-564 · done · Codex · V384 Veriye göre serbest hücum ve kayıtlı skor koruması. files: assets/free-football.js, assets/possession-engine.js.
+- T-563 · done · Codex · V383 top sürme, dönüş, savunma, 5v5, penaltı ve araba futbolu. files: assets/{athlete-motion,football-intent,player-motion,match,possession-engine,japon-tactics,japon-engine,penalty-engine,carball-engine}.js, tests/v383-turns.cjs.
+- T-562 · done · codex · V382 11v11 koşu, top kontrolü ve hava hareketleri.
+- T-561 · done · codex · V381 Kupa öğrenme, kadro girdileri ve maç oyunları. files: server/cup-review.php, server/forecast-review.php, cron.php, api.php, assets/cup-rosters.js, assets/*-ui.js, tests/v381-review.php.
+- T-560 · done · codex · V380 Kupa kimlikleri ve logo arşivi. files: assets/domestic-cups.*, assets/crest-library.js, assets/competitions, assets/predict-*, assets/broadcast*, server/cup-archive.php, logos.php, cron.php, tests/v380-cups.php.
+- T-559 · done · codex · V379 MP4 skor doğrulaması. files: assets/predict-ui.js, tahmin.html, tests/browser-score-edit.cjs.
+- T-558 · done · codex · V378 Mobil skor ve video senaryosu. files: assets/predict-ui.js, assets/predict-engine.js, tahmin.html, tests/browser-score-edit.cjs.
+- T-557 · done · codex · V377 Son gol ve düdük zamanlaması. files: assets/predict-video.js, assets/predict-audio.js, tahmin.html, tests/late-goal-audio.cjs.
+- T-556 · done · codex · V376 Basketbol haftalık raporları ve video üst bilgisi. files: server/basketball.php, cron.php, basketbol-api.php, basketbol.html, assets/basketball*, assets/predict-video.js, tahmin.html, tests/basketball*.
+- T-555 · done · codex · V375 Soru bazlı cevaplar ve lig saatleri. files: assets/quiz-ui.js, assets/quiz-video.js, assets/basketball-video.js, quiz.html, basketbol.html, tests/browser-quiz.cjs, tests/basketball-video.cjs.
+- T-554 · partial · codex · V374 Karma saat, saha ve Football Quiz Studio yayıma hazır. Eksik özel 3B ve seslendirme modları QUIZ-V374.md içinde. files: quiz*.html, assets/quiz*, assets/basketball-video.js, tools/quiz-data.py, tests/*quiz*.cjs.
+- T-553 · done (V373) · codex · Çoklu basketbolda periyot sayacı, parke arka planı ve kayıtlı salon sesi.
+
+- T-552 · done (V372) · codex · Canlı çeyrek lideri vurgusu, basketbol takım armalarında görünür boyut eşitleme ve V369 üzerine birikimli V372 paketi.
+
+- T-551 · done (V371) · codex · Ortak yuvarlak avatar, görünür EuroLeague arması, basketbol skor ve faul göstergesi, teyitli fikstür saatiyle futbol hafta geçişi.
+
+- T-550 · done (V370) · codex · Basketbol sekiz günlük bülten, faul ve serbest atış akışı, yeni video yerleşimi, paylaşım metni, 90 Dakika futbol uyarısı ve V368–V370 main teslimi.
+
+- T-549 · done (V369) · codex · Futbol haftası için maç maç görünen karşılaştırma, NBA ve EuroLeague tahmin stüdyosu, ortak üst direk oranı ve Araba Futbolu golcü portresi.
+
+- T-548 · done (V368) · codex · Tarayıcı ve sunucu kalıcı video kopyalarını kaldırma, yerel MP4 ve kapak indirme.
+
+- T-547 · done (V367) · codex · V367 GitHub main yayını için kaynak ve sürüm manifestinin doğrulanması.
+- T-546 · done (V367) · codex · Ana sayfa ve 90 Dakika rapor sürüm etiketleri ile otomatik sürüm eşitlemesi.
+- T-545 · done (V367) · codex · Doğrulanmış maç arşivi ve 90 Dakika hafta raporunun otomatik uzlaştırılması ve arşiv geçmişinin korunması.
+
+- T-544 · done (V366) · codex · İddaa ve FotMob maç sonu eşleştirmesi, düzeltilen başlangıç saatleri ve iki UEFA haftasının doğrulanmış video arşivi.
+
+- T-543 · done (V365) · codex · Eski Safari maç motoru yöntemleri ve ortak sayfa içi video işleme. files: replay-compat.js, predict-replay-runtime.js, predict-replay-worker.js, predict-ui.js.
+- T-542 · done (V364) · codex · Eski Safari ortak 11-11 isteği ve video worker toparlanması. files: replay-request.js, predict-ui.js, app.js, lib.php, release.
+- T-541 · done (V362) · codex · 11-11 ve 90 Dakika ortak UEFA uzatma ve penaltı tekrarı, gerçek maç uzatma arşivi. files: knockout-replay.js, match.js, predict-*.js, finished-matches.php, forecast-review.php, bulletin.php, release.
+- T-540 · done (V361) · codex · Video hafta ve tur bilgisi, UEFA eleme geçişi. files: predict-video.js, predict-ui.js, bulletin.php, forecast-review.php, live-sources.php, release.
+- T-539 · done (V360) · codex · İki çoklu maç düzeni için video ayarlarında üç momentum genişliği. files: predict-video.js, predict-ui.js, tahmin.html, release.
+- T-538 · done (V359) · codex · Bitmiş Maçlar video kartlarından FotMob yazısı kaldırıldı. files: predict-video.js, tahmin.html, release.
+- T-537 · done (V358) · codex · Bitmiş Maçlar, arşiv senkronizasyonu ve sürekli momentum. files: tahmin.html, bitmis-maclar.php, predict-*.js, finished-matches.php, cron.php, api.php.
+- T-536 · done (V357) · codex · Dokuz turnuvada sunucu maç kimliği, sekiz günlük ortak bülten, otomatik hazırlama ve kadro yedeği.
+- T-535 · done (V356) · codex · Dokuz turnuvada 11-11 ve 90 Dakika ortak maç kaydı, uzatma ve dışa aktarma koruması.
+- T-534 · done (V355) · codex · 90 Dakika tamamlanan hafta maç karşılaştırmaları. files: tahmin.html, predict-ui.js, api.php, forecast-review.php, release.
+- T-533 · done (V354) · codex · 90 Dakika ve 11-11 ortak ilk 11, golcü, kart, değişiklik ve maç istatistikleri.
+- T-532 · done (V353) · codex · Trabzonspor–Jablonec için statü gereği kadro dışı 6 futbolcu.
+- T-531 · done (V352) · codex · Tek lig seçilen Çoklu Lig görünümünde mevcut lig paleti.
+- T-530 · done (V351) · codex · Çoklu lig momentum grafiği ortak mavi/mor, tekli maç forma renkleri.
+- T-529 · done (V350) · codex · 90 Dakika çoklu lig seçimi, iki seviyeli sıra ve logosu olan karma yayın grafiği.
+- T-528 · done (V349) · codex · Skor Tahmini 90 Dakika çoklu videoda fikstür veya seçim sırası.
+- T-527 · done (V348) · codex · Araba futbolu başlama ve bitiş düdükleri. files: carball-audio, carball-ui, carball-engine, competition-engine, release.
+- T-526 · done (V347) · codex · 11v11, Kupon ve 90 Dakika için tek güncel maç önü tahmini. files: forecast-review, lib, bulletin, iddaa-insight, coupon/predict engine.
+- T-525 · done (V346) · codex · UEFA sonuçlarının yerel lige takım bazında etkisi ve yayımlanmış maçlarda güncel analiz. files: forecast-review, lib, bulletin, app, release.
+- T-524 · done (V345) · codex · İlk kapanan turdan küçük tahmin düzeltmeleri, aşama ayrımı, arşiv ve ileriye dönük ölçüm.
+- T-523 · done (V344) · codex · PHP 8 turnuva raporu birleştirme ve tahmin akışı düzeltmesi.
+- T-522 · done (V343) · codex · 90 Dakika çoklu maçta ortak turnuva paleti geri getirildi.
+- T-521 · done (V342) · codex · 90 Dakika tekli ve çoklu için KK/OG, kaçan penaltı ve gösterimleri.
+- T-520 · done (V341) · codex · Nabız grafiği, yerelleştirilmiş Match Day, 9 turnuva grafiği ve takım bazlı kalibrasyon sinyali.
+- T-519 · done (V341) · codex · 90 Dakika stüdyosunda tek maç seçim listesi takım adı taşması.
+- T-518 · done (V340) · codex · Tur sonu sapma raporu, takım eğilimleri ve tek maç için turnuva ile saha bazlı ESPN istatistikleri.
+- T-517 · done (V340) · codex · 90 Dakika çoklu maçta orijinal veya Reels güvenli alanı seçimi.
+- T-516 · done (V340) · codex · 90 Dakika tekli/çoklu 1. dakika kapak çıktısı ve tek maç panel etiketleri ve geçmişe dayalı pas istatistiği.
+- T-515 · done (V340) · codex · Tek maç yayın grafiği, takım altında isimli olaylar, ilgili turnuvadan oyuncu disiplin verisi ve düdüklü MP4.
+- T-514 · done (V340 paketi) · codex · UEFA takım geçmişi 66/66, 90 Dakika tek maç yayını ve iki dışa aktarma çözünürlüğü.
+- T-513 · done (V340) · codex · V340 turnuvaya göre takım defterleri ve bağımsız paylaşım dili.
+- T-512 · done (V339) · codex · Tahmin değerlendirmesi, sunucuda otomatik stüdyo arşivi ve konuya göre kısa açıklamalar. V338 tabanlı PHP. Canlı kurulum bekliyor.
+- T-511 · done (V338) · codex · 13 oyun modu, Kupon ve 90 Dakika için iki dilli başlık ve açıklamalar. İngilizce Pinball. V336 tabanlı birikimli PHP. files: studio-sharing, foosball-ui, foosball-scene, sayfa girişleri, studio-posts.
+- T-510 · done (V337) · codex · İki analiz stüdyosunda skorsuz paylaşım metni, iOS video kaydı ve ortak forma kontrastı. Fiziksel iPhone testi açık.
+- T-509 · done (V336) · codex · Günün Kuponu JSON ile yeniden üretim ve video dili. files: coupon-ui, coupon-engine, coupon-video, coupon-results, kupon.html, release.
+- T-508 · done (V335) · codex · V335 Dev Langırt skor canlandırma, oyuncu değişikliği kamerası, taç ve seken top kararları. files: foosball, match, scene, substitutions, loose-play, possession, release.
 - T-506 · done (V334) · claude · Araba futbolu AI (topun yanından geçme ~yarıya, kurtarış), devre/maç sonu hakem çakışması, uzak kamerada kafa okunurluğu.
 - T-507 · open · Sunucu `pp_public_roles` (player-sources.php) dizilişleri rakamlardan genelleştir (istemci V332'de yaptı).
 - T-505 · done (V333) · claude · Kupon/kupon sonucu/tahmin videoları 1440p.

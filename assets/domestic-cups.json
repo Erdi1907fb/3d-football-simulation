@@ -1,0 +1,221 @@
+{
+  "tr.cup": {
+    "tr": "Ziraat Türkiye Kupası",
+    "en": "Turkish Cup",
+    "aliases": [
+      "Türkiye Kupası",
+      "Ziraat Turkish Cup"
+    ],
+    "accent": "#ff4855",
+    "dark": "#370716",
+    "logo": "assets/competitions/tr.cup.png",
+    "source": "https://en.wikipedia.org/wiki/Turkish_Cup"
+  },
+  "tr.super": {
+    "tr": "Turkcell Süper Kupa",
+    "en": "Turkish Super Cup",
+    "aliases": [
+      "Türkiye Süper Kupa",
+      "Türkiye Süper Kupası",
+      "TFF Süper Kupa",
+      "Turkcell Süper Kupa 2026"
+    ],
+    "accent": "#ffcf36",
+    "dark": "#04264c",
+    "logo": "assets/competitions/tr.super.png",
+    "source": "https://en.wikipedia.org/wiki/Turkish_Super_Cup"
+  },
+  "en.fa": {
+    "tr": "FA Cup",
+    "en": "FA Cup",
+    "aliases": [
+      "İngiltere FA Cup",
+      "İngiltere FA Kupası",
+      "Emirates FA Cup",
+      "English FA Cup"
+    ],
+    "accent": "#ff4856",
+    "dark": "#061e42",
+    "logo": "assets/competitions/en.fa.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/40.png"
+  },
+  "en.efl": {
+    "tr": "İngiltere Lig Kupası",
+    "en": "Carabao Cup",
+    "aliases": [
+      "İngiltere EFL Kupası",
+      "İngiltere EFL Cup",
+      "EFL Cup",
+      "İngiltere Lig Kupası (EFL)",
+      "English Carabao Cup",
+      "İngiltere Carabao Cup"
+    ],
+    "accent": "#56e3a4",
+    "dark": "#003629",
+    "logo": "assets/competitions/en.efl.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/41.png"
+  },
+  "en.shield": {
+    "tr": "İngiltere Süper Kupası",
+    "en": "FA Community Shield",
+    "aliases": [
+      "Community Shield",
+      "İngiltere Community Shield",
+      "İngiltere FA Community Shield",
+      "English FA Community Shield"
+    ],
+    "accent": "#ff5565",
+    "dark": "#440d1d",
+    "logo": "assets/competitions/en.shield.png",
+    "source": "https://en.wikipedia.org/wiki/FA_Community_Shield"
+  },
+  "es.cup": {
+    "tr": "İspanya Kral Kupası",
+    "en": "Copa del Rey",
+    "aliases": [
+      "İspanya Kupası",
+      "İspanya Copa del Rey",
+      "Spanish Copa del Rey"
+    ],
+    "accent": "#ff425f",
+    "dark": "#2a0924",
+    "logo": "assets/competitions/es.cup.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/80.png"
+  },
+  "es.super": {
+    "tr": "İspanya Süper Kupası",
+    "en": "Supercopa de España",
+    "aliases": [
+      "İspanya Süper Kupa",
+      "Spanish Supercopa",
+      "Supercopa de Espana"
+    ],
+    "accent": "#ffbd59",
+    "dark": "#29142c",
+    "logo": "assets/competitions/es.super.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/431.png"
+  },
+  "de.cup": {
+    "tr": "Almanya Kupası",
+    "en": "DFB-Pokal",
+    "aliases": [
+      "Almanya DFB Kupası",
+      "DFB Pokal",
+      "German Cup",
+      "Almanya DFB Pokal"
+    ],
+    "accent": "#ffcf5a",
+    "dark": "#06382f",
+    "logo": "assets/competitions/de.cup.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/2061.png"
+  },
+  "de.super": {
+    "tr": "Almanya Süper Kupası",
+    "en": "Franz Beckenbauer Supercup",
+    "aliases": [
+      "DFL-Supercup",
+      "German Supercup",
+      "Almanya Süper Kupa",
+      "Franz Beckenbauer Supercup"
+    ],
+    "accent": "#eeb953",
+    "dark": "#211f23",
+    "logo": "assets/competitions/de.super.png",
+    "source": "https://en.wikipedia.org/wiki/DFL-Supercup"
+  },
+  "it.cup": {
+    "tr": "İtalya Kupası",
+    "en": "Coppa Italia",
+    "aliases": [
+      "Coppa Italia Frecciarossa",
+      "İtalya Coppa Italia"
+    ],
+    "accent": "#40e5ac",
+    "dark": "#042761",
+    "logo": "assets/competitions/it.cup.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/2192.png"
+  },
+  "it.super": {
+    "tr": "İtalya Süper Kupası",
+    "en": "Supercoppa Italiana",
+    "aliases": [
+      "Italian Supercoppa",
+      "İtalya Süper Kupa"
+    ],
+    "accent": "#54cfff",
+    "dark": "#091855",
+    "logo": "assets/competitions/it.super.png",
+    "source": "https://en.wikipedia.org/wiki/Supercoppa_Italiana"
+  },
+  "fr.cup": {
+    "tr": "Fransa Kupası",
+    "en": "Coupe de France",
+    "aliases": [
+      "Fransa Coupe de France",
+      "French Cup"
+    ],
+    "accent": "#609cff",
+    "dark": "#081f55",
+    "logo": "assets/competitions/fr.cup.png",
+    "source": "https://a.espncdn.com/i/leaguelogos/soccer/500/182.png"
+  },
+  "fr.super": {
+    "tr": "Fransa Süper Kupası",
+    "en": "Trophée des Champions",
+    "aliases": [
+      "Fransa Süper Kupa",
+      "French Trophee des Champions",
+      "Trophee des Champions"
+    ],
+    "accent": "#f6c881",
+    "dark": "#221d2d",
+    "logo": "assets/competitions/fr.super.png",
+    "source": "https://en.wikipedia.org/wiki/Trophée_des_Champions"
+  },
+  "gr.1": {
+    "tr": "Yunanistan Süper Ligi",
+    "en": "Super League Greece",
+    "aliases": [
+      "Yunanistan Süper Lig",
+      "Yunanistan Süper Lig, Şampiyonluk Grubu",
+      "Greek Super League",
+      "Greek Super League 1"
+    ],
+    "accent": "#65bcff",
+    "dark": "#102c61",
+    "logo": "assets/competitions/gr.1.png",
+    "source": "https://www.fotmob.com/leagues/135/fixtures/super-league",
+    "league": true
+  },
+  "sa.super": {
+    "tr": "Suudi Arabistan Süper Kupası",
+    "en": "Saudi Super Cup",
+    "aliases": [
+      "Suudi Arabistan Süper Kupa",
+      "Suudi Arabistan Super Cup",
+      "Saudi Arabia Super Cup",
+      "Saudi Arabian Super Cup"
+    ],
+    "accent": "#46e6b0",
+    "dark": "#04362d",
+    "logo": "assets/competitions/sa.super.png",
+    "source": "https://www.fotmob.com/leagues/10074/fixtures/super-cup"
+  },
+  "sa.1": {
+    "tr": "Suudi Arabistan Pro Ligi",
+    "en": "Saudi Pro League",
+    "aliases": [
+      "Suudi Arabistan Pro Lig",
+      "Suudi Arabistan Süper Ligi",
+      "Suudi Arabistan Ligi",
+      "Suudi Pro Lig",
+      "Roshn Saudi League",
+      "Saudi Arabia Pro League"
+    ],
+    "accent": "#8fd14f",
+    "dark": "#1d2b52",
+    "logo": "assets/competitions/sa.1.png",
+    "source": "https://www.fotmob.com/leagues/536/fixtures/saudi-pro-league",
+    "league": true
+  }
+}

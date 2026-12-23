@@ -1,0 +1,3517 @@
+{
+    "generatedAt": "2026-12-22T21:12:18+00:00",
+    "events": {
+        "3452279": {
+            "competition": "gr.1",
+            "home": "Olympiacos",
+            "away": "AEK Athens",
+            "round": "Week 13",
+            "kickoff": "2026-12-23T18:00:00Z",
+            "fotmob": "https://www.fotmob.com/leagues/135/fixtures/super-league"
+        },
+        "3489566": {
+            "competition": "sa.super",
+            "home": "Ahli Saudi",
+            "away": "AL Nassr",
+            "round": "final",
+            "kickoff": "2026-12-23T16:00:00Z",
+            "fotmob": "https://www.fotmob.com/leagues/10074/fixtures/super-cup"
+        }
+    },
+    "matches": [
+        {
+            "id": "664b79eb42f23ee11e2314a1",
+            "date": "2026-12-23",
+            "kickoff": "2026-12-23T21:00:00+03:00",
+            "competition": "Yunanistan Süper Ligi",
+            "competitionId": "gr.1",
+            "season": "2026-27",
+            "round": "Week 13",
+            "home": {
+                "id": "417b1a89d4c68d56",
+                "name": "Olympiacos",
+                "espnId": "435"
+            },
+            "away": {
+                "id": "88ad38f3a50ca05a",
+                "name": "AEK Athens",
+                "espnId": "887"
+            },
+            "result": null,
+            "source": {
+                "name": "iddaa",
+                "url": "https://www.iddaa.com/",
+                "eventId": 3452279
+            },
+            "sourceTimezone": "Europe/Istanbul",
+            "timeConfirmed": true,
+            "neutral": false
+        },
+        {
+            "id": "d0f505c3d7652b7a58ead5f8",
+            "date": "2026-12-23",
+            "kickoff": "2026-12-23T19:00:00+03:00",
+            "competition": "Suudi Arabistan Süper Kupası",
+            "competitionId": "sa.super",
+            "season": "2026-27",
+            "round": "final",
+            "home": {
+                "id": "de35313f06555742",
+                "name": "Ahli Saudi"
+            },
+            "away": {
+                "id": "45eb6dbde726d455",
+                "name": "AL Nassr"
+            },
+            "result": null,
+            "source": {
+                "name": "iddaa",
+                "url": "https://www.iddaa.com/",
+                "eventId": 3489566
+            },
+            "sourceTimezone": "Europe/Istanbul",
+            "timeConfirmed": true,
+            "neutral": true
+        }
+    ],
+    "squads": {
+        "664b79eb42f23ee11e2314a1": {
+            "home": {
+                "teamId": "435",
+                "formation": "4-2-3-1",
+                "players": [
+                    {
+                        "id": "fm-276729",
+                        "name": "Stefan Ortega",
+                        "shortName": "S. Ortega",
+                        "number": 1,
+                        "dateOfBirth": "1992-11-06",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.1,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "276729",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-276729",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-530197",
+                        "name": "Manolis Saliakas",
+                        "shortName": "M. Saliakas",
+                        "number": 2,
+                        "dateOfBirth": "1996-09-12",
+                        "positionIdsDesc": "RB,RWB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.36,
+                        "naturalRoles": [
+                            "RB",
+                            "RWB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "530197",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-530197",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-719055",
+                        "name": "Panagiotis Retsos",
+                        "shortName": "P. Retsos",
+                        "number": 45,
+                        "dateOfBirth": "1998-08-09",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.34,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "719055",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-719055",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1050165",
+                        "name": "Lorenzo Pirola",
+                        "shortName": "L. Pirola",
+                        "number": 5,
+                        "dateOfBirth": "2002-02-20",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.13,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1050165",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1050165",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-951976",
+                        "name": "Nair Tiknizyan",
+                        "shortName": "N. Tiknizyan",
+                        "number": 71,
+                        "dateOfBirth": "1999-05-12",
+                        "positionIdsDesc": "LB,LWB,LM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.24,
+                        "naturalRoles": [
+                            "LB",
+                            "LWB",
+                            "LM"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "951976",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-951976",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1131349",
+                        "name": "Santiago Hezze",
+                        "shortName": "S. Hezze",
+                        "number": 32,
+                        "dateOfBirth": "2001-10-22",
+                        "positionIdsDesc": "CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.75,
+                        "naturalRoles": [
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1131349",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1131349",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1358378",
+                        "name": "Lorenzo Scipioni",
+                        "shortName": "L. Scipioni",
+                        "number": 16,
+                        "dateOfBirth": "2004-11-24",
+                        "positionIdsDesc": "CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.36,
+                        "naturalRoles": [
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1358378",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1358378",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1326043",
+                        "name": "Joel Roca",
+                        "shortName": "J. Roca",
+                        "number": 73,
+                        "dateOfBirth": "2005-06-07",
+                        "positionIdsDesc": "LW,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.21,
+                        "naturalRoles": [
+                            "LW",
+                            "RW"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "1326043",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1326043",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1395482",
+                        "name": "Gustavo Sá",
+                        "shortName": "G. Sá",
+                        "number": 8,
+                        "dateOfBirth": "2004-11-11",
+                        "positionIdsDesc": "CAM,CM,CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.99,
+                        "naturalRoles": [
+                            "AM",
+                            "CM",
+                            "DM"
+                        ],
+                        "roles": [
+                            "AM"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "1395482",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1395482",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-209430",
+                        "name": "Konstantinos Fortounis",
+                        "shortName": "K. Fortounis",
+                        "number": 7,
+                        "dateOfBirth": "1992-10-16",
+                        "positionIdsDesc": "LW,ST,CAM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.55,
+                        "naturalRoles": [
+                            "LW",
+                            "ST",
+                            "AM"
+                        ],
+                        "roles": [
+                            "LW"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "209430",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-209430",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1456983",
+                        "name": "Armando González",
+                        "shortName": "A. González",
+                        "number": 34,
+                        "dateOfBirth": "2003-04-20",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.66,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "1456983",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1456983",
+                        "appearance": null
+                    }
+                ],
+                "bench": [
+                    {
+                        "id": "fm-1818166",
+                        "name": "Dimitrios Stournaras",
+                        "shortName": "D. Stournaras",
+                        "number": 91,
+                        "dateOfBirth": "2001-05-30",
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "1818166",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1818166",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1457854",
+                        "name": "Zinedin Smajlović",
+                        "shortName": "Z. Smajlović",
+                        "number": 4,
+                        "dateOfBirth": "2003-12-20",
+                        "positionIdsDesc": "CB,RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.23,
+                        "naturalRoles": [
+                            "CB",
+                            "RB"
+                        ],
+                        "roles": [
+                            "CB",
+                            "RB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1457854",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1457854",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-954962",
+                        "name": "David Carmo",
+                        "shortName": "D. Carmo",
+                        "number": 6,
+                        "dateOfBirth": "1999-07-19",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.1,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "954962",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-954962",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1287837",
+                        "name": "Bruno Onyemaechi",
+                        "shortName": "B. Onyemaechi",
+                        "number": 70,
+                        "dateOfBirth": "1999-04-03",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.92,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1287837",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1287837",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1586560",
+                        "name": "Athanasios Koutsogoulas",
+                        "shortName": "A. Koutsogoulas",
+                        "number": 72,
+                        "dateOfBirth": "2004-04-03",
+                        "positionIdsDesc": "RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "1586560",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1586560",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-201704",
+                        "name": "Remo Freuler",
+                        "shortName": "R. Freuler",
+                        "number": 19,
+                        "dateOfBirth": "1992-04-15",
+                        "positionIdsDesc": "CDM,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.17,
+                        "naturalRoles": [
+                            "DM",
+                            "CM"
+                        ],
+                        "roles": [
+                            "DM",
+                            "CM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "201704",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-201704",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1639718",
+                        "name": "Theofanis Bakoulas",
+                        "shortName": "T. Bakoulas",
+                        "number": 21,
+                        "dateOfBirth": "2005-01-04",
+                        "positionIdsDesc": "CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CM"
+                        ],
+                        "roles": [
+                            "CM"
+                        ],
+                        "position": "CM",
+                        "providerIds": {
+                            "fotmob": "1639718",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1639718",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-935622",
+                        "name": "Marcus Holmgren Pedersen",
+                        "shortName": "M. Pedersen",
+                        "number": 27,
+                        "dateOfBirth": "2000-07-16",
+                        "positionIdsDesc": "RB,RWB,RM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.18,
+                        "naturalRoles": [
+                            "RB",
+                            "RWB",
+                            "RM"
+                        ],
+                        "roles": [
+                            "RB",
+                            "RWB",
+                            "RM"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "935622",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-935622",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1820535",
+                        "name": "Christos Filis",
+                        "shortName": "C. Filis",
+                        "number": 77,
+                        "dateOfBirth": "2007-06-25",
+                        "positionIdsDesc": "CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1820535",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1820535",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-575225",
+                        "name": "Gelson Martins",
+                        "shortName": "G. Martins",
+                        "number": 10,
+                        "dateOfBirth": "1995-05-11",
+                        "positionIdsDesc": "RW,LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.78,
+                        "naturalRoles": [
+                            "RW",
+                            "LW"
+                        ],
+                        "roles": [
+                            "RW",
+                            "LW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "575225",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-575225",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-643690",
+                        "name": "Roman Yaremchuk",
+                        "shortName": "R. Yaremchuk",
+                        "number": 11,
+                        "dateOfBirth": "1995-11-27",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.3,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "643690",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-643690",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-671331",
+                        "name": "Leon Bailey",
+                        "shortName": "L. Bailey",
+                        "number": 17,
+                        "dateOfBirth": "1997-08-09",
+                        "positionIdsDesc": "RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.62,
+                        "naturalRoles": [
+                            "RW"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "671331",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-671331",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1114798",
+                        "name": "Jota Silva",
+                        "shortName": "J. Silva",
+                        "number": 20,
+                        "dateOfBirth": "1999-08-01",
+                        "positionIdsDesc": "RW,CAM,LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.38,
+                        "naturalRoles": [
+                            "RW",
+                            "AM",
+                            "LW"
+                        ],
+                        "roles": [
+                            "RW",
+                            "AM",
+                            "LW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "1114798",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1114798",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1690103",
+                        "name": "Paschalis Toufakis",
+                        "shortName": "P. Toufakis",
+                        "number": 89,
+                        "dateOfBirth": "2006-09-12",
+                        "positionIdsDesc": "LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LW"
+                        ],
+                        "roles": [
+                            "LW"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "1690103",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1690103",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1290479",
+                        "name": "Clayton",
+                        "shortName": "Clayton",
+                        "number": 90,
+                        "dateOfBirth": "1999-01-11",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "1290479",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1290479",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-953517",
+                        "name": "Marius Mouandilmadji",
+                        "shortName": "M. Mouandilmadji",
+                        "number": 99,
+                        "dateOfBirth": "1998-01-22",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.12,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "953517",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-953517",
+                        "appearance": null
+                    }
+                ],
+                "coach": {
+                    "id": "fm-930714",
+                    "name": "Imanol Alguacil",
+                    "source": "FotMob current club",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/8638/squad/olympiacos"
+                },
+                "source": {
+                    "name": "FotMob",
+                    "status": "estimated-from-recent-start",
+                    "selectionVersion": 12,
+                    "selectionBasis": "current-club-roster-and-most-recent-XI",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/8638/squad/olympiacos",
+                    "benchStatus": "club-roster-reserves",
+                    "providerTeamId": "8638"
+                }
+            },
+            "away": {
+                "teamId": "887",
+                "formation": "4-2-3-1",
+                "players": [
+                    {
+                        "id": "fm-403049",
+                        "name": "Thomas Strakosha",
+                        "shortName": "T. Strakosha",
+                        "number": 1,
+                        "dateOfBirth": "1995-03-19",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.13,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "403049",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-403049",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-949866",
+                        "name": "Lazaros Rota",
+                        "shortName": "L. Rota",
+                        "number": 12,
+                        "dateOfBirth": "1997-08-23",
+                        "positionIdsDesc": "RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.22,
+                        "naturalRoles": [
+                            "RB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "949866",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-949866",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-637737",
+                        "name": "Harold Moukoudi",
+                        "shortName": "H. Moukoudi",
+                        "number": 2,
+                        "dateOfBirth": "1997-11-27",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.19,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "637737",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-637737",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1285815",
+                        "name": "Filipe Relvas",
+                        "shortName": "F. Relvas",
+                        "number": 44,
+                        "dateOfBirth": "1999-09-20",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.51,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1285815",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1285815",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1015750",
+                        "name": "Stavros Pilios",
+                        "shortName": "S. Pilios",
+                        "number": 3,
+                        "dateOfBirth": "2000-12-10",
+                        "positionIdsDesc": "LB,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.64,
+                        "naturalRoles": [
+                            "LB",
+                            "CM"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1015750",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1015750",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-574844",
+                        "name": "Răzvan Marin",
+                        "shortName": "R. Marin",
+                        "number": 18,
+                        "dateOfBirth": "1996-05-23",
+                        "positionIdsDesc": "CM,CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.49,
+                        "naturalRoles": [
+                            "CM",
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "574844",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-574844",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-547454",
+                        "name": "Kaan Kairinen",
+                        "shortName": "K. Kairinen",
+                        "number": 6,
+                        "dateOfBirth": "1998-12-22",
+                        "positionIdsDesc": "CM,CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.76,
+                        "naturalRoles": [
+                            "CM",
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "547454",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-547454",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-762721",
+                        "name": "Lovro Majer",
+                        "shortName": "L. Majer",
+                        "number": 14,
+                        "dateOfBirth": "1998-01-17",
+                        "positionIdsDesc": "RM,CAM,CDM,LM,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.36,
+                        "naturalRoles": [
+                            "RM",
+                            "AM",
+                            "DM",
+                            "LM",
+                            "RW"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "762721",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-762721",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-448859",
+                        "name": "Mijat Gaćinović",
+                        "shortName": "M. Gaćinović",
+                        "number": 8,
+                        "dateOfBirth": "1995-02-08",
+                        "positionIdsDesc": "LM,RM,ST,CAM,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.27,
+                        "naturalRoles": [
+                            "LM",
+                            "RM",
+                            "ST",
+                            "AM",
+                            "RW"
+                        ],
+                        "roles": [
+                            "AM"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "448859",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-448859",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-725695",
+                        "name": "Aboubakary Koïta",
+                        "shortName": "A. Koïta",
+                        "number": 11,
+                        "dateOfBirth": "1998-09-20",
+                        "positionIdsDesc": "LM,RM,CAM,RW,ST,LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.34,
+                        "naturalRoles": [
+                            "LM",
+                            "RM",
+                            "AM",
+                            "RW",
+                            "ST",
+                            "LW"
+                        ],
+                        "roles": [
+                            "LW"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "725695",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-725695",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-463291",
+                        "name": "Luka Jović",
+                        "shortName": "L. Jović",
+                        "number": 9,
+                        "dateOfBirth": "1997-12-23",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.25,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "463291",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-463291",
+                        "appearance": null
+                    }
+                ],
+                "bench": [
+                    {
+                        "id": "fm-2251243",
+                        "name": "Georgios Sarakasidis",
+                        "shortName": "G. Sarakasidis",
+                        "number": 31,
+                        "dateOfBirth": "2010-11-01",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "2251243",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-2251243",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1798250",
+                        "name": "Marios Balamotis",
+                        "shortName": "M. Balamotis",
+                        "number": 41,
+                        "dateOfBirth": "2005-05-06",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "1798250",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1798250",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-299879",
+                        "name": "Alberto Brignoli",
+                        "shortName": "A. Brignoli",
+                        "number": 91,
+                        "dateOfBirth": "1991-08-19",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.96,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "299879",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-299879",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1661197",
+                        "name": "Christos Alexiou",
+                        "shortName": "C. Alexiou",
+                        "number": 5,
+                        "dateOfBirth": "2005-06-30",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1661197",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1661197",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1295674",
+                        "name": "Martin Georgiev",
+                        "shortName": "M. Georgiev",
+                        "number": 15,
+                        "dateOfBirth": "2005-09-24",
+                        "positionIdsDesc": "RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.7,
+                        "naturalRoles": [
+                            "RB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "1295674",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1295674",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-115180",
+                        "name": "Domagoj Vida",
+                        "shortName": "D. Vida",
+                        "number": 21,
+                        "dateOfBirth": "1989-04-29",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "115180",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-115180",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-395914",
+                        "name": "Charalambos Lykogiannis",
+                        "shortName": "C. Lykogiannis",
+                        "number": 22,
+                        "dateOfBirth": "1993-10-22",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.2,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "395914",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-395914",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-2135145",
+                        "name": "Spyros Christakopoulos",
+                        "shortName": "S. Christakopoulos",
+                        "number": 57,
+                        "dateOfBirth": "2006-09-21",
+                        "positionIdsDesc": "RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.42,
+                        "naturalRoles": [
+                            "RB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "2135145",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-2135145",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1412199",
+                        "name": "Dimitrios Kaloskamis",
+                        "shortName": "D. Kaloskamis",
+                        "number": 17,
+                        "dateOfBirth": "2005-03-01",
+                        "positionIdsDesc": "RW,CAM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.03,
+                        "naturalRoles": [
+                            "RW",
+                            "AM"
+                        ],
+                        "roles": [
+                            "RW",
+                            "AM"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "1412199",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1412199",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-184639",
+                        "name": "Petros Mantalos",
+                        "shortName": "P. Mantalos",
+                        "number": 20,
+                        "dateOfBirth": "1991-08-31",
+                        "positionIdsDesc": "LM,CDM,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.88,
+                        "naturalRoles": [
+                            "LM",
+                            "DM",
+                            "CM"
+                        ],
+                        "roles": [
+                            "LM",
+                            "DM",
+                            "CM"
+                        ],
+                        "position": "LM",
+                        "providerIds": {
+                            "fotmob": "184639",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-184639",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1197823",
+                        "name": "Milán Vitális",
+                        "shortName": "M. Vitális",
+                        "number": 27,
+                        "dateOfBirth": "2002-01-28",
+                        "positionIdsDesc": "CDM,CM,CAM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.42,
+                        "naturalRoles": [
+                            "DM",
+                            "CM",
+                            "AM"
+                        ],
+                        "roles": [
+                            "DM",
+                            "CM",
+                            "AM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1197823",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1197823",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1453434",
+                        "name": "Hakim Sahabo",
+                        "shortName": "H. Sahabo",
+                        "number": 80,
+                        "dateOfBirth": "2005-06-16",
+                        "positionIdsDesc": "CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1453434",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1453434",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-617396",
+                        "name": "Dereck Kutesa",
+                        "shortName": "D. Kutesa",
+                        "number": 7,
+                        "dateOfBirth": "1997-12-06",
+                        "positionIdsDesc": "LW,LM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 6.67,
+                        "naturalRoles": [
+                            "LW",
+                            "LM"
+                        ],
+                        "roles": [
+                            "LW",
+                            "LM"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "617396",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-617396",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-796504",
+                        "name": "Barnabás Varga",
+                        "shortName": "B. Varga",
+                        "number": 19,
+                        "dateOfBirth": "1994-10-25",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.42,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "796504",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-796504",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-300916",
+                        "name": "João Mário",
+                        "shortName": "J. Mário",
+                        "number": 23,
+                        "dateOfBirth": "1993-01-19",
+                        "positionIdsDesc": "LW,LM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.08,
+                        "naturalRoles": [
+                            "LW",
+                            "LM"
+                        ],
+                        "roles": [
+                            "LW",
+                            "LM"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "300916",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-300916",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1814510",
+                        "name": "Zois Karagyris",
+                        "shortName": "Z. Karagyris",
+                        "number": 39,
+                        "dateOfBirth": "2007-08-18",
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "1814510",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1814510",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-2183546",
+                        "name": "Argyris Argyriou",
+                        "shortName": "A. Argyriou",
+                        "number": 76,
+                        "dateOfBirth": "2009-03-05",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "2183546",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-2183546",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1106943",
+                        "name": "Zine",
+                        "shortName": "Zine",
+                        "number": 90,
+                        "dateOfBirth": "2002-07-03",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": 7.3,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "1106943",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1106943",
+                        "appearance": null
+                    }
+                ],
+                "coach": {
+                    "id": "fm-463539",
+                    "name": "Marko Nikolić",
+                    "source": "FotMob current club",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/8563/squad/aek-athens"
+                },
+                "source": {
+                    "name": "FotMob",
+                    "status": "estimated-from-recent-start",
+                    "selectionVersion": 12,
+                    "selectionBasis": "current-club-roster-and-most-recent-XI",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/8563/squad/aek-athens",
+                    "benchStatus": "club-roster-reserves",
+                    "providerTeamId": "8563"
+                }
+            }
+        },
+        "d0f505c3d7652b7a58ead5f8": {
+            "home": {
+                "teamId": "fm-2530",
+                "formation": "4-2-3-1",
+                "players": [
+                    {
+                        "id": "fm-773229",
+                        "name": "Édouard Mendy",
+                        "shortName": "É. Mendy",
+                        "number": 16,
+                        "dateOfBirth": "1992-03-01",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "773229",
+                            "espn": null
+                        },
+                        "captain": true,
+                        "portrait": "portrait.php?id=fm-773229",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1526851",
+                        "name": "Saeed Baattia",
+                        "shortName": "S. Baattia",
+                        "number": 15,
+                        "dateOfBirth": "2000-09-23",
+                        "positionIdsDesc": "RB,RWB,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RB",
+                            "RWB",
+                            "RW"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "1526851",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1526851",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-823078",
+                        "name": "Merih Demiral",
+                        "shortName": "M. Demiral",
+                        "number": 28,
+                        "dateOfBirth": "1998-03-05",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "823078",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-823078",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-862538",
+                        "name": "Roger Ibañez",
+                        "shortName": "R. Ibañez",
+                        "number": 3,
+                        "dateOfBirth": "1998-11-23",
+                        "positionIdsDesc": "CB,RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB",
+                            "RB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "862538",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-862538",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1399717",
+                        "name": "Zakaria Hawsawi",
+                        "shortName": "Z. Hawsawi",
+                        "number": 2,
+                        "dateOfBirth": "2001-01-12",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1399717",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1399717",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1543650",
+                        "name": "Naif Masoud",
+                        "shortName": "N. Masoud",
+                        "number": 66,
+                        "dateOfBirth": "2001-03-08",
+                        "positionIdsDesc": "CDM,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM",
+                            "CM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1543650",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1543650",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-938297",
+                        "name": "Eduard Spertsyan",
+                        "shortName": "E. Spertsyan",
+                        "number": 8,
+                        "dateOfBirth": "2000-06-07",
+                        "positionIdsDesc": "CAM,CM,CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "AM",
+                            "CM",
+                            "DM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "938297",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-938297",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-732282",
+                        "name": "Trincão",
+                        "shortName": "Trincão",
+                        "number": 7,
+                        "dateOfBirth": "1999-12-29",
+                        "positionIdsDesc": "RW,CAM,LW,RM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RW",
+                            "AM",
+                            "LW",
+                            "RM"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "732282",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-732282",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1414577",
+                        "name": "Matheus Gonçalves",
+                        "shortName": "M. Gonçalves",
+                        "number": 20,
+                        "dateOfBirth": "2005-08-18",
+                        "positionIdsDesc": "CAM,RW,LW,RM,ST,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "AM",
+                            "RW",
+                            "LW",
+                            "RM",
+                            "ST",
+                            "CM"
+                        ],
+                        "roles": [
+                            "AM"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "1414577",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1414577",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-776972",
+                        "name": "Galeno",
+                        "shortName": "Galeno",
+                        "number": 13,
+                        "dateOfBirth": "1997-10-22",
+                        "positionIdsDesc": "LW,LM,LWB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LW",
+                            "LM",
+                            "LWB"
+                        ],
+                        "roles": [
+                            "LW"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "776972",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-776972",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-408987",
+                        "name": "Ivan Toney",
+                        "shortName": "I. Toney",
+                        "number": 17,
+                        "dateOfBirth": "1996-03-16",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "408987",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-408987",
+                        "appearance": null
+                    }
+                ],
+                "bench": [
+                    {
+                        "id": "fm-1524217",
+                        "name": "Abdulrahman Al Sanbi",
+                        "shortName": "A. Sanbi",
+                        "number": 1,
+                        "dateOfBirth": "2001-02-03",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "1524217",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1524217",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1536524",
+                        "name": "Abdullah Abdo",
+                        "shortName": "A. Abdo",
+                        "number": 62,
+                        "dateOfBirth": "2002-06-25",
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "1536524",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1536524",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1642823",
+                        "name": "Mohammed Sulaiman",
+                        "shortName": "M. Sulaiman",
+                        "number": 5,
+                        "dateOfBirth": "2004-04-08",
+                        "positionIdsDesc": "CB,RB,LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB",
+                            "RB",
+                            "LB"
+                        ],
+                        "roles": [
+                            "CB",
+                            "RB",
+                            "LB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1642823",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1642823",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1734316",
+                        "name": "Abubacarr Sedi Kinteh",
+                        "shortName": "A. Kinteh",
+                        "number": 24,
+                        "dateOfBirth": "2006-11-30",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1734316",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1734316",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-910986",
+                        "name": "Ali Majrashi",
+                        "shortName": "A. Majrashi",
+                        "number": 27,
+                        "dateOfBirth": "1999-10-01",
+                        "positionIdsDesc": "RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "910986",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-910986",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1527140",
+                        "name": "Mohammed Abdulrahman",
+                        "shortName": "M. Abdulrahman",
+                        "number": 29,
+                        "dateOfBirth": "2003-01-14",
+                        "positionIdsDesc": "RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "1527140",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1527140",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1188101",
+                        "name": "Saad Balobaid",
+                        "shortName": "S. Balobaid",
+                        "number": 31,
+                        "dateOfBirth": "2000-01-27",
+                        "positionIdsDesc": "LB,RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB",
+                            "RB"
+                        ],
+                        "roles": [
+                            "LB",
+                            "RB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1188101",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1188101",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1287535",
+                        "name": "Rayan Hamed",
+                        "shortName": "R. Hamed",
+                        "number": 46,
+                        "dateOfBirth": "2002-04-13",
+                        "positionIdsDesc": "CB,RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB",
+                            "RB"
+                        ],
+                        "roles": [
+                            "CB",
+                            "RB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1287535",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1287535",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1785898",
+                        "name": "Ibrahima Diaby",
+                        "shortName": "I. Diaby",
+                        "number": 4,
+                        "dateOfBirth": "2007-03-17",
+                        "positionIdsDesc": "CDM,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM",
+                            "CM"
+                        ],
+                        "roles": [
+                            "DM",
+                            "CM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1785898",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1785898",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1439625",
+                        "name": "Valentin Atangana Edoa",
+                        "shortName": "V. Edoa",
+                        "number": 6,
+                        "dateOfBirth": "2005-08-25",
+                        "positionIdsDesc": "CDM,CM,CAM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM",
+                            "CM",
+                            "AM"
+                        ],
+                        "roles": [
+                            "DM",
+                            "CM",
+                            "AM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1439625",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1439625",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1116325",
+                        "name": "Artem Bondarenko",
+                        "shortName": "A. Bondarenko",
+                        "number": 19,
+                        "dateOfBirth": "2000-08-21",
+                        "positionIdsDesc": "CAM,CDM,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "AM",
+                            "DM",
+                            "CM"
+                        ],
+                        "roles": [
+                            "AM",
+                            "DM",
+                            "CM"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "1116325",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1116325",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1888666",
+                        "name": "Ibrahim Azzam",
+                        "shortName": "I. Azzam",
+                        "number": 23,
+                        "dateOfBirth": "2008-04-14",
+                        "positionIdsDesc": "CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CM"
+                        ],
+                        "roles": [
+                            "CM"
+                        ],
+                        "position": "CM",
+                        "providerIds": {
+                            "fotmob": "1888666",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1888666",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-2219280",
+                        "name": "Faisal Fallatah",
+                        "shortName": "F. Fallatah",
+                        "number": 25,
+                        "dateOfBirth": "2006-01-12",
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "2219280",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-2219280",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1174962",
+                        "name": "Ziyad Al Johani",
+                        "shortName": "Z. Johani",
+                        "number": 30,
+                        "dateOfBirth": "2001-11-11",
+                        "positionIdsDesc": "CDM,CM,CAM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM",
+                            "CM",
+                            "AM"
+                        ],
+                        "roles": [
+                            "DM",
+                            "CM",
+                            "AM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1174962",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1174962",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1818174",
+                        "name": "Ramez Al Attar",
+                        "shortName": "R. Attar",
+                        "number": 87,
+                        "dateOfBirth": "2006-01-17",
+                        "positionIdsDesc": "RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RW"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "1818174",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1818174",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-844226",
+                        "name": "Feras Al Brikan",
+                        "shortName": "F. Brikan",
+                        "number": 9,
+                        "dateOfBirth": "2000-05-14",
+                        "positionIdsDesc": "ST,LW,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST",
+                            "LW",
+                            "RW"
+                        ],
+                        "roles": [
+                            "ST",
+                            "LW",
+                            "RW"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "844226",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-844226",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1527318",
+                        "name": "Meshal Al-Mutairi",
+                        "shortName": "M. Al-Mutairi",
+                        "number": 11,
+                        "dateOfBirth": "1999-03-25",
+                        "positionIdsDesc": "LW,RW,RB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LW",
+                            "RW",
+                            "RB"
+                        ],
+                        "roles": [
+                            "LW",
+                            "RW",
+                            "RB"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "1527318",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1527318",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1228554",
+                        "name": "Abdullah Radif",
+                        "shortName": "A. Radif",
+                        "number": 21,
+                        "dateOfBirth": "2003-01-20",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "1228554",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1228554",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1251448",
+                        "name": "Saleh Abu Al Shamat",
+                        "shortName": "S. Shamat",
+                        "number": 47,
+                        "dateOfBirth": "2002-08-11",
+                        "positionIdsDesc": "CAM,LW,ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "AM",
+                            "LW",
+                            "ST"
+                        ],
+                        "roles": [
+                            "AM",
+                            "LW",
+                            "ST"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "1251448",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1251448",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1946265",
+                        "name": "Salem Abdullah",
+                        "shortName": "S. Abdullah",
+                        "number": 49,
+                        "dateOfBirth": "2008-04-07",
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "1946265",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1946265",
+                        "appearance": null
+                    }
+                ],
+                "coach": {
+                    "id": "fm-890130",
+                    "name": "Marino Pušić",
+                    "source": "FotMob current club",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/2530/squad/al-ahli"
+                },
+                "source": {
+                    "name": "FotMob",
+                    "status": "estimated-from-recent-start",
+                    "selectionVersion": 12,
+                    "selectionBasis": "current-club-roster-and-most-recent-XI",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/2530/squad/al-ahli",
+                    "benchStatus": "club-roster-reserves",
+                    "providerTeamId": "2530"
+                }
+            },
+            "away": {
+                "teamId": "fm-101918",
+                "formation": "4-2-3-1",
+                "players": [
+                    {
+                        "id": "fm-1043761",
+                        "name": "Bento",
+                        "shortName": "Bento",
+                        "number": 24,
+                        "dateOfBirth": "1999-06-10",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "1043761",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1043761",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1401228",
+                        "name": "Nawaf Bu Washl",
+                        "shortName": "N. Washl",
+                        "number": 12,
+                        "dateOfBirth": "1999-09-16",
+                        "positionIdsDesc": "RB,LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RB",
+                            "LB"
+                        ],
+                        "roles": [
+                            "RB"
+                        ],
+                        "position": "RB",
+                        "providerIds": {
+                            "fotmob": "1401228",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1401228",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1039600",
+                        "name": "Mohamed Simakan",
+                        "shortName": "M. Simakan",
+                        "number": 3,
+                        "dateOfBirth": "2000-05-03",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1039600",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1039600",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1133583",
+                        "name": "Nader Al Sharari",
+                        "shortName": "N. Sharari",
+                        "number": 4,
+                        "dateOfBirth": "1996-05-08",
+                        "positionIdsDesc": "CB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CB"
+                        ],
+                        "roles": [
+                            "CB"
+                        ],
+                        "position": "CB",
+                        "providerIds": {
+                            "fotmob": "1133583",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1133583",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1325891",
+                        "name": "Salem Al Najdi",
+                        "shortName": "S. Najdi",
+                        "number": 83,
+                        "dateOfBirth": "2003-01-27",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1325891",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1325891",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1199757",
+                        "name": "Ângelo",
+                        "shortName": "Ângelo",
+                        "number": 20,
+                        "dateOfBirth": "2004-12-21",
+                        "positionIdsDesc": "CM,CAM,RM,RW,LM,CDM,LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CM",
+                            "AM",
+                            "RM",
+                            "RW",
+                            "LM",
+                            "DM",
+                            "LW"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1199757",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1199757",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1130583",
+                        "name": "Samú",
+                        "shortName": "Samú",
+                        "number": 11,
+                        "dateOfBirth": "2000-11-27",
+                        "positionIdsDesc": "CDM,CM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "DM",
+                            "CM"
+                        ],
+                        "roles": [
+                            "DM"
+                        ],
+                        "position": "DM",
+                        "providerIds": {
+                            "fotmob": "1130583",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1130583",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1818165",
+                        "name": "Rakan Al Ghamdi",
+                        "shortName": "R. Ghamdi",
+                        "number": 56,
+                        "dateOfBirth": "2005-09-06",
+                        "positionIdsDesc": "RM,CM,CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RM",
+                            "CM",
+                            "DM"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "1818165",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1818165",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-794427",
+                        "name": "João Félix",
+                        "shortName": "J. Félix",
+                        "number": 79,
+                        "dateOfBirth": "1999-11-10",
+                        "positionIdsDesc": "CAM,ST,LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "AM",
+                            "ST",
+                            "LW"
+                        ],
+                        "roles": [
+                            "AM"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "794427",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-794427",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-303339",
+                        "name": "Sadio Mané",
+                        "shortName": "S. Mané",
+                        "number": 10,
+                        "dateOfBirth": "1992-04-10",
+                        "positionIdsDesc": "LM,LW,ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LM",
+                            "LW",
+                            "ST"
+                        ],
+                        "roles": [
+                            "LW"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "303339",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-303339",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-30893",
+                        "name": "Cristiano Ronaldo",
+                        "shortName": "C. Ronaldo",
+                        "number": 7,
+                        "dateOfBirth": "1985-02-05",
+                        "positionIdsDesc": "ST",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST"
+                        ],
+                        "roles": [
+                            "ST"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "30893",
+                            "espn": null
+                        },
+                        "captain": true,
+                        "portrait": "portrait.php?id=fm-30893",
+                        "appearance": null
+                    }
+                ],
+                "bench": [
+                    {
+                        "id": "fm-1125083",
+                        "name": "Nawaf Al Aqidi",
+                        "shortName": "N. Aqidi",
+                        "number": 1,
+                        "dateOfBirth": "2000-05-10",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "1125083",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1125083",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-2355049",
+                        "name": "Abdulhadi Al Alwan",
+                        "shortName": "A. Alwan",
+                        "number": 22,
+                        "dateOfBirth": null,
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "2355049",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-2355049",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-967054",
+                        "name": "Raghid Najjar",
+                        "shortName": "R. Najjar",
+                        "number": 36,
+                        "dateOfBirth": "1996-09-20",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "967054",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-967054",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1973304",
+                        "name": "Abdulrahman Al Otaibi",
+                        "shortName": "A. Otaibi",
+                        "number": 53,
+                        "dateOfBirth": "2008-02-05",
+                        "positionIdsDesc": "GK",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "GK"
+                        ],
+                        "roles": [
+                            "GK"
+                        ],
+                        "position": "GK",
+                        "providerIds": {
+                            "fotmob": "1973304",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1973304",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1221925",
+                        "name": "Saad Al Nasser",
+                        "shortName": "S. Nasser",
+                        "number": 6,
+                        "dateOfBirth": "2001-01-08",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1221925",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1221925",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1095207",
+                        "name": "Aiman Yahya",
+                        "shortName": "A. Yahya",
+                        "number": 23,
+                        "dateOfBirth": "2001-05-14",
+                        "positionIdsDesc": "LB,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB",
+                            "RW"
+                        ],
+                        "roles": [
+                            "LB",
+                            "RW"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1095207",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1095207",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-2395557",
+                        "name": "Yassin Sallem",
+                        "shortName": "Y. Sallem",
+                        "number": 46,
+                        "dateOfBirth": "2007-02-09",
+                        "positionIdsDesc": null,
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [],
+                        "roles": [
+                            "MID"
+                        ],
+                        "position": "MID",
+                        "providerIds": {
+                            "fotmob": "2395557",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-2395557",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1377991",
+                        "name": "Majed Qasheesh",
+                        "shortName": "M. Qasheesh",
+                        "number": 50,
+                        "dateOfBirth": "2001-12-04",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1377991",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1377991",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1608559",
+                        "name": "Awad Aman",
+                        "shortName": "A. Aman",
+                        "number": 70,
+                        "dateOfBirth": "2005-01-16",
+                        "positionIdsDesc": "LB",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LB"
+                        ],
+                        "roles": [
+                            "LB"
+                        ],
+                        "position": "LB",
+                        "providerIds": {
+                            "fotmob": "1608559",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1608559",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-749010",
+                        "name": "Sami Al Naji",
+                        "shortName": "S. Naji",
+                        "number": 14,
+                        "dateOfBirth": "1997-02-07",
+                        "positionIdsDesc": "RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RW"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "749010",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-749010",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-823457",
+                        "name": "Abdullah Al Khaibari",
+                        "shortName": "A. Khaibari",
+                        "number": 17,
+                        "dateOfBirth": "1996-08-16",
+                        "positionIdsDesc": "CM,CDM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "CM",
+                            "DM"
+                        ],
+                        "roles": [
+                            "CM",
+                            "DM"
+                        ],
+                        "position": "CM",
+                        "providerIds": {
+                            "fotmob": "823457",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-823457",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-429265",
+                        "name": "Kingsley Coman",
+                        "shortName": "K. Coman",
+                        "number": 21,
+                        "dateOfBirth": "1996-06-13",
+                        "positionIdsDesc": "RM,RW,LM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RM",
+                            "RW",
+                            "LM"
+                        ],
+                        "roles": [
+                            "RM",
+                            "RW",
+                            "LM"
+                        ],
+                        "position": "RM",
+                        "providerIds": {
+                            "fotmob": "429265",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-429265",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-909198",
+                        "name": "Abdullah Al Hamddan",
+                        "shortName": "A. Hamddan",
+                        "number": 9,
+                        "dateOfBirth": "1999-09-13",
+                        "positionIdsDesc": "ST,RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "ST",
+                            "RW"
+                        ],
+                        "roles": [
+                            "ST",
+                            "RW"
+                        ],
+                        "position": "ST",
+                        "providerIds": {
+                            "fotmob": "909198",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-909198",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1125074",
+                        "name": "Mohammed Marran",
+                        "shortName": "M. Marran",
+                        "number": 16,
+                        "dateOfBirth": "2001-02-15",
+                        "positionIdsDesc": "CAM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "AM"
+                        ],
+                        "roles": [
+                            "AM"
+                        ],
+                        "position": "AM",
+                        "providerIds": {
+                            "fotmob": "1125074",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1125074",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-911531",
+                        "name": "Abdulrahman Ghareeb",
+                        "shortName": "A. Ghareeb",
+                        "number": 29,
+                        "dateOfBirth": "1997-03-31",
+                        "positionIdsDesc": "LW,RM",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LW",
+                            "RM"
+                        ],
+                        "roles": [
+                            "LW",
+                            "RM"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "911531",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-911531",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1675653",
+                        "name": "Saad Haqawi",
+                        "shortName": "S. Haqawi",
+                        "number": 60,
+                        "dateOfBirth": "2005-10-08",
+                        "positionIdsDesc": "LW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "LW"
+                        ],
+                        "roles": [
+                            "LW"
+                        ],
+                        "position": "LW",
+                        "providerIds": {
+                            "fotmob": "1675653",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1675653",
+                        "appearance": null
+                    },
+                    {
+                        "id": "fm-1844083",
+                        "name": "Abdulrahman Sufyani",
+                        "shortName": "A. Sufyani",
+                        "number": 94,
+                        "dateOfBirth": "2008-04-15",
+                        "positionIdsDesc": "RW",
+                        "availability": "not-flagged",
+                        "availabilityEvidence": null,
+                        "seasonMinutes": null,
+                        "seasonStarts": null,
+                        "appearances": null,
+                        "rating": null,
+                        "naturalRoles": [
+                            "RW"
+                        ],
+                        "roles": [
+                            "RW"
+                        ],
+                        "position": "RW",
+                        "providerIds": {
+                            "fotmob": "1844083",
+                            "espn": null
+                        },
+                        "captain": false,
+                        "portrait": "portrait.php?id=fm-1844083",
+                        "appearance": null
+                    }
+                ],
+                "coach": {
+                    "id": "fm-292198",
+                    "name": "Ange Postecoglou",
+                    "source": "FotMob current club",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/101918/squad/al-nassr-fc"
+                },
+                "source": {
+                    "name": "FotMob",
+                    "status": "estimated-from-recent-start",
+                    "selectionVersion": 12,
+                    "selectionBasis": "current-club-roster-and-most-recent-XI",
+                    "asOf": "2026-12-22T21:12:18+00:00",
+                    "url": "https://www.fotmob.com/teams/101918/squad/al-nassr-fc",
+                    "benchStatus": "club-roster-reserves",
+                    "providerTeamId": "101918"
+                }
+            }
+        }
+    }
+}
