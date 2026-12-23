@@ -1,3 +1,7 @@
+## V423 · Claude
+
+T-603. Postponed and brought-forward league matches appear in finished matches beside the current matchweek, labelled with their own matchweek.
+
 ## V422 · Claude
 
 T-602. Finished matches: a club whose crest is not found by name now gets it by its FotMob number (Muş Spor, Erzincanspor and 68 more in the live archive).

@@ -416,22 +416,40 @@ function fm_day_groups(array $list,string $competition,DateTimeImmutable $now,ar
         $groups[$key]['start']=min($groups[$key]['start'],$kick);
         $groups[$key]['days'][$date->format('Y-m-d')][]=$game;
     }
-    $ready=[];
+    $ready=[];$moved=[];
     foreach ($groups as $group) {
-        $games=[];
+        $games=[];$away=[];
+        // A postponed or brought-forward match is played far from the rest of its matchweek. It must neither
+        // disappear with its old week nor make a future week look like the current one.
+        if (str_starts_with($group['round'],'week-')) {
+            $kicks=[];
+            foreach ($group['days'] as $day) foreach ($day as $game) $kicks[]=strtotime($game['status']['utcTime']);
+            sort($kicks);$middle=$kicks[intdiv(count($kicks),2)];
+            $usual=array_filter($kicks,static fn($k)=>abs($k-$middle)<=388800);
+            $group['start']=min($usual);
+        }
         foreach ($group['days'] as $day) {
             foreach ($day as $game) {
                 $s=$game['status'];
                 if (empty($s['finished']) || strtotime($s['utcTime'])+($cup?5400:0)>$now->getTimestamp()) continue;
-                if (!empty($game['id']) && in_array($game['status']['reason']['short']??'',['FT','Pen','AET'],true))
-                    $games['fotmob-'.$game['id']]=$game;
+                if (empty($game['id']) || !in_array($game['status']['reason']['short']??'',['FT','Pen','AET'],true)) continue;
+                if (isset($middle) && abs(strtotime($s['utcTime'])-$middle)>388800) $away['fotmob-'.$game['id']]=$game;
+                else $games['fotmob-'.$game['id']]=$game;
             }
         }
+        unset($middle);
+        foreach ($away as $id=>$game) $moved[$id]=['game'=>$game,'round'=>$group['round'],'season'=>$group['season']];
         if (!$games) continue;
         unset($group['days']);
         $ready[]=$group+['games'=>$games];
     }
     usort($ready,static fn($a,$b)=>$b['start']<=>$a['start']);
+    // Shown beside the current matchweek, under their own matchweek number.
+    if ($ready) foreach ($moved as $id=>$m) {
+        if ($m['season']!==$ready[0]['season'] || strtotime($m['game']['status']['utcTime'])<$ready[0]['start']) continue;
+        $ready[0]['games'][$id]=$m['game'];
+        $ready[0]['rounds'][$id]=$m['round'];
+    }
     return $ready;
 }
 
@@ -560,6 +578,8 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
             $summary=fm_cup_score($competition,$fixture,$group['games'][$id]);
             if ($summary) $matches[$id]=$summary+['verifiedAt'=>$now->format(DATE_ATOM)];
         }
+        foreach ($matches as $id=>&$match) if (isset($group['rounds'][$id])) $match['round']=$group['rounds'][$id];
+        unset($match);
         if ($matches) {
             usort($matches,static fn($a,$b)=>strcmp($a['kickoff'],$b['kickoff']));
             $previous=['competition'=>$competition,'season'=>$group['season'],'round'=>$group['round'],
@@ -570,7 +590,7 @@ function fm_collect_days(array $cfg,string $competition,DateTimeImmutable $now,?
         if (($cache['visible']??[])===$previous && isset($cache['evidence'])) {
             $next['evidence']=$cache['evidence'];
         } elseif (!isset(DC_FEEDS[$competition]) && !empty($previous['matches'])) {
-            $rows=fr_verified_rows(array_replace($previous,['matches'=>array_values(array_filter($previous['matches'],static fn($m)=>empty($m['provisional'])))]),pp_read("$dir/state.json"),$now->getTimestamp());
+            $rows=fr_verified_rows(array_replace($previous,['matches'=>array_values(array_filter($previous['matches'],static fn($m)=>empty($m['provisional']) && !isset($m['round'])))]),pp_read("$dir/state.json"),$now->getTimestamp());
             if ($rows) $next['evidence']=['season'=>$previous['season'],'round'=>$previous['round'],
                 'evaluatedAt'=>$now->format(DATE_ATOM),'completedAfter'=>$now->getTimestamp(),'matches'=>$rows];
         }

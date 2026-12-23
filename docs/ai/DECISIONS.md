@@ -1,3 +1,7 @@
+## V423 · Claude
+
+T-603. A match more than 4.5 days from the median kickoff of its matchweek is 'moved'. Moved finals join the visible round when played after its start (match.round), never decide which round is current, and are left out of the round evidence.
+
 ## V422 · Claude
 
 T-602. Names differ between iddaa and FotMob, numbers do not. logos.php?team=<id> serves only clubs present in the results archive and stores the PNG in crest-library. Order: bundled, catalog, iddaa library, FotMob number.

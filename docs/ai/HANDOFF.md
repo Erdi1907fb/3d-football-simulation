@@ -1,3 +1,7 @@
+## V423 · Claude
+
+T-603. The live site runs V422; installer base is V422. FotMob itself is not reachable from the agent, so the live calendar must be checked after installation.
+
 ## V422 · Claude
 
 T-602. The live site runs V421; installer base is V421. No live installation by the agent.

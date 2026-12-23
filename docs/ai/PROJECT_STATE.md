@@ -1,3 +1,7 @@
+## V423 · Claude
+
+T-603. Checked with the real calendars of nine leagues: Greece gets Olympiacos-AEK (week 13), Saudi Arabia two week-9 matches, the others are unchanged.
+
 ## V422 · Claude
 
 T-602. All 474 club entries of the live archive on 23 December resolve to a crest.

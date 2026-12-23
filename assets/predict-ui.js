@@ -120,7 +120,7 @@
         const next = rounds.flatMap(round => {
           const c = P.competitionFor({ id:round.competition });
           return c ? round.matches.map(match => ({
-            ...match, round:round.round, season:round.season, siteLeague:true,
+            ...match, round:match.round || round.round, leagueRound:round.round, season:round.season, siteLeague:true,
             league:{ id:c.id, name:c.tr, priority:c.id === 'ucl' ? 0 : 1 }
           })) : [];
         });
@@ -195,7 +195,7 @@
   }
   function comps() {
     const map = new Map();
-    for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, round:m.round, n: 0 }); map.get(k).n++; }
+    for (const m of all) { const k = String(m.league.id); if (!map.has(k)) map.set(k, { id: k, name: m.league.name, prio: m.league.priority, site: m.siteLeague, round:m.leagueRound || m.round, n: 0 }); map.get(k).n++; }
     if(finished)for(const c of P.competitions)if(archiveLeagues.includes(c.id)&&!map.has(c.id))
       map.set(c.id,{id:c.id,name:c.tr,site:true,n:0,prio:1});
     return [...map.values()].sort((a, b) => (!a.n - !b.n) || (b.site - a.site) || /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(b.name) - /^UEFA (Şampiyonlar|Avrupa|Konferans) Ligi/.test(a.name) || a.prio - b.prio || a.name.localeCompare(b.name, 'tr'));
@@ -306,6 +306,12 @@
         const competition = P.competitionFor(m.league), league = document.createElement('small');
         league.className = 'pr-fixture-league'; league.textContent = competitionName(competition);
         s.append(league);
+      }
+      if (m.leagueRound && m.round !== m.leagueRound) {
+        // Postponed or brought forward: it belongs to another matchweek than the one shown for the league.
+        const week = document.createElement('small');
+        week.className = 'pr-fixture-league'; week.textContent = roundLabel(m.round) + tr(' maçı', ' fixture');
+        s.append(week);
       }
       const position = document.createElement('span');
       position.className = 'pr-video-position';
