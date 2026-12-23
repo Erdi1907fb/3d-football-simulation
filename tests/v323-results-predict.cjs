@@ -67,7 +67,7 @@ const pv = PV.createShow({ preds: preds.concat(preds).slice(0, 10), lang: 'en', 
 // Keep the existing late goal celebration before either whistle.
 const held = [0,1].map(i=>Math.max(0,...preds.concat(preds).slice(0,10).flatMap(p=>p.story.goals)
  .map(g=>g.tick??g.min).filter(m=>m>45*i&&m<=45*(i+1)).map(m=>1.65-(45*(i+1)-m)*.5)));
-A.ok(Math.abs(pv.duration - (0.4 + 45 + 2.4 + 2.6 + held[0] + held[1])) < 1e-6, '1x: kick-off at once, 90 minutes in 45 s, 2.4 s break, 2.6 s full time (~50 s)');
+A.ok(Math.abs(pv.duration - (0.4 + 45 + 2.4 + 2.6 + held[0] + held[1] + pv.loop)) < 1e-6, '1x: kick-off at once, 90 minutes in 45 s, 2.4 s break, 2.6 s full time (~50 s)');
 const pv2 = PV.createShow({ preds:preds.map(p=>({...p,story:{...p.story,goals:[]}})), lang: 'tr', crests: {}, speed: 2 });
 A.ok(Math.abs(pv2.sections.game[1] - pv2.sections.game[0] - (45 / 2 + 1.2)) < 1e-6 && pv2.speed === 2, '2x halves the match time');
 A.ok(PV.createShow({ preds, speed: 3 }).sections.halfTime.reduce((a, b) => b - a) >= 1.1 - 1e-9, 'break stays longer than the whistle at 3x');
@@ -82,7 +82,7 @@ A.equal(pv.cues.filter(c => c.kind === 'goal').length, preds.concat(preds).slice
 // V324: only the site's own recordings (supporters bed + goal cheer), no synthesised crowd/roar
 { const pa = fs.readFileSync(root + '/assets/predict-audio.js', 'utf8'), pu = fs.readFileSync(root + '/assets/predict-ui.js', 'utf8');
   A.ok(!/noiseBuffer|createOscillator\(\); o\.type = 'sine'/.test(pa) && /spec\.ambient/.test(pa) && /spec\.goal/.test(pa), 'predict audio uses the site recordings only');
-  A.ok(/assets\/audio-data\.js/.test(pu) && /ambient: w\.ambient, goal: w\.goal/.test(pu) && !/'miss'/.test(pu), 'predict UI passes crowd + goal cheer, no miss sound'); }
+  A.ok(/assets\/audio-data\.js/.test(pu) && /ambient: w\.ambient, goal: w\.goal, miss: w\.miss/.test(pu), 'predict UI passes crowd, goal cheer and (V426, user request) the near-miss reaction'); }
 A.ok(pv.cues.some(c => c.kind === 'whistleHalf') && pv.intensity.length >= Math.ceil(pv.duration));
 const home = 'Home Club', away = 'Away Club';
 const roster = { home: Array.from({length: 11}, (_, i) => ({n: 'Home ' + i, pos: i ? 'DEF' : 'GK'})),

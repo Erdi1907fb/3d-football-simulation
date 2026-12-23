@@ -19,7 +19,7 @@ for(const layout of ['multi','mixed'])for(const speed of [1,3])for(const lang of
  const preds=[make({extraTime:false,shootout:pens}),make({extraTime:true,goals:et,shootout:pens}),make({extraTime:true,goals:et.slice(0,1)})];
  const spec={layout,lang,speed,preds,logo,leagueLogo:cup,crests:{Home:home,Away:away}};
  const show=V.createShow(spec),[a,b,c]=show.endings;
- assert.equal(a.end,b.start);assert.equal(c.end,show.duration);
+ assert.equal(a.end,b.start);assert(Math.abs(c.end+show.loop-show.duration)<1e-9); // V426: the last .7 s melt into the first frame
  const whistles=show.cues.filter(e=>e.shootout);
  assert.equal(whistles.length,32);
  whistles.forEach(({t},i)=>{
@@ -37,7 +37,7 @@ for(const layout of ['multi','mixed'])for(const speed of [1,3])for(const lang of
  const f=make({extraTime:true,shootout:pens,shootoutScore:[6,7]});
  f.story.goals.push(...et);
  const actual=V.createShow({...spec,finished:true,preds:[f]});
- assert(frame(actual,actual.duration-.1).includes('120′   2–2'));
+ assert(frame(actual,actual.duration-actual.loop-.1).includes('120′   2–2'));
  assert.equal(V.createShow({...spec,preds:[make(null)]}).endings.length,0);
 }
 console.log('V419 OK');

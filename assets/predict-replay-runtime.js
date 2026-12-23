@@ -105,7 +105,16 @@
       if(e.type==='goal'&&match.events.some(a=>a.type==='goal_pending'&&a.team===e.team&&a.minute===e.minute))
         reviews.push({min:minute(e),tick:ticks.get(e),side:e.team,player:name(e),allowed:true});
     }
-    return { goals, events, stats, lineups, endMinute, reviews };
+    // The chances this match actually missed: the same shooter, minute and outcome as in the 3D film.
+    const chances=[];
+    for(const e of match.events){
+      if(e.type!=='shot'||e.stage||(match.knockout&&e.minute>90))continue;
+      const c=match.chances?.find(c=>c.minute===e.minute&&c.team===e.team&&c.pattern===e.pattern);
+      if(!c||c.result==='goal'||match.events.some(a=>['goal','goal_disallowed'].includes(a.type)&&a.team===e.team&&a.minute===e.minute))continue;
+      chances.push({min:minute(e),side:e.team,player:name(e),pattern:e.pattern,xg:e.xg,head:/head/i.test(e.finish||''),
+        type:c.result==='post'?'post':e.onTarget?'save':'miss'});
+    }
+    return { goals, events, stats, lineups, endMinute, reviews, chances };
   }
 
   function build(replay, teams, lineups) {

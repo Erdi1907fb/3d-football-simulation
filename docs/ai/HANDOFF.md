@@ -202,6 +202,16 @@ T-556. V370–V375 üzerinde PHP kuruldu, 630 dosya eşleşti. 390 ve 1000 px Ch
 
 T-555. V370–V374 kurulumları yerelde denendi. Her birinde 630 dosya eşleşti. Kurucu, tarayıcı, indirme bütünlüğü, basketbol ve quiz kontrolleri geçti. Canlı kurulum kullanıcıda. V374 kapsam sınırları QUIZ-V374.md içinde.
 
+## [2026-12-23] Claude · V426 TASLAK — yayınlanmadı, kullanıcı kaçırma sesini seçecek
+
+- **Durum:** yalnız çalışma dalında; `main`, sürüm numarası ve güncelleme paketi yok. Kullanıcı sesi seçince V426 olarak yayınlanacak (`?v=` artışları, runtime `?v=` dahil, unutulmasın).
+- **VAR (bitmiş maç):** `gd_reviews()` BSD `varDecision` okur. Dikkat: `goalAwarded`+`confirmed:false` = gol İPTAL; BSD’nin kendi cümlesi tersini yazar. Gol listesiyle uyuşmayan karar atılır (81 maçta 17/17 doğru).
+- **Tehlikeli atak (tek maç, baskı görünümü):** `missedChances()`; bitmiş maçta yalnız gerçek şut (xG≥0,15, direk, çizgi, penaltı), gol sayısına göre 0–3. Tahminde tekrarın kendi pozisyonları (`story.chances`) ya da istatistikteki şutlar.
+- **Ses:** gol bekleyişi aynı, uğultu yerine `PULSE_AUDIO.miss`; VAR iptalinden sonra da çalar.
+- **Çoklu maç:** yaprak skor (`flapScore`), 0,5 sn parlama, ≤6 maçta 2 sn golcü adı.
+- **Döngü:** son 0,7 sn ilk kareye erir (`show.loop`). **Açıklama:** momentumsuz maçta tam metin + beş etiket.
+- `GOAL_DETAIL_VERSION=4` (saklanan maçlar bir kez yeniden çekilir). Testler: `tests/v426.cjs`, `tests/v426.php`.
+
 ## [2026-12-12] Codex · V374
 
 T-554. quiz.html, assets/quiz* ve tools/quiz-data.py. Karma basketbolda süre ortak 10 dakika ölçeğine çekildi. 132 test geçti. Beş PHP testi ctype, iconv ve mbstring yüklü PHP ile tekrarlandı. Kurucu V370–V373 dosyalarıyla denenip 630 özet doğrulandı. Üretim kurulumu kullanıcıda. Sınırlar ve lisanslar QUIZ-V374.md içinde.
