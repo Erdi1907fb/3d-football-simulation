@@ -1043,12 +1043,13 @@
       const list=story.goals.filter(g=>Number.isFinite(tick(g))),K=1/Math.sqrt(SP);
       for(const g of list){
         const attack=attackOf(g),legs=(attack?.path.length||1)-1;
-        const build=attack?(legs?Math.min(2.1,.42+legs*.36):.5):.5;
+        // The attack is drawn over the crowd's build-up, which lasts about 3.5 s in the recording.
+        const build=attack?(legs?Math.min(3.1,1.2+legs*.65):g.kind==='penalty'?2.4:1.5):.5;
         const review=reviews.some(r=>r.allowed&&r.side===g.side&&r.tick===tick(g));
         goalHolds.push({goal:g,side:g.side,attack,build:build*K,strike:(attack?.42:.12)*K,after:(review?.3:1.9)*K,review,at:timeOf(tick(g))});
       }
       // Long scorelines keep a watchable length; every goal still gets its full celebration.
-      const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,13/Math.max(total,.01));
+      const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,15/Math.max(total,.01));
       for(const h of goalHolds){h.build*=scale;h.impact=h.build+h.strike;h.length=h.impact+h.after}
     }
     const heat=Array.from({length:17},()=>new Float32Array(49));
@@ -1590,7 +1591,7 @@
       const audio=show.cues.filter(c=>c.kind!=='goal'||(!held(c)&&!reviews.some(e=>e.allowed&&e.at===c.t&&e.side===c.side))).map(c=>({...c,t:shift(c.t)}));
       const strikes=[];
       for(const e of pauses){
-        if(e.type==='hold'){strikes.push(e.start+e.impact);audio.push({t:e.start+e.impact,kind:'goal',row:0,side:e.side})}
+        if(e.type==='hold'){strikes.push(e.start+e.impact);if(e.attack)audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side});audio.push({t:e.start+e.impact,kind:'goal',row:0,side:e.side})}
         else{
           const attack=goalHolds.some(h=>h.at===e.at&&h.side===e.side);
           if(!attack){strikes.push(e.start);audio.push({t:e.start,kind:'goal',row:0,side:e.side})}

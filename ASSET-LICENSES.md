@@ -310,3 +310,7 @@ Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi
 - assets/quiz/world.json adapts The Fjelstul World Cup Database, © 2023 Joshua C. Fjelstul, Ph.D., https://github.com/jfjelstul/worldcup . CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Men's finals 1930–2022, selected fields, joined starting elevens and non-own goals. Derived tables and data shared under the same terms. No endorsement or warranties.
 - assets/quiz/flags.json packages 4:3 SVGs from https://github.com/lipis/flag-icons under MIT. Full copyright and permission notice in quiz-license.html.
 - Existing local logos, FM kit atlas crops and portrait paths are referenced, not relicensed. See assets/faces/player-portraits.json, assets/faces/portrait-sources-v106.json, assets/kit-manifest.js, assets/logos/EUROPEAN-SOURCES.json. No new portrait, trademark or television rights are granted. Clear commercial uses with the respective rights holders. The court, hoop, quiz graphics and synthesized tones are original.
+
+## V421 · Tek maç gol sesi
+
+- `assets/audio/crowd-goal.mp3`: D.jones, [19 Football Crowd - Reaction To Goal.flac](https://freesound.org/people/D.jones/sounds/528799/). First 13 seconds, equalised, level adjusted. Supplied by the project owner; licence shown on the linked page.

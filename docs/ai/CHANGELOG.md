@@ -1,3 +1,7 @@
+## V421 · Claude
+
+T-601. Single match: one real crowd recording around each goal (murmur, build-up, held breath at the strike, roar on the frame the ball crosses the line), a soft ball strike, support bed off during the moment and back afterwards. Support bed cleaned up in every layout. Sounds are loaded once and shared.
+
 ## V420 · Claude
 
 T-600. Single-match goal moment (attack path, team colour, growing score, shaking graph, crowd hush), shot trails on the pressure pitch, rows that fill the frame for 1-9 matches. Goal banner names special goals only (header, corner, free kick, throw-in, counter, long range, penalty, own goal); the foot is never shown. Saudi Pro League added (last in the report list), Greek league weekly review repaired, 32 bundled club crests. Goal details from BSD for 19 competitions. Finished-match page polls every 30 s.
