@@ -107,7 +107,8 @@
             }
           } else momentum.push([chartMinute(m),v]);
         }
-        return {...p,story:{...story,goals:story.goals.filter(g=>extra||g.min<=90).map(map),
+        const post=!single&&story.post?{...story.post,goals:story.goals.filter(g=>g.min>90)}:story.post;
+        return {...p,story:{...story,post,goals:story.goals.filter(g=>extra||g.min<=90).map(map),
           events:story.events.filter(e=>extra||e.min<=90).map(map),momentum,
           graphEnd:extra?Math.min(lastMinute,momentum.at(-1)[0]):90+addedFirst+second}};
       });
@@ -146,7 +147,7 @@
       if(!after)return null;
       const pens=after.shootout||[], hasPens=pens.length||after.shootoutScore?.length===2;
       if(!after.extraTime&&!hasPens)return null;
-      const normal=P.scoreAt(p.story,p.story.endMinute||90);
+      const normal=finished&&!single&&p.match.score?p.match.score:P.scoreAt(p.story,p.story.endMinute||regulationEnd);
       const full=normal.map((n,i)=>n+(after.goals||[]).filter(g=>g.side===i).length);
       const kicks=after.shootoutScore?.length===2?after.shootoutScore:[0,1].map(i=>pens.filter(k=>k.side===i&&k.scored).length);
       const prior=p.replaySource?.replay?.fixture?.videoTie?.prior||[0,0];
@@ -155,24 +156,121 @@
       const line=["90′  "+normal.join('–')];
       if(after.extraTime)line.push("120′  "+full.join('–'));
       if(hasPens)line.push((tr?'PEN.  ':'PENS  ')+kicks.join('–'));
-      return {winner,line:line.join('   ·   '),match:p.match};
+      return {winner,line:line.join('   ·   '),match:p.match,normal,full,kicks,pens,hasPens,after};
     }
-    const decisions=finished?[]:preds.map(finishInfo).filter(Boolean);
-    const duration=boardEnd+(single?0:Math.ceil(decisions.length/5)*4);
+    // Each tie owns its time on the common video clock. Seeking or exporting
+    // a frame must show exactly the same kicks as playing through to it.
+    const decisions=finished&&single?[]:preds.map(finishInfo).filter(Boolean);
+    const pace=Math.max(1.36,2.1/SP), reveal=pace*.52;
+    let duration=boardEnd;
+    const endings=single?[]:decisions.map(d=>{
+      const row=preds.findIndex(p=>p.match===d.match);
+      const start=duration, goals=d.after.goals||[];
+      const extraStart=start+1.45, step=Math.max(1.2,1.7/SP);
+      const extraEnd=d.after.extraTime?extraStart+Math.max(1,goals.length)*step+.95:start;
+      const firstKick=extraEnd+(d.hasPens?1.65:0);
+      const result=firstKick+d.pens.length*pace;
+      duration=result+3.35;
+      return {...d,row,start,extraStart,extraEnd,step,goals,firstKick,result,end:duration};
+    });
     function decisionBoard(ctx,t){
-      const page=Math.min(Math.ceil(decisions.length/5)-1,Math.floor((t-boardEnd)/4));
-      const items=decisions.slice(page*5,page*5+5);
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      function label(s,y,size,color){ctx.fillStyle=color;ctx.fillText(fit(ctx,s,824,size,22),W/2,y);}
-      label(tr?'ELEME SONUÇLARI':'KNOCKOUT RESULTS',354,59,'#ffffff');
-      items.forEach(({match,winner,line},i)=>{
-        const y=447+i*220;
-        rr(ctx,96,y,W-192,196,24);ctx.fillStyle='rgba(5,12,26,.82)';ctx.fill();
-        label(match.home+' – '+match.away,y+42,39,'#ffffff');
-        label(line,y+99,36,'#c3d2df');
-        if(winner)label((tr?'Kazanan  ·  ':'Winner  ·  ')+winner,y+154,37,th.accent);
+      const d=endings.find(e=>t<e.end)||endings.at(-1);
+      const {match,pens,normal,full,after,goals}=d;
+      const group=groups.find(g=>g.indices.includes(d.row));
+      const comp=group?.competition||P.competitionFor(match.league);
+      const badge=group?.logo||leagueLogo;
+      const names=[match.home,match.away], display=names.map(n=>spec.localizedNames?.[n]||n);
+      const x=486,left=68,w=836, cols=[276,696], mint='#70f2c3',red='#ff697b',white='#f6f9ff',gray='#b6c7d9';
+      const local=(a,b)=>tr?a:b, panel='#081223ed';
+      const final=t>=d.result, inPens=d.hasPens&&t>=d.extraEnd;
+      const k=Math.floor((t-d.firstKick)/pace),kick=inPens?pens[k]:null;
+      const age=t-d.firstKick-k*pace, resolved=kick&&age>=reveal;
+      const shown=final?pens.length:clamp(k+(resolved?1:0),0,pens.length);
+      const taken=pens.slice(0,shown), sides=[0,1].map(i=>taken.filter(p=>p.side===i));
+      const score=final?d.kicks:sides.map(s=>s.filter(p=>p.scored).length);
+      const hits=goals.slice(0,clamp(Math.floor((t-d.extraStart)/d.step)+1,0,goals.length));
+      const running=normal.map((v,i)=>v+hits.filter(g=>g.side===i).length);
+      const box=(xx,y,b,h,r,color)=>{rr(ctx,xx,y,b,h,r);ctx.fillStyle=color;ctx.fill()};
+      const label=(str,xx,y,size,color=white,max=760,align='center')=>{
+        ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;
+        ctx.fillText(fit(ctx,String(str),max,size,22),xx,y);
+      };
+      const person=p=>typeof p==='string'?p:p?.name||'';
+      const mark=(xx,y,ok)=>{
+        ctx.beginPath();ctx.arc(xx,y,18,0,Math.PI*2);ctx.fillStyle=ok?mint:red;ctx.fill();
+        ctx.strokeStyle='#071324';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+        if(ok){ctx.moveTo(xx-9,y);ctx.lineTo(xx-3,y+6);ctx.lineTo(xx+9,y-7)}
+        else{ctx.moveTo(xx-6,y-6);ctx.lineTo(xx+6,y+6);ctx.moveTo(xx+6,y-6);ctx.lineTo(xx-6,y+6)}
+        ctx.stroke();
+      };
+      ctx.save();
+      const enter=clamp((t-d.start)/.32,0,1);
+      ctx.translate(0,24*(1-enter)**2);
+      if(badge?.width)leagueBadge(ctx,left,226,82,badge);
+      label(up(comp?.[lang]||match.league?.name||title,lang),badge?.width?168:left,251,43,white,620,'left');
+      label(sub,badge?.width?168:left,295,26,mint,610,'left');
+      if(endings.length>1)label((endings.indexOf(d)+1)+' / '+endings.length,866,268,30,gray,92);
+      box(left,340,w,366,32,panel);
+      const phase=inPens?local('SERİ PENALTILAR','PENALTY SHOOT-OUT'):local('UZATMA','EXTRA TIME');
+      label(phase,x,395,35,mint);
+      names.forEach((name,i)=>{
+        crest(ctx,name,cols[i],514,74,themeColors[i]);
+        label(upName(display[i]),cols[i],631,39,white,365);
       });
-      label('next90sim',1610,31,'#ffffff');
+      const tally=inPens?score:running;
+      const pop=resolved?Math.max(0,1-(age-reveal)/.28):0;
+      label(tally[0]+' – '+tally[1],x,514,78+pop*9,white,240);
+      box(left+36,677,w-72,2,0,'#30405a');
+      const timeLine=['90′   '+normal.join('–')];
+      if(after.extraTime&&(inPens||final))timeLine.push('120′   '+full.join('–'));
+      if(inPens&&final)timeLine.push('PEN.   '+score.join('–'));
+      label(timeLine.join('     ·     '),x,734,37,white);
+      box(left,785,w,456,26,panel);
+      if(inPens&&pens.length){
+        // Scroll both columns together during sudden death. Each new pair
+        // stays aligned even if the match finishes before the second kick.
+        const count=Math.max(5,...sides.map((s,side)=>s.length+Number(!!kick&&!resolved&&kick.side===side)));
+        const first=Math.max(0,count-6);
+        for(let i=0;i<6;i++){
+          const index=first+i,y=829+i*66;
+          if(index>=count)break;
+          label(index+1,x,y,27,gray,48);
+          cols.forEach((cx,side)=>{
+            const item=sides[side][index], waiting=kick&&!resolved&&kick.side===side&&index===sides[side].length;
+            const active=waiting||(resolved&&item===kick);
+            const color=waiting?'#ffdb83':item?.scored?mint:red;
+            box(cx-179,y-28,358,56,10,active?hexA(color,.18):'#132037');
+            const xx=cx-148;
+            if(item)mark(xx,y,item.scored);
+            else{ctx.beginPath();ctx.arc(xx,y,13,0,Math.PI*2);ctx.lineWidth=3;ctx.strokeStyle=waiting?color:'#50627a';ctx.stroke()}
+            if(item||waiting)label(person((item||kick).player)||display[side],cx-115,y,31,active?color:white,280,'left');
+          });
+        }
+      }else if(!inPens&&goals.length){
+        hits.slice(-5).forEach((g,i)=>{
+          const y=850+i*80;
+          crest(ctx,names[g.side],133,y,26,themeColors[g.side]);
+          label(eventMinute(g.min,g.added),230,y,33,mint,110);
+          label(person(g.scorer)||display[g.side],313,y,37,white,537,'left');
+        });
+        if(!hits.length)label(local('UZATMA BAŞLIYOR','EXTRA TIME BEGINS'),x,1000,42);
+      }else{
+        label(inPens?local('PENALTI SONUCU','SHOOT-OUT RESULT'):local('UZATMADA GOL YOK','NO GOALS IN EXTRA TIME'),x,951,34,gray);
+        label((inPens?score:full).join(' – '),x,1057,94);
+      }
+      const color=final?mint:resolved?(kick.scored?mint:red):'#ffdb83';
+      box(left,1260,w,155,24,panel);
+      const verdict=final?(d.winner?local('KAZANAN','WINNER'):local('MAÇ SONU','FULL TIME')):kick?(resolved?(kick.scored?local('GOL','GOAL'):kick.saved?local('KURTARIŞ','SAVED'):local('KAÇTI','MISSED')):local('PENALTI ATIŞI','UP TO TAKE')):inPens?local('SERİ BAŞLIYOR','SHOOT-OUT BEGINS'):phase;
+      label(verdict,x,1300,31,color);
+      const winner=names.indexOf(d.winner);
+      const detail=final&&winner>=0?display[winner]:kick?(person(kick.player)||display[kick.side]):inPens?local('İlk atış','First kick'):hits.length?local('Uzatma golü','Extra-time goal'):local('90 dakika tamamlandı','End of regulation');
+      const highlight=final?winner:kick?.side;
+      if(highlight>=0)crest(ctx,names[highlight],146,1340,43,mint);
+      label(detail,x,1361,49,white,560);
+      if(kick&&!resolved)box(left+36,1400,(w-72)*age/reveal,5,2,color);
+      if(spec.logo?.width)avatar(ctx,spec.logo,x-59,1481);
+      label('next90sim',spec.logo?.width?x+45:x,1481,41);
+      ctx.restore();
     }
     const minuteAt = t => {
       if (t < tHT) return clamp((t-tGame)/minuteDuration,0,split);
@@ -1146,11 +1244,24 @@
       cues.push({t:tPens+i*kickPace,kind:'whistleRestart'});
       if (kick.scored) cues.push({t:tPens+(i+1)*kickPace,kind:'goal',side:kick.side,row:0});
     });
+    for(const d of endings){
+      if(d.after.extraTime){
+        cues.push({t:d.start+.2,kind:'whistleStart'});
+        d.goals.forEach((g,i)=>cues.push({t:d.extraStart+i*d.step,kind:'goal',side:g.side,row:d.row}));
+      }
+      d.pens.forEach((kick,i)=>{
+        const t=d.firstKick+i*pace;
+        cues.push({t,kind:'whistleRestart',shootout:true});
+        if(kick.scored)cues.push({t:t+reveal,kind:'goal',side:kick.side,row:d.row});
+      });
+      cues.push({t:d.result+.33,kind:'whistleFull'});
+    }
     for (const g of goalTimes) cues.push({ t: g.t, kind: 'goal', side: g.side, row: g.row });
     cues.sort((a, b) => a.t - b.t);
     const intensity = [];
     for (let s = 0; s <= Math.ceil(duration); s++) {
       if (s < tGame) { intensity.push(0.35); continue; }
+      if (endings.length&&s>=boardEnd) { intensity.push(.78); continue; }
       if (s > tFT) { intensity.push(0.45); continue; }
       if (isBreak(s)) { intensity.push(0.28); continue; }
       const mm = minuteAt(s); let v = 0;
@@ -1158,7 +1269,7 @@
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
     if(single&&preds[0].story.summaryOnly)return {duration:5,draw,drawCover,cues:[],intensity:()=>0,matchClock:()=>tr?"MS":"FT",addedTime:[0,0],sections:{intro:[0,0],game:[0,0],halfTime:[0,0],ft:[0,5]},speed:SP,theme:th};
-    return withReviews({ duration, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th });
+    return withReviews({ duration, endings, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th });
   }
 
   return { createShow, W, H };

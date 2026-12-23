@@ -26,7 +26,7 @@
       g.gain.setValueAtTime(LEVEL.bed, Math.max(1.7, dur - 2.2)); g.gain.linearRampToValueAtTime(0.0001, dur);
       src.connect(fl); fl.connect(g); g.connect(master); src.start(0);
     }
-    const stops=(spec.cues||[]).filter(c=>c.kind==='whistleHalf'||c.kind==='whistleFull'||c.kind==='whistleFoul').map(c=>c.t);
+    const stops=(spec.cues||[]).filter(c=>c.shootout||c.kind==='whistleHalf'||c.kind==='whistleFull'||c.kind==='whistleFoul').map(c=>c.t);
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {

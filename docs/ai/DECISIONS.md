@@ -1,3 +1,7 @@
+## V419 · Codex
+
+T-599. Use the shared ordered kick records and a deterministic clock for drawing and audio. Keep regulation scores separate and avoid revealing winners early.
+
 ## V418 · Codex
 
 T-598. Use the cup review calendar for immediate archive collection. Keep verified FT scores while waiting for detail, preserving a matching seeded graph. Never treat shootout totals as regulation scores.

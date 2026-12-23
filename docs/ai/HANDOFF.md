@@ -1,3 +1,7 @@
+## V419 · Codex
+
+T-599. V418 → V419 installer tested against 705 files. Previewed a 12-kick shootout in mobile Chromium. No live installation.
+
 ## V418 · Codex
 
 T-598. Combined V416 → V418 installation verified with 705 files. No live installation. Single, multi and mixed mobile preview checks passed.

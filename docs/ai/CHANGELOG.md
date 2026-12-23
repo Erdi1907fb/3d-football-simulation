@@ -1,3 +1,7 @@
+## V419 · Codex
+
+T-599. Extra-time scorers, per-kick reveals, sudden death scrolling and final winner card. Test v419 covers both languages, speeds 1 and 3, predictions and archives.
+
 ## V418 · Codex
 
 T-598. Connected domestic cup reviews to the video archive. Added FotMob fixture 6400772 from https://www.fotmob.com/matches/lazio-vs-inter/2fv2k6#6400772 and regression tests for outages and score corrections.

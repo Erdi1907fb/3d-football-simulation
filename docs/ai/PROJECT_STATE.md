@@ -1,3 +1,7 @@
+## V419 · Codex
+
+T-599. Multi-match and mixed competition videos now use one timed closing segment per knockout match with crests, competition badge and avatar.
+
 ## V418 · Codex
 
 T-598. Inter–Lazio 1–2 is in the Italian Super Cup archive with three goals and 92 momentum points. V417 Greek league and Saudi Super Cup support is included.
