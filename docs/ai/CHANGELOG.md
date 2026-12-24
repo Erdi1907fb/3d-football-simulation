@@ -1,3 +1,7 @@
+## V427 · Claude
+
+T-607. New score engine: price, club power and statistics blended; best supported score instead of a weighted draw; upcoming forecasts rebuilt once; iddaa evidence used as soon as it opens; club strength learned from every closed match.
+
 ## V426 · Claude
 
 T-606. Predictions and results: big chances that stay out, VAR-disallowed goals played as goals first, new protest sound, score flap and scorer line in multi films, seamless loop, full captions for every competition.

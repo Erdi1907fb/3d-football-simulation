@@ -19,7 +19,7 @@ require_once __DIR__ . '/iddaa-lineups.php';
 
 const IQ_TTL = 21600;
 const IQ_VERSION = 'iddaa-insight-1';
-const IQ_SCOPED_FAMILY = 'pp-iddaa-competition-form-1';
+const IQ_SCOPED_FAMILY = 'pp-iddaa-competition-form-2'; // V427: rates come from the score engine
 
 function iq_paths(int $id): array {
     return [
@@ -842,7 +842,8 @@ function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now,
             $fixture = iq_shared_event_fixture($state,$e,$competition);
             if (!$fixture) continue;
             $prediction = $state['predictions'][$fixture['id']]??null;
-            $ready = $prediction && pp_released($prediction,$now);
+            // V427: an old or priceless forecast is settled first (action=prepare), so the video never shows an outdated score.
+            $ready = $prediction && pp_released($prediction,$now) && !se_upgrade_due($prediction,$fixture,$now) && !se_price_due($prediction,$fixture,$now);
             $fixtures[$eventId] = ['id'=>$fixture['id'],'ready'=>(bool)$ready];
             $score = $prediction['publishedScore']??$prediction['mostLikelyScore']??null;
             if ($ready && $score && isset($prediction['expectedGoals'])) {

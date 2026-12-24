@@ -1,3 +1,7 @@
+## V427 · Claude
+
+T-607. server/score-engine.php owns every new forecast (policy best-score-v427). storage/score-engine.json holds learned club strength and weights. A priceless forecast is settled once when iddaa opens the match.
+
 ## V426 · Claude
 
 T-606. GOAL_DETAIL_VERSION is 4 (kept matches are fetched once more for VAR decisions). assets/var-boo-data.js is a user-supplied YouTube recording without a verified licence.

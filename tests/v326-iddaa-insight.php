@@ -118,7 +118,7 @@ ok(abs($e['authorizedInputs']['marketOdds']['home'] - 2.27) < 0.001 && !isset($e
 ok(($e['analysis']['market']['provider'] ?? '') === 'iddaa' && count($e['analysis']['iddaa']['facts']) >= 8, 'evidence');
 foreach ($calls as $u) ok(str_contains($u, 'iddaa.com'), 'only iddaa was contacted: ' . $u);
 $f = pp_forecast($e, [], $now);
-ok($f['quality']['modelVersion'] === IQ_SCOPED_FAMILY && $f['quality']['inputs']['iddaaInsight'] === IQ_VERSION && $f['quality']['inputs']['marketOdds'] === true && abs($f['quality']['inputs']['marketWeight'] - 0.65) < 1e-9, 'forecast model: iddaa insight + iddaa price at 65 %');
+ok($f['quality']['modelVersion'] === IQ_SCOPED_FAMILY && $f['quality']['inputs']['iddaaInsight'] === IQ_VERSION && $f['quality']['inputs']['marketOdds'] === true && abs($f['quality']['inputs']['marketWeight'] - 0.85) < 1e-9, 'forecast model: iddaa insight + iddaa price in the score engine (85 %)');
 $xg = $f['expectedGoals'];
 ok($xg['home'] > 1.0 && $xg['home'] < 2.0 && $xg['away'] > 1.0 && $xg['away'] < 2.0, 'expected goals from iddaa ' . json_encode($xg));
 foreach (['home', 'away'] as $s) ok($f['teamProfiles'][$s]['attack'] >= 40 && $f['teamProfiles'][$s]['attack'] <= 95, 'team profile in the engine range');

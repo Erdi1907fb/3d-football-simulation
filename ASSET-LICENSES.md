@@ -315,3 +315,6 @@ Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi
 
 - `assets/var-boo-data.js`: seconds 1.00-4.33 of "Pfeifkonzert Fussballstadion", https://www.youtube.com/watch?v=8nzwVaxdX00. Supplied by the project owner; no licence verified.
 - `assets/audio/crowd-goal.mp3`: D.jones, [19 Football Crowd - Reaction To Goal.flac](https://freesound.org/people/D.jones/sounds/528799/). First 13 seconds, equalised, level adjusted. Supplied by the project owner; licence shown on the linked page.
+
+## Club power table (V427)
+`assets/club-power.json`: derived ratings only, no source rows. Inputs: xgabora/Club-Football-Match-Data-2000-2025 (MIT), football-data.co.uk 2026-27 results and prices, BSD consensus prices.

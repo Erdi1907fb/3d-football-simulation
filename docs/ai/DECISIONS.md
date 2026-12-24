@@ -1,3 +1,7 @@
+## V427 · Claude
+
+T-607. The published score is chosen, never drawn. The official lock no longer blocks the first iddaa price; an exported video, a settled match or an iddaa-priced forecast still never changes. Outside data (ESPN price, club power) is allowed in forecasts at the user's request; coupons keep iddaa prices.
+
 ## V425 · Claude
 
 T-605. BSD totals fill a finished match only when FotMob has none; the archive used for forecasts is untouched. Shots on target below the goals scored are dropped as impossible. The panel shows the five metrics that exist. BSD publishes no shots, xG, momentum, goal build-up or per-half values for this cup. iddaa past-match-detail holds goals, yellow cards and corner totals only, so it is not used.

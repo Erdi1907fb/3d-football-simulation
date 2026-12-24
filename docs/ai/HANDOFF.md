@@ -1,3 +1,18 @@
+## [2026-12-24] Claude · V427 — Yeni skor tahmin motoru
+
+- **Kullanıcı isteği:** tahmini kökünden yenile; doğru taraf ve doğru skor sayısı artsın.
+- **Kök nedenler:** (1) skor ağırlıklı kurayla seçiliyordu (`representative-v412`); (2) tahmin 7 gün önce, iddaa maçı listelemeden kilitleniyor, sonradan gelen iddaa verisi hiç kullanılmıyordu; (3) %35 tablo modeli ve orantılı marj düzeltmesi oranı bozuyordu. Canlı kayıt: 235 maç, taraf %44,7, skor %4,7.
+- **Motor:** `server/score-engine.php`. Üç kaynak geometrik karışır: piyasa .85 (1X2 power marj + 2,5 üst + KG), kulüp gücü .10 (`assets/club-power.json`, 495 kulüp, ligler+Avrupa+kupalar tek ölçek), iddaa tablo modeli .05. Oran yoksa güç .75 + tablo .25 (kupada .5/.5). Bilgisiz tablo (`home.recent` vb. eksik) karışmaz.
+- **Skor seçimi:** `se_pick`: P(skor)+0,3·P(taraf) en yüksek hücre; %5 yakınındakilerden xG’ye en yakını. Kura yok. İstemci yedeği (`predict-engine.js`) aynı kural.
+- **Fiyat kaynağı:** iddaa; açılana kadar maçtaki ESPN `marketSnapshot`. iddaa açılınca `se_price_due` tahmini BİR kez kesinleştirir (saatte bir bakılır; stüdyo `prepare` da tetikler). Videosu dışa aktarılmış (`vr_resolve`), oynanmış ve korunan tahminlere dokunulmaz.
+- **Geçiş:** `se_upgrade_due` ile başlamamış eski tahminler bir kez yeni motora geçer, sonra resmî kilit sürer.
+- **Öğrenme:** `se_learn` → `storage/score-engine.json`. Kulüp gücü her biten maçta güncellenir; karışım ve `side` yalnız 200+ fiyatlı maçta ve yeni çeyrekte daha iyiyse değişir. Fiyat varken eski ek düzeltmeler (kadro değeri, lig farkı, form) %30’a iner.
+- **Geri test (yayınlanan PHP kodu, 8 lig, Tem 2023–Ara 2026, 8.689 maç, aynı oranlar):** taraf %46,5→%54,1, skor %8,2→%12,3; bu sezon 1.124 maçta %56,0 / %12,5. Kupa+Avrupa+Suudi (1.402 maç, Python): taraf %53,8→%63,2, skor %7,5→%10,1.
+- **Denenip alınmayan:** form, iç/dış form, aralarındaki maçlar, kırmızı kart, sezon sonu baskısı ≈ 0; puan ve averaj farkı, dinlenme, maç yoğunluğu gerçek ama çok küçük (fiyatta zaten var). Tekrar ekleme.
+- **Sınır:** kapanış oranıyla bile ~%55 taraf, ~%12–14 skor. Kullanıcıya daha fazlası vaat edilmedi.
+- Güç dosyası üretimi: football-data.co.uk/xgabora (MIT) + BSD oranları; ağırlıklı ridge, yarı ömür 100 gün. Testler: `tests/v427-score-engine.php`; `v326` ağırlık beklentisi .85 oldu.
+- v396.php ve v398.php V426’da da kırıktı.
+
 ## [2026-12-23] Claude · V426 — VAR akışı, tehlikeli ataklar, çoklu maç efektleri
 
 - **Durum:** kullanıcı onayladı, `main`’e gönderildi; güncelleme paketi V423 ve sonrası için.

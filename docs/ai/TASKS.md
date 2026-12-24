@@ -1,3 +1,4 @@
+- T-607 · done · Claude · V427 yeni skor tahmin motoru.
 - T-606 · done · Claude · V426 VAR akışı, tehlikeli ataklar, çoklu maç efektleri ve döngü.
 - T-605 · done · Claude · V425 Türkiye Kupası istatistikleri.
 - T-604 · done · Claude · V424 maçla birlikte ilerleyen istatistikler.
