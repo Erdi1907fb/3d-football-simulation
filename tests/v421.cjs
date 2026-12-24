@@ -16,7 +16,11 @@ for(const singleView of ['pressure','classic'])for(const speed of [1,2,3]){
     A.equal(show.cues.filter(c=>c.kind==='strike').length,3+show.chances.length);
     if(speed===1)for(const x of w)A(Math.abs(x.at-x.start-S.ROAR)<1e-6,'whole build-up is heard');
     // The attack never starts before the crowd does.
-    for(const [i,h] of show.goalMoments.entries())A(speed>1||h.start>=w[i].start-1e-6);
+    for(const [i,h] of show.goalMoments.entries()){
+      if(h.goal.kind!=='penalty'){A(speed>1||h.start>=w[i].start-1e-6);continue}
+      // V430: a penalty is awarded first (whistle), then the crowd rises.
+      const award=show.cues.find(c=>c.penalty==='award');A(speed>1||w[i].start>award.t&&w[i].start<award.t+2);
+    }
   }
 }
 // A flood of goals: windows stay ordered, only a short cross-fade overlaps, the film keeps a watchable length.

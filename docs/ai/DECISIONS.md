@@ -1,3 +1,7 @@
+## V430 · Claude
+
+T-610. The run-up, goalkeeper and referee are illustration; in finished matches the taker, minute, outcome and end point come from the source, and an unknown end point is not drawn.
+
 ## V429 · Claude
 
 T-609. The user accepts a small loss of exact hits (about 1 in 200 matches) for a round that does not repeat itself. Alternatives must stay within .05 of the best score; no dice.

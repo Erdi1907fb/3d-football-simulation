@@ -1,3 +1,7 @@
+## V430 · Claude
+
+T-610. Penalties are awarded, set up and struck from the spot in results and forecasts. Includes V427 to V429.
+
 ## V429 · Claude
 
 T-609. Varied, still evidence-based scores inside a round; ESPN over/under used; late prices picked up. Includes V427 and V428.

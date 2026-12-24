@@ -1,3 +1,11 @@
+## [2026-12-24] Claude · V430 — Penaltının kendi evreleri
+
+- **Kullanıcı isteği:** penaltı normal gol gibi başlamasın; düdük, "PENALTI!", topun başındaki oyuncu, ikinci düdük, koşu, sonra gol ya da kaçırma. Tahmin ve bitmiş maç, yalnız tek maç görünümü.
+- **Zamanlama:** `PENALTY`/`stages` (predict-video.js): 5 sn kuruluş; düdük .1, oyuncu 1.9, ikinci düdük 3.25, koşu 3.6. `hold.penalty` oranları tutar. Sesler `whistleFoul` (penalty:'award') ve `whistleRestart` (penalty:'go'); taraftar kaydı eskisi gibi golden 4,1 sn önce başlar.
+- **Görüntü:** `penaltyBanner`, `penaltyScene`, `figure`; kamera ceza sahasına yaklaşır, saha düzleşir (`fx.calm`). Vuruş her zaman beyaz noktadan (`SPOT`); BSD'nin .885 değeri düzeltilir, gidiş yeri kaynaktan kalır.
+- **Kaçan penaltı:** aynı dakikada dönen top gol olduysa da artık oynar (önce penaltı). Şut verisi yoksa (Türkiye Kupası) yalnız "PENALTI KAÇTI" yazar, topun nereye gittiği uydurulmaz. İsim şutta yoksa olaydan alınır.
+- V427, V428, V429 kullanıcıda kurulu değil; paket hepsini içerir. Test: `tests/v430.cjs`; `v421` penaltı için güncellendi.
+
 ## [2026-12-24] Claude · V429 — Skor çeşitliliği, ESPN alt/üst, geç açılan oran
 
 - **Kullanıcı isteği:** haftanın skorları hep 2-1/1-2 duruyordu; veriye dayalı kalarak çeşitlensin, eksik veri tamamlansın.

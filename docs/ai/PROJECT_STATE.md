@@ -1,3 +1,7 @@
+## V430 · Claude
+
+T-610. Single-match films stage penalties (award, taker, whistle, run-up) through `hold.penalty`.
+
 ## V429 · Claude
 
 T-609. se_pick receives the scores already shown in the round (se_slate/se_used). ESPN snapshots carry a goals line. A forecast without a price or goals line is rebuilt once when ESPN opens it.
