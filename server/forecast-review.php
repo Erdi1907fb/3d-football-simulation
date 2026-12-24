@@ -609,6 +609,7 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
         $log = $evidence['confidence']*max(-.06,min(.06,$evidence['competitionLog'][$side]+$value));
         $rates[$side] = max(.2,min(4.5,$baseline[$side]*exp($log+($availability[$side==="home"?0:1]??0)+$play["log"][$side==="home"?0:1]+($side==='home'?1:-1)*(($squad['log']??0)+($level['logHome']??0)))));
     }
+    if(!empty($match['quality']['inputs']['engine']['market']))$priced=.3; // price already knows squads, form and divisions
     if ($level) {
         // Redistribute goal share without inventing extra goals solely from division labels.
         $total=array_sum($baseline);
@@ -616,6 +617,7 @@ function fr_early_adjustment(string $dir, array $match, string $stage, int $cuto
         $rates['home']=max(.2,$total-4.5,min(4.5,$total-.2,$rates['home']*$scale));
         $rates['away']=$total-$rates['home'];
     }
+    if(isset($priced))foreach($rates as $side=>$v)$rates[$side]=max(.2,min(4.5,$baseline[$side]*($v/$baseline[$side])**$priced));
     return ($level?['divisionEvidence'=>$level]:[])+['availabilityLog'=>$availability,'calibration'=>$evidence['calibration']??[],'play'=>$play,'rates'=>$rates,'baseline'=>$baseline,'phase'=>$phase,'sample'=>$evidence['sample'],'through'=>$evidence['through'],
         'competitionLog'=>$evidence['competitionLog'],'clubLog'=>$club,'squadEvidence'=>$squad,'clubSources'=>$local['sources'],'confidence'=>$evidence['confidence']];
 }
@@ -670,11 +672,12 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     $rates=$early['rates'];
     $unchanged=max(abs($rates['home']-$p['expectedGoals']['home']),abs($rates['away']-$p['expectedGoals']['away'])) < 1e-9;
     if($unchanged && empty($p['scoreSelection']['policy']))return $p;
-    $cal=$early['calibration']??[];
+    $engine=!empty($p['quality']['inputs']['engine']);
+    $cal=($early['calibration']??[])+($engine?['rho'=>SE_RHO]:[]);
     $representative=isset($p['quality']['modelVersion'])||($p['scoreSelection']['policy']??'')===PP_REPRESENTATIVE_POLICY;
-    if ($unchanged && ($p['scoreSelection']['policy']??'')===($representative?PP_REPRESENTATIVE_POLICY:PP_SCENARIO_POLICY_V2) &&
+    if ($unchanged && ($p['scoreSelection']['policy']??'')===($engine?SE_POLICY:($representative?PP_REPRESENTATIVE_POLICY:PP_SCENARIO_POLICY_V2)) &&
         ($p['scoreSelection']['calibration']??[])==$cal) return $p;
-    $scenario=pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal,$representative);
+    $scenario=$engine?se_pick($rates['home'],$rates['away'],$cal,se_side_weight($dir)):pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal,$representative);
     $p=array_replace($p,pp_distribution($rates['home'],$rates['away'],$cal));
     if ($unchanged && $scenario['score']===($p['publishedScore']??null)) {
         $p['scoreSelection']=$scenario['selection'];
@@ -701,7 +704,7 @@ function fr_snapshot(array $p,int $kick):?array {
     return ['eventId'=>$p['analysis']['iddaa']['eventId']??$p['source']['eventId']??null,'id'=>$p['id'],'at'=>$at,'score'=>$score,'base'=>$base,'probabilities'=>$prob,
         'family'=>$p['quality']['modelVersion']??'unknown','features'=>$p['forecastReview']['context']['features']??[],
         'context'=>$p['forecastReview']['context']??null,'calibration'=>$p['forecastReview']['version']??null,
-        'early'=>$p['forecastReview']['early']??null];
+        'early'=>$p['forecastReview']['early']??null]+(isset($p['quality']['inputs']['engine'])?['engine'=>$p['quality']['inputs']['engine']]:[]);
 }
 
 function fr_result(array $fixture,array $events,?string $preferred,int $kick):?array {

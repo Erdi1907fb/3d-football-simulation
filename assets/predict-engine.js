@@ -55,7 +55,7 @@
     const mk = marketLambdas(ev);
     const md = match.stats ? C.matchModel(match) : null;
     let lh, la, source;
-    if (mk && md) { lh = 0.65 * mk.lh + 0.35 * md.lh; la = 0.65 * mk.la + 0.35 * md.la; source = 'blend'; }
+    if (mk && md) { lh = mk.lh ** 0.9 * md.lh ** 0.1; la = mk.la ** 0.9 * md.la ** 0.1; source = 'blend'; }
     else if (mk) { lh = mk.lh; la = mk.la; source = 'market'; }
     else if (md) { lh = md.lh; la = md.la; source = 'model'; }
     else { lh = 1.35; la = 1.1; source = 'default'; }
@@ -76,22 +76,17 @@
     const p1 = published?.home ?? C.gridP(grid, (h, a) => h > a);
     const px = published?.draw ?? C.gridP(grid, (h, a) => h === a);
     const p2 = published?.away ?? C.gridP(grid, (h, a) => h < a);
-    // Fallback fixtures use the complete joint distribution. A shared
-    // forecast always takes precedence over this deterministic sample.
+    // V427: same rule as server/score-engine.php se_pick. Exact chance plus a share for the right side.
     let best;
     if (fc?.score) {
       const h = +fc.score.home, a = +fc.score.away;
       best = {h,a,p:grid[h]?.[a] || 0};
     } else {
-      const weights=grid.map((row,h)=>row.map((p,a)=>{
-        const tail=Math.max(0,Math.abs(h-a-(lh-la))-1.25);
-        return p**1.22*(h>a?p1:h<a?p2:px)**.45*Math.exp(-.11*tail**2);
-      }));
-      let u=rng(hash('score|' + match.id + '|' + match.home))()*weights.flat().reduce((x,y)=>x+y,0);
-      best={h:0,a:0,p:grid[0][0]};
-      sample: for(let h=0;h<grid.length;h++)for(let a=0;a<grid[h].length;a++){
-        if((u-=weights[h][a])<=0){best={h,a,p:grid[h][a]};break sample;}
-      }
+      const side=(h,a)=>h>a?p1:h<a?p2:px, cells=[];
+      grid.forEach((row,h)=>row.forEach((p,a)=>cells.push({h,a,p})));
+      const top=cells.reduce((x,y)=>y.p+.3*side(y.h,y.a)>x.p+.3*side(x.h,x.a)?y:x);
+      const gap=c=>(c.h-lh)**2+(c.a-la)**2;
+      best=cells.filter(c=>Math.sign(c.h-c.a)===Math.sign(top.h-top.a)&&c.p>=.95*top.p).reduce((x,y)=>gap(y)<gap(x)?y:x);
     }
     const st = match.stats || {};
     const info = {
