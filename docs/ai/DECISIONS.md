@@ -1,3 +1,7 @@
+## V428 · Claude
+
+T-608. The user lifted the two-chance ceiling but does not want filler: only clear chances from supplied shots or the replay may exceed the usual number.
+
 ## V427 · Claude
 
 T-607. The published score is chosen, never drawn. The official lock no longer blocks the first iddaa price; an exported video, a settled match or an iddaa-priced forecast still never changes. Outside data (ESPN price, club power) is allowed in forecasts at the user's request; coupons keep iddaa prices.

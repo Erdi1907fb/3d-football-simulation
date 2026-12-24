@@ -13,7 +13,8 @@ const film=(story,o={},finished=true)=>V.createShow({lang:'tr',finished,layout:'
 const shot=(min,type,xg,more={})=>({side:0,min,added:0,x:.9,y:.5,gy:.5,gz:.3,xg,type,player:'V. Muriqi',...more});
 // Finished: supplied shots only, the best ones, never a goal, never one on top of a goal.
 let s=film({shots:[shot(30,'goal',.4),shot(31,'save',.9),shot(50,'post',.3),shot(60,'save',.5),shot(70,'miss',.45),shot(80,'miss',.02),shot(85,'block',.6)]});
-A.deepEqual(s.chances.map(c=>[c.min,c.label]),[[50,'DİREKTEN DÖNDÜ'],[60,'KALECİ KURTARDI']].sort((a,b)=>a[0]-b[0]));
+// V428: clear chances are no longer capped at two; the small one, the block and the one on top of the goal stay out.
+A.deepEqual(s.chances.map(c=>[c.min,c.label]),[[50,'DİREKTEN DÖNDÜ'],[60,'KALECİ KURTARDI'],[70,'GOL KAÇTI']]);
 A.equal(s.chances[0].player,'Vedat Muriqi','one spelling per player');
 for(const c of s.chances){
   const before=frame(s,c.impact-.05),after=frame(s,c.impact+.4);
