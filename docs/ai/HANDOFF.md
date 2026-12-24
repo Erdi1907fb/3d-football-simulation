@@ -1,3 +1,11 @@
+## [2026-12-24] Claude · V428 — Düdükten sonra gol yok, net pozisyonlarda sayı sınırı yok
+
+- **Hata:** Trabzonspor–Sebat tahmininde 45. dakikadaki VAR'a giden gol, "İLK YARI SONU" yazısının üstünde oynuyordu. `closePeriod` yalnızca sayılan golleri bekliyordu; VAR, kaçan pozisyon ve penaltı tam devre/maç sonu anına düşebiliyordu.
+- **Çözüm (`predict-video.js`):** `stopTicks` bütün bu anları düdükten önceye alır; `eventTick` uzatma dakikasını kendi devresinde tutar (45+2 ikinci yarıya kaymaz).
+- **Pozisyon sayısı (kullanıcı isteği):** olağan sayı (2, golsüzde 3, bol gollüde 0-1) taban oldu; tehlikesi ≥0,25 olan her pozisyon sayı sınırı olmadan eklenir. Zorla doldurma yok: yalnız istatistikten üretilen tahmin şutları tabanı aşamaz.
+- **Ölçüm:** 240 gerçek maçta düdükten sonra oynayan an 5→0; 22 maçta 3-4 pozisyon; ortanca süre 71→73 sn.
+- V427 kullanıcı tarafından kurulmadı; V428 paketi (`--base 423`) onu da içerir. Test: `tests/v428.cjs`; `v426` beklentisi güncellendi.
+
 ## [2026-12-24] Claude · V427 — Yeni skor tahmin motoru
 
 - **Kullanıcı isteği:** tahmini kökünden yenile; doğru taraf ve doğru skor sayısı artsın.

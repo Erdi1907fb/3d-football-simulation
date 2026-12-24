@@ -1,3 +1,7 @@
+## V428 · Claude
+
+T-608. Single-match film: every goal, VAR check and chance finishes before the period's whistle. Clear chances (danger >= .25) have no fixed ceiling.
+
 ## V427 · Claude
 
 T-607. server/score-engine.php owns every new forecast (policy best-score-v427). storage/score-engine.json holds learned club strength and weights. A priceless forecast is settled once when iddaa opens the match.

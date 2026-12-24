@@ -1,3 +1,7 @@
+## V428 · Claude
+
+T-608. No goal, VAR check or chance after the half-time or full-time label; clear chances no longer capped at two. Includes V427.
+
 ## V427 · Claude
 
 T-607. New score engine: price, club power and statistics blended; best supported score instead of a weighted draw; upcoming forecasts rebuilt once; iddaa evidence used as soon as it opens; club strength learned from every closed match.

@@ -126,10 +126,16 @@
     const tGame = T_INTRO / SP, tReg1 = tGame + 45 * minuteDuration;
     // Use the latest goal across all visible rows. Real seconds are independent of playback speed.
     const goalTicks=preds.flatMap(p=>p.story.goals.map(tick));
+    // A single match also stops for VAR and for chances. The whistle waits for those too, even in the last minute.
+    const periodEnd=e=>e.min<=45?split:e.min<=90?regulationEnd:e.min<=105?extraSplit:lastMinute;
+    const eventTick=e=>Math.min(periodEnd(e),e.tick??(chartMinute(e.min)+(e.added||0)));
+    const stopTicks=single?[...(preds[0].story.reviews||[]),...(preds[0].story.chances||[]),...(preds[0].story.shots||[]),
+      ...(preds[0].story.events||[]).filter(e=>e.type==='penalty-miss')].map(eventTick).filter(Number.isFinite):[];
     function closePeriod(start,from,to,added=0) {
       const end=start+(to-from+added)*minuteDuration;
       const last=Math.max(-Infinity,...goalTicks.filter(m=>m>from&&m<=to));
-      return Math.max(end,start+(last-from)*minuteDuration+1.65);
+      const stop=Math.max(-Infinity,...stopTicks.filter(m=>m>from&&m<=to));
+      return Math.max(end,start+(last-from)*minuteDuration+1.65,start+(stop-from)*minuteDuration+1.2);
     }
     const tHT = closePeriod(tGame,0,split,finished?0:addedFirst);
     const tH2 = tHT + Math.max(single&&spec.singleView==='pressure'?1.85:1.1, T_HT / SP), tReg2 = tH2 + 45 * minuteDuration;
@@ -1014,7 +1020,7 @@
     const story = preds[0].story;
     const kits = [0,1].map(i=>spec.kits?.[i] || [teamColors[i],i?'#edbe42':'#ec476f']);
     const statColors=pressureView?kits.map(statInk):null;
-    const timed = e=>({...e,tick:e.tick??(chartMinute(e.min)+(e.added||0))});
+    const timed = e=>({...e,tick:eventTick(e)});
     const reviews=[];
     if(pressureView) for(const raw of story.reviews||[]){
       const e=timed(raw);
@@ -1129,12 +1135,13 @@
     /* The best chances that stayed out, played like a goal attack so the ending is never given away.
      * Finished matches: supplied shots only. Forecasts: the replay's own chances, otherwise the simulated shots. */
     function missedChances(goals){
-      const room=goals>6?0:goals>4?1:goals?2:3,busy=[...story.goals,...reviews].map(tick);
-      const spread=(list,limit)=>{
+      // The usual number of chances for the scoreline, plus every clear one: no fixed ceiling, no filler.
+      const CLEAR=.25,room=goals>6?0:goals>4?1:goals?2:3,busy=[...story.goals,...reviews].map(tick);
+      const spread=(list,limit,worth)=>{
         const out=[];
         for(const c of list){
-          if(out.length>=limit)break;
-          if(busy.every(m=>Math.abs(m-tick(c))>=(c.kind==='penalty'?.6:2.5))&&out.every(o=>Math.abs(tick(o)-tick(c))>=(finished?3:18)))out.push(c);
+          if(out.length>=limit&&worth(c)<CLEAR)break; // sorted by danger
+          if(busy.every(m=>Math.abs(m-tick(c))>=(out.length>=limit?6:c.kind==='penalty'?.6:2.5))&&out.every(o=>Math.abs(tick(o)-tick(c))>=(finished?3:out.length<limit?18:8)))out.push(c);
         }
         return out;
       };
@@ -1143,7 +1150,7 @@
       if(finished){
         const danger=s=>(s.xg||0)+(s.how==='penalty'?1:0)+(s.type==='post'?.16:0)+(s.line?.25:0);
         return spread(shots3D.filter(s=>(['save','miss','post'].includes(s.type)||s.line)&&danger(s)>=.15)
-          .sort((a,b)=>danger(b)-danger(a)).map(s=>card(s)),room);
+          .sort((a,b)=>danger(b)-danger(a)).map(s=>card(s)),room,c=>danger(c.shot));
       }
       const seed=preds[0].match.id||names2(),people=preds[0].match.stats?.insight?.eventPlayers||{};
       const squad=side=>{
@@ -1166,12 +1173,13 @@
       const made=wanted.map(w=>{
         // Reuse the shot already counted in the statistics for that minute.
         const fits=s=>s.side===w.side&&Math.abs(s.min-w.min)<=1&&['save','miss'].includes(s.type);
-        const when=w.tick??chartMinute(w.min)+(w.added||0);
+        const when=eventTick(w);
         const own=shots3D.find(s=>fits(s)&&s.min===w.min&&(s.type==='save')===(w.type==='save'))||shots3D.find(fits);
         return card({...(own||{}),side:w.side,min:w.min,added:w.added||0,tick:when,type:w.type,player:w.player?.name||w.player,
-          how:w.pattern==='penalty'?'penalty':null,body:w.head?'head':null,xg:w.xg||own?.xg||.2},{pattern:w.pattern,own});
+          how:w.pattern==='penalty'?'penalty':null,body:w.head?'head':null,xg:w.xg||own?.xg||.2},{pattern:w.pattern,own,weight:w.weight});
       });
-      const picked=spread(made,room);
+      // Shots drawn only from the statistics never go past the usual number.
+      const picked=spread(made,room,c=>story.chances||c.weight>=2?c.weight:0);
       for(const c of picked){
         const r=n=>jitter(seed,c.min,c.side,'miss',n),s=c.shot;
         const g=howOf(c);c.how=g.how||c.how;c.body=g.body||c.body;c.far=g.far;
@@ -1228,7 +1236,7 @@
         const build=legs?Math.min(3.1,1.2+legs*.65):c.kind==='penalty'?2.4:1.9;
         goalHolds.push({goal:c,side:c.side,attack,miss:c.shot.type,build:build*K,strike:.42*K,after:1.5*K,at:timeOf(tick(c))});
       }
-      const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,18/Math.max(total,.01));
+      const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,(18+2.2*Math.max(0,goalHolds.filter(h=>h.miss).length-2))/Math.max(total,.01));
       for(const h of goalHolds){h.build*=scale;h.impact=h.build+h.strike;h.length=h.impact+h.after}
     }
     const heat=Array.from({length:17},()=>new Float32Array(49));
