@@ -1,3 +1,4 @@
+- T-609 · done · Claude · V429 skor çeşitliliği ve ESPN alt/üst.
 - T-608 · done · Claude · V428 devre/maç sonu çakışması ve pozisyon sınırı.
 - T-607 · done · Claude · V427 yeni skor tahmin motoru.
 - T-606 · done · Claude · V426 VAR akışı, tehlikeli ataklar, çoklu maç efektleri ve döngü.

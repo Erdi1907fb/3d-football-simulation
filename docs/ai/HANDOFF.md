@@ -1,3 +1,14 @@
+## [2026-12-24] Claude · V429 — Skor çeşitliliği, ESPN alt/üst, geç açılan oran
+
+- **Kullanıcı isteği:** haftanın skorları hep 2-1/1-2 duruyordu; veriye dayalı kalarak çeşitlensin, eksik veri tamamlansın.
+- **Bulunan eksik:** iddaa açılmadan kullanılan ESPN oranının gol çizgisi (alt/üst) atılıyordu; toplam gol yalnız beraberlik oranından tahmin ediliyordu. `pp_espn_total` onu `marketSnapshot.total` olarak saklar, `se_market` 2,5 dışındaki çizgileri de okur. "EVEN" oranı artık geçerli (+100). `transportRevision` 3: kurulumdan sonra ESPN kaynakları bir kez yeniden çekilir.
+- **Geç açılan oran:** `se_price_new`: oransız ya da gol çizgisiz kurulan tahmin, ESPN oranı/çizgisi gelince bir kez yenilenir; iddaa açılınca kesinleşir (V427 kuralı).
+- **Çeşitlilik:** `se_pick(...,$used)`; aynı lig ve ±60 saatteki maçlarda kullanılan her skor .02 kaybeder, seçilen skor en iyinin en çok .05 gerisinde olabilir. Beraberliğe geçebilir. Yayınlanmış skoru komşular değiştirmez (`se_slate` keep). İz: `scoreSelection.roundAlternativeTo`.
+- **Ölçüm (yayınlanan PHP, 8.602 maç):** taraf %54,3→%53,8, skor %12,3→%11,8, haftada farklı skor 5,0→6,9 (gerçek 7,9), en sık skorun payı %39→%23. Alt/üst eklemek geçmişte isabeti değiştirmedi, skorların %9,5'ini değiştirdi.
+- **Açılış→kapanış oranı (1.100 maç):** skorların %17,5'i, tarafların %6,4'ü değişir.
+- Ligler `pp_config` içinden gelir; pt.1 orada eklenir. Deneme ortamında yalnız `defaults.php` kullanma.
+- V427 ve V428 kullanıcıda kurulu değil; paket `--base 423` ile hepsini içerir. Test: `tests/v429.php`.
+
 ## [2026-12-24] Claude · V428 — Düdükten sonra gol yok, net pozisyonlarda sayı sınırı yok
 
 - **Hata:** Trabzonspor–Sebat tahmininde 45. dakikadaki VAR'a giden gol, "İLK YARI SONU" yazısının üstünde oynuyordu. `closePeriod` yalnızca sayılan golleri bekliyordu; VAR, kaçan pozisyon ve penaltı tam devre/maç sonu anına düşebiliyordu.

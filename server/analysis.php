@@ -34,6 +34,7 @@ function pp_analysis_history(array $match,array $history,DateTimeImmutable $now)
  $out['coverage']=['goalForm'=>min(count($out['teams']['home']['recent']),count($out['teams']['away']['recent']))>=3,'recentForm'=>min(count($out['teams']['home']['recent']),count($out['teams']['away']['recent']))>=3,'opponentStrength'=>count($games)>0,'homeAway'=>min(count($out['teams']['home']['venueRecent']),count($out['teams']['away']['venueRecent']))>=3,'restDays'=>$out['teams']['home']['restDays']!==null&&$out['teams']['away']['restDays']!==null,'h2h'=>$out['h2h']['matches']>0,'standings'=>isset($table[$teams['home']],$table[$teams['away']]),'marketOdds'=>false,'morale'=>false,'injuries'=>false,'confirmedLineups'=>false];return $out;
 }
 function pp_analysis_american($value):?float{
+ if(is_string($value)&&in_array(strtoupper(trim($value)),['EVEN','EV'],true))$value=100;
  if(!is_numeric($value))return null;$v=(float)$value;if(!is_finite($v)||abs($v)<100||abs($v)>100000)return null;return $v>0?1+$v/100:1+100/abs($v);
 }
 function pp_analysis_summary(array $doc,array $match,DateTimeImmutable $now):array{

@@ -1,3 +1,7 @@
+## V429 · Claude
+
+T-609. se_pick receives the scores already shown in the round (se_slate/se_used). ESPN snapshots carry a goals line. A forecast without a price or goals line is rebuilt once when ESPN opens it.
+
 ## V428 · Claude
 
 T-608. Single-match film: every goal, VAR check and chance finishes before the period's whistle. Clear chances (danger >= .25) have no fixed ceiling.

@@ -1,3 +1,7 @@
+## V429 · Claude
+
+T-609. Varied, still evidence-based scores inside a round; ESPN over/under used; late prices picked up. Includes V427 and V428.
+
 ## V428 · Claude
 
 T-608. No goal, VAR check or chance after the half-time or full-time label; clear chances no longer capped at two. Includes V427.

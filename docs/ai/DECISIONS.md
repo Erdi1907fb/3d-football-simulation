@@ -1,3 +1,7 @@
+## V429 · Claude
+
+T-609. The user accepts a small loss of exact hits (about 1 in 200 matches) for a round that does not repeat itself. Alternatives must stay within .05 of the best score; no dice.
+
 ## V428 · Claude
 
 T-608. The user lifted the two-chance ceiling but does not want filler: only clear chances from supplied shots or the replay may exceed the usual number.
