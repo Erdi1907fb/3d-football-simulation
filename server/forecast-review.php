@@ -677,7 +677,7 @@ function fr_refresh_current(array $p, array $match, string $dir, DateTimeImmutab
     $representative=isset($p['quality']['modelVersion'])||($p['scoreSelection']['policy']??'')===PP_REPRESENTATIVE_POLICY;
     if ($unchanged && ($p['scoreSelection']['policy']??'')===($engine?SE_POLICY:($representative?PP_REPRESENTATIVE_POLICY:PP_SCENARIO_POLICY_V2)) &&
         ($p['scoreSelection']['calibration']??[])==$cal) return $p;
-    $scenario=$engine?se_pick($rates['home'],$rates['away'],$cal,se_side_weight($dir)):pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal,$representative);
+    $scenario=$engine?se_pick($rates['home'],$rates['away'],$cal,se_side_weight($dir),array_diff_key(se_used($match+$p),[implode('-',$p['publishedScore']??[])=>1])):pp_scenario_score_v2($rates['home'],$rates['away'],$p['seed'],$early['divisionEvidence']??null,$cal,$representative);
     $p=array_replace($p,pp_distribution($rates['home'],$rates['away'],$cal));
     if ($unchanged && $scenario['score']===($p['publishedScore']??null)) {
         $p['scoreSelection']=$scenario['selection'];

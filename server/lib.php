@@ -367,7 +367,7 @@ $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home
             if($v2)$args[]=$prediction['forecastReview']['early']['divisionEvidence']??null;
             if($v2)$args[]=$prediction['forecastReview']['early']['calibration']??[];
             if($v2)$args[]=true;
-            $scenario=isset($prediction['quality']['inputs']['engine'])?se_pick($args[0],$args[1],($prediction['forecastReview']['early']['calibration']??[])+['rho'=>SE_RHO],se_side_weight((string)($cfg['storage_dir']??''))):($v2?'pp_scenario_score_v2':'pp_scenario_score')(...$args);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'The best supported score of the blended forecast; outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);
+            $scenario=isset($prediction['quality']['inputs']['engine'])?se_pick($args[0],$args[1],($prediction['forecastReview']['early']['calibration']??[])+['rho'=>SE_RHO],se_side_weight((string)($cfg['storage_dir']??'')),se_used($m)):($v2?'pp_scenario_score_v2':'pp_scenario_score')(...$args);$prediction['publishedScore']=$scenario['score'];$prediction['scoreSelection']=$scenario['selection'];if(isset($prediction['analysis']['uncertainty']))$prediction['analysis']['uncertainty']=array_replace($prediction['analysis']['uncertainty'],['scorePolicy'=>$scenario['selection']['policy'],'note'=>'The best supported score of the blended forecast; outcome probabilities are separate statistics.']);$prediction['engineVersion']='2.7.0';}$prediction['createdAt']=$now->format(DATE_ATOM);$prediction['originalPublishedDate']=$m['date'];$prediction['inputSnapshot']=$prediction['authorizedInputs']??[];unset($prediction['authorizedInputs']);
     if(pp_official_locked($prediction,$now))$prediction['officialLocked']=true;
     return $prediction;
 }
@@ -394,7 +394,7 @@ function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $n
         if (isset($state['predictions'][$id])) {
             if (!$stale($state)) return $state;
             // V427: the first look at a fixture after iddaa opened its price settles the forecast before any video is made.
-            $days=[];$p=$state['predictions'][$id];
+            $days=[];$p=$state['predictions'][$id];se_slate($state['predictions']);
             try { $state['predictions'][$id]=se_upgrade($p,$state['matches'][$id]??$p,array_values($state['matches']),$now,array_replace($cfg,['analysis_timeout_seconds'=>3,'analysis_max_seconds'=>5]),null,$days); }
             catch (Throwable $e) { $state['predictions'][$id]['engineChecked']='failed'; error_log('Score engine upgrade '.$id.': '.$e->getMessage()); }
             pp_write($file,$state);
@@ -418,6 +418,7 @@ function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $n
         // Reuse cached evidence and the scheduled forecast builder. Provider refresh remains with cron.
         $analysis=array_replace($cfg,['analysis_network_enabled'=>false,'passing_request_budget'=>0]);
         [$enriched]=pp_iq_pipeline($fixture,$history,$analysis,$now,null,0,true);
+        se_slate($state['predictions']??[]);
         $state['predictions'][$id]=pp_build_prediction($enriched,$history,$now,$cfg);
         pp_write($file,$state);
         return $state;
@@ -512,7 +513,7 @@ function pp_update(array $cfg, bool $force = false, ?DateTimeImmutable $clock = 
         foreach($rank as &$r)arsort($r);unset($r);$limit=(new DateTimeImmutable($bulletinDay))->modify('+'.(int)$cfg['publish_ahead_days'].' days')->format('Y-m-d');usort($history,fn($a,$b)=>strcmp($a['date'].($a['kickoff']??''),$b['date'].($b['kickoff']??'')));$dayCount=[];foreach($predictions as$p)$dayCount[$p['date']]=($dayCount[$p['date']]??0)+1;
         $GLOBALS['pp_nr_storage']=$cfg['storage_dir'];
         $marketRetried=0;$upgraded=0;$upgradeDays=[];
-        foreach($history as $m){$id=$m['id'];if(isset($predictions[$id])){
+        foreach($history as $m){$id=$m['id'];if(empty($m['result'])&&($m['date']??'')>=$now->modify('-1 day')->format('Y-m-d'))se_slate($predictions);if(isset($predictions[$id])){
             // V427: every upcoming forecast moves to the new engine once, then the official lock applies again.
             if((se_upgrade_due($predictions[$id],$m,$now)||se_price_due($predictions[$id],$m,$now))&&$upgraded<($web?3:25)&&microtime(true)-$started<($web?8:45)){
                 $upgraded++;

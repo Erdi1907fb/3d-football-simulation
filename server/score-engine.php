@@ -8,8 +8,10 @@ declare(strict_types=1);
  * The published score is chosen, never drawn: the cell with the best chance of an exact hit, plus a share for getting the
  * side right. Weights were chosen on 2018-23 matches and checked on 2023-26 (docs/ai/HANDOFF.md, V427).
  */
-const SE_VERSION='score-engine-427';
-const SE_POLICY='best-score-v427';
+const SE_VERSION='score-engine-429';
+const SE_POLICY='best-score-v429';
+const SE_REPEAT=.02; // what a score loses for each time its round already has it
+const SE_REACH=.05;  // how far below the best score an alternative may be
 const SE_RHO=-.06;
 const SE_SIDE=.3;
 const SE_WEIGHTS=['market'=>.85,'power'=>.10,'table'=>.05];
@@ -32,12 +34,14 @@ function se_fair(array $odds):array {
     for($n=0;$n<40;$n++){$m=($lo+$hi)/2;$s=0.;foreach($q as $v)$s+=$v**$m;if($s>1)$lo=$m;else $hi=$m;}
     return array_map(fn($v)=>$v**$lo,$q);
 }
-function se_market(array $odds,?float $over=null,?float $btts=null):?array {
+/** $over is the fair chance of more than $line goals (a whole line leaves the exact total out). */
+function se_market(array $odds,?float $over=null,?float $btts=null,float $line=2.5):?array {
     if(!pp_market_valid($odds))return null;
     $t=se_fair($odds);
-    $loss=function(float $total,float $sup)use($t,$over,$btts):float{
+    $loss=function(float $total,float $sup)use($t,$over,$btts,$line):float{
         $h=($total+$sup)/2;$a=($total-$sup)/2;if(min($h,$a)<.12||max($h,$a)>5.5)return INF;
-        $p=se_sides(se_grid($h,$a));$e=0.;
+        $g=se_grid($h,$a);$p=se_sides($g);$e=0.;
+        if($over!==null&&$line!==2.5){$up=$push=0.;foreach($g as $i=>$row)foreach($row as $j=>$v){if($i+$j>$line)$up+=$v;elseif((float)($i+$j)===$line)$push+=$v;}$p['over25']=$up/max(.01,1-$push);}
         foreach(['home','draw','away'] as $k)$e+=($p[$k]-$t[$k])**2;
         // Without a goals price the draw chance alone fixes the total only weakly; keep it near a normal match.
         $e+=$over!==null?.64*($p['over25']-$over)**2:.0004*($total-2.75)**2;
@@ -95,34 +99,61 @@ function se_mix(array $parts,array $weights):?array {
     foreach($parts as $k=>$r)if($r&&($weights[$k]??0)>0){$h+=$weights[$k]*log($r['home']);$a+=$weights[$k]*log($r['away']);$w+=$weights[$k];}
     return $w>0?['home'=>max(.2,min(4.5,exp($h/$w))),'away'=>max(.2,min(4.5,exp($a/$w)))]:null;
 }
+/** ESPN's own price for this fixture, when it is recent. */
+function se_snapshot(array $match,?DateTimeImmutable $now):?array {
+    $s=$match['marketSnapshot']??null;$at=is_array($s)?strtotime((string)($s['capturedAt']??'')):false;
+    return $now&&$at&&$at<=$now->getTimestamp()&&$now->getTimestamp()-$at<8*86400&&is_array($s['odds']??null)&&pp_market_valid($s['odds'])?$s:null;
+}
 function se_blend(array $match,array $table,string $dir,bool $informed=true,?DateTimeImmutable $now=null):array {
     $in=$match['authorizedInputs']??[];$mk=$match['iddaaInsight']['market']['probabilities']??[];$odds=$in['marketOdds']??null;$source=null;
-    if(is_array($odds)&&pp_market_valid($odds))$source=isset($mk['1x2'])?'iddaa':($match['analysis']['market']['provider']??'market');
+    $snap=se_snapshot($match,$now);$goals=null;$line=2.5;
+    if(is_array($odds)&&pp_market_valid($odds)&&(isset($mk['1x2'])||!$snap))$source=isset($mk['1x2'])?'iddaa':($match['analysis']['market']['provider']??'market');
     else{
         // Until iddaa lists the match (often only a day or two ahead), the price ESPN carries for the same fixture is used.
-        $odds=null;$snap=$match['marketSnapshot']??[];$at=strtotime((string)($snap['capturedAt']??''));
-        if($now&&$at&&$at<=$now->getTimestamp()&&$now->getTimestamp()-$at<8*86400&&is_array($snap['odds']??null)&&pp_market_valid($snap['odds'])){$odds=$snap['odds'];$source=(string)($snap['provider']??'ESPN');}
+        $odds=$snap['odds']??null;
+        if($odds){$source=(string)($snap['provider']??'ESPN');if(!isset($mk['over25'])&&isset($snap['total'])){$goals=(float)$snap['total']['over'];$line=(float)$snap['total']['line'];}}
     }
-    $market=is_array($odds)?se_market($odds,isset($mk['over25'])?(float)$mk['over25']:null,isset($mk['btts'])?(float)$mk['btts']:null):null;
+    if(isset($mk['over25']))$goals=(float)$mk['over25'];
+    $market=is_array($odds)?se_market($odds,$goals,isset($mk['btts'])?(float)$mk['btts']:null,$line):null;
     $power=se_power($dir,$match);
     $cup=isset(DC_FEEDS[$match['competitionId']??''])&&!in_array($match['competitionId'],DC_LEAGUES,true);
     $w=$market?(se_state($dir)['weights']??SE_WEIGHTS):['power'=>$cup?.5:.75,'table'=>$cup?.5:.25];
     if($market&&isset($in['floorPrices']))$w=['market'=>.6,'power'=>.2,'table'=>.2]; // minimum prices, not a full market
     $known=$informed?$table:null;$parts=['market'=>$market,'power'=>$power,'table'=>$known];$mix=se_mix($parts,$w)??$table;
     $r=fn($x)=>$x?['home'=>round($x['home'],4),'away'=>round($x['away'],4)]:null;
-    return [$mix,['version'=>SE_VERSION,'market'=>$r($market),'power'=>$r($power),'table'=>$r($known),'source'=>$market?$source:null,'weights'=>$w,'clubs'=>$power['clubs']??null]];
+    return [$mix,['version'=>SE_VERSION,'market'=>$r($market),'power'=>$r($power),'table'=>$r($known),'source'=>$market?$source:null,'goalsPrice'=>$market&&$goals!==null,'weights'=>$w,'clubs'=>$power['clubs']??null]];
 }
-/** Best supported score. No dice: the same evidence always gives the same score. */
-function se_pick(float $h,float $a,array $cal=[],?float $side=null):array {
+/** The scores other matches of the same round already show, and the score this match showed before. */
+function se_slate(?array $predictions=null,?array $keep=null):array {
+    static $all=[],$own=null;if($predictions!==null){$all=$predictions;$own=$keep;}
+    return [$all,$own];
+}
+function se_used(array $m):array {
+    [$all,$keep]=se_slate();$used=[];$kick=strtotime((string)($m['kickoff']??$m['date']??''));
+    if($kick)foreach($all as $id=>$p){
+        if($id===($m['id']??null)||($p['competitionId']??'')!==($m['competitionId']??'')||($p['quality']['inputs']['engine']['version']??'')!==SE_VERSION||!isset($p['publishedScore']['home'],$p['publishedScore']['away']))continue;
+        if(abs(strtotime((string)($p['kickoff']??$p['date']??''))-$kick)<=60*3600){$k=$p['publishedScore']['home'].'-'.$p['publishedScore']['away'];$used[$k]=($used[$k]??0)+1;}
+    }
+    // Neighbours alone never move a score that is already published.
+    if($keep)unset($used[$keep['home'].'-'.$keep['away']]);
+    return $used;
+}
+/** Best supported score. No dice. A score the round already shows gives way to one with practically the same support. */
+function se_pick(float $h,float $a,array $cal=[],?float $side=null,array $used=[]):array {
     $side??=SE_SIDE;$g=se_grid($h,$a,$cal);$p=se_sides($g);$best=-1.;$pick=[0,0,'draw'];
     $o=fn($i,$j)=>$i>$j?'home':($i===$j?'draw':'away');
     foreach($g as $i=>$row)foreach($row as $j=>$v){$u=$v+$side*$p[$o($i,$j)];if($u>$best){$best=$u;$pick=[$i,$j,$o($i,$j)];}}
     // Among practically equal scores of that side, take the one closest to the expected goals.
     [$x,$y,$s]=$pick;$top=$g[$x][$y];$near=INF;
     foreach($g as $i=>$row)foreach($row as $j=>$v)if($o($i,$j)===$s&&$v>=.95*$top){$d=($i-$h)**2+($j-$a)**2;if($d<$near){$near=$d;$pick=[$i,$j,$s];}}
-    [$x,$y]=$pick;
+    [$x,$y]=$pick;$first=[$x,$y];
+    if($used){
+        $value=fn($i,$j)=>$g[$i][$j]+$side*$p[$o($i,$j)];$top=$best-SE_REPEAT*($used["$x-$y"]??0)+1e-9;
+        for($i=0;$i<=5;$i++)for($j=0;$j<=5;$j++){$u=$value($i,$j);if($u<$best-SE_REACH)continue;$u-=SE_REPEAT*($used["$i-$j"]??0);if($u>$top){$top=$u;[$x,$y]=[$i,$j];}}
+        $s=$o($x,$y);
+    }
     return ['score'=>['home'=>$x,'away'=>$y],'selection'=>['policy'=>SE_POLICY,'sideWeight'=>$side,'probability'=>$g[$x][$y],
-        'resultProbability'=>$p[$s],'forcedHighScores'=>false,'calibration'=>$cal]];
+        'resultProbability'=>$p[$s],'forcedHighScores'=>false,'calibration'=>$cal]+([$x,$y]!==$first?['roundAlternativeTo'=>implode('-',$first)]:[])];
 }
 function se_side_weight(string $dir):float { return (float)(se_state($dir)['side']??SE_SIDE); }
 
@@ -195,8 +226,14 @@ function se_learn(string $dir,DateTimeImmutable $now):bool {
 /* ---- one-time move of upcoming forecasts to this engine ---- */
 function se_upgrade_due(array $p,array $m,DateTimeImmutable $now):bool {
     $kick=strtotime((string)($m['kickoff']??$p['kickoff']??''));
-    return empty($p['quality']['inputs']['engine'])&&($m['date']??$p['date']??'')>='2026-12-24'&&$kick&&$kick>$now->getTimestamp()+900&&isset($p['seed'],$p['expectedGoals'])
+    $e=$p['quality']['inputs']['engine']??null;
+    return (!$e||(isset($e['version'])&&$e['version']!==SE_VERSION)||se_price_new($p,$m,$now))&&($m['date']??$p['date']??'')>='2026-12-24'&&$kick&&$kick>$now->getTimestamp()+900&&isset($p['seed'],$p['expectedGoals'])
         &&se_open($p,$m);
+}
+/** ESPN has opened a price, or its goals line, that this forecast has not seen yet. */
+function se_price_new(array $p,array $m,DateTimeImmutable $now):bool {
+    $e=$p['quality']['inputs']['engine']??[];$s=se_snapshot($m,$now);
+    return $s&&empty($e['national'])&&($e['source']??null)!=='iddaa'&&(($e['source']??null)===null||(empty($e['goalsPrice'])&&isset($s['total'])));
 }
 function se_open(array $p,array $m):bool {
     return empty($p['engineChecked'])&&empty($p['result'])&&empty($m['result'])&&!pp_forecast_protected($p)&&empty($p['weeklyPublished'])&&empty($p['manualScore'])&&empty($p['videoPrediction']);
@@ -221,7 +258,8 @@ function se_upgrade(array $p,array $m,array $history,DateTimeImmutable $now,arra
     $em=$m;if(isset($p['analysis']))$em['analysis']=$p['analysis'];
     if(isset($p['iddaaInsight']))$em['iddaaInsight']=$p['iddaaInsight'];
     $em['authorizedInputs']=$p['inputSnapshot']??[];
-    $p['priceCheckedAt']=$now->format(DATE_ATOM);$first=empty($p['quality']['inputs']['engine']);$priced=false;
+    $p['priceCheckedAt']=$now->format(DATE_ATOM);$old=$p['quality']['inputs']['engine']??null;$first=!$old||($old['version']??SE_VERSION)!==SE_VERSION||se_price_new($p,$m,$now);$priced=false;
+    [$slate]=se_slate();se_slate($slate,$old?($p['publishedScore']??null):null);
     try{[$live,$ok]=pp_iq_pipeline($m,$history,['analysis_network_enabled'=>false]+$cfg,$now,$fetcher,PHP_INT_MAX,true);
         if($ok&&(isset($live['authorizedInputs']['marketOdds'])||!isset($em['authorizedInputs']['marketOdds']))){$em=$live;$priced=isset($live['authorizedInputs']['marketOdds']);}
     }catch(Throwable $e){}
@@ -229,6 +267,6 @@ function se_upgrade(array $p,array $m,array $history,DateTimeImmutable $now,arra
     $new=pp_build_prediction($em,$history,$now,$cfg);
     foreach(['weeklyPrepared','weeklyPreparedAt','weeklyRound','weeklyPolicy','nationalProvisional','cupRevision413','createdAt','officialLocked','priceCheckedAt'] as $k)if(array_key_exists($k,$p))$new[$k]=$p[$k];
     $new['previousPublishedScore']=$p['publishedScore']??null;$new['revision']=(int)($p['revision']??0)+1;
-    $new['revisedAt']=$now->format(DATE_ATOM);$new['revisionReason']=$first?'score-engine-427':'iddaa-opened';
+    $new['revisedAt']=$now->format(DATE_ATOM);$new['revisionReason']=!$old||($old['version']??SE_VERSION)!==SE_VERSION?SE_VERSION:($priced?'iddaa-opened':'market-opened');
     return $new;
 }
