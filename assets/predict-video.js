@@ -323,19 +323,58 @@
     preds.forEach((p, i) => p.story.goals.forEach(g => goalTimes.push({ t: timeOf(tick(g)), row: i, side: g.side })));
 
     function crestImg(name) { const im = spec.crests && spec.crests[name]; return im && im.width && im.height && im.complete !== false ? im : null; }
+    /* Badges whose shape is lost on the dark panels (Juventus, Tottenham, Hellas Verona) get a thin light rim, drawn
+     * once and kept. Clubs shipped in assets/logos already have it in the file and are left alone here. */
+    const litCrests = new Map();
+    const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    function litCrest(im) {
+      if (litCrests.has(im)) return litCrests.get(im);
+      let out = null;
+      const make = (w, h) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+      try {
+        const N = 64, probe = make(N, N), g = probe && probe.getContext('2d', { willReadFrequently: true });
+        if (g) {
+          g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, N, N);
+          const d = g.getImageData(0, 0, N, N).data, solid = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3] > 128;
+          let all = 0, seen = 0, rimAll = 0, rimSeen = 0;
+          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (solid(x, y)) {
+            const k = (y * N + x) * 4, [R, G, B] = [d[k], d[k + 1], d[k + 2]], top = Math.max(R, G, B);
+            // Contrast with the panel (#080e1e), or a strong colour that is not blue on navy.
+            const see = (.2126 * lin(R) + .7152 * lin(G) + .0722 * lin(B) + .05) / .0545 > 1.9 || top > 125 && top - Math.min(R, G, B) > 95 && B <= top - 20;
+            all++; if (see) seen++;
+            if (!(solid(x - 1, y) && solid(x + 1, y) && solid(x, y - 1) && solid(x, y + 1))) { rimAll++; if (see) rimSeen++; }
+          }
+          const body = seen / all, edge = rimSeen / rimAll;
+          if (all > 60 && (edge < .35 && body < .62 || body < .42 && edge < .65)) {
+            const zoom = 512 / Math.max(im.width, im.height), w = im.width * zoom, h = im.height * zoom, rim = 13, pad = rim + 2;
+            const shape = make(Math.ceil(w), Math.ceil(h)), q = shape.getContext('2d'); q.imageSmoothingQuality = 'high';
+            q.drawImage(im, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#f2f5fa'; q.fillRect(0, 0, w, h);
+            out = make(Math.ceil(w) + 2 * pad, Math.ceil(h) + 2 * pad); out.zoom = zoom;
+            const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
+            for (let i = 0; i < 32; i++) o.drawImage(shape, pad + rim * Math.cos(i * Math.PI / 16), pad + rim * Math.sin(i * Math.PI / 16));
+            o.drawImage(im, pad, pad, w, h);
+          }
+        }
+      } catch (e) { out = null; }
+      litCrests.set(im, out);
+      return out;
+    }
     function crest(ctx, name, x, y, r, color) {
       const im = crestImg(name);
       if (im) {
         const s = (r * 2) / Math.max(im.width, im.height);
         ctx.save(); ctx.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s); ctx.restore();
+        const lit = litCrest(im);
+        if (lit) ctx.drawImage(lit, x - lit.width / lit.zoom * s / 2, y - lit.height / lit.zoom * s / 2, lit.width / lit.zoom * s, lit.height / lit.zoom * s);
+        else ctx.drawImage(im, x - im.width * s / 2, y - im.height * s / 2, im.width * s, im.height * s);
+        ctx.restore();
         return;
       }
       ctx.save();
       ctx.fillStyle = hexA(color, 0.18); ctx.strokeStyle = hexA(color, 0.9); ctx.lineWidth = Math.max(2, r * 0.1);
       ctx.beginPath(); ctx.arc(x, y, r * 0.92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       const words = String(name).replace(/\b(FC|CF|SC|AC|AFC|SK|FK|SV|AS|FCSB)\b/g, '').trim().split(/\s+/).filter(Boolean);
-      const ini = (words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 2).map(w => w[0]).join('')).toLocaleUpperCase('tr-TR');
+      const ini = (words.length === 1 ? upName(words[0]).slice(0, 3) : words.slice(0, 2).map(w => upName(w)[0]).join(''));
       ctx.fillStyle = '#fff'; ctx.font = font(r * 0.78); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ini || '?', x, y + 1);
       ctx.restore();
     }
@@ -1119,7 +1158,7 @@
     function goalKind(goal,shot){
       const g=howOf(goal),head=(g.body??shot?.body)==='head',how=g.how??shot?.how,L=(a,b)=>tr?a:b;
       if(g.kind==='own-goal')return L('KENDİ KALESİNE','OWN GOAL');
-      if(g.kind==='penalty')return L('PENALTI GOLÜ','PENALTY GOAL');
+      if(g.kind==='penalty')return L('PENALTI','PENALTY');
       if(how==='free-kick')return L('SERBEST VURUŞ GOLÜ','FREE-KICK GOAL');
       if(how==='set-piece')return head?L('SERBEST VURUŞ · KAFA GOLÜ','FREE KICK · HEADER'):L('SERBEST VURUŞ ORGANİZASYONU','FREE-KICK ROUTINE');
       if(how==='corner')return head?L('KORNER · KAFA GOLÜ','CORNER · HEADER'):L('KORNERDEN GOL','GOAL FROM A CORNER');
@@ -1216,7 +1255,7 @@
       return inside?{x:1.035,y:gy,gz:1.7}:{x:1.035,y:clamp(gy,.3,.7),gz:Math.min(1.3,s.gz??.3)};
     }
     const missWord=(s,L=(a,b)=>tr?a:b)=>s.type==='post'?L('DİREKTEN DÖNDÜ','OFF THE WOODWORK'):s.line?L('ÇİZGİDEN ÇIKTI','CLEARED OFF THE LINE'):
-      s.how==='penalty'?(s.type==='save'?L('PENALTIYI KURTARDI','PENALTY SAVED'):L('PENALTI KAÇTI','PENALTY MISSED')):
+      s.how==='penalty'?(s.type==='save'?L('KALECİ KURTARDI','PENALTY SAVED'):L('PENALTI KAÇTI','PENALTY MISSED')):
       s.type==='save'?L('KALECİ KURTARDI','SAVED'):L('GOL KAÇTI','CHANCE MISSED');
     function chanceKind(c){
       const L=(a,b)=>tr?a:b,parts=[];
@@ -1499,7 +1538,7 @@
       }
       const tag=review?en('GOL KONTROLÜ','GOAL CHECK'):final?(shots3D.length?en('ŞUT YOĞUNLUĞU','SHOT DENSITY'):en('BASKI YOĞUNLUĞU','PRESSURE DENSITY')):
         flat?en('DEVRE ARASI','HALF TIME'):Math.abs(power)<.16?en('DENGELİ OYUN','EVEN PLAY'):
-        (spec.localizedNames?.[names[+(power<0)]]||names[+(power<0)])+en(' BASKISI',' PRESSURE');
+        upName(spec.localizedNames?.[names[+(power<0)]]||names[+(power<0)])+en(' BASKISI',' PRESSURE');
       const spot=building&&hold.penalty;
       if(hold)power+=((partySide?-1:1)*.97-power)*ease(hold.age/Math.max(.3,hold.build*.9));
       const waves=[];
@@ -1510,7 +1549,7 @@
         const age=(mm-s.tick)*minuteDuration-.3;
         if(age>0)waves.push({u:s.side?0:1,v:.5,age,size:9+26*(s.xg||0)});
       }
-      const push=hold?ease((hold.age-hold.build*(hold.penalty?.3:.72))/(hold.penalty?1.1:.6))*open:0;
+      const push=hold?ease((hold.age-hold.build*(hold.penalty?.07:.72))/(hold.penalty?1:.6))*open:0;
       const close=hold?.penalty?push:0;
       const zoom=1+(close?1.75:.42)*push,pitchScale=.755+.52*open+.72*close;
       c.save();
@@ -1525,14 +1564,13 @@
       drawPitch(c,t,power,flat,final,{waves,calm:close,overlay:(point,edge)=>attackLayer(c,{point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
         squash:zoom/deep,zoom,text,close})});
       c.restore();
-      text(spot?en('PENALTI','PENALTY'):up(tag,lang),44,448,17,spot?'#ffd166':muted,'left',242);
+      if(!spot)text(tag,44,448,17,muted,'left',242);
       const latest=shown.at(-1);
       const resultColor=pending?'#ffdc79':review?.allowed?mint:'#ff7581';
       if(review){
         const state=review.age<.85?en('Gol','Goal'):pending?en('VAR inceliyor','VAR checking'):review.allowed?en('VAR onayladı','VAR confirmed'):en('VAR iptal etti','VAR disallowed');
         text([review.player,state].filter(Boolean).join(' · '),628,448,18,resultColor,'right',328);
-      }else if(spot){
-        text(names[partySide]&&upName(spec.localizedNames?.[names[partySide]]||names[partySide]),628,448,18,statColors[partySide].number,'right',325);
+      }else if(spot){ // the band above says it all
       }else if(!flat&&!final&&latest&&mm-tick(latest)<3){
         const activity={goal:en('GOL','GOAL'),sub:en('Değişiklik','Substitution'),yellow:en('Sarı kart','Yellow card'),red:en('Kırmızı kart','Red card'),'second-yellow':en('İkinci sarı','Second yellow'),'penalty-miss':en('Penaltı kaçtı','Missed penalty'),var:en('Gol iptal','No goal')};
         text([label(latest),activity[latest.type]].filter(Boolean).join(' · '),628,448,18,ink,'right',325);
@@ -1665,21 +1703,21 @@
       const team=upName(spec.localizedNames?.[club]||club),who=label(goal),step=build*penalty.taker;
       const second=age>=step,local=second?age-step:age-build*penalty.award;
       if(local<0)return;
-      c.save();c.beginPath();c.rect(35,301,602,140);c.clip();c.save();c.translate(dir*620*(1-ease(age/.32)),0);
-      box(35,301,602,140,'#0b1526');
+      c.save();c.beginPath();c.rect(35,301,602,134);c.clip();c.save();c.translate(dir*620*(1-ease(age/.32)),0);
+      box(35,301,602,134,'#0b1526');
       const flash=second?.2:.24+.5*Math.exp(-local*2.4)*Math.abs(Math.cos(local*9)),glow=c.createLinearGradient(35,0,637,0);
       glow.addColorStop(0,hexA(gold,side?.05:flash));glow.addColorStop(1,hexA(gold,side?flash:.05));
-      c.fillStyle=glow;c.fillRect(35,301,602,140);box(side?629:35,301,8,140,statColors[side].core);
+      c.fillStyle=glow;c.fillRect(35,301,602,134);box(side?629:35,301,8,134,statColors[side].core);
       c.translate(0,second?26*(1-ease(local/.3)):0);c.globalAlpha=second?ease(local/.25):1;
       if(!second){
         const punch=1+.55*Math.exp(-local*7);
-        text(stamp(goal)+'  ·  '+en('HAKEM NOKTAYI GÖSTERDİ','THE REFEREE POINTS TO THE SPOT'),336,325,19,'#bcc9db','center',560);
+        text(stamp(goal)+'  ·  '+en('HAKEM ORTA NOKTAYI GÖSTERDİ','THE REFEREE POINTS TO THE SPOT'),336,325,19,'#bcc9db','center',560);
         c.save();c.translate(336,369);c.scale(punch,punch);text(en('PENALTI!','PENALTY!'),0,0,64,gold,'center',560);c.restore();
-        text(team+en(' PENALTI KAZANDI',' WIN A PENALTY'),336,418,23,statColors[side].number,'center',560);
+        text(en(team+' PENALTI KAZANDI','PENALTY TO '+team),336,418,23,statColors[side].number,'center',560);
       }else{
         text(stamp(goal)+'  ·  '+en('PENALTI','PENALTY'),336,327,20,gold,'center',560);
         text(who||team,336,372,48,'#ffffff','center',560);
-        text(age<build*penalty.whistle?en('TOPUN BAŞINDA','ON THE BALL'):en('VURUŞ İÇİN GELİYOR','RUNNING UP'),336,417,22,statColors[side].number,'center',560);
+        text(age<build*penalty.whistle?en('TOPUN BAŞINDA','STEPS UP'):en('VURUŞ İÇİN GELİYOR','STARTS THE RUN-UP'),336,417,22,statColors[side].number,'center',560);
       }
       c.restore();c.restore();
     }
@@ -1687,11 +1725,11 @@
     function missBanner(c,{age,hold,left,text,box,label,stamp,en}){
       const {side,goal,attack}=hold,s=attack.shot,enter=ease(age/.3),leave=clamp(left/.28,0,1),dir=side?1:-1;
       const {number}=statColors[side],mark=s.type==='post'||s.line?'#ffd166':s.type==='save'?'#74d4ff':'#ff8a94';
-      c.save();c.globalAlpha=leave;c.beginPath();c.rect(35,301,602,140);c.clip();c.translate(dir*620*(1-enter),0);
-      box(35,301,602,140,'#0b1526');
+      c.save();c.globalAlpha=leave;c.beginPath();c.rect(35,301,602,134);c.clip();c.translate(dir*620*(1-enter),0);
+      box(35,301,602,134,'#0b1526');
       const glow=c.createLinearGradient(35,0,637,0);glow.addColorStop(0,hexA(mark,side?.04:.26));glow.addColorStop(1,hexA(mark,side?.26:.04));
-      c.fillStyle=glow;c.fillRect(35,301,602,140);
-      box(side?629:35,301,8,140,statColors[side].core);
+      c.fillStyle=glow;c.fillRect(35,301,602,134);
+      box(side?629:35,301,8,134,statColors[side].core);
       const who=label(goal)||upName(spec.localizedNames?.[side?preds[0].match.away:preds[0].match.home]||(side?preds[0].match.away:preds[0].match.home));
       const kind=chanceKind(goal);
       text([stamp(goal),goal.kind==='penalty'?en('PENALTI','PENALTY'):en('TEHLİKELİ ATAK','BIG CHANCE'),goal.kind==='penalty'?'':kind].filter(Boolean).join('  ·  '),336,327,20,'#bcc9db','center',560);
@@ -1706,14 +1744,14 @@
       const lum=[16,8,0].map(n=>parseInt(core.slice(1),16)>>n&255).reduce((n,v,i)=>n+v*[.299,.587,.114][i],0);
       const ink=lum>150?'#0a1222':'#ffffff';
       c.save();c.globalAlpha=leave;
-      c.beginPath();c.rect(35,301,602,140);c.clip();
+      c.beginPath();c.rect(35,301,602,134);c.clip();
       c.translate(dir*620*(1-enter),0);
-      box(35,301,602,140,core);
+      box(35,301,602,134,core);
       c.save();c.globalAlpha=leave*.34;c.fillStyle=rim;
       for(let i=-1;i<6;i++){const x=35+i*122+party*34;c.beginPath();c.moveTo(x+60,301);c.lineTo(x+106,301);c.lineTo(x+46,441);c.lineTo(x,441);c.closePath();c.fill()}
       c.restore();
       const shade=c.createLinearGradient(0,301,0,441);shade.addColorStop(0,'rgba(255,255,255,.14)');shade.addColorStop(1,'rgba(0,0,0,.2)');
-      c.fillStyle=shade;c.fillRect(35,301,602,140);
+      c.fillStyle=shade;c.fillRect(35,301,602,134);
       const edge=ink==='#ffffff'?'rgba(5,10,24,.55)':'rgba(255,255,255,.5)';
       const punch=1+.5*Math.exp(-party*7);
       c.save();c.translate(132,372);c.scale(punch,punch);text(en('GOL','GOAL'),0,0,tr?92:74,ink,'center',170,edge);c.restore();

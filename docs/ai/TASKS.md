@@ -1,3 +1,4 @@
+- T-611 · done · Claude · V431 penaltı yazıları ve düzeltmeler.
 - T-610 · done · Claude · V430 penaltı evreleri.
 - T-609 · done · Claude · V429 skor çeşitliliği ve ESPN alt/üst.
 - T-608 · done · Claude · V428 devre/maç sonu çakışması ve pozisyon sınırı.
