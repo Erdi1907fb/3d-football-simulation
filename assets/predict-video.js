@@ -1070,10 +1070,19 @@
       if(!how&&!body)far=r(3)<.1;
       return {...g,how,body,far};
     }
+    const SPOT=[.895,.5];
     function attackOf(goal){
       const g=howOf(goal);
       const own=goal.shot||shots3D.find(s=>s.type==='goal'&&s.side===g.side&&s.min===g.min&&(s.added||0)===(g.added||0));
       const target=()=>{const e=missEnd(g.side,own);return {mouth:flip(g.side,e.x,e.y),gz:e.gz,shot:own}};
+      if(g.kind==='penalty'){
+        // Always struck from the spot. Finished matches keep the supplied end point; without one the ball goes down the middle.
+        if(own)[own.x,own.y]=SPOT;
+        const [u,v]=flip(g.side,...SPOT),path=[{u,v,player:g.scorer}],n=k=>jitter(names2(),g.min,g.side,k);
+        if(goal.shot)return {path,...target()};
+        if(finished)return {path,mouth:flip(g.side,1,own?clamp(own.gy??.5,.452,.548):.5),gz:own?.gz??.3,shot:own};
+        return {path,mouth:flip(g.side,1,n(1)<.5?.462:.538),gz:.25+.4*n(2)};
+      }
       if(finished){
         if(!own)return null;
         const origin=flip(g.side,own.x,own.y);
@@ -1086,11 +1095,6 @@
         return {path,mouth:[mu,clamp(mv,.452,.548)],gz:own.gz??.3,shot:own};
       }
       const r=n=>jitter(names2(),g.min,g.side,n);
-      if(g.kind==='penalty'&&goal.shot){
-        [own.x,own.y]=[.895,.5];
-        return {path:[{u:flip(g.side,.895,.5)[0],v:.5,player:g.scorer}],...target()};
-      }
-      if(g.kind==='penalty')return {path:[{u:flip(g.side,.895,.5)[0],v:.5,player:g.scorer}],mouth:flip(g.side,1,r(1)<.5?.462:.538),gz:.25+.4*r(2)};
       const wing=r(3)<.5?-1:1,wide=g.body==='head'||r(4)<.55,path=[];
       const add=(x,y,event='pass',player)=>{const [u,v]=flip(g.side,x,clamp(y,.03,.97));path.push({u,v,event,player})};
       if(g.how==='free-kick')add(.74+.06*r(6),.5+wing*(.05+.12*r(7)),'pass',g.scorer);
@@ -1141,15 +1145,25 @@
         const out=[];
         for(const c of list){
           if(out.length>=limit&&worth(c)<CLEAR)break; // sorted by danger
+          if(c.kind==='penalty'){
+            // The rebound may go in during the same minute: the spot kick comes first.
+            const next=busy.find(m=>Math.abs(m-tick(c))<.25);if(next!=null)c.tick=c.shot.tick=next-.25;
+            out.push(c);continue;
+          }
           if(busy.every(m=>Math.abs(m-tick(c))>=(out.length>=limit?6:c.kind==='penalty'?.6:2.5))&&out.every(o=>Math.abs(tick(o)-tick(c))>=(finished?3:out.length<limit?18:8)))out.push(c);
         }
         return out;
       };
-      const card=(s,extra={})=>({side:s.side,min:s.min,added:s.added||0,tick:s.tick,scorer:fullName(s.side,s.player),
+      const taker=s=>s.player||s.how==='penalty'&&(story.events||[]).find(e=>e.type==='penalty-miss'&&e.side===s.side&&Math.abs(e.min-s.min)<=1)?.player||null;
+      const card=(s,extra={})=>({side:s.side,min:s.min,added:s.added||0,tick:s.tick,scorer:fullName(s.side,taker(s)?.name||taker(s)),
         kind:s.how==='penalty'?'penalty':'open',how:s.how||null,body:s.body||null,shot:s,...extra});
       if(finished){
         const danger=s=>(s.xg||0)+(s.how==='penalty'?1:0)+(s.type==='post'?.16:0)+(s.line?.25:0);
-        return spread(shots3D.filter(s=>(['save','miss','post'].includes(s.type)||s.line)&&danger(s)>=.15)
+        // A missed penalty without shot data: the fact is known, where the ball went is not.
+        const bare=(story.events||[]).filter(e=>e.type==='penalty-miss'&&Number.isFinite(eventTick(e))&&
+          !shots3D.some(s=>s.how==='penalty'&&s.side===e.side&&Math.abs(s.min-e.min)<=1))
+          .map(e=>({side:e.side,min:e.min,added:e.added||0,tick:eventTick(e),player:e.player?.name||e.player,how:'penalty',type:'miss',unknown:true}));
+        return spread([...bare,...shots3D].filter(s=>(['save','miss','post'].includes(s.type)||s.line)&&danger(s)>=.15)
           .sort((a,b)=>danger(b)-danger(a)).map(s=>card(s)),room,c=>danger(c.shot));
       }
       const seed=preds[0].match.id||names2(),people=preds[0].match.stats?.insight?.eventPlayers||{};
@@ -1195,6 +1209,7 @@
     // Where a shot that stays out ends: on the keeper, the frame, the line, or past the goal.
     function missEnd(side,s){
       const gy=s.gy??.5,inside=gy>.44&&gy<.56;
+      if(s.unknown)return {x:.985,y:.5,gz:.3};
       if(s.type==='save')return {x:.984,y:clamp(gy,.455,.545),gz:Math.min(.8,s.gz??.3)};
       if(s.type==='post')return Math.abs(gy-.5)<.045?{x:1,y:gy,gz:1}:{x:1,y:gy<.5?.446:.554,gz:Math.min(.9,s.gz??.4)};
       if(s.line)return {x:.992,y:clamp(gy,.46,.54),gz:.1};
@@ -1213,15 +1228,18 @@
     }
     // How long the crowd celebrates before the referee stops the game for VAR.
     const CHEERED=2.3;
+    /* A penalty has its own stages before the strike: award (whistle), taker at the ball, second whistle, run-up. */
+    const PENALTY={build:5,award:.1,taker:1.9,whistle:3.25,run:3.6};
+    const stages=(e,K)=>e.kind==='penalty'?{build:PENALTY.build*K,penalty:Object.fromEntries(['award','taker','whistle','run'].map(k=>[k,PENALTY[k]/PENALTY.build]))}:null;
     const goalHolds=[];
     if(pressureView&&!story.summaryOnly){
       const list=story.goals.filter(g=>Number.isFinite(tick(g))),K=1/Math.sqrt(SP);
       for(const g of list){
         const attack=attackOf(g),legs=(attack?.path.length||1)-1;
         // The attack is drawn over the crowd's build-up, which lasts about 3.5 s in the recording.
-        const build=attack?(legs?Math.min(3.1,1.2+legs*.65):g.kind==='penalty'?2.4:1.5):.5;
+        const build=attack?(legs?Math.min(3.1,1.2+legs*.65):1.5):.5;
         const review=reviews.some(r=>r.allowed&&r.side===g.side&&r.tick===tick(g));
-        goalHolds.push({goal:g,side:g.side,attack,build:build*K,strike:(attack?.42:.12)*K,after:(review?CHEERED:1.9)*K,review,at:timeOf(tick(g))});
+        goalHolds.push({goal:g,side:g.side,attack,build:build*K,strike:(attack?.42:.12)*K,after:(review?CHEERED:1.9)*K,review,at:timeOf(tick(g)),...stages(g,K)});
       }
       // Long scorelines keep a watchable length; every goal still gets its full celebration.
       // A goal that VAR takes back is played as a real goal first: approach, roar, score. The check comes after.
@@ -1233,10 +1251,10 @@
       }
       for(const c of missedChances(list.length)){
         const attack=attackOf(c),legs=attack.path.length-1;
-        const build=legs?Math.min(3.1,1.2+legs*.65):c.kind==='penalty'?2.4:1.9;
-        goalHolds.push({goal:c,side:c.side,attack,miss:c.shot.type,build:build*K,strike:.42*K,after:1.5*K,at:timeOf(tick(c))});
+        const build=legs?Math.min(3.1,1.2+legs*.65):1.9;
+        goalHolds.push({goal:c,side:c.side,attack,miss:c.shot.type,build:build*K,strike:.42*K,after:1.5*K,at:timeOf(tick(c)),...stages(c,K)});
       }
-      const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,(18+2.2*Math.max(0,goalHolds.filter(h=>h.miss).length-2))/Math.max(total,.01));
+      const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,(18+2.2*Math.max(0,goalHolds.filter(h=>h.miss).length-2)+3.4*goalHolds.filter(h=>h.penalty).length)/Math.max(total,.01));
       for(const h of goalHolds){h.build*=scale;h.impact=h.build+h.strike;h.length=h.impact+h.after}
     }
     const heat=Array.from({length:17},()=>new Float32Array(49));
@@ -1284,7 +1302,8 @@
         const strength=Math.abs(power),r=(u-edge(v)+.065*power)/(.145+.04*strength);
         const ridge=(14+66*strength)*(1+.48*Math.sin(Math.PI*v))*
           Math.exp(-r*r)*(.92+.08*Math.cos(v*6+u*3+t*2));
-        return Math.min(42+152*v,4+spring+ridge*(.4+.6*Math.sin(v*Math.PI*.77))+6*Math.sin(u*10+v*3-t*3)+3*Math.sin(u*15-v*11+t*2));
+        const rest=1-.94*(fx.calm||0);
+        return Math.min(42+152*v,spring*Math.max(.4,rest)+rest*(4+ridge*(.4+.6*Math.sin(v*Math.PI*.77))+6*Math.sin(u*10+v*3-t*3)+3*Math.sin(u*15-v*11+t*2)));
       }
       // Interpolate between ordered heights so a wave cannot fold over a stripe.
       const point=(u,v)=>{
@@ -1481,6 +1500,7 @@
       const tag=review?en('GOL KONTROLÜ','GOAL CHECK'):final?(shots3D.length?en('ŞUT YOĞUNLUĞU','SHOT DENSITY'):en('BASKI YOĞUNLUĞU','PRESSURE DENSITY')):
         flat?en('DEVRE ARASI','HALF TIME'):Math.abs(power)<.16?en('DENGELİ OYUN','EVEN PLAY'):
         (spec.localizedNames?.[names[+(power<0)]]||names[+(power<0)])+en(' BASKISI',' PRESSURE');
+      const spot=building&&hold.penalty;
       if(hold)power+=((partySide?-1:1)*.97-power)*ease(hold.age/Math.max(.3,hold.build*.9));
       const waves=[];
       if(party>=0&&party<3){const at=hold?.attack?.mouth||[partySide?0:1,.5];waves.push({u:at[0],v:at[1],age:party,size:46})}
@@ -1490,25 +1510,29 @@
         const age=(mm-s.tick)*minuteDuration-.3;
         if(age>0)waves.push({u:s.side?0:1,v:.5,age,size:9+26*(s.xg||0)});
       }
-      const push=hold?ease((hold.age-hold.build*.72)/.6)*open:0;
-      const zoom=1+.42*push,pitchScale=.755+.52*open;
+      const push=hold?ease((hold.age-hold.build*(hold.penalty?.3:.72))/(hold.penalty?1.1:.6))*open:0;
+      const close=hold?.penalty?push:0;
+      const zoom=1+(close?1.75:.42)*push,pitchScale=.755+.52*open+.72*close;
       c.save();
-      if(open>0){c.beginPath();c.rect(34,458,604,302);c.clip();box(34,480,604,276,'rgba(4,9,20,'+.9*open+')',12)}
+      if(open>0){c.beginPath();c.rect(34,458+22*close,604,302-26*close);c.clip();box(34,480,604,276,'rgba(4,9,20,'+.9*open+')',12)}
       const anchor=partySide?0:672;
       const kick=party>=0&&hold?7*Math.exp(-party*4.2):0;
       c.translate(kick*Math.sin(party*47),kick*.6*Math.cos(party*39));
       c.translate(anchor,0);c.scale(zoom,1);c.translate(-anchor,0);
       const deep=pitchScale;
-      c.translate(0,492+(17+17*push)*open-496*deep);c.scale(1,deep);
-      drawPitch(c,t,power,flat,final,{waves,overlay:(point,edge)=>attackLayer(c,{point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
-        squash:zoom/deep,zoom,text})});
+      const lift=492+(17+17*push)*open-496*deep;
+      c.translate(0,lift+(612-589*deep-lift)*close);c.scale(1,deep);
+      drawPitch(c,t,power,flat,final,{waves,calm:close,overlay:(point,edge)=>attackLayer(c,{point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
+        squash:zoom/deep,zoom,text,close})});
       c.restore();
-      text(up(tag,lang),44,448,17,muted,'left',242);
+      text(spot?en('PENALTI','PENALTY'):up(tag,lang),44,448,17,spot?'#ffd166':muted,'left',242);
       const latest=shown.at(-1);
       const resultColor=pending?'#ffdc79':review?.allowed?mint:'#ff7581';
       if(review){
         const state=review.age<.85?en('Gol','Goal'):pending?en('VAR inceliyor','VAR checking'):review.allowed?en('VAR onayladı','VAR confirmed'):en('VAR iptal etti','VAR disallowed');
         text([review.player,state].filter(Boolean).join(' · '),628,448,18,resultColor,'right',328);
+      }else if(spot){
+        text(names[partySide]&&upName(spec.localizedNames?.[names[partySide]]||names[partySide]),628,448,18,statColors[partySide].number,'right',325);
       }else if(!flat&&!final&&latest&&mm-tick(latest)<3){
         const activity={goal:en('GOL','GOAL'),sub:en('Değişiklik','Substitution'),yellow:en('Sarı kart','Yellow card'),red:en('Kırmızı kart','Red card'),'second-yellow':en('İkinci sarı','Second yellow'),'penalty-miss':en('Penaltı kaçtı','Missed penalty'),var:en('Gol iptal','No goal')};
         text([label(latest),activity[latest.type]].filter(Boolean).join(' · '),628,448,18,ink,'right',325);
@@ -1630,9 +1654,34 @@
       c.restore();
       if(!finished)text(en('+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR','18+ · STATISTICAL PREDICTION · NOT A RESULT'),336,1045,16,muted);
       c.translate(0,57);
+      if(spot)penaltyBanner(c,{hold,text,box,label,stamp,en});
       if(party>=0&&scoredBy&&hold)goalBanner(c,{party,side:partySide,goal:scoredBy,shot:hold?.attack?.shot,left:hold.length-hold.age,text,box,label,stamp,en});
       if(missed>=0)missBanner(c,{age:missed,hold,left:hold.length-hold.age,text,box,label,stamp,en});
       c.restore();
+    }
+    /* Penalty: first the award, then the taker's name while the referee gets ready. */
+    function penaltyBanner(c,{hold,text,box,label,stamp,en}){
+      const {side,goal,penalty,build,age}=hold,dir=side?1:-1,gold='#ffd166',club=side?preds[0].match.away:preds[0].match.home;
+      const team=upName(spec.localizedNames?.[club]||club),who=label(goal),step=build*penalty.taker;
+      const second=age>=step,local=second?age-step:age-build*penalty.award;
+      if(local<0)return;
+      c.save();c.beginPath();c.rect(35,301,602,140);c.clip();c.save();c.translate(dir*620*(1-ease(age/.32)),0);
+      box(35,301,602,140,'#0b1526');
+      const flash=second?.2:.24+.5*Math.exp(-local*2.4)*Math.abs(Math.cos(local*9)),glow=c.createLinearGradient(35,0,637,0);
+      glow.addColorStop(0,hexA(gold,side?.05:flash));glow.addColorStop(1,hexA(gold,side?flash:.05));
+      c.fillStyle=glow;c.fillRect(35,301,602,140);box(side?629:35,301,8,140,statColors[side].core);
+      c.translate(0,second?26*(1-ease(local/.3)):0);c.globalAlpha=second?ease(local/.25):1;
+      if(!second){
+        const punch=1+.55*Math.exp(-local*7);
+        text(stamp(goal)+'  ·  '+en('HAKEM NOKTAYI GÖSTERDİ','THE REFEREE POINTS TO THE SPOT'),336,325,19,'#bcc9db','center',560);
+        c.save();c.translate(336,369);c.scale(punch,punch);text(en('PENALTI!','PENALTY!'),0,0,64,gold,'center',560);c.restore();
+        text(team+en(' PENALTI KAZANDI',' WIN A PENALTY'),336,418,23,statColors[side].number,'center',560);
+      }else{
+        text(stamp(goal)+'  ·  '+en('PENALTI','PENALTY'),336,327,20,gold,'center',560);
+        text(who||team,336,372,48,'#ffffff','center',560);
+        text(age<build*penalty.whistle?en('TOPUN BAŞINDA','ON THE BALL'):en('VURUŞ İÇİN GELİYOR','RUNNING UP'),336,417,22,statColors[side].number,'center',560);
+      }
+      c.restore();c.restore();
     }
     /* The chance stayed out: a dark, quieter band with the club's edge colour. */
     function missBanner(c,{age,hold,left,text,box,label,stamp,en}){
@@ -1645,7 +1694,7 @@
       box(side?629:35,301,8,140,statColors[side].core);
       const who=label(goal)||upName(spec.localizedNames?.[side?preds[0].match.away:preds[0].match.home]||(side?preds[0].match.away:preds[0].match.home));
       const kind=chanceKind(goal);
-      text([stamp(goal),en('TEHLİKELİ ATAK','BIG CHANCE'),kind].filter(Boolean).join('  ·  '),336,327,20,'#bcc9db','center',560);
+      text([stamp(goal),goal.kind==='penalty'?en('PENALTI','PENALTY'):en('TEHLİKELİ ATAK','BIG CHANCE'),goal.kind==='penalty'?'':kind].filter(Boolean).join('  ·  '),336,327,20,'#bcc9db','center',560);
       const punch=1+.22*Math.exp(-age*7);
       c.save();c.translate(336,371);c.scale(punch,punch);text(missWord(s),0,0,50,mark,'center',560);c.restore();
       text(who,336,416,25,number,'center',560);
@@ -1676,14 +1725,80 @@
       if(assist)text(assist,246,406,20,ink,'left',378,edge);
       c.restore();
     }
+    /* Taker, goalkeeper and referee around the spot. Heights are in pitch pixels, feet at the origin. */
+    function figure(c,h,{shirt,shorts,face=1,run=0,stride=0,kick=0,arm=0,spread=0,lie=0}){
+      const limb=(x1,y1,x2,y2,w,col)=>{
+        for(const [ww,cc] of [[w+3.4,'rgba(255,255,255,.8)'],[w+1.7,'#071324'],[w,col]]){c.strokeStyle=cc;c.lineWidth=ww;c.lineCap='round';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+      };
+      c.save();c.scale(face*h/30,h/30);
+      if(lie)c.rotate(lie);
+      const skin='#dca982',swing=Math.sin(run)*stride,lean=2.2*stride;
+      const hip=-13,neck=-24;
+      const leg=(z,front)=>{const x=front&&kick?-5+14*kick:z*6;limb(0,hip,x,-Math.max(0,front&&kick?5*Math.abs(kick-.4):-z*2.5),3.1,skin);limb(0,hip,x*.45,hip*.62,4,shorts)};
+      leg(-swing-(stride?0:.35),false);leg(swing+(stride?0:.35),true);
+      limb(0,hip,lean,neck+2,6.4,shirt);
+      if(spread){limb(lean,neck+3,-8*spread,neck-3*spread,2.6,shirt);limb(lean,neck+3,8*spread,neck-3*spread,2.6,shirt)}
+      else{
+        limb(lean,neck+3,lean-4*Math.cos(run)*stride-2.5,neck+10,2.4,shirt);
+        // The referee's raised or pointing arm.
+        if(arm)limb(lean,neck+3,lean+9*Math.cos(arm),neck+3-9*Math.sin(arm),2.4,shirt);
+        else limb(lean,neck+3,lean+4*Math.cos(run)*stride+2.5,neck+10,2.4,shirt);
+      }
+      c.beginPath();c.arc(lean*1.3,neck-3.6,3.9,0,7);c.fillStyle='#071324';c.fill();
+      c.beginPath();c.arc(lean*1.3,neck-3.6,3.1,0,7);c.fillStyle=skin;c.fill();
+      c.beginPath();c.arc(lean*1.3,neck-4.4,3.1,Math.PI,0);c.fillStyle='#2a1d17';c.fill();
+      c.restore();
+    }
+    function penaltyScene(c,{hold,at,upright,mouth,done,fade,text,size}){
+      const {side,build,age,penalty,goal,attack}=hold,f=side?-1:1,T=k=>build*penalty[k],[su,sv]=flip(side,...SPOT);
+      const [shirt,shorts]=kits[side],keeperShirt='#ff8a1f',ref='#c8ff3d';
+      const near=ease((age-T('award'))/.4),pulse=.5+.5*Math.sin(age*7);
+      // The box lights up and the spot calls for attention until the ball is struck.
+      if(age<build){
+        const u0=side?.157:.843,edge=[[side?0:1,.203],[u0,.203],[u0,.797],[side?0:1,.797]];
+        c.beginPath();
+        for(let i=0;i<3;i++)for(let j=0;j<=10;j++){const z=j/10,a=edge[i],b=edge[i+1];c.lineTo(...at(a[0]+(b[0]-a[0])*z,a[1]+(b[1]-a[1])*z))}
+        const glow=near*(age<T('taker')?.55+.45*pulse:.45);
+        c.fillStyle='rgba(255,209,102,'+.16*glow+')';c.fill();c.strokeStyle='rgba(255,209,102,'+glow+')';c.lineWidth=2.6;c.lineJoin='round';c.stroke();
+        const [x,y]=at(su,sv),z=(age*1.1)%1;
+        if(age<T('whistle'))upright(x,y,()=>{c.beginPath();c.arc(0,0,5+20*z,0,7);c.strokeStyle='rgba(255,209,102,'+(1-z)*near+')';c.lineWidth=2.4;c.stroke()});
+      }
+      const body=(u,v,h,o)=>{h*=size;const [x,y]=at(u,v);upright(x,y,()=>{c.fillStyle='rgba(3,8,20,.42)';c.beginPath();c.ellipse(0,0,h*.27,h*.09,0,0,7);c.fill();figure(c,h,o)})};
+      c.globalAlpha=near*fade;
+      // Goalkeeper on the line: small steps, then one dive towards the ball; only a save reaches it.
+      const s=attack.shot,go=s?.unknown?0:ease((age-build-.02)/(hold.strike*1.05)),off=mouth[1]-.5,wide=Math.abs(off)>.012;
+      const reach=hold.miss?clamp(off,-.05,.05):off*.5,sway=age<build?.006*Math.sin(age*5):0;
+      body(side?.006:.994,.5+sway+reach*go,21,{shirt:keeperShirt,shorts:'#20242e',face:-f,spread:age<build?.75:1,lie:wide?go*.95:0});
+      // Referee: points to the spot, then raises an arm for the second whistle.
+      const calls=[T('award'),T('whistle')].map(t=>age-t),blow=calls.find(a=>a>=0&&a<.55);
+      const ru=flip(side,.845,.5)[0],rv=.83,[rx,ry]=at(ru,rv);
+      body(ru,rv,25,{shirt:ref,shorts:'#14181f',face:f,arm:age<T('taker')?-.35:calls[1]>=-.35?1.35:0});
+      if(blow!=null)upright(rx,ry,()=>{for(const w of [0,.16]){const z=clamp((blow-w)/.4,0,1);if(z>0&&z<1){c.beginPath();c.arc(4*f,-24*size,4+15*z,0,7);c.strokeStyle='rgba(255,255,255,'+(1-z)+')';c.lineWidth=2;c.stroke()}}});
+      // Taker: walks up behind the ball, waits, runs on the whistle and strikes through it.
+      const walk=ease((age-T('award')-.5)/Math.max(.2,T('taker')-T('award')-.4)),run=clamp((age-T('run'))/(build-T('run')),0,1),e=run*run*(3-2*run);
+      const back=.05+.04*(1-walk),through=clamp((age-build)/.3,0,1);
+      const tu=su-f*(back*(1-e)+.012-.022*through),tv=sv+.075*(1-e)+.012;
+      const moving=run>0&&run<1?1:walk>0&&walk<1?.55:0;
+      c.globalAlpha=ease((age-T('award')-.35)/.4)*fade;
+      if(c.globalAlpha>.01){
+        body(tu,tv,28,{shirt,shorts,face:f,run:age*(run>0?17:9),stride:moving,kick:age>build-.12&&age<build+.5?clamp((age-build+.12)/.2,0,1):0});
+        const name=String(goal.scorer?.name||goal.scorer||'').split(' ').slice(-1)[0];
+        if(name&&done<0&&age>=T('taker')&&age<build){
+          const [x,y]=at(tu,tv);
+          upright(x,y,()=>{c.font=font(17);const w=c.measureText(name).width+14;rr(c,-w/2,-32*size-21,w,21,5);c.fillStyle='rgba(5,12,28,.92)';c.fill();text(name,0,-32*size-10,17,'#ffffff','center',150)});
+        }
+      }
+      c.globalAlpha=1;
+    }
     /* Everything that lives on the moving surface: attack flow, shots, the ball and both nets. */
-    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge}){
+    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0}){
+      const GH=9+5*close; // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
       // Nets
       for(const k of [0,1]){
         const hit=party>=0&&partySide!==k,bulge=hit?9*Math.exp(-party*3.2)*Math.abs(Math.cos(party*11)):0,out=k?1:-1;
-        const [a,b]=[at(k,.446),at(k,.554)],h=9*squash,deep=(7+bulge)*out;
+        const [a,b]=[at(k,.446),at(k,.554)],h=GH*squash,deep=(7+bulge)*out;
         c.lineJoin='round';
         c.fillStyle=hit&&party<1.6?'rgba(255,255,255,.5)':'rgba(255,255,255,.18)';
         c.beginPath();c.moveTo(a[0],a[1]-h);c.lineTo(a[0]+deep,a[1]-h*.35);c.lineTo(b[0]+deep,b[1]-h*.35);c.lineTo(b[0],b[1]-h);c.closePath();c.fill();
@@ -1693,7 +1808,7 @@
       }
       // Attack flow: light runs with the pressing side, faster and brighter as it pushes on.
       const force=Math.abs(power);
-      if(!flat&&!final&&party<0&&force>.12){
+      if(!flat&&!final&&party<0&&force>.12&&!close){
         const dir=power>0?1:-1,front=edge(.5);
         for(let i=0;i<11;i++){
           const v=.06+.88*((i*.618)%1),phase=(t*(.34+.5*force)+i*.37)%1;
@@ -1718,7 +1833,7 @@
         });
       };
       const flying=new Set(liveShots);
-      for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28:final?1:.8);
+      for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28*(1-close):final?1:.8);
       const trail=(pts,from,to,width,col)=>{
         c.lineCap='round';
         for(let i=from;i<to;i++){const q=(i-from+1)/(to-from);c.beginPath();c.moveTo(...pts[i]);c.lineTo(...pts[i+1]);
@@ -1726,7 +1841,7 @@
       };
       const flight=(a,b,top,k)=>{
         // Sampled arc from the boot to the goal mouth.
-        const n=26,pts=Array.from({length:n+1},(_,i)=>{const q=i/n;return at(a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,9*top*q+10*Math.sin(Math.PI*q)*.6)});
+        const n=26,pts=Array.from({length:n+1},(_,i)=>{const q=i/n;return at(a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,GH*top*q+10*Math.sin(Math.PI*q)*.6)});
         const head=Math.round(n*k);trail(pts,Math.max(0,head-22),head,3.2,'#ffffff');return pts[head];
       };
       const drawBall=([x,y],r,spin)=>upright(x,y,()=>{c.shadowColor='rgba(255,255,255,.9)';c.shadowBlur=14;ball(c,0,-r*.5,r,'#ffffff',spin);c.shadowBlur=0});
@@ -1756,8 +1871,9 @@
         c.beginPath();pts.forEach(p=>c.lineTo(...p));c.setLineDash(carry?[3,4]:[]);
         c.strokeStyle='rgba(4,10,24,.75)';c.lineWidth=5.4;c.lineCap='round';c.stroke();c.strokeStyle='#ffffff';c.lineWidth=2.6;c.stroke();c.setLineDash([]);
       }
+      if(hold.penalty)penaltyScene(c,{hold,at,upright,mouth,done,fade,text,size:1+1.05*close});
       const reached=legs?Math.min(legs,Math.floor(q+.001)):0;
-      for(let i=0;i<=reached;i++){
+      for(let i=0;i<=reached&&!hold.penalty;i++){
         const p=path[i],[x,y]=at(p.u,p.v);
         upright(x,y,()=>{
           c.beginPath();c.arc(0,0,5.4,0,7);c.fillStyle=col;c.fill();c.strokeStyle='#071324';c.lineWidth=2;c.stroke();
@@ -1777,10 +1893,11 @@
         if(legs){const a=path[leg],b=path[leg+1],k=q-leg,e=ease(k*.8)/ease(.8);p=at(a.u+(b.u-a.u)*e,a.v+(b.v-a.v)*e,a.event==='ball-movement'?0:5*Math.sin(Math.PI*e))}
         drawBall(p,6.4,hold.age*2.4);
       }else if(hold.miss&&missed>=0){
+        if(hold.attack.shot.unknown)return;
         // Off the keeper, the frame or a defender it comes back; past the goal it keeps running and fades.
         const s=hold.attack.shot,back=s.type==='miss'?0:1,q=ease(missed/.7),dir=partySide?1:-1;
-        const wide=mouth[1]<.5?-1:1,from=at(mouth[0],mouth[1],9*gz);
-        const to=back?at(mouth[0]+dir*(s.type==='post'?.1:.055),mouth[1]+wide*(s.type==='post'?.1:.13),0):at(mouth[0]-dir*.02,mouth[1]+wide*.02,9*gz);
+        const wide=mouth[1]<.5?-1:1,from=at(mouth[0],mouth[1],GH*gz);
+        const to=back?at(mouth[0]+dir*(s.type==='post'?.1:.055),mouth[1]+wide*(s.type==='post'?.1:.13),0):at(mouth[0]-dir*.02,mouth[1]+wide*.02,GH*gz);
         const p=[from[0]+(to[0]-from[0])*q,from[1]+(to[1]-from[1])*q-(back?9*Math.sin(Math.PI*q)*squash:0)];
         const ring=clamp(missed/.55,0,1),col=s.type==='post'||s.line?'255,209,102':s.type==='save'?'116,212,255':'255,138,148';
         c.globalAlpha=1;
@@ -1791,9 +1908,10 @@
       }else{
         const k=clamp((hold.age-shoot)/hold.strike,0,1);
         c.globalAlpha=party>=0?clamp(1-(party-.9)/.6,0,1):1;
+        if(hold.attack.shot?.unknown)c.globalAlpha=1-ease((k-.35)/.6);
         const p=flight([last.u,last.v],[mouth[0]+(partySide?-.012:.012)*k,mouth[1]],gz,k*k*(3-2*k));
         if(party>=0){
-          const drop=Math.max(0,1-party*2.4);p[1]=at(mouth[0],mouth[1],9*gz*drop)[1];
+          const drop=Math.max(0,1-party*2.4);p[1]=at(mouth[0],mouth[1],GH*gz*drop)[1];
           for(let i=0;i<16;i++){
             const a=i*2.399,far=(18+46*((i*.37)%1))*ease(party/.55),alpha=clamp(1-party/.75,0,1);
             upright(p[0]+Math.cos(a)*far,p[1]+Math.sin(a)*far*.7*squash,()=>{c.fillStyle=i%3?hexA(col,alpha):'rgba(255,255,255,'+alpha+')';c.beginPath();c.arc(0,0,2.6,0,7);c.fill()});
@@ -1822,6 +1940,7 @@
       const audio=show.cues.filter(c=>c.kind!=='goal'||(!held(c)&&!reviews.some(e=>e.allowed&&e.at===c.t&&e.side===c.side))).map(c=>({...c,t:shift(c.t)}));
       const strikes=[],misses=[];
       for(const e of pauses){
+        if(e.penalty)audio.push({t:e.start+e.build*e.penalty.award,kind:'whistleFoul',penalty:'award',side:e.side},{t:e.start+e.build*e.penalty.whistle,kind:'whistleRestart',penalty:'go',side:e.side});
         if(e.miss){misses.push(e.start+e.impact);audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side},{t:e.start+e.impact,kind:'miss',row:0,side:e.side})}
         else if(e.type==='hold'){strikes.push(e.start+e.impact);if(e.attack)audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side});audio.push({t:e.start+e.impact,kind:'goal',row:0,side:e.side})}
         else{
