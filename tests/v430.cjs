@@ -16,7 +16,7 @@ for(const finished of [true,false])for(const side of [0,1])for(const goal of [tr
   const story=goal?{goals:[{...who,kind:'penalty',scorer:'Ali Vuran'}]}:{events:[{...who,type:'penalty-miss',player:'Ali Vuran',saved:true}]};
   if(finished&&data)story.shots=[pen(goal?'goal':'save',side)];
   const s=film(story,finished,{speed});
-  const h=goal?s.goalMoments[0]:s.chances.find(c=>/PENALTI/.test(c.label)&&c.min===30);A(h,name+': played');
+  const h=goal?s.goalMoments[0]:s.chances.find(c=>c.kind==='Penaltı'&&c.min===30);A(h,name+': played');
   const hit=goal?h.start+h.impact:h.impact,[award,go]=['award','go'].map(k=>s.cues.find(c=>c.penalty===k).t),strike=s.cues.find(c=>c.kind==='strike'&&c.t>go).t;
   A(h.start<award&&award<go&&go<strike&&strike<hit,name+': whistle, whistle, strike, outcome');
   A(s.cues.some(c=>c.kind===(goal?'goal':'miss')&&Math.abs(c.t-hit)<1e-6),name+': reaction');
@@ -26,17 +26,17 @@ for(const finished of [true,false])for(const side of [0,1])for(const goal of [tr
     A(w.start>award&&Math.abs(w.at-w.start-S.ROAR)<1e-6,name+': the crowd rises after the award');
   }
   const a=frame(s,award+.5*(go-award)*.8),b=frame(s,go-.02),c=frame(s,hit+.4);
-  A(/PENALTI!/.test(a)&&/PENALTI KAZANDI/.test(a)&&!/Ali Vuran/.test(a.split('PENALTI!')[1]),name);
+  A(/HAKEM ORTA NOKTAYI GÖSTERDİ/.test(a)&&/PENALTI!/.test(a)&&/PENALTI KAZANDI/.test(a)&&!/Ali Vuran/.test(a.split('PENALTI!')[1]),name);
   A(/TOPUN BAŞINDA/.test(b)&&/Ali Vuran/.test(b)&&/0\|0|0/.test(b),name);
-  A(goal?/PENALTI GOLÜ/.test(c):(finished&&!data?/PENALTI KAÇTI/:/PENALTIYI KURTARDI/).test(c),name+': '+c.slice(-200));
+  A(goal?/· +PENALTI\|/.test(c)&&!/PENALTI GOL/.test(c):(finished&&!data?/PENALTI KAÇTI/:/KALECİ KURTARDI/).test(c),name+': '+c.slice(-200));
   A(!/xG [0-9]|NaN|undefined|null/.test(a+b+c),name);
   if(goal){const p=h.attack.path.at(-1);A(Math.abs((side?1-p.u:p.u)-.895)<1e-9&&p.v===.5,name+': from the spot')}
   n++;
 }
 // The rebound goes in during the same minute: the spot kick is still shown, first, with the old score.
 const r=film({goals:[{side:0,min:78,added:0,kind:'open',scorer:'Y'}],shots:[{...pen('goal',0,78),how:'set-piece'},pen('save',0,78)],events:[{side:0,min:78,added:0,type:'penalty-miss',player:'Ali Vuran'}]},true);
-const c=r.chances.find(c=>c.label==='PENALTIYI KURTARDI');A(c&&c.player==='Ali Vuran'&&c.start+c.length<=r.goalMoments[0].start+.2);
-A.equal(r.chances.filter(c=>/PENALTI/.test(c.label)).length,1);
+const c=r.chances.find(c=>c.kind==='Penaltı');A(c&&c.player==='Ali Vuran'&&c.start+c.length<=r.goalMoments[0].start+.2);
+A.equal(r.chances.filter(c=>c.kind==='Penaltı').length,1);
 // Ordinary goals keep their flow.
 A(!film({goals:[{side:0,min:30,kind:'open',scorer:'Y'}]},false).cues.some(c=>c.penalty));
 console.log('V430 penalties OK',n);

@@ -1,3 +1,7 @@
+## V431 · Claude
+
+T-611. Penalty wording, club-name casing and dark crests in the prediction and result films. Includes V427 to V430.
+
 ## V430 · Claude
 
 T-610. Penalties are awarded, set up and struck from the spot in results and forecasts. Includes V427 to V429.

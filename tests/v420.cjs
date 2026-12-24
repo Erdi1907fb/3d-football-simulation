@@ -14,7 +14,7 @@ assert.equal(label({how:'corner'}),'KORNERDEN GOL');
 assert.equal(label({how:'free-kick'}),'SERBEST VURUŞ GOLÜ');
 assert.equal(label({how:'set-piece',body:'head'}),'SERBEST VURUŞ · KAFA GOLÜ');
 assert.equal(label({how:'fast-break'}),'KONTRA ATAK GOLÜ');
-assert.equal(label({how:'penalty',kind:'penalty'}),'PENALTI GOLÜ');
+assert.equal(label({how:'penalty',kind:'penalty'}),'PENALTI');
 assert.equal(label({how:'corner',kind:'own-goal'}),'KENDİ KALESİNE');
 assert.equal(label({},{x:.74}),'UZAKTAN GOL');
 assert.equal(label({how:'corner',body:'head'},{},'en'),'CORNER · HEADER');

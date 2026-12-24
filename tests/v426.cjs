@@ -25,7 +25,7 @@ for(const c of s.chances){
 A.equal(film({shots:[shot(50,'miss',.03)]}).chances.length,0,'no real chance: normal flow');
 A.equal(film({}).chances.length,0);
 s=film({shots:[shot(78,'save',.7,{how:'penalty'}),shot(50,'block',.05,{line:true})]});
-A.deepEqual(s.chances.map(c=>c.label),['ÇİZGİDEN ÇIKTI','PENALTIYI KURTARDI']);
+A.deepEqual(s.chances.map(c=>c.label),['ÇİZGİDEN ÇIKTI','KALECİ KURTARDI']);
 A.equal(s.goalMoments.length,1);
 // Build-up is heard, the roar is not: the recording is a miss window that ends the crowd's bed only briefly.
 const w=S.goalWindows({duration:s.duration,cues:s.cues,crowd:s.crowd,anticipation:{duration:13}});

@@ -1,3 +1,12 @@
+## [2026-12-24] Claude · V431 — Penaltı yazıları ve küçük düzeltmeler
+
+- **Yazılar (kullanıcı isteği):** "HAKEM ORTA NOKTAYI GÖSTERDİ" (sözcüğü kullanıcı seçti), penaltı golünün bandında yalnız "PENALTI". İngilizce: "PENALTY", "PENALTY TO X", "STEPS UP", "STARTS THE RUN-UP". Kurtarılan penaltıda "KALECİ KURTARDI": altta vuranın adı olduğu için "Penaltıyı kurtardı" yanlış okunuyordu.
+- **Görüntü:** kamera penaltı kararıyla birlikte yaklaşır; bantlar alttaki satıra değmez, penaltı sırasında tekrar eden iki küçük yazı kalktı.
+- **Harf büyütme:** takım adı `upName` ile büyütülür ("LEEDS UNİTED BASKISI" / "BAŞAKŞEHIR PRESSURE" düzeldi).
+- **Koyu zeminde kaybolan armalar:** 1.718 takım arması ölçüldü (şekil ve kenar kontrastı). Paketli 19 kulübün PNG'sine (ve küçük kopyalarına) ince açık kenar işlendi, böylece bütün modlarda geçerli: basaksehir, bodo-glimt, bournemouth, fl-ararat-armenia, fl-celje, fl-jablonec, fl-lillestrom, fl-lugano, fl-mjallby, fl-sturm-graz, fm/101918, havre-ac, inter, juventus, pt/21581, pt/21607, sc-freiburg, tottenham, udinese. 1500 pikselliler 700 piksele indi, tümü `make-release.cjs` listesine (`rimmed`) eklendi; `EUROPEAN-SOURCES.json` sha256 değerleri özgün dosyalara aittir. iddaa/FotMob'dan gelenler (Hellas Verona, Swansea, Palermo…) tahmin ve sonuç videolarında `litCrest` ile çizilir. Lig logoları beyaz kutuda durduğu için değişmedi.
+- **Kontrol:** 303 bitmiş maç kaydında tüm goller ve penaltılar oynuyor, sahneler çakışmıyor.
+- V427-V430 kullanıcıda kurulu değil; paket hepsini içerir.
+
 ## [2026-12-24] Claude · V430 — Penaltının kendi evreleri
 
 - **Kullanıcı isteği:** penaltı normal gol gibi başlamasın; düdük, "PENALTI!", topun başındaki oyuncu, ikinci düdük, koşu, sonra gol ya da kaçırma. Tahmin ve bitmiş maç, yalnız tek maç görünümü.

@@ -1,3 +1,7 @@
+## V431 · Claude
+
+T-611. Penalty wording TR/EN, earlier penalty camera, club-name casing, light rim for crests that vanish on dark panels (baked into 19 shipped files, `litCrest` at runtime for the rest).
+
 ## V430 · Claude
 
 T-610. Single-match films stage penalties (award, taker, whistle, run-up) through `hold.penalty`.
