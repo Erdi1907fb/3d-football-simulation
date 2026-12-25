@@ -1,3 +1,17 @@
+## [2026-12-25] Claude · V432 — Deplasman golü sesi, 7 maça kadar golcü adı
+
+- **Deplasman golü (kullanıcı onayı, tek maç):** atak ve heyecan sesi iki takımda aynıdır, sonuç önceden belli olmaz. Top çizgiyi geçince kayıt kesilir, 0,4 sn sessizlik, sonra kaçırma kaydının (`PULSE_AUDIO.miss`) 2,45. saniyesinden sonrası, yani karşı tribünün sevinci uzaktan duyulur (`awayEnd`, seviye `LEVEL.away`). Destek sesi daha yavaş döner. İşaret: cue `away:true` ve `crowd.away`.
+- **Çoklu maçlar:** sessizlik yok; deplasman golünde yalnız daha hafif uzak sevinç (`LEVEL.awayBoard`, 5,2 sn).
+- **Tarafsız saha:** `neutralGround()` · `match.neutral`, final turu, süper kupalar ve Community Shield. Almanya Süper Kupası ev sahibinin sahasında oynandığı için dışarıda.
+- **Gol sesinin uzunluğu (kullanıcı isteği):** kayıt golden sonra 8,9 sn coşkulu olduğu hâlde ses 3,4. sn'de kısılmaya başlıyordu. Şimdi `CHEER` 8,5 sn (5,5 sn tam güçte). Deplasman sevinci 6,6 sn: kaçırma kaydının sonu, ardından gol kaydının geç bölümü aynı uzaklık süzgecinden. Yeni atak ya da devre/maç düdüğü sevinci kesmez, altından söner. Çoklu maçta gol sesi kaydın tamamı (5 sn). Video süresi değişmedi.
+- **Portekiz lig logosu:** 11v11 yayınında `broadcast/pt.1-dark|light.png` yoktu, yedek logonun siyah "LIGA" yazısı koyu zeminde kayboluyordu. İki dosya `pt.1.png`'den üretildi (light = koyu zemin için beyaz yazı) ve sürüm/güncelleme listelerine eklendi.
+- **Eskiden kırık 10 test düzeldi:** faces ve temporal-quality yalnız `@napi-rs/canvas` ister (`CODEX_PRIMARY_RUNTIME_NODE_MODULES`), v388/v390 artık kurulu Playwright'ı da bulur (`:18247` sunucusu gerekir), v396/v398'e Suudi Süper Kupası turu verildi, v320/v393/normal-finishing eski beklentilerdi, v323 eksik logoyu doğru yakalıyordu.
+- **Santra EKLENMEDİ:** taslakta denendi, kullanıcı vazgeçti; düdük ve hızlı geçiş gol sevincini erken bitiriyordu. Yeniden önerme.
+- **Golcü adı:** çoklu maçlarda sınır 6 yerine 7 maç.
+- **İstenmedi:** C5 (grafikte gol dalgası).
+- **Tahmin motoru:** `SE_VERSION` değişmedi; yayımlanmış skorlar aynı kalır.
+- **Kontrol:** `tests/v432.cjs`; ses seviyeleri ölçüldü; deplasman sesini kullanıcı dinleyip onayladı, uzatılmış hâlini henüz dinlemedi.
+
 ## [2026-12-24] Claude · V431 — Penaltı yazıları ve küçük düzeltmeler
 
 - **Yazılar (kullanıcı isteği):** "HAKEM ORTA NOKTAYI GÖSTERDİ" (sözcüğü kullanıcı seçti), penaltı golünün bandında yalnız "PENALTI". İngilizce: "PENALTY", "PENALTY TO X", "STEPS UP", "STARTS THE RUN-UP". Kurtarılan penaltıda "KALECİ KURTARDI": altta vuranın adı olduğu için "Penaltıyı kurtardı" yanlış okunuyordu.

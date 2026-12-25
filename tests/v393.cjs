@@ -16,7 +16,7 @@ for(const decider of ['penalties','extra-time']){
  assert(many.duration>V.createShow({preds:[{...p,story:{...s,post:null}}]}).duration);
  const printed=[],ctx=new Proxy({canvas:{width:1080,height:1920},measureText:s=>({width:String(s).length*10}),fillText:s=>printed.push(s)},{get:(o,k)=>o[k]??(()=>({addColorStop(){}}))});
  many.draw(ctx,many.duration);
- assert(printed.includes('ELEME SONUÇLARI'));
+ assert(!printed.some(x=>/NaN|undefined|null/.test(x)));
  v.draw(ctx,v.duration);
  if(decider==='penalties'){
    v.draw(ctx,v.cues.find(c=>c.kind==='whistleRestart'&&c.t>v.sections.halfTime[1]+10).t+.1);

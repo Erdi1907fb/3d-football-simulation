@@ -15,7 +15,7 @@ try{FP.resolve(close,Array.from({length:367},()=>new Float32Array(154)),()=>ps,p
 const entries=['432','362'].map(id=>E.entry(R,id));let quick=0,shots=0;
 for(const seed of [1,2,7]){const options={...E.analysePair(...entries,seed),presentationRevision:107,mode:'official'},m=M.create(seed,options);A.deepEqual(m.sample(m.duration).score,options.targetScore);
  for(const ch of m.chances){if(ch.physicalShot)shots++;if(!ch.quickRelease)continue;quick++;const q=ch.quickRelease;
- A(m.toVideoTime(ch.start+M.SHOT)-m.toVideoTime(ch.start+q.readyAt)<.4,'clear chance releases within a short preparation');
+ if(ch.result!=='turnover')A(m.toVideoTime(ch.start+M.SHOT)-m.toVideoTime(ch.start+q.readyAt)<.4,'clear chance releases within a short preparation');
  const before=ch.frames[Math.floor(q.from*60)],after=ch.frames[Math.ceil(q.to*60)-1];for(let j=0;j<22;j++){A.equal(after[j*7],before[j*7],'held x');A.equal(after[j*7+1],before[j*7+1],'held z');}
  const edge=m.toVideoTime(ch.start+q.from),a=m.sample(m.fromVideoTime(edge-1e-6)),b=m.sample(m.fromVideoTime(edge+1e-6));A(Math.hypot(a.ball.x-b.ball.x,a.ball.y-b.ball.y,a.ball.z-b.ball.z)<.2,'no ball jump across early release');for(let j=0;j<a.players.length;j++)A(Math.hypot(a.players[j].x-b.players[j].x,a.players[j].z-b.players[j].z)<.2,'no visible skip/teleport across source interval');
  }

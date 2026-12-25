@@ -1,4 +1,4 @@
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||(require('node:fs').existsSync('/opt/codex/runtimes')?'/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright':'playwright'));
 const fs=require('node:fs'),assert=require('node:assert/strict'),V=require('../assets/quiz-video');
 for(const lang of ['en','tr'])for(const n of [1,10]){
  const unique=new Set;
@@ -10,7 +10,7 @@ for(const lang of ['en','tr'])for(const n of [1,10]){
 }
 assert.equal(V.closing({prompt:'classic'},1),null);
 (async()=>{
-const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+const b=await chromium.launch({...(require('node:fs').existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium'}:{}),args:['--no-sandbox']});
 try{
  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true});
  const errors=[];p.on('pageerror',e=>errors.push(e.message));

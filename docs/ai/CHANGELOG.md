@@ -1,3 +1,7 @@
+## V432 · Claude
+
+T-612. Longer goal celebrations, away-goal sound, scorer names for up to seven matches, readable Liga Portugal mark in 11v11 broadcasts, ten stale or environment-bound tests repaired.
+
 ## V431 · Claude
 
 T-611. Penalty wording, club-name casing and dark crests in the prediction and result films. Includes V427 to V430.

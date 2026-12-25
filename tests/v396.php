@@ -10,7 +10,7 @@ try {
     $id=substr(hash('sha256',$comp),0,24);
     $p=['competitionId'=>$comp,'competition'=>$comp,'id'=>$id,'date'=>'2026-12-17','kickoff'=>'2026-12-17T20:00:00Z','createdAt'=>$now->format(DATE_ATOM),
        'source'=>['name'=>'iddaa'],'home'=>['name'=>'Home'],'away'=>['name'=>'Away'],'expectedGoals'=>['home'=>2.1,'away'=>1.1],
-       'publishedScore'=>fr_score([4,3]),'seed'=>7341,'probabilities'=>['home'=>.6,'draw'=>.2,'away'=>.2]];
+       'publishedScore'=>fr_score([4,3]),'seed'=>7341,...($comp==='sa.super'?['round'=>'semi-final']:[]),'probabilities'=>['home'=>.6,'draw'=>.2,'away'=>.2]];
     verify396(pp_official_locked($p,$now),$comp);
     $p['officialLocked']=true;
     verify396(!pp_iq_market_retry($p,$p,$now) && pp_scenario_migrate($p,$p,$now)===$p && fr_refresh_current($p,$p,$dir,$now)===$p,'refresh');
