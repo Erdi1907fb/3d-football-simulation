@@ -41,7 +41,7 @@ assert.deepStrictEqual(per.coupons.low.legs.map(l => String(l.match.id)).sort(),
 assert.deepStrictEqual(per.coupons.medium.legs.map(l => String(l.match.id)).sort(), ids.slice(1, 5).sort(), 'medium uses its own matches');
 assert.strictEqual(per.coupons.high, null, 'empty list leaves the coupon out');
 assert.ok(/legChance: \$\('kpLegChance'\)\.checked, couponChance: \$\('kpCouponChance'\)\.checked/.test(ui), 'flags passed to the video');
-assert.ok(/couponChance: s\.couponChance/.test(ui), 'flag passed to the caption');
+assert.ok(/return Share\.socialCopy\(/.test(ui), 'the caption is the shared social text, which carries no chance at all');
 assert.ok(/spec\.legChance !== false/.test(vid) && /spec\.couponChance !== false/.test(vid) && /spec\.couponChance === false/.test(vid), 'video honours the flags');
 assert.ok(/if \(legChance\) wrap\(ctx, C\.reason/.test(vid) && /plain \? 870 : 1090/.test(vid), 'analysis text dropped and slip shortened with chances hidden');
 console.log('v320 coupon options ok');

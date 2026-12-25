@@ -12,9 +12,10 @@
   const RATE = 48000;
   /* crowd-goal.mp3: silence, murmur from 0.6 s, build-up from 2 s, the crowd erupts at 4.1 s. That moment is
    * always placed on the frame where the ball crosses the line. */
-  const ROAR = 4.1, CHEER = 5.6;
-  /* The near-miss recording goes on with the other end celebrating a goal (from 2.45 s to its end). */
-  const AWAY = { from: 2.45, gap: .4, length: 3.45 };
+  const ROAR = 4.1, CHEER = 8.5;
+  /* The near-miss recording goes on with the other end celebrating a goal (from 2.45 s to its end);
+   * the late part of the goal recording, heard from just as far away, lets that cheer die down naturally. */
+  const AWAY = { from: 2.45, gap: .4, shout: 3.45, join: 2.3, tail: 8.5, length: 6.6 };
   function goalWindows(spec) {
     const stops = spec.cues.filter(c => /^whistle(Half|Full|Foul)$/.test(c.kind)).map(c => c.t).sort((a, b) => a - b);
     // Missed chances use the same build-up and held breath, but the recording leaves before its roar.
@@ -24,9 +25,10 @@
       // Goals in quick succession: the first one keeps its cheer, the next enters later in the recording.
       const start = Math.max(0, at - ROAR, before ? Math.min(at - .25, before.at + 1.9) : 0);
       const stop = stops.find(t => t > at + .05) ?? Infinity;
-      let end = Math.min(spec.duration, at + (miss ? 2.3 : away ? AWAY.gap + AWAY.length + .9 : CHEER), away ? Infinity : spec.anticipation.duration - ROAR + at);
-      if (stop < end) end = Math.max(at + .3, stop + .25);
-      if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35);
+      let end = Math.min(spec.duration, at + (miss ? 2.3 : away ? AWAY.gap + AWAY.length + 1 : CHEER), away ? Infinity : spec.anticipation.duration - ROAR + at);
+      // A celebration is never chopped off: it dies away under the whistle or the next attack.
+      if (stop < end) end = Math.min(end, Math.max(at + .3, stop + (miss ? .25 : 1.6)));
+      if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35, before.miss ? 0 : Math.min(before.end, start + 2.4, at - 1.1));
       windows.push(miss ? { at, start, end, miss } : away ? { at, start, end, away } : { at, start, end });
     }
     return windows;
@@ -53,7 +55,7 @@
     }
     g.gain.setValueAtTime(.22, at - .03);
     g.gain.linearRampToValueAtTime(.82, at + .12);
-    const fade = Math.min(2.2, (end - at) * .55);
+    const fade = Math.min(3, (end - at) * .55);
     g.gain.setValueAtTime(.82, Math.max(at + .13, end - fade)); g.gain.linearRampToValueAtTime(0.0001, end);
     fl.frequency.setValueAtTime(12000, start); fl.frequency.setValueAtTime(12000, strike);
     fl.frequency.exponentialRampToValueAtTime(900, strike + (at - strike) * .55);
@@ -64,21 +66,29 @@
   /* The visitors' supporters: a small group at the far end. The recording keeps its level, but arrives from one side,
    * without the closeness of the low end and with the echo of an otherwise quiet ground. */
   function awayEnd(ctx, out, spec, at, end, level) {
-    const stop = Math.min(end, at + AWAY.length, at + spec.miss.duration - AWAY.from), span = stop - at;
+    const stop = Math.min(end, at + AWAY.length), span = stop - at;
     if (span <= .3) return;
     const node = (type, f, gain = 0, q = .7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; n.Q.value = q; return n; };
-    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = spec.miss;
+    const src = ctx.createBufferSource(), g = ctx.createGain(), shout = Math.min(stop, at + AWAY.shout, at + spec.miss.duration - AWAY.from); src.buffer = spec.miss;
+    const voice = ctx.createGain(), lasting = spec.anticipation && stop > at + AWAY.join + .6;
+    voice.gain.setValueAtTime(1, at);
+    if (lasting) { voice.gain.setValueAtTime(1, at + AWAY.join); voice.gain.linearRampToValueAtTime(0.0001, shout); }
     g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(level, at + .28);
-    g.gain.setValueAtTime(level, stop - Math.min(1.3, span * .45)); g.gain.linearRampToValueAtTime(0.0001, stop);
+    const last = lasting ? stop : shout;
+    g.gain.setValueAtTime(level, last - Math.min(2.4, (last - at) * .45)); g.gain.linearRampToValueAtTime(0.0001, last);
     const far = [node('highpass', 210), node('peaking', 1300, 2.5, .8), node('lowpass', 4800, 0, .5)];
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan) pan.pan.value = .38;
-    const chain = [src, ...far, g, ...(pan ? [pan] : [])]; chain.reduce((a, b) => (a.connect(b), b));
-    const last = chain.at(-1); last.connect(out);
+    const chain = [src, voice, ...far, g, ...(pan ? [pan] : [])]; chain.reduce((a, b) => (a.connect(b), b));
+    chain.at(-1).connect(out);
     let seed = 11; const len = Math.ceil(RATE * 1.1), ir = ctx.createBuffer(2, len, RATE);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = Math.ceil(RATE * .035); i < len; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 1073741823.5 - 1) * Math.exp(-i / (RATE * .26)); } }
     const room = ctx.createConvolver(), wet = ctx.createGain(); room.buffer = ir; wet.gain.value = .42;
     g.connect(room); room.connect(wet); wet.connect(out);
-    src.start(at, AWAY.from); src.stop(stop);
+    src.start(at, AWAY.from); src.stop(shout);
+    if (!lasting) return;
+    const rest = ctx.createBufferSource(), swell = ctx.createGain(), from = at + AWAY.join; rest.buffer = spec.anticipation;
+    swell.gain.setValueAtTime(0.0001, from); swell.gain.linearRampToValueAtTime(1, Math.min(stop, from + 1.1));
+    rest.connect(swell); swell.connect(far[0]); rest.start(from, AWAY.tail); rest.stop(stop);
   }
   // The ball being struck: a short soft thump with a little leather click.
   function ballStrike(ctx, out, t) {
@@ -153,14 +163,15 @@
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
-        // The site's goal cheer, softened: gentle attack, low-passed, faded out after ~3 s.
+        // The site's goal cheer, softened: gentle attack, low-passed, faded out over its last seconds.
         if (!spec.goal) continue;
         const shot = shots.find(w => Math.abs(w.at - c.t) < 1e-6), own = !!shot;
         if (shot?.away) continue;
         const src = ctx.createBufferSource(); src.buffer = spec.goal;
         const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 5200; fl.Q.value = 0.5;
         const nextStop=Math.min(Infinity,...stops.filter(t=>t>c.t));
-        const end=Math.min(dur,c.t+3.4,c.t+spec.goal.duration,nextStop-.12);
+        // The half-time or full-time whistle is heard over the dying cheer.
+        const end=Math.min(dur,c.t+(c.away?5.2:spec.goal.duration),nextStop+(c.shootout?-.12:1.2));
         if(end<=c.t)continue;
         // Several grounds on one board: no silence to play with, only the smaller, distant cheer.
         if(c.away&&spec.miss){awayEnd(ctx,master,spec,c.t,end,LEVEL.awayBoard);continue}
@@ -168,7 +179,7 @@
         const span=end-c.t,g=ctx.createGain(),peak=own?LEVEL.goal*.5:LEVEL.goal;
         g.gain.setValueAtTime(0,c.t);
         g.gain.linearRampToValueAtTime(peak,c.t+Math.min(.35,span*.25));
-        g.gain.setValueAtTime(peak,end-Math.min(1.4,span*.42));
+        g.gain.setValueAtTime(peak,end-Math.min(1.9,span*.45));
         g.gain.linearRampToValueAtTime(0,end);
         src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (c.kind === 'miss') {
@@ -193,7 +204,7 @@
         if (shots.length) ballStrike(ctx, master, c.t);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
-        if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = c.restart ? .38 : 0.8; src.connect(g); g.connect(master); src.start(c.t); }
+        if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }
         else {
           const reps = c.kind === 'whistleFull' ? 3 : c.kind === 'whistleHalf' ? 2 : 1;
           for (let k = 0; k < reps; k++) {

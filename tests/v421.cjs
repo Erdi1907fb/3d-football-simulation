@@ -25,10 +25,8 @@ for(const singleView of ['pressure','classic'])for(const speed of [1,2,3]){
 }
 // A flood of goals: windows stay ordered, only a short cross-fade overlaps, the film keeps a watchable length.
 const many=film([[4],[13],[29],[32],[44],[88],[89],[90]]),w=win(many);
-w.slice(1).forEach((x,i)=>{A(x.start>=w[i].at+1.85||x.at-x.start<=.26);A(w[i].end<=x.start+.36||w[i].end<=w[i].at+.31)});
-// V432: every goal is followed by the same quick kick-off, however many there are (user request).
-A(many.restarts.length>=5&&many.restarts.every(r=>r.length===many.restarts[0].length&&r.length<=1));
-A(many.duration-many.restarts.reduce((n,r)=>n+r.length,0)<92);
+w.slice(1).forEach((x,i)=>{A(x.start>=w[i].at+1.85||x.at-x.start<=.26);A(w[i].end<=Math.max(x.start+.36,x.at-1.09)||w[i].end<=w[i].at+.31)});
+A(many.duration<92);
 // Several matches: plain goal cheers only.
 for(const layout of ['multi','mixed']){const s=V.createShow({lang:'tr',layout,preds:[pred([[10]],'1'),pred([[20]],'2')]});A(!s.crowd);A(!s.cues.some(c=>c.kind==='strike'))}
 A(fs.statSync(__dirname+'/../assets/audio/crowd-goal.mp3').size>200000);

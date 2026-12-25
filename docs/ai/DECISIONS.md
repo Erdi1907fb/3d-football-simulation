@@ -1,3 +1,10 @@
+## V432 · Claude
+
+- The away cheer reuses the tail of the existing near-miss recording, so no new sound file or licence was needed.
+- The build-up sound is identical for both sides; only the ball crossing the line reveals who scored.
+- Celebrations use the recording's real length; following sounds overlap its fade instead of cutting it.
+- No kick-off scene after goals: tried in a draft and dropped by the user, because it cut the celebration short. Boards with several matches get no silence either.
+
 ## V430 · Claude
 
 T-610. The run-up, goalkeeper and referee are illustration; in finished matches the taker, minute, outcome and end point come from the source, and an unknown end point is not drawn.

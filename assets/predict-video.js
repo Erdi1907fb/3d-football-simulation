@@ -1296,15 +1296,6 @@
       const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,(18+2.2*Math.max(0,goalHolds.filter(h=>h.miss).length-2)+3.4*goalHolds.filter(h=>h.penalty).length)/Math.max(total,.01));
       for(const h of goalHolds){h.build*=scale;h.impact=h.build+h.strike;h.length=h.impact+h.after}
     }
-    /* After a goal that counts, the ball goes back to the centre spot and the referee restarts the game.
-     * No kick-off when the half ends straight after the goal. */
-    const RESTART=.85,restarts=[];
-    for(const h of goalHolds){
-      if(h.miss||h.ruledOut||h.goal.ruledOut)continue;
-      const end=[split,regulationEnd,...(extra?[extraSplit,lastMinute]:[])].find(x=>x>=tick(h.goal)-1e-6);
-      if(end==null||timeOf(end)-h.at<.9||restarts.some(r=>r.at===h.at))continue;
-      restarts.push({goal:h.goal,side:h.side,at:h.at,tick:tick(h.goal),mouth:h.attack?.mouth||[h.side?0:1,.5],length:RESTART/Math.sqrt(SP)});
-    }
     const heat=Array.from({length:17},()=>new Float32Array(49));
     if(pressureView){
       // With no shot coordinates, show time-integrated pressure by depth only.
@@ -1410,7 +1401,7 @@
       c.restore();
     }
     function fieldFrame(c,t,state,cover){
-      const review=state?.type==='var'?state:null,hold=state?.type==='hold'?state:null,restart=state?.type==='restart'?state:null;
+      const review=state?.type==='var'?state:null,hold=state?.type==='hold'?state:null;
       const m=preds[0].match,names=[m.home,m.away],clock=minuteAt(t);
       const building=hold&&hold.age<hold.impact;
       const pending=(review&&review.age<decisionAt)||building;
@@ -1545,19 +1536,15 @@
         }
         power+=(target-power)*strongest;
       }
-      const tag=review?en('GOL KONTROLÜ','GOAL CHECK'):restart?en('SANTRA','KICK-OFF'):final?(shots3D.length?en('ŞUT YOĞUNLUĞU','SHOT DENSITY'):en('BASKI YOĞUNLUĞU','PRESSURE DENSITY')):
+      const tag=review?en('GOL KONTROLÜ','GOAL CHECK'):final?(shots3D.length?en('ŞUT YOĞUNLUĞU','SHOT DENSITY'):en('BASKI YOĞUNLUĞU','PRESSURE DENSITY')):
         flat?en('DEVRE ARASI','HALF TIME'):Math.abs(power)<.16?en('DENGELİ OYUN','EVEN PLAY'):
         upName(spec.localizedNames?.[names[+(power<0)]]||names[+(power<0)])+en(' BASKISI',' PRESSURE');
       const spot=building&&hold.penalty;
-      // Kick-off: the surface lies level again, then the match picks up from there.
-      const from=restarts.filter(r=>r.tick<=mm&&mm-r.tick<2.6).at(-1);
-      if(restart)power*=1-.9*ease(restart.age/(restart.length*.55));
-      else if(from&&!hold&&!review){const x=(mm-from.tick)/2.6;power*=.1+.9*x*x*(3-2*x)}
       if(hold)power+=((partySide?-1:1)*.97-power)*ease(hold.age/Math.max(.3,hold.build*.9));
       const waves=[];
       if(party>=0&&party<3){const at=hold?.attack?.mouth||[partySide?0:1,.5];waves.push({u:at[0],v:at[1],age:party,size:46})}
       if(missed>=0&&missed<2.4){const [u,v]=hold.attack.mouth;waves.push({u:clamp(u,0,1),v,age:missed,size:20})}
-      const liveShots=flat||final||hold||review||restart?[]:shots3D.filter(s=>s.type!=='goal'&&!goalHolds.some(h=>h.miss&&h.attack.shot===s)&&mm>=s.tick&&(mm-s.tick)*minuteDuration<1.1);
+      const liveShots=flat||final||hold||review?[]:shots3D.filter(s=>s.type!=='goal'&&!goalHolds.some(h=>h.miss&&h.attack.shot===s)&&mm>=s.tick&&(mm-s.tick)*minuteDuration<1.1);
       for(const s of liveShots){
         const age=(mm-s.tick)*minuteDuration-.3;
         if(age>0)waves.push({u:s.side?0:1,v:.5,age,size:9+26*(s.xg||0)});
@@ -1574,7 +1561,7 @@
       const deep=pitchScale;
       const lift=492+(17+17*push)*open-496*deep;
       c.translate(0,lift+(612-589*deep-lift)*close);c.scale(1,deep);
-      drawPitch(c,t,power,flat,final,{waves,calm:close,overlay:(point,edge)=>attackLayer(c,{point,edge,t,mm,power,flat,final,hold,review,restart,party,missed,partySide,liveShots,
+      drawPitch(c,t,power,flat,final,{waves,calm:close,overlay:(point,edge)=>attackLayer(c,{point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
         squash:zoom/deep,zoom,text,close})});
       c.restore();
       if(!spot)text(tag,44,448,17,muted,'left',242);
@@ -1842,7 +1829,7 @@
       c.globalAlpha=1;
     }
     /* Everything that lives on the moving surface: attack flow, shots, the ball and both nets. */
-    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,restart,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0}){
+    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0}){
       const GH=9+5*close; // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
@@ -1859,7 +1846,7 @@
       }
       // Attack flow: light runs with the pressing side, faster and brighter as it pushes on.
       const force=Math.abs(power);
-      if(!flat&&!final&&party<0&&force>.12&&!close&&!restart){
+      if(!flat&&!final&&party<0&&force>.12&&!close){
         const dir=power>0?1:-1,front=edge(.5);
         for(let i=0;i<11;i++){
           const v=.06+.88*((i*.618)%1),phase=(t*(.34+.5*force)+i*.37)%1;
@@ -1903,14 +1890,6 @@
         const p=flight(from,end,s.gz??.3,k);drawBall(p,5.2,age*3);
         if(k===1&&!blocked){const q=clamp((age-.32)/.4,0,1);upright(p[0],p[1],()=>{c.beginPath();c.arc(0,0,5+16*q,0,7);c.strokeStyle='rgba(255,255,255,'+(1-q)+')';c.lineWidth=2.2;c.stroke()})}
         c.globalAlpha=1;
-      }
-      if(restart){
-        // Out of the net, back to the spot; on the whistle the conceding side plays it back.
-        const k=restart.age/restart.length,go=ease(k/.42),[mu,mv]=restart.mouth,dir=restart.side?-1:1,tap=ease((k-.56)/.4);
-        const u=mu+(.5-mu)*go+dir*.075*tap,v=mv+(.5-mv)*go+.05*tap,ring=clamp((k-.46)/.5,0,1);
-        const spotAt=at(.5,.5);
-        if(ring>0&&ring<1)upright(...spotAt,()=>{for(const w of [0,.25]){const z=clamp(ring-w,0,1);c.beginPath();c.arc(0,0,5+30*z,0,7);c.strokeStyle='rgba(255,255,255,'+(1-ring)+')';c.lineWidth=2.8;c.stroke()}});
-        c.globalAlpha=clamp(k/.12,0,1)*clamp((1-k)/.12,0,1);drawBall(at(u,v,30*Math.sin(Math.PI*go)),6.8,restart.age*(k<.42?9:4));c.globalAlpha=1;
       }
       if(hold&&!hold.attack&&party>=0){
         // No supplied position for this goal: only the ball in the net, nothing invented before it.
@@ -1988,9 +1967,8 @@
     }
     /* The presentation clock stops for each goal attack and each VAR check, in match order. */
     function withReviews(show){
-      const order={hold:0,var:1,restart:2};
-      const stops=[...goalHolds.map(h=>({...h,type:'hold'})),...reviews.map(e=>({...e,type:'var',length:reviewLength})),...restarts.map(e=>({...e,type:'restart'}))]
-        .sort((a,b)=>a.at-b.at||order[a.type]-order[b.type]);
+      const stops=[...goalHolds.map(h=>({...h,type:'hold'})),...reviews.map(e=>({...e,type:'var',length:reviewLength}))]
+        .sort((a,b)=>a.at-b.at||(a.type==='hold'?-1:1));
       let gone=0;
       const pauses=stops.map(e=>{const p={...e,start:e.at+gone};gone+=e.length;return p});
       const shift=t=>t+stops.reduce((n,e)=>n+(e.at<=t?e.length:0),0);
@@ -2007,7 +1985,6 @@
       const audio=show.cues.filter(c=>c.kind!=='goal'||(!held(c)&&!reviews.some(e=>e.allowed&&e.at===c.t&&e.side===c.side))).map(c=>({...c,t:shift(c.t)}));
       const strikes=[],misses=[];
       for(const e of pauses){
-        if(e.type==='restart'){audio.push({t:e.start+e.length*.5,kind:'whistleRestart',restart:true,side:e.side});continue}
         if(e.penalty)audio.push({t:e.start+e.build*e.penalty.award,kind:'whistleFoul',penalty:'award',side:e.side},{t:e.start+e.build*e.penalty.whistle,kind:'whistleRestart',penalty:'go',side:e.side});
         if(e.miss){misses.push(e.start+e.impact);audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side},{t:e.start+e.impact,kind:'miss',row:0,side:e.side})}
         else if(e.type==='hold'){strikes.push(e.start+e.impact);if(e.attack)audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side});audio.push({t:e.start+e.impact,kind:'goal',row:0,side:e.side})}
@@ -2028,7 +2005,6 @@
         const time=i/10,[t,e]=position(time);
         if(t<tGame)return .25;
         if(e?.type==='var')return e.age<decisionAt?.12:e.allowed?.8:.3;
-        if(e?.type==='restart')return .6;
         if(e)return e.age<e.impact?.45+.55*ease(e.age/e.impact):e.miss?.35:1;
         if(t>=tFT)return .4;
         if(isBreak(t))return .15;
@@ -2037,7 +2013,7 @@
       })}:null;
       if(!stops.length)return {...show,crowd,cues:audio.sort((a,b)=>a.t-b.t)};
       return {...show,duration:length,crowd,reviews:pauses.filter(e=>e.type==='var'),chances:pauses.filter(e=>e.miss).map(e=>({start:e.start,impact:e.start+e.impact,length:e.length,side:e.side,player:e.goal.scorer,min:e.goal.min,type:e.miss,label:missWord(e.attack.shot),kind:chanceKind(e.goal)})),
-        restarts:pauses.filter(e=>e.type==='restart'),goalMoments:pauses.filter(e=>e.type==='hold'&&!e.miss).map(e=>({...e,label:goalKind(e.goal,e.attack?.shot)})),cues:audio.sort((a,b)=>a.t-b.t),
+        goalMoments:pauses.filter(e=>e.type==='hold'&&!e.miss).map(e=>({...e,label:goalKind(e.goal,e.attack?.shot)})),cues:audio.sort((a,b)=>a.t-b.t),
         sections:Object.fromEntries(Object.entries(show.sections).map(([k,v])=>[k,v.map(shift)])),
         intensity:Array.from({length:Math.ceil(length)+1},(_,i)=>{const [t,r]=position(i);return r?.type==='var'&&r.age<decisionAt ? .18 :show.intensity[Math.floor(t)]??.4}),
         draw:(ctx,time)=>{const [t,r]=position(time);drawFrame(ctx,t,false,r)},

@@ -1,3 +1,4 @@
+- T-612 · done · Claude · V432 deplasman golü sesi, uzun gol sevinci, 7 maçta golcü adı.
 - T-611 · done · Claude · V431 penaltı yazıları ve düzeltmeler.
 - T-610 · done · Claude · V430 penaltı evreleri.
 - T-609 · done · Claude · V429 skor çeşitliliği ve ESPN alt/üst.

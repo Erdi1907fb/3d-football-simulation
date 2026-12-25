@@ -1,3 +1,7 @@
+## V432 · Claude
+
+T-612. Goal celebrations last about 8.5 s (visitors 6.6 s) and fade under the next attack or a whistle. Single-match films: visitors' goals use the far-end cheer after a short silence (`crowd.away`, `awayEnd`). Multi-match films: lighter far-end cheer for away goals, scorer names up to seven matches.
+
 ## V431 · Claude
 
 T-611. Penalty wording TR/EN, earlier penalty camera, club-name casing, light rim for crests that vanish on dark panels (baked into 19 shipped files, `litCrest` at runtime for the rest).
