@@ -138,7 +138,12 @@
       return Math.max(end,start+(last-from)*minuteDuration+1.65,start+(stop-from)*minuteDuration+1.2);
     }
     const tHT = closePeriod(tGame,0,split,finished?0:addedFirst);
-    const tH2 = tHT + Math.max(single&&spec.singleView==='pressure'?1.85:1.1, T_HT / SP), tReg2 = tH2 + 45 * minuteDuration;
+    // Half time and full time light up every shot so far; the pause is only as long as that needs.
+    const MAP={wait:.62,hold:1.35,span:n=>clamp(.07*n,.55,1.5)};
+    const mapped=single&&spec.singleView==='pressure'&&!preds[0].story.summaryOnly&&(!finished||(preds[0].story.shots||[]).length>0);
+    const shotsUntil=m=>finished?(preds[0].story.shots||[]).filter(s=>eventTick(s)<=m).length:m<=split?12:24;
+    const mapLength=count=>count?MAP.wait+MAP.span(count)+MAP.hold:0;
+    const tH2 = tHT + Math.max(single&&spec.singleView==='pressure'?1.85:1.1, T_HT / SP, mapped?mapLength(shotsUntil(split))+.25:0), tReg2 = tH2 + 45 * minuteDuration;
     const tRegEnd = closePeriod(tH2,split,regulationEnd,finished||sharedEnd?0:addedSecond);
     const tExtra = extra ? tRegEnd + Math.max(1.5,1.65/SP) : tRegEnd;
     const tExtraHalf = extra ? closePeriod(tExtra,regulationEnd,extraSplit) : tExtra;
@@ -147,7 +152,8 @@
     const tPens = tPlayEnd + (hasShootout ? 1.5 : 0);
     const kickPace = Math.max(.85,1.15/SP);
     const tFT = tPens + shootout.length*kickPace;
-    const boardEnd=tFT+Math.max(1.7,T_FT/SP);
+    const fullMap=mapped&&!hasShootout;
+    const boardEnd=tFT+Math.max(1.7,T_FT/SP,fullMap?mapLength(shotsUntil(lastMinute))+1.05:0);
     function finishInfo(p){
       const after=p.story.post;
       if(!after)return null;
@@ -293,6 +299,34 @@
       ? tExtra + (mm-regulationEnd)*minuteDuration : tExtraSecond+(mm-extraSplit)*minuteDuration)
       : mm <= split ? tGame + mm * minuteDuration : tH2 + (mm - split) * minuteDuration;
     const isBreak = t => t >= tHT && t < tH2;
+    /* A board of matches: every match stops in its own added time and its score locks there. Matches that end
+     * together lock one after another, a tenth of a second apart. Locks are silent; the one full-time whistle belongs
+     * to the last match (user decision). */
+    const locks=preds.map((p,i)=>{
+      const own=Math.max(finished?p.story.graphEnd??regulationEnd:p.story.endMinute||regulationEnd,0,...[...p.story.goals,...(p.story.events||[])].map(tick).filter(m=>m<=regulationEnd));
+      const last=Math.max(0,...p.story.goals.map(g=>timeOf(tick(g))));
+      return {i,own,at:own>=regulationEnd-1e-6?tRegEnd:Math.min(tRegEnd-.12,Math.max(timeOf(own),last+.95))};
+    });
+    for(const at of new Set(locks.map(l=>l.at)))locks.filter(l=>l.at===at).forEach((l,k)=>{l.at+=k*.11});
+    const lockAt=i=>single?tFT:locks[i].at;
+    /* The stamp that lands between the two scores, and the frame that snaps shut around them. */
+    function lockStamp(ctx,t,i,{x,y,w,h,frame,palette}){
+      const age=t-lockAt(i);if(single||age<0)return;
+      const p=preds[i],k=clamp(age/.2,0,1),e=k*k*(3-2*k),hit=Math.max(0,1-(age-.2)/.5),post=p.story.post;
+      const txt=post?.shootout?.length||post?.shootoutScore?.length===2||post?.extraTime?(tr?'UZ':'ET'):tr?'MS':'FT';
+      if(frame){
+        const grow=26*(1-e);
+        ctx.save();ctx.globalAlpha*=e;rr(ctx,frame.x-grow,frame.y-grow,frame.w+2*grow,frame.h+2*grow,frame.r+grow*.5);
+        ctx.strokeStyle=palette.accent;ctx.lineWidth=3+3*(k<1?0:hit);ctx.shadowColor=palette.accent;ctx.shadowBlur=k<1?0:22*hit;ctx.stroke();ctx.restore();
+      }
+      ctx.save();ctx.translate(x,y);ctx.scale(2.5-1.5*e,2.5-1.5*e);ctx.globalAlpha*=clamp(age/.08,0,1);
+      rr(ctx,-w/2,-h/2,w,h,Math.min(9,h*.3));ctx.shadowColor='rgba(3,8,20,.8)';ctx.shadowBlur=8;ctx.fillStyle=palette.accent;ctx.fill();ctx.shadowBlur=0;
+      if(k>=1&&hit>0){ctx.fillStyle='rgba(255,255,255,'+.75*hit+')';ctx.fill()}
+      ctx.font=font(h*.86);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#071022';ctx.fillText(txt,0,h*.05);
+      ctx.restore();
+    }
+    // The row takes the knock of the stamp.
+    const knock=(t,i)=>{const a=t-lockAt(i)-.2;return single||a<0||a>.45?0:5*Math.exp(-a*9)*Math.sin(a*55)};
     function matchClock(t) {
       const m = minuteAt(t);
       const firstAdded = addedFirst && t >= tReg1 && t < tHT;
@@ -578,11 +612,11 @@
     const glowOf=age=>age<0?0:age<.5?1:Math.max(0,1-(age-.5)/.45);
     function row(ctx, t, i, y = y0 + i * (defaultRowH + gap), rowH = defaultRowH, palette = th) {
       const p = preds[i], m = p.match, th = palette;
-      if (rowH >= 290 && !p.story.summaryOnly) return tallRow(ctx, t, p, y, rowH, th);
+      if (rowH >= 290 && !p.story.summaryOnly) return tallRow(ctx, t, p, y, rowH, th, i);
       const kin = 1;
       if (kin <= 0) return;
       ctx.save();
-      ctx.translate((1 - kin) * 700, 0); ctx.globalAlpha = clamp(kin * 1.4, 0, 1);
+      ctx.translate((1 - kin) * 700, knock(t, i)); ctx.globalAlpha = clamp(kin * 1.4, 0, 1);
       const minute = minuteAt(t), sc = p.story.summaryOnly ? p.score : t < tGame ? [0, 0] : P.scoreAt(p.story, minute + 1e-7);
       // Goal flash on the row
       let flash = 0;
@@ -596,8 +630,12 @@
       const bw = Math.min(82, rowH * 0.36), bh = Math.min(92, rowH * 0.38);
       const crestX = 82 + Math.max(0, cr - 30), nameX = crestX + cr + 16, scoreX = 486 - momentumShift;
       const nameWidth = Math.min(318, scoreX - bw * (momentumShift || bw > 62 ? 1.22 : 1) / 2 - 12 - nameX);
-      const lines = [[m.home, y + rowH * 0.3, 0], [m.away, y + rowH * 0.72, 1]];
-      const ft = t >= tFT, win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+      // At the end of the match both halves of the row move apart, so the stamp has a place of its own between the scores.
+      const part = single ? 0 : ease((t - lockAt(i) - .02) / .17), stampH = clamp(rowH * .18, 20, 34), middle = y + rowH * .51;
+      const tileH = bh * (1 - .14 * part), apart = stampH / 2 + Math.max(4, rowH * .032) + tileH / 2;
+      const place = (from, dir) => from + (middle + dir * apart - from) * part;
+      const lines = [[m.home, place(y + rowH * 0.3, -1), 0], [m.away, place(y + rowH * 0.72, 1), 1]];
+      const ft = t >= lockAt(i), win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
       for (const [name, ly, side] of lines) {
         crest(ctx, name, crestX, ly, cr, side ? th.away : th.home);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -616,9 +654,11 @@
         }
         const age = Math.min(9, ...p.story.goals.filter(g => g.side === side && t >= timeOf(tick(g))).map(g => t - timeOf(tick(g))));
         const lost = ft && win !== -1 && win !== side;
-        flapScore(ctx, { x: scoreX, y: ly + 1, w: bw, h: bh, r: 8, size: ss, value: sc[side], age, flash: th.accent,
+        flapScore(ctx, { x: scoreX, y: ly + 1, w: bw, h: tileH, r: 8, size: ss, value: sc[side], age, flash: th.accent,
           fill: ft && win === side ? '#ffffff' : 'rgba(255,255,255,.9)', ink: lost ? 'rgba(10,14,28,.55)' : '#0a0e1c' });
       }
+      if (!p.story.summaryOnly) lockStamp(ctx, t, i, { x: scoreX, y: middle + 1, w: Math.max(36, Math.min(bw, stampH * 1.75)), h: stampH, palette: th,
+        frame: { x: scoreX - bw / 2 - 4, y: middle + 1 - apart - tileH / 2 - 3.5, w: bw + 8, h: 2 * apart + tileH + 7, r: 11 } });
       // Momentum chart
       const cx0 = 530 - momentumShift, cx1 = 1022, cw = cx1 - cx0, cy = y + rowH / 2, hh = rowH * 0.34;
       if(p.story.summaryOnly){
@@ -632,7 +672,7 @@
       const upto = t < tGame ? 0 : Math.min(minute, p.story.graphEnd ?? lastMinute);
       pulse(ctx, p.story.momentum, upto, xAt, cx0, cw, cy, hh, themeColors);
       // Live edge
-      if (t >= tGame && t < tFT) { const ex = xAt(upto); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(ex - 1, cy - hh - 4, 2, hh * 2 + 8); }
+      if (t >= tGame && t < lockAt(i)) { const ex = xAt(upto); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(ex - 1, cy - hh - 4, 2, hh * 2 + 8); }
       // Goal markers on the chart edge (home on top, away below)
       const br = Math.max(8, Math.min(13, rowH * 0.085));
       for (const g of p.story.goals) {
@@ -659,13 +699,13 @@
     }
 
     /* One to four matches: a scoreboard on top, scorers under it, and the momentum chart across the full width. */
-    function tallRow(ctx, t, p, y, h, th) {
+    function tallRow(ctx, t, p, y, h, th, i) {
       const m = p.match, minute = minuteAt(t), sc = t < tGame ? [0, 0] : P.scoreAt(p.story, minute + 1e-7);
-      const size = clamp((h - 290) / 420, 0, 1), ft = t >= tFT, win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+      const size = clamp((h - 290) / 420, 0, 1), ft = t >= lockAt(i), win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
       const goals = p.story.goals.filter(g => t >= timeOf(tick(g)));
       const since = side => Math.min(9, ...goals.filter(g => side == null || g.side === side).map(g => t - timeOf(tick(g))));
       const flash = glowOf(since());
-      ctx.save();
+      ctx.save(); ctx.translate(0, knock(t, i));
       rr(ctx, 40, y, 1000, h, 26); ctx.fillStyle = 'rgba(255,255,255,' + (.065 + flash * .15) + ')'; ctx.fill();
       ctx.strokeStyle = flash ? hexA(th.accent, .4 + .6 * flash) : 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = th.accent; rr(ctx, 40, y + h * .12, 6, h * .76, 3); ctx.fill();
@@ -685,6 +725,8 @@
         flapScore(ctx, { x: bx, y: cy, w: bw, h: bh, r: 10, size: 72 + 50 * size, value: sc[side], age: since(side), flash: th.accent,
           fill: ft && win === side ? '#fff' : 'rgba(255,255,255,.9)', ink: lost ? 'rgba(10,14,28,.55)' : '#0a0e1c' });
       }
+      lockStamp(ctx, t, i, { x: mid, y: cy + bh / 2 + 15 + 5 * size, w: 54 + 32 * size, h: 32 + 14 * size, palette: th,
+        frame: { x: mid - bw - 18, y: cy - bh / 2 - 6, w: 2 * bw + 36, h: bh + 12, r: 14 } });
       // Scorers, when there is room for them
       let chartTop = y + headH + 18;
       const lines = Math.max(0, ...[0, 1].map(side => p.story.goals.filter(g => g.side === side).length));
@@ -700,7 +742,7 @@
           for (const g of list) { const who = String(g.scorer?.name || g.scorer || (tr ? 'Gol' : 'Goal')).replace(/^(\S\. )+/, ''); byName.set(who, [...(byName.get(who) || []), eventMinute(g.min, g.added)]); }
           const line = [...byName].map(([who, mins]) => who + ' ' + mins.join(' ')).join('  ·  ');
           ctx.fillStyle = '#e3eaf4'; ctx.textAlign = side ? 'right' : 'left';
-          ctx.fillText(fit(ctx, line, 440, h > 480 ? 32 : 28, 17, '600'), side ? 1006 : 80, yy);
+          ctx.fillText(fit(ctx, line, 424, h > 480 ? 32 : 28, 17, '600'), side ? 1006 : 80, yy);
         }
         chartTop += h > 480 ? 40 : 34;
       } else if (rows && named) {
@@ -727,7 +769,7 @@
       }
       const upto = t < tGame ? 0 : Math.min(minute, p.story.graphEnd ?? lastMinute);
       pulse(ctx, p.story.momentum, upto, xAt, x0, x1 - x0, base, hh, themeColors);
-      if (t >= tGame && t < tFT) { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(xAt(upto) - 1, chartTop, 2, bottomY - chartTop); }
+      if (t >= tGame && t < lockAt(i)) { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(xAt(upto) - 1, chartTop, 2, bottomY - chartTop); }
       const br = 14 + 5 * size, ih = 22 + 7 * size, taken = [[], []];
       for (const g of p.story.goals) taken[g.side].push(xAt(tick(g)));
       for (const g of goals) {
@@ -1334,7 +1376,7 @@
         if(final){
           const x=u*48,y=v*16,i=Math.min(47,Math.floor(x)),j=Math.min(15,Math.floor(y));
           const lerp=row=>row[i]+(row[i+1]-row[i])*(x-i);
-          return lerp(heat[j])*(1-y+j)+lerp(heat[j+1])*(y-j);
+          return (lerp(heat[j])*(1-y+j)+lerp(heat[j+1])*(y-j))*(1-(fx.level||0));
         }
         const spring=waves.length?bounce(u,v):0;
         // A broad lifting front travels with the attacking side. Keep the top edge below the labels.
@@ -1412,7 +1454,18 @@
       const party=hold&&!hold.miss?hold.age-hold.impact:review?.allowed?review.age-decisionAt:-1;
       const scoredBy=hold?.miss?null:hold?.goal||(review?.allowed?story.goals.find(g=>g.side===review.side&&tick(g)===review.tick):null);
       const partySide=hold?.side??review?.side??0;
-      const open=hold?ease(hold.age/.45)*(1-ease((hold.age-hold.length+.35)/.35)):0;
+      const attackOpen=hold?ease(hold.age/.45)*(1-ease((hold.age-hold.length+.35)/.35)):0;
+      // The period's shots, lit up after the whistle.
+      const mapAt=mapped&&t>=tHT&&t<tH2?tHT:fullMap&&t>=tFT?tFT:null;
+      let map=null;
+      if(mapAt!=null){
+        const list=shots3D.filter(s=>s.tick<=(mapAt===tHT?split:lastMinute)+1e-6);
+        if(list.length)map={age:t-mapAt,list,span:MAP.span(list.length),leave:t>=tFT?0:ease((t-(tH2-.28))/.28),full:t>=tFT,
+          best:list.reduce((a,b)=>(b.xg||0)>(a.xg||0)?b:a)};
+      }
+      // The pitch grows for the lights and gives the numbers below their place back.
+      const mapOpen=map?ease((map.age-.38)/.34)*(1-ease((t-(map.full?tFT+mapLength(map.list.length):tH2-.36))/.32)):0;
+      const open=Math.max(attackOpen,mapOpen);
       const teamInk=statColors[partySide].core;
       const mm=building||provisional?Math.max(0,(review?review.tick:tick(hold.goal))-.0001):clock+1e-7;
       const score=[...(story.summaryOnly?preds[0].score:P.scoreAt(story,mm))],shown=incidents3D.filter(e=>tick(e)<=mm);
@@ -1561,10 +1614,21 @@
       const deep=pitchScale;
       const lift=492+(17+17*push)*open-496*deep;
       c.translate(0,lift+(612-589*deep-lift)*close);c.scale(1,deep);
-      drawPitch(c,t,power,flat,final,{waves,calm:close,overlay:(point,edge)=>attackLayer(c,{point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
+      drawPitch(c,t,power,flat,final,{waves,calm:close,level:.7*mapOpen,overlay:(point,edge)=>attackLayer(c,{map,point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
         squash:zoom/deep,zoom,text,close})});
       c.restore();
-      if(!spot)text(tag,44,448,17,muted,'left',242);
+      const lit=map?map.list.filter((s,i)=>map.age>=MAP.wait+map.span*(map.list.length>1?i/(map.list.length-1):0)):[];
+      const swap=map?ease((map.age-.45)/.25)*(1-map.leave):0;
+      if(map&&swap>0){
+        // Each side's count stands above the goal it shot at, in its own colour.
+        c.save();c.globalAlpha=swap;
+        for(const k of [0,1]){
+          const x=k?44:628,count=lit.filter(s=>s.side===k).length,word=tr?' ŞUT':count===1?' SHOT':' SHOTS';
+          text(upName(spec.localizedNames?.[names[k]]||names[k])+'  '+count+word,x,448,18,statColors[k].number,k?'left':'right',285);
+        }
+        c.restore();
+      }
+      if(!spot&&(!map||map.age<.45)){c.save();c.globalAlpha=map?1-ease((map.age-.3)/.15):1;text(tag,44,448,17,muted,'left',242);c.restore()}
       const latest=shown.at(-1);
       const resultColor=pending?'#ffdc79':review?.allowed?mint:'#ff7581';
       if(review){
@@ -1577,7 +1641,7 @@
       }else if(liveShots.length){
         const s=liveShots.at(-1),what={save:en('KURTARIŞ','SAVED'),block:en('ŞUT BLOKLANDI','BLOCKED'),post:en('DİREK','OFF THE POST'),miss:en('ŞUT DIŞARI','OFF TARGET')}[s.type]||en('ŞUT','SHOT');
         text([fullName(s.side,s.player),what].filter(Boolean).join(' · '),628,448,18,statColors[s.side].number,'right',325);
-      }else text(final?en('MAÇ SONU','FULL TIME'):flat?'':t<tHT?en('1. YARI','1ST HALF'):extra&&t>=tRegEnd?en('UZATMALAR','EXTRA TIME'):en('2. YARI','2ND HALF'),628,448,17,muted,'right');
+      }else if(swap<=0)text(final?en('MAÇ SONU','FULL TIME'):flat?'':t<tHT?en('1. YARI','1ST HALF'):extra&&t>=tRegEnd?en('UZATMALAR','EXTRA TIME'):en('2. YARI','2ND HALF'),628,448,17,muted,'right');
       c.translate(0,-43);
       if(review&&review.age>=.85){
         box(44,508,584,177,'#040a17aa');box(115,503,442,144,'#09162a',11);box(134,503,404,3,resultColor);
@@ -1595,6 +1659,12 @@
         text(pending?en('İNCELENİYOR','CHECKING'):review.allowed?en('GOL ONAYLANDI','GOAL CONFIRMED'):en('GOL İPTAL','GOAL DISALLOWED'),252,568,32,ink,'left',292);
         text(stamp(review)+'  '+(review.player||names[review.side]),252,603,21,muted,'left',290);
         box(144,626,383*clamp((review.age-.85)/(decisionAt-.85),0,1),3,resultColor);
+      }else if(map){
+        // The whistle's own sign first, then the lights go down behind it.
+        const a=ease(map.age/.16)*(1-ease((map.age-.42)/.24));
+        if(a>0){c.save();c.globalAlpha=a;box(174,552,324,62,'#081426f5',9);text(map.full?en('MAÇ SONU','FULL TIME'):en('İLK YARI SONU','HALF TIME'),336,583,30,mint,'center',304);c.restore()}
+        if(swap>0&&!(final&&decisions[0])){c.save();c.globalAlpha=swap;const label=map.full?en('MAÇIN ŞUTLARI','ALL SHOTS'):en('İLK YARININ ŞUTLARI','FIRST-HALF SHOTS');c.font=font(17);const w=c.measureText(label).width+22;box(336-w/2,528,w,24,'#081426f0',6);text(label,336,540.5,17,mint,'center',w-10);c.restore()}
+        if(final&&decisions[0]){box(86,604,500,49,'#081426e8',6);text(decisions[0].line,336,628,21,ink,'center',470)}
       }else if(flat){
         box(174,552,324,62,'#081426f5',9);
         text(t>=tExtraHalf&&extra?en('UZATMA DEVRE ARASI','EXTRA TIME INTERVAL'):en('İLK YARI SONU','HALF TIME'),336,583,30,mint,'center',304);
@@ -1828,8 +1898,57 @@
       }
       c.globalAlpha=1;
     }
+    /* Half time and full time: the lights go down and every shot of the period comes back on, one after another, with a
+     * beam to where it went. Size is the quality of the chance; the best one of the period is named. */
+    function shotMap(c,{map,at,upright,dot,text}){
+      const {age,list,span,leave}=map,night=ease(age/.5)*(1-leave),n=list.length;
+      if(age<.5)for(const s of list){dot(s,.8*(1-ease(age/.35)))}
+      c.save();
+      c.beginPath();for(let i=0;i<=40;i++)c.lineTo(...at(i/40,0));for(let i=40;i>=0;i--)c.lineTo(...at(i/40,1));c.closePath();
+      c.fillStyle='rgba(4,9,24,'+.74*night+')';c.fill();
+      const best=map.best,born=i=>MAP.wait+span*(n>1?i/(n-1):0);
+      const items=list.map((s,i)=>({s,a:age-born(i)})).filter(x=>x.a>=0);
+      for(const {s,a} of items){
+        const [u,v]=flip(s.side,s.x,s.y),goal=s.type==='goal',blocked=s.type==='block';
+        const end=blocked?[u+(s.side?-.05:.05),v]:flip(s.side,1.004,clamp(s.gy??.5,.36,.64)),glow=statColors[s.side].number;
+        const beam=(goal?.95:.16)+(goal?.05:.75)*Math.exp(-a*3.4),k=ease(a/.22);
+        const p0=at(u,v),p1=at(u+(end[0]-u)*k,v+(end[1]-v)*k,blocked?0:8*(s.gz??.3)*k);
+        c.globalCompositeOperation='lighter';c.lineCap='round';
+        for(const [w,q] of goal?[[9,.18],[4.5,.35],[1.8,1]]:[[6,.16],[1.6,.8]]){
+          c.beginPath();c.moveTo(...p0);c.lineTo(...p1);c.strokeStyle=hexA(glow,beam*q*(1-leave));c.lineWidth=w;c.stroke();
+        }
+        c.globalCompositeOperation='source-over';
+      }
+      for(const {s,a} of [...items].sort((x,y)=>(x.s.type==='goal')-(y.s.type==='goal')||(x.s.xg||0)-(y.s.xg||0))){
+        const [u,v]=flip(s.side,s.x,s.y),[x,y]=at(u,v),goal=s.type==='goal',on=goal||s.type==='save'||s.type==='post',glow=statColors[s.side].number;
+        const r=3+7.5*Math.sqrt(s.xg||.04),pop=back(a/.3),halo=r*(2.5+2.2*Math.exp(-a*4.5))+(goal?6:0),light=(.5+.5*Math.exp(-a*4)+.07*Math.sin(a*5+x))*(1-leave);
+        upright(x,y,()=>{
+          c.globalCompositeOperation='lighter';
+          const g=c.createRadialGradient(0,0,0,0,0,halo);g.addColorStop(0,hexA(glow,clamp(light,0,1)));g.addColorStop(.45,hexA(glow,.32*light));g.addColorStop(1,hexA(glow,0));
+          c.fillStyle=g;c.beginPath();c.arc(0,0,halo,0,7);c.fill();c.globalCompositeOperation='source-over';
+          c.globalAlpha=1-leave*.2;c.scale(pop,pop);
+          if(goal)ball(c,0,0,r+2.5,'#fff',.28+Math.min(1,a)*.5);
+          else{c.beginPath();c.arc(0,0,r,0,7);c.fillStyle=on?glow:'rgba(5,12,28,.72)';c.fill();c.strokeStyle=on?'#fff':glow;c.lineWidth=on?1.3:1.7;c.stroke()}
+          if(a<.4&&!goal){c.globalAlpha=1-a/.4;c.fillStyle='#fff';c.beginPath();c.arc(0,0,r*.8,0,7);c.fill()}
+          c.globalAlpha=1;
+        });
+      }
+      const told=age-MAP.wait-span-.12;
+      if(best&&told>0&&leave<1){
+        const [u,v]=flip(best.side,best.x,best.y),[x,y]=at(u,v),r=3+7.5*Math.sqrt(best.xg||.04),a=ease(told/.25)*(1-leave);
+        upright(x,y,()=>{
+          for(const w of [0,.5]){const z=((told*.95+w)%1);c.beginPath();c.arc(0,0,r+3+20*z,0,7);c.strokeStyle='rgba(255,221,130,'+(1-z)*a+')';c.lineWidth=2.4;c.stroke()}
+          const name=fullName(best.side,best.player);
+          if(!name)return;
+          const label=(best.type==='goal'?'':tr?'En net: ':'Best chance: ')+name;
+          c.font=font(17);const w=Math.min(210,c.measureText(label).width+16),low=v<.36,shift=clamp(0,50-x+w/2,622-x-w/2);
+          c.globalAlpha=a;rr(c,shift-w/2,low?r+9:-r-31,w,22,5);c.fillStyle='#ffdd82';c.fill();text(label,shift,low?r+20.5:-r-19.5,17,'#0a1530','center',w-12);c.globalAlpha=1;
+        });
+      }
+      c.restore();
+    }
     /* Everything that lives on the moving surface: attack flow, shots, the ball and both nets. */
-    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0}){
+    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0,map=null}){
       const GH=9+5*close; // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
@@ -1871,7 +1990,8 @@
         });
       };
       const flying=new Set(liveShots);
-      for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28*(1-close):final?1:.8);
+      if(map)shotMap(c,{map,at,upright,dot,text});
+      else for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28*(1-close):final?1:.8);
       const trail=(pts,from,to,width,col)=>{
         c.lineCap='round';
         for(let i=from;i<to;i++){const q=(i-from+1)/(to-from);c.beginPath();c.moveTo(...pts[i]);c.lineTo(...pts[i+1]);
@@ -2000,8 +2120,33 @@
       for(const c of audio)if(c.kind==='goal'&&!c.shootout&&c.side===1&&!neutralGround(preds[c.row||0]?.match))c.away=true;
       if(single)for(const g of audio)if(g.kind==='goal'&&!g.shootout&&!strikes.includes(g.t)&&!pauses.some(e=>e.type==='var'&&g.t===e.start+decisionAt))strikes.push(g.t);
       // Crowd level for the single-match soundtrack: it follows the pressure and holds its breath before a goal.
+      /* A home crowd loses patience when its team has been pinned back for minutes: faint whistles under the bed.
+       * Never with a comfortable lead, never on neutral ground, and always gone before the next attack is shown. */
+      const restless=[];
+      if(single&&!neutralGround(preds[0]?.match)&&preds[0].story.momentum?.length){
+        const st=preds[0].story,mean=(m,w)=>{let sum=0;for(let i=0;i<w;i++)sum+=pressureAt(st.momentum,Math.max(0,m-i));return sum/w};
+        let open=null;const spells=[];
+        for(let m=5;m<=regulationEnd;m+=.5){
+          const half=m<=split?0:1,early=m-(half?split:0)<5,[h,a]=P.scoreAt(st,m);
+          const calm=st.goals.some(g=>g.side===0&&m-tick(g)>=0&&m-tick(g)<7);
+          const cold=!early&&!calm&&h-a<2&&mean(m,5)<(h<a?-.36:-.44);
+          if(cold&&!open)open={half,from:m,to:m,low:0};
+          if(open&&(open.half!==half||(!cold&&mean(m,3)>-.22)||calm)){spells.push(open);open=null}
+          else if(open){open.to=m;open.low=Math.min(open.low,mean(m,5));open.behind=h<a}
+        }
+        if(open)spells.push(open);
+        for(const e of spells){
+          // Freeze frames cut a spell in pieces; the longest quiet stretch carries the whistles.
+          const from=timeOf(e.from),to=Math.min(timeOf(e.to)+.6,e.half?tRegEnd:tHT);
+          const cuts=stops.filter(x=>x.at>from-.01&&x.at<to).map(x=>x.at),edges=[from,...cuts,to];
+          let pick=null;
+          for(let i=1;i<edges.length;i++){const a=shift(edges[i-1]+1e-6),b=shift(edges[i]-1e-6);if(!pick||b-a>pick[1]-pick[0])pick=[a,b]}
+          if(pick&&pick[1]-pick[0]>=1.7)restless.push({t:pick[0],end:Math.min(pick[1],pick[0]+5.2),level:clamp(-e.low,.36,.8)+(e.behind?.12:0),min:e.from});
+        }
+        restless.sort((a,b)=>b.level-a.level).splice(3);restless.sort((a,b)=>a.t-b.t);
+      }
       const visitors=new Set(audio.filter(c=>c.kind==='goal'&&c.away).map(c=>c.t));
-      const crowd=single?{step:.1,hush:strikes.sort((a,b)=>a-b),away:strikes.filter(t=>visitors.has(t)),misses,level:Array.from({length:Math.ceil(length*10)+1},(_,i)=>{
+      const crowd=single?{step:.1,restless,hush:strikes.sort((a,b)=>a-b),away:strikes.filter(t=>visitors.has(t)),misses,level:Array.from({length:Math.ceil(length*10)+1},(_,i)=>{
         const time=i/10,[t,e]=position(time);
         if(t<tGame)return .25;
         if(e?.type==='var')return e.age<decisionAt?.12:e.allowed?.8:.3;
@@ -2107,7 +2252,7 @@
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
     if(single&&preds[0].story.summaryOnly)return {duration:5,draw,drawCover,cues:[],intensity:()=>0,matchClock:()=>tr?"MS":"FT",addedTime:[0,0],sections:{intro:[0,0],game:[0,0],halfTime:[0,0],ft:[0,5]},speed:SP,theme:th};
-    return looped(withReviews({ duration, endings, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th }));
+    return looped(withReviews({ duration, endings, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], locks: single?null:locks.map(l=>l.at), sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th }));
   }
 
   return { createShow, W, H };

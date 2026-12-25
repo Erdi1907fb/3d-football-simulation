@@ -1,3 +1,11 @@
+## [2026-12-25] Claude · TASLAK (V432 üstü, yayınlanmadı) — Huzursuz tribün, şut haritası, kilitlenen skor
+
+- **Durum:** Yalnızca çalışma dalında. Kullanıcı örnek videolara bakıp onay verecek; onaydan önce `main`'e alma, sürüm yükseltme.
+- **Huzursuz tribün (tek maç):** `predict-video.js` `restless` → `predict-audio.js` `restlessSpells`. Deplasman 5+ dk bastırınca VAR yuh kaydı kısık ve uzaktan çalar. Ev sahibi 2+ farkla öndeyse, tarafsız sahada, gol sevincinde yok; en çok 3 kez.
+- **Şut haritası (tek maç):** Devre ve maç sonu düdüğünden sonra `shotMap`: saha kararır, şutlar sırayla yanar, en net pozisyonun adı çıkar. Şut verisi yoksa ya da seri penaltı varsa eski ekran kalır.
+- **Kilitlenen skor (çoklu):** Her maç kendi uzatma dakikasında `lockAt(i)` ile kilitlenir, iki rakamın arasına MS damgası girer (rakamlara değmez). Kullanıcı kararı: maç başına ses yok, tek son düdük son maç bitince.
+- Test: v420–v432 geçti; `v428` devre yazısını artık devrenin başında arıyor. Yayına alınırsa `tests/v433.cjs` yazılmalı.
+
 ## [2026-12-25] Claude · V432 — Deplasman golü sesi, 7 maça kadar golcü adı
 
 - **Deplasman golü (kullanıcı onayı, tek maç):** atak ve heyecan sesi iki takımda aynıdır, sonuç önceden belli olmaz. Top çizgiyi geçince kayıt kesilir, 0,4 sn sessizlik, sonra kaçırma kaydının (`PULSE_AUDIO.miss`) 2,45. saniyesinden sonrası, yani karşı tribünün sevinci uzaktan duyulur (`awayEnd`, seviye `LEVEL.away`). Destek sesi daha yavaş döner. İşaret: cue `away:true` ve `crowd.away`.
