@@ -90,6 +90,15 @@
     swell.gain.setValueAtTime(0.0001, from); swell.gain.linearRampToValueAtTime(1, Math.min(stop, from + 1.1));
     rest.connect(swell); swell.connect(far[0]); rest.start(from, AWAY.tail); rest.stop(stop);
   }
+  function restlessSpells(spec, shots, boos = []) {
+    if (!spec.boo || !spec.crowd?.restless) return [];
+    return spec.crowd.restless.map(r => {
+      const limit = [...shots.filter(w => w.at > r.t).map(w => w.start + .5), ...boos.filter(w => w.end > r.t).map(w => w.start), ...(spec.cues || []).filter(c => /^whistle/.test(c.kind) && c.t > r.t).map(c => c.t)];
+      // After a home goal the cheer comes first; after an away goal the whistles may start over the distant end.
+      const from = Math.max(r.t, ...shots.filter(w => w.at <= r.t && w.end > r.t).map(w => w.away ? w.at + 3.4 : w.end - .8));
+      return { start: from, end: Math.min(r.end, ...limit), level: r.level, min: r.min };
+    }).filter(r => r.end - r.start >= 1.4);
+  }
   // The ball being struck: a short soft thump with a little leather click.
   function ballStrike(ctx, out, t) {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(58, t + .09);
@@ -122,7 +131,7 @@
     master.connect(comp); comp.connect(ctx.destination);
     // Supporters bed. The recording is dark and boxy, so it is opened up instead of being low-passed:
     // rumble and the 300 Hz boom come down, voices and air come up. The loop seam is cross-faded.
-    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1, boo: 0.6, away: .72, awayBoard: .5 };
+    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1, boo: 0.6, away: .72, awayBoard: .5, restless: .4 };
     // Single match: one real recording carries the whole goal (murmur, build-up, held breath, roar).
     const shots = spec.crowd && spec.anticipation ? goalWindows(spec) : [];
     // The protest after a disallowed goal; it makes way when the next attack builds up.
@@ -130,6 +139,9 @@
       const next = shots.find(w => w.at > c.t && w.start < c.t + spec.boo.duration);
       return { start: c.t, end: Math.min(dur, c.t + spec.boo.duration, next ? Math.max(c.t + 1.2, next.start + .4) : Infinity) };
     }) : [];
+    /* Home supporters losing patience: the same stand as after a VAR call, but far quieter, from across the ground,
+     * rising slowly. It steps aside for the build-up of an attack, a protest and every whistle. */
+    const murmurs = restlessSpells(spec, shots, boos);
     if (spec.ambient) {
       const src = ctx.createBufferSource(); src.buffer = seamless(ctx, spec.ambient); src.loop = true;
       const tone = [['highpass', 85, 0, .7], ['peaking', 290, -5, .9], ['peaking', 1700, 3.5, .7], ['highshelf', 3000, 8, 0], ['lowpass', 10500, 0, .5]].map(([type, f, gain, q]) => {
@@ -152,6 +164,7 @@
           // After an away goal the home end needs a moment longer, over a stunned murmur.
           for (const w of shots) if (t > w.start && t < w.end) v *= Math.max(w.away && t > w.at ? .1 : 0, 1 - (t - w.start) / .7, 1 - (w.end - t) / (w.away ? 2.6 : 1.7));
           for (const w of boos) if (t > w.start && t < w.end) v *= Math.max(0, 1 - (t - w.start) / .3, 1 - (w.end - t) / 1.2);
+          for (const w of murmurs) if (t > w.start && t < w.end) v *= 1 - .38 * Math.min(1, (t - w.start) / .8, (w.end - t) / .8);
           if (!shots.length && hush.some(h => t > h - 0.501 && t < h - 0.001)) v = 0.004;
           g.gain.linearRampToValueAtTime(Math.max(0.0001, v), t);
         }
@@ -159,6 +172,19 @@
       tone.reduce((from, n) => (from.connect(n), n), src).connect(g); g.connect(master); src.start(0);
     }
     for (const w of shots) { goalRecording(ctx, master, spec, w); if (w.away) awayEnd(ctx, master, spec, w.at + AWAY.gap, w.end, LEVEL.away); }
+    for (const w of murmurs) {
+      const total = w.end - w.start, piece = spec.boo.duration, lap = .7, g = ctx.createGain(), peak = LEVEL.restless * w.level;
+      const far = [['highpass', 260], ['lowpass', 5200]].map(([type, f]) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = .6; return n; });
+      g.gain.setValueAtTime(0.0001, w.start); g.gain.linearRampToValueAtTime(peak, w.start + Math.min(1.1, total * .45));
+      g.gain.setValueAtTime(peak, w.end - Math.min(.9, total * .35)); g.gain.linearRampToValueAtTime(0.0001, w.end);
+      far[0].connect(far[1]); far[1].connect(g); g.connect(master);
+      for (let at = w.start; at < w.end - .2; at += piece - lap) {
+        const src = ctx.createBufferSource(), join = ctx.createGain(), last = Math.min(w.end, at + piece); src.buffer = spec.boo;
+        join.gain.setValueAtTime(at > w.start ? 0.0001 : 1, at); if (at > w.start) join.gain.linearRampToValueAtTime(1, at + lap);
+        if (last < w.end) { join.gain.setValueAtTime(1, last - lap); join.gain.linearRampToValueAtTime(0.0001, last); }
+        src.connect(join); join.connect(far[0]); src.start(at); src.stop(last);
+      }
+    }
     const stops=(spec.cues||[]).filter(c=>c.shootout||c.kind==='whistleHalf'||c.kind==='whistleFull'||c.kind==='whistleFoul').map(c=>c.t);
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
@@ -220,5 +246,5 @@
     }
     return ctx.startRendering();
   }
-  return { render, RATE, ROAR, AWAY, goalWindows };
+  return { render, RATE, ROAR, AWAY, goalWindows, restlessSpells };
 });

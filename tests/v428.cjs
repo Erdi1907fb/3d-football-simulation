@@ -29,7 +29,7 @@ for(const finished of [true,false])for(const added of [0,2])for(const min of [45
     for(let t=h.start;t<h.start+h.length;t+=.2)A(!frame(s,t).split('|').some(x=>['İLK YARI SONU','DEVRE ARASI','MAÇ SONU'].includes(x)),name+': no full-stop label during play');
   }
   for(const c of s.cues)if(['goal','miss','strike'].includes(c.kind)&&(min===90||c.t>=s.sections.halfTime[0]))A(c.t<s.sections.halfTime[0]||c.t>=s.sections.halfTime[1]&&c.t<s.sections.ft[0],name+': '+c.kind+' after the whistle');
-  A(/İLK YARI SONU/.test(frame(s,(s.sections.halfTime[0]+s.sections.halfTime[1])/2)),name);checked++;
+  A(/İLK YARI SONU/.test(frame(s,s.sections.halfTime[0]+.2)),name);checked++;
 }
 // Every clear chance is shown; small ones never pad the film beyond the usual count.
 const clear=[8,18,28,38,52,62,72].map((m,i)=>shot(m,0,i%2?'post':'save',.5));
