@@ -2,7 +2,8 @@
  * the default supporters bed (PULSE_AUDIO.ambient) under the whole video and the goal cheer (PULSE_AUDIO.goal) on every
  * goal, at a calm studio level. V421: single matches play one real recording around each goal (crowd-goal.mp3);
  * plus the site's referee whistles (kick-off, half time, full time). V426 (user request):
- * the site's near-miss reaction after a big chance and a stand booing after a goal is ruled out by VAR. */
+ * the site's near-miss reaction after a big chance and a stand booing after a goal is ruled out by VAR.
+ * V432 (user request): when the visitors score, the home crowd falls silent and only the far away end is heard. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Next90PredictAudio = factory();
@@ -12,23 +13,25 @@
   /* crowd-goal.mp3: silence, murmur from 0.6 s, build-up from 2 s, the crowd erupts at 4.1 s. That moment is
    * always placed on the frame where the ball crosses the line. */
   const ROAR = 4.1, CHEER = 5.6;
+  /* The near-miss recording goes on with the other end celebrating a goal (from 2.45 s to its end). */
+  const AWAY = { from: 2.45, gap: .4, length: 3.45 };
   function goalWindows(spec) {
     const stops = spec.cues.filter(c => /^whistle(Half|Full|Foul)$/.test(c.kind)).map(c => c.t).sort((a, b) => a - b);
     // Missed chances use the same build-up and held breath, but the recording leaves before its roar.
-    const full = [...spec.crowd.hush.map(at => ({ at })), ...(spec.crowd.misses || []).map(at => ({ at, miss: true }))].sort((a, b) => a.at - b.at), windows = [];
-    for (const [i, { at, miss }] of full.entries()) {
+    const full = [...spec.crowd.hush.map(at => ({ at, away: !!spec.miss && !!(spec.crowd.away || []).includes(at) })), ...(spec.crowd.misses || []).map(at => ({ at, miss: true }))].sort((a, b) => a.at - b.at), windows = [];
+    for (const [i, { at, miss, away }] of full.entries()) {
       const before = windows[i - 1];
       // Goals in quick succession: the first one keeps its cheer, the next enters later in the recording.
       const start = Math.max(0, at - ROAR, before ? Math.min(at - .25, before.at + 1.9) : 0);
       const stop = stops.find(t => t > at + .05) ?? Infinity;
-      let end = Math.min(spec.duration, at + (miss ? 2.3 : CHEER), spec.anticipation.duration - ROAR + at);
+      let end = Math.min(spec.duration, at + (miss ? 2.3 : away ? AWAY.gap + AWAY.length + .9 : CHEER), away ? Infinity : spec.anticipation.duration - ROAR + at);
       if (stop < end) end = Math.max(at + .3, stop + .25);
       if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35);
-      windows.push(miss ? { at, start, end, miss } : { at, start, end });
+      windows.push(miss ? { at, start, end, miss } : away ? { at, start, end, away } : { at, start, end });
     }
     return windows;
   }
-  function goalRecording(ctx, out, spec, { at, start, end, miss }) {
+  function goalRecording(ctx, out, spec, { at, start, end, miss, away }) {
     const src = ctx.createBufferSource(); src.buffer = spec.anticipation;
     const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.5;
     const strike = Math.max(start + .1, at - .45), quiet = at - start < 1;
@@ -40,7 +43,7 @@
     // Held breath while the shot is in the air: quieter and muffled, never digital silence.
     g.gain.setValueAtTime(curve.length ? curve.at(-1)[1] : quiet ? .5 : 1.3, strike);
     g.gain.linearRampToValueAtTime(.22, strike + (at - strike) * .55);
-    if (miss) {
+    if (miss || away) {
       const cut = Math.min(end, at + .02);
       g.gain.setValueAtTime(.22, Math.max(strike + .01, cut - .1)); g.gain.linearRampToValueAtTime(0.0001, cut);
       fl.frequency.setValueAtTime(12000, start); fl.frequency.setValueAtTime(12000, strike);
@@ -57,6 +60,25 @@
     fl.frequency.setValueAtTime(900, at - .03); fl.frequency.exponentialRampToValueAtTime(14000, at + .1);
     src.connect(fl); fl.connect(g); g.connect(out);
     src.start(start, Math.max(0, ROAR - (at - start))); src.stop(end);
+  }
+  /* The visitors' supporters: a small group at the far end. The recording keeps its level, but arrives from one side,
+   * without the closeness of the low end and with the echo of an otherwise quiet ground. */
+  function awayEnd(ctx, out, spec, at, end, level) {
+    const stop = Math.min(end, at + AWAY.length, at + spec.miss.duration - AWAY.from), span = stop - at;
+    if (span <= .3) return;
+    const node = (type, f, gain = 0, q = .7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.gain.value = gain; n.Q.value = q; return n; };
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = spec.miss;
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(level, at + .28);
+    g.gain.setValueAtTime(level, stop - Math.min(1.3, span * .45)); g.gain.linearRampToValueAtTime(0.0001, stop);
+    const far = [node('highpass', 210), node('peaking', 1300, 2.5, .8), node('lowpass', 4800, 0, .5)];
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan) pan.pan.value = .38;
+    const chain = [src, ...far, g, ...(pan ? [pan] : [])]; chain.reduce((a, b) => (a.connect(b), b));
+    const last = chain.at(-1); last.connect(out);
+    let seed = 11; const len = Math.ceil(RATE * 1.1), ir = ctx.createBuffer(2, len, RATE);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = Math.ceil(RATE * .035); i < len; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 1073741823.5 - 1) * Math.exp(-i / (RATE * .26)); } }
+    const room = ctx.createConvolver(), wet = ctx.createGain(); room.buffer = ir; wet.gain.value = .42;
+    g.connect(room); room.connect(wet); wet.connect(out);
+    src.start(at, AWAY.from); src.stop(stop);
   }
   // The ball being struck: a short soft thump with a little leather click.
   function ballStrike(ctx, out, t) {
@@ -90,7 +112,7 @@
     master.connect(comp); comp.connect(ctx.destination);
     // Supporters bed. The recording is dark and boxy, so it is opened up instead of being low-passed:
     // rumble and the 300 Hz boom come down, voices and air come up. The loop seam is cross-faded.
-    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1, boo: 0.6 };
+    const JOIN = .5, LEVEL = { bed: 0.2, goal: 0.34, miss: 1.1, boo: 0.6, away: .72, awayBoard: .5 };
     // Single match: one real recording carries the whole goal (murmur, build-up, held breath, roar).
     const shots = spec.crowd && spec.anticipation ? goalWindows(spec) : [];
     // The protest after a disallowed goal; it makes way when the next attack builds up.
@@ -117,7 +139,8 @@
           // The film ends at the level it starts with, so a repeat has no hole in the sound.
           const rim = Math.min(t / 1.2, t > end ? Math.max(0, (dur - t) / (dur - end)) : 1);
           if (rim < 1) v = LEVEL.bed * JOIN * (1 - rim) + v * rim;
-          for (const w of shots) if (t > w.start && t < w.end) v *= Math.max(0, 1 - (t - w.start) / .7, 1 - (w.end - t) / 1.7);
+          // After an away goal the home end needs a moment longer, over a stunned murmur.
+          for (const w of shots) if (t > w.start && t < w.end) v *= Math.max(w.away && t > w.at ? .1 : 0, 1 - (t - w.start) / .7, 1 - (w.end - t) / (w.away ? 2.6 : 1.7));
           for (const w of boos) if (t > w.start && t < w.end) v *= Math.max(0, 1 - (t - w.start) / .3, 1 - (w.end - t) / 1.2);
           if (!shots.length && hush.some(h => t > h - 0.501 && t < h - 0.001)) v = 0.004;
           g.gain.linearRampToValueAtTime(Math.max(0.0001, v), t);
@@ -125,19 +148,22 @@
       }
       tone.reduce((from, n) => (from.connect(n), n), src).connect(g); g.connect(master); src.start(0);
     }
-    for (const w of shots) goalRecording(ctx, master, spec, w);
+    for (const w of shots) { goalRecording(ctx, master, spec, w); if (w.away) awayEnd(ctx, master, spec, w.at + AWAY.gap, w.end, LEVEL.away); }
     const stops=(spec.cues||[]).filter(c=>c.shootout||c.kind==='whistleHalf'||c.kind==='whistleFull'||c.kind==='whistleFoul').map(c=>c.t);
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
         // The site's goal cheer, softened: gentle attack, low-passed, faded out after ~3 s.
         if (!spec.goal) continue;
-        const own = shots.some(w => Math.abs(w.at - c.t) < 1e-6);
+        const shot = shots.find(w => Math.abs(w.at - c.t) < 1e-6), own = !!shot;
+        if (shot?.away) continue;
         const src = ctx.createBufferSource(); src.buffer = spec.goal;
         const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 5200; fl.Q.value = 0.5;
         const nextStop=Math.min(Infinity,...stops.filter(t=>t>c.t));
         const end=Math.min(dur,c.t+3.4,c.t+spec.goal.duration,nextStop-.12);
         if(end<=c.t)continue;
+        // Several grounds on one board: no silence to play with, only the smaller, distant cheer.
+        if(c.away&&spec.miss){awayEnd(ctx,master,spec,c.t,end,LEVEL.awayBoard);continue}
         // Under the real roar the site's own cheer is only a second layer.
         const span=end-c.t,g=ctx.createGain(),peak=own?LEVEL.goal*.5:LEVEL.goal;
         g.gain.setValueAtTime(0,c.t);
@@ -167,7 +193,7 @@
         if (shots.length) ballStrike(ctx, master, c.t);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
-        if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }
+        if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = c.restart ? .38 : 0.8; src.connect(g); g.connect(master); src.start(c.t); }
         else {
           const reps = c.kind === 'whistleFull' ? 3 : c.kind === 'whistleHalf' ? 2 : 1;
           for (let k = 0; k < reps; k++) {
@@ -183,5 +209,5 @@
     }
     return ctx.startRendering();
   }
-  return { render, RATE, ROAR, goalWindows };
+  return { render, RATE, ROAR, AWAY, goalWindows };
 });

@@ -520,7 +520,7 @@
           if(override)return {...prediction,score:override,story,edited:true,original:prediction};
           const current = { ...forecast, score:{home:replay.targetScore[0],away:replay.targetScore[1]},
             expectedGoals:replay.expectedGoals, probabilities:replay.probabilities || forecast?.probabilities };
-          const p = P.predict({ ...match, round:replay.fixture?.videoRound, stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
+          const p = P.predict({ ...match, round:replay.fixture?.videoRound, ...(replay.fixture?.neutral === true ? { neutral:true } : {}), stats:{...match.stats, forecast:current} }, odds[String(match.id)], story);
           return { ...p, replaySynced:true, replaySource:source };
         } catch (e) { return { ...prediction, replayFailure:e.message }; }
       }));

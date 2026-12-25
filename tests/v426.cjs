@@ -47,12 +47,12 @@ s=film({chances:[{min:70,side:1,player:'Icardi',pattern:'through',xg:.4,type:'po
 A(s.chances.some(c=>c.player==='Icardi'&&c.label==='DİREKTEN DÖNDÜ'&&c.side===1));
 // Loop: the last frame is the opening frame.
 s=film({});A.equal(s.loop,.7);A.equal(frame(s,s.duration),frame(s,0));A(frame(s,s.duration-s.loop).includes('MS'));
-// Several matches: flap shows the old number first; the scorer leaves after two seconds and only up to six matches.
+// Several matches: flap shows the old number first; the scorer leaves after two seconds and only up to seven matches (V432).
 const many=(n,layout='multi')=>V.createShow({lang:'tr',layout,finished:true,preds:Array.from({length:n},(_,i)=>({match:{id:'m'+i,home:'H'+i,away:'W'+i,league:{id:'tr.1',name:'Süper Lig'}},score:[1,0],
  story:{goals:i?[]:[{min:54,added:0,side:0,kind:'open',scorer:'Muriqi'}],events:[],reviews:[],momentum:[[0,0],[90,.2]],points:[[1,.1]],endMinute:90,added:[0,0]}}))});
 for(const n of [5,6,7,10])for(const layout of ['multi','mixed']){
   const m=many(n,layout),g=m.cues.find(c=>c.kind==='goal').t;
-  A.equal(frame(m,g+.8).includes("54′ Muriqi"),n<=6,n+' '+layout);A(!frame(m,g+2.05).includes('Muriqi'));A(!m.cues.some(c=>c.kind==='miss'));
+  A.equal(frame(m,g+.8).includes("54′ Muriqi"),n<=7,n+' '+layout);A(!frame(m,g+2.05).includes('Muriqi'));A(!m.cues.some(c=>c.kind==='miss'));
 }
 // Captions: a match without momentum data still gets the full text, both clubs and five tags.
 const src=fs.readFileSync(__dirname+'/../assets/predict-ui.js','utf8');
