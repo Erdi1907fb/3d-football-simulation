@@ -319,7 +319,9 @@
         ctx.save();ctx.globalAlpha*=e;rr(ctx,frame.x-grow,frame.y-grow,frame.w+2*grow,frame.h+2*grow,frame.r+grow*.5);
         ctx.strokeStyle=palette.accent;ctx.lineWidth=3+3*(k<1?0:hit);ctx.shadowColor=palette.accent;ctx.shadowBlur=k<1?0:22*hit;ctx.stroke();ctx.restore();
       }
-      ctx.save();ctx.translate(x,y);ctx.scale(2.5-1.5*e,2.5-1.5*e);ctx.globalAlpha*=clamp(age/.08,0,1);
+      // It grows with the gap that opens for it, so it is never on top of a number, not even while landing.
+      const grown=ease((age-.02)/.17)*(1+.1*Math.sin(Math.PI*clamp((age-.19)/.22,0,1)));if(grown<.02)return;
+      ctx.save();ctx.translate(x,y);ctx.scale(grown,grown);
       rr(ctx,-w/2,-h/2,w,h,Math.min(9,h*.3));ctx.shadowColor='rgba(3,8,20,.8)';ctx.shadowBlur=8;ctx.fillStyle=palette.accent;ctx.fill();ctx.shadowBlur=0;
       if(k>=1&&hit>0){ctx.fillStyle='rgba(255,255,255,'+.75*hit+')';ctx.fill()}
       ctx.font=font(h*.86);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#071022';ctx.fillText(txt,0,h*.05);
