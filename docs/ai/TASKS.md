@@ -1,3 +1,4 @@
+- T-614 · done · Claude · V434 gol sevinci eski sürede (ev ve deplasman).
 - T-613 · done · Claude · V433 huzursuz tribün, şut haritası, kilitlenen skor.
 - T-612 · done · Claude · V432 deplasman golü sesi, uzun gol sevinci, 7 maçta golcü adı.
 - T-611 · done · Claude · V431 penaltı yazıları ve düzeltmeler.

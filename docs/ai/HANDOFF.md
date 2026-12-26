@@ -1,3 +1,10 @@
+## [2026-12-26] Claude · V434 — Gol sevinci eski sürede
+
+- **Kullanıcı kararı:** V431 ve V433'ü yan yana dinledi, eski süreyi seçti. `predict-audio.js` `CHEER` 8,5 → 5,6 sn; sönme 3,4. saniyede başlar. Yeni atak ve düdük davranışı da V431'deki gibi. Kendiliğinden uzatma.
+- **Deplasman golü:** yeni uzak tribün sesi (V432) kaldı, süresi ev sahibiyle aynı (0,4 sn sessizlik + 5,2 sn).
+- **Çoklu maç:** gol sesi yine 3,4 sn; deplasman golünde uzak sevinç aynı sürede.
+- **Kontrol:** 123 gerçek golün pencere süreleri V431 ile birebir aynı; `tests/v432.cjs` süreyi sabitler. Diğer her şey V433 ile aynı, tahmin motoru değişmedi.
+
 ## [2026-12-26] Claude · V433 — Huzursuz tribün, şut haritası, kilitlenen skor
 
 - **Onay:** Kullanıcı iki örnek videoyu görüp hepsini onayladı.

@@ -1,3 +1,7 @@
+## V434 · Claude
+
+T-614. Goal celebrations are back to their length before V432 (5.6 s windows, fading from 3.4 s) for both sides; the visitors keep their own far-end sound. Boards: 3.4 s again.
+
 ## V433 · Claude
 
 T-613. Single-match films: faint home whistles while the visitors pin the home side back (`crowd.restless`), and the shot map after the half-time and full-time whistles (`shotMap`). Boards: every match locks in its own stoppage minute with an MS stamp between the scores (`show.locks`), one full-time whistle with the last match.

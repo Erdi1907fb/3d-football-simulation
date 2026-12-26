@@ -29,11 +29,9 @@ for(const layout of ['multi','mixed'])for(const n of [2,7,10]){
 const miss={duration:6},anticipation={duration:93},w=S.goalWindows({duration:80,cues:show.cues,miss,anticipation,crowd:show.crowd});
 A.equal(w.filter(x=>x.away).length,1);
 const [home,away]=[w[0],w.find(x=>x.away)];
-// Celebrations last (user request): about eight seconds, and never chopped off by the next attack or a whistle.
-for(const x of [home,away])A(x.end-x.at>=5.4,'length '+(x.end-x.at));
-{const lone=single([goal(20,0)]),n=single([goal(20,0)],{neutral:true}),far=single([goal(20,1)]);
- for(const [f,least] of [[lone,8.4],[n,8.4],[far,7.9]]){const [x]=S.goalWindows({duration:f.duration,cues:f.cues,miss,anticipation:{duration:13},crowd:f.crowd});A(x.end-x.at>=least,least+' '+(x.end-x.at))}
- const late=single([goal(90,0)]),[x]=S.goalWindows({duration:late.duration,cues:late.cues,miss,anticipation:{duration:13},crowd:late.crowd});A(x.end>=late.cues.find(c=>c.kind==='whistleFull').t+1)}
-A(Math.abs((away.at-away.start)-(home.at-home.start))<.3&&away.end>away.at+S.AWAY.gap+S.AWAY.length-1e-6);
+// V434 (user decision, by ear): celebrations keep the length they had before V432, for both sides.
+{for(const f of [single([goal(20,0)]),single([goal(20,1)]),single([goal(20,0)],{neutral:true})]){const [x]=S.goalWindows({duration:f.duration,cues:f.cues,miss,anticipation,crowd:f.crowd});A(Math.abs(x.end-x.at-5.6)<.01,'length '+(x.end-x.at))}
+ const late=single([goal(90,0)]),[y]=S.goalWindows({duration:late.duration,cues:late.cues,miss,anticipation,crowd:late.crowd});A(y.end<=Math.max(y.at+5.6,late.cues.find(c=>c.kind==='whistleFull').t+.25)+1e-6)}
+A(Math.abs((away.at-away.start)-(home.at-home.start))<.3&&S.AWAY.gap+S.AWAY.length<=5.6+1e-6);
 A(S.goalWindows({duration:80,cues:show.cues,anticipation,crowd:show.crowd}).every(x=>!x.away));
 console.log('V432 away goals OK');

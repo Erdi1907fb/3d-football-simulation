@@ -1,3 +1,7 @@
+## V434 · Claude
+
+- Celebration length: the user compared V431 and V433 by ear and chose the old, shorter one for home and away goals. Do not lengthen it again unasked. The V432 notes about 8.5 s are superseded.
+
 ## V433 · Claude
 
 - Locks on a board are silent; only the last match gets the final whistle (user decision, several whistles in a row were noise).
