@@ -1,3 +1,7 @@
+## V433 · Claude
+
+T-613. Single-match films: faint home whistles while the visitors pin the home side back (`crowd.restless`), and the shot map after the half-time and full-time whistles (`shotMap`). Boards: every match locks in its own stoppage minute with an MS stamp between the scores (`show.locks`), one full-time whistle with the last match.
+
 ## V432 · Claude
 
 T-612. Goal celebrations last about 8.5 s (visitors 6.6 s) and fade under the next attack or a whistle. Single-match films: visitors' goals use the far-end cheer after a short silence (`crowd.away`, `awayEnd`). Multi-match films: lighter far-end cheer for away goals, scorer names up to seven matches.

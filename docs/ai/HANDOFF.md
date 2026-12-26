@@ -1,10 +1,11 @@
-## [2026-12-25] Claude · TASLAK (V432 üstü, yayınlanmadı) — Huzursuz tribün, şut haritası, kilitlenen skor
+## [2026-12-26] Claude · V433 — Huzursuz tribün, şut haritası, kilitlenen skor
 
-- **Durum:** Yalnızca çalışma dalında. Kullanıcı örnek videolara bakıp onay verecek; onaydan önce `main`'e alma, sürüm yükseltme.
-- **Huzursuz tribün (tek maç):** `predict-video.js` `restless` → `predict-audio.js` `restlessSpells`. Deplasman 5+ dk bastırınca VAR yuh kaydı kısık ve uzaktan çalar. Ev sahibi 2+ farkla öndeyse, tarafsız sahada, gol sevincinde yok; en çok 3 kez.
-- **Şut haritası (tek maç):** Devre ve maç sonu düdüğünden sonra `shotMap`: saha kararır, şutlar sırayla yanar, en net pozisyonun adı çıkar. Şut verisi yoksa ya da seri penaltı varsa eski ekran kalır.
-- **Kilitlenen skor (çoklu):** Her maç kendi uzatma dakikasında `lockAt(i)` ile kilitlenir, iki rakamın arasına MS damgası girer (rakamlara değmez). Kullanıcı kararı: maç başına ses yok, tek son düdük son maç bitince.
-- Test: v420–v432 geçti; `v428` devre yazısını artık devrenin başında arıyor. Yayına alınırsa `tests/v433.cjs` yazılmalı.
+- **Onay:** Kullanıcı iki örnek videoyu görüp hepsini onayladı.
+- **Huzursuz tribün (tek maç):** `predict-video.js` `restless` → `predict-audio.js` `restlessSpells`. Deplasman 5+ dk bastırınca VAR yuh kaydı kısık ve uzaktan çalar (`LEVEL.restless`). Ev sahibi 2+ farkla öndeyken, tarafsız sahada, golden sonraki 7 dakikada ve gol sevincinin üstünde yok; en çok 3 kez.
+- **Şut haritası (tek maç):** devre ve maç sonu düdüğünden sonra `shotMap`: önce "İLK YARI SONU"/"MAÇ SONU" yazısı, sonra saha kararır, şutlar sırayla yanar, takımların şut sayısı artar, en net pozisyonun oyuncusu yazar (xG yazılmaz). Başlığın iki yanında isabetli şut sayısı var (kullanıcı isteği; dolu nokta = isabetli, direk dolu değildir). Işıklar bitince şut ve isabetli sayıları alttaki resmî istatistikle aynı kaynaktan gelir: kaynak listeleri 52 maçın 14'ünde 1-2 farklıydı. İngilizcesi aynı düzende (`FULL-MATCH SHOTS`, `ON TARGET`). Saha geçici büyür (`mapOpen`), sonda istatistikler geri gelir. Şut verisi yoksa ya da seri penaltı varsa eski ekran kalır.
+- **Kilitlenen skor (çoklu):** her maç kendi uzatma dakikasında kilitlenir (`lockAt(i)`, `show.locks`), son golünden önce asla. MS damgası iki rakam aralanınca aradaki boşlukta büyür. Maç başına ses yok, tek son düdük son maçla birlikte.
+- **Tahmin motoru:** `SE_VERSION` değişmedi; yayımlanmış skorlar aynı kalır.
+- **Kontrol:** `tests/v433.cjs`; `tests/v428.cjs` devre yazısını artık devrenin başında arar. Ses seviyeleri ölçüldü; kullanıcı sesli örnekleri onayladı.
 
 ## [2026-12-25] Claude · V432 — Deplasman golü sesi, 7 maça kadar golcü adı
 

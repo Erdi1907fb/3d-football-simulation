@@ -1,3 +1,7 @@
+## V433 · Claude
+
+T-613. Restless home crowd, shot map at half time and full time, and score locks on boards with several matches. Includes V427 to V432.
+
 ## V432 · Claude
 
 T-612. Longer goal celebrations, away-goal sound, scorer names for up to seven matches, readable Liga Portugal mark in 11v11 broadcasts, ten stale or environment-bound tests repaired.
