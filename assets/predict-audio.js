@@ -100,10 +100,12 @@
     }).filter(r => r.end - r.start >= 1.4);
   }
   // The ball being struck: a short soft thump with a little leather click.
-  function ballStrike(ctx, out, t) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(58, t + .09);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.5, t + .004); g.gain.exponentialRampToValueAtTime(0.0001, t + .17);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + .18);
+  // `heavy`: the two badges meeting at the start, a deeper and longer thud than a boot on the ball.
+  function ballStrike(ctx, out, t, heavy = false) {
+    const long = heavy ? .42 : .17;
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(heavy ? 120 : 165, t); o.frequency.exponentialRampToValueAtTime(heavy ? 42 : 58, t + (heavy ? .2 : .09));
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(heavy ? .8 : .5, t + .004); g.gain.exponentialRampToValueAtTime(0.0001, t + long);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + long + .01);
     const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.ceil(RATE * .03), RATE), d = b.getChannelData(0);
     let seed = 7; for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 1073741823.5 - 1) * Math.exp(-i / (RATE * .005)); }
     const f = ctx.createBiquadFilter(), ng = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .7; ng.gain.value = .3;
@@ -227,6 +229,8 @@
         src.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (c.kind === 'strike') {
         if (shots.length) ballStrike(ctx, master, c.t);
+      } else if (c.kind === 'clash') {
+        ballStrike(ctx, master, c.t, true);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
         if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }

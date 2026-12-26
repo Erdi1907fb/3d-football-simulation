@@ -1370,6 +1370,8 @@
       const total=goalHolds.reduce((n,h)=>n+h.build+h.strike,0),scale=Math.min(1,(18+2.2*Math.max(0,goalHolds.filter(h=>h.miss).length-2)+3.4*goalHolds.filter(h=>h.penalty).length)/Math.max(total,.01));
       for(const h of goalHolds){h.build*=scale;h.impact=h.build+h.strike;h.length=h.impact+h.after}
     }
+    // The badges meet exactly on the kick-off whistle, so the opening adds no time.
+    const CLASH={hit:tGame,stop:tGame+.045,end:tGame+.6};
     const heat=Array.from({length:17},()=>new Float32Array(49));
     if(pressureView){
       // With no shot coordinates, show time-integrated pressure by depth only.
@@ -1403,7 +1405,10 @@
         return sum;
       };
       const edge=v=>(flat||final) ? .5 :clamp(.5+.387*power+(.064-.034*Math.abs(power))*Math.sin(v*6+t*2.7)+.025*Math.cos(v*10-t*2),.055,.945);
-      function height(u,v){
+      // The corner flags hold the far corners down, so a wave never lifts them into the labels above.
+      const pin=(u,v)=>v>=.5?1:1-.68*(1-2*v)*Math.exp(-((Math.min(u,1-u)/.075)**2));
+      const height=(u,v)=>raised(u,v)*pin(u,v);
+      function raised(u,v){
         if(flat)return 0;
         if(final){
           const x=u*48,y=v*16,i=Math.min(47,Math.floor(x)),j=Math.min(15,Math.floor(y));
@@ -1499,6 +1504,7 @@
       const mapOpen=map?ease((map.age-.38)/.34)*(1-ease((t-(map.full?tFT+mapLength(map.list.length):tH2-.36))/.32)):0;
       const open=Math.max(attackOpen,mapOpen);
       const teamInk=statColors[partySide].core;
+      const clash=!cover&&!story.summaryOnly&&t<CLASH.end&&!state?t:null;
       const mm=building||provisional?Math.max(0,(review?review.tick:tick(hold.goal))-.0001):clock+1e-7;
       const score=[...(story.summaryOnly?preds[0].score:P.scoreAt(story,mm))],shown=incidents3D.filter(e=>tick(e)<=mm);
       if(provisional){score[provisional.side]++;shown.push({...provisional,type:'goal'})}
@@ -1531,6 +1537,7 @@
       });
       if(cover)profileInset(c);
       c.save();c.scale(1.5,1.5);c.translate(0,24);
+      if(clash>=CLASH.hit){const a=clash-CLASH.hit,q=8*Math.exp(-a*9);c.translate(q*Math.sin(a*70),q*.7*Math.cos(a*58))}
       const glow=c.createRadialGradient(312,202,8,312,202,470);
       glow.addColorStop(0,hexA(th.accent,.22));glow.addColorStop(1,hexA(th.accent,0));
       box(0,0,720,690,glow);
@@ -1549,7 +1556,7 @@
       box(44,183,584,1,rule);
       for(const k of [0,1]){
         const x=k?514:158,[fill,edge]=kits[k];
-        crest(c,names[k],x,225,34,fill);
+        if(clash==null)crest(c,names[k],x,225,34,fill);
         text(upName(spec.localizedNames?.[names[k]]||names[k]),x,277,24,ink,'center',204);
         box(x-57,293,57,4,fill);box(x,293,57,4,edge);
         const jump=party>=0&&k===partySide?.62*Math.exp(-party*2.6)*(1+.35*Math.cos(party*13)):0;
@@ -1640,14 +1647,14 @@
       const zoom=1+(close?1.75:.42)*push,pitchScale=.755+.52*open+.72*close;
       c.save();
       if(open>0){c.beginPath();c.rect(34,458+22*close,604,302-26*close);c.clip();box(34,480,604,276,'rgba(4,9,20,'+.9*open+')',12)}
-      const anchor=partySide?0:672;
+      const anchor=partySide?-18:690;
       const kick=party>=0&&hold?7*Math.exp(-party*4.2):0;
       c.translate(kick*Math.sin(party*47),kick*.6*Math.cos(party*39));
       c.translate(anchor,0);c.scale(zoom,1);c.translate(-anchor,0);
       const deep=pitchScale;
       const lift=492+(17+17*push)*open-496*deep;
       c.translate(0,lift+(612-589*deep-lift)*close);c.scale(1,deep);
-      drawPitch(c,t,power,flat,final,{waves,calm:close,level:.7*mapOpen,overlay:(point,edge)=>attackLayer(c,{map,point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
+      drawPitch(c,t,power,flat,final,{waves,calm:close,level:.7*mapOpen,overlay:(point,edge)=>attackLayer(c,{map,open,point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
         squash:zoom/deep,zoom,text,close})});
       c.restore();
       const lit=map?map.list.filter((s,i)=>map.age>=MAP.wait+map.span*(map.list.length>1?i/(map.list.length-1):0)):[];
@@ -1810,6 +1817,70 @@
       if(spot)penaltyBanner(c,{hold,text,box,label,stamp,en});
       if(party>=0&&scoredBy&&hold)goalBanner(c,{party,side:partySide,goal:scoredBy,shot:hold?.attack?.shot,left:hold.length-hold.age,text,box,label,stamp,en});
       if(missed>=0)missBanner(c,{age:missed,hold,left:hold.length-hold.age,text,box,label,stamp,en});
+      c.restore();
+      if(clash!=null)crestClash(c,clash,names);
+    }
+    /* Opening: both badges charge in from the sides, collide on the kick-off whistle and spring back to their places. */
+    function crestClash(c,t,names){
+      const {hit,stop,end}=CLASH,cx=336,cy=332,big=92,a=t-hit;
+      c.save();c.scale(1.5,1.5);c.translate(0,24);
+      c.save();rr(c,34,182,604,282,16);c.clip();
+      c.fillStyle='rgba(4,8,20,'+.94*(1-ease((a-.16)/.36))+')';c.fillRect(34,182,604,282);
+      // Each side floods its half in the club colour until they meet.
+      for(const k of [0,1]){
+        const g=c.createLinearGradient(k?638:34,0,cx,0),v=(.22+.3*ease(t/hit))*(a<0?1:Math.exp(-a*5));
+        g.addColorStop(0,hexA(statColors[k].core,v));g.addColorStop(1,hexA(statColors[k].core,v*.12));
+        c.fillStyle=g;c.fillRect(k?cx:34,182,302,282);
+        // Speed lines behind the charging badge.
+        if(a<0){
+          c.lineCap='round';
+          for(let i=0;i<9;i++){
+            const y=cy-84+i*21,q=((i*.618)%1),x=(k?cx+40+q*250:cx-40-q*250)+(k?1:-1)*(-t*260),long=(50+70*q)*ease(t/.2);
+            c.strokeStyle='rgba(255,255,255,'+(.1+.22*q)*clamp(t/.12,0,1)+')';c.lineWidth=1.4+1.6*q;
+            c.beginPath();c.moveTo(x,y);c.lineTo(x+(k?long:-long),y);c.stroke();
+          }
+        }
+      }
+      if(a>=0){
+        const f=c.createRadialGradient(cx,cy,0,cx,cy,330),v=.95*Math.exp(-a*8);
+        f.addColorStop(0,'rgba(255,255,255,'+v+')');f.addColorStop(.35,'rgba(255,232,170,'+.55*v+')');f.addColorStop(1,'rgba(255,200,110,0)');
+        c.fillStyle=f;c.fillRect(34,182,604,282);
+      }
+      c.restore();
+      const place=(k,time)=>{
+        const dir=k?1:-1,home=[k?514:158,225],touch=cx+dir*big*.74;
+        if(time<hit){
+          const w=.05*Math.sin(Math.PI*clamp(time/.13,0,1)),q=clamp((time-.09)/(hit-.09),0,1),e=q*q*(2.4*q-1.4+1)/2;
+          return {x:cx+dir*(238+w*300)+(touch-cx-dir*(238+w*300))*e,y:cy,r:big,turn:dir*(-.13*q),sx:1+.1*q,sy:1-.06*q};
+        }
+        if(time<stop)return {x:touch-dir*5,y:cy,r:big,turn:0,sx:.84,sy:1.1};
+        const q=clamp((time-stop)/(end-stop),0,1),e=back(q),settle=ease(q*1.1);
+        return {x:touch+(home[0]-touch)*e,y:cy+(home[1]-cy)*settle,r:big+(34-big)*ease(q*1.3),turn:dir*.16*Math.sin(Math.PI*q*2)*(1-q),sx:1-.16*Math.exp(-q*14),sy:1+.1*Math.exp(-q*14)};
+      };
+      const put=(k,s,alpha)=>{c.save();c.globalAlpha=alpha;c.translate(s.x,s.y);
+        if(alpha===1&&s.r>40){
+          // A soft light behind the badge keeps a red one readable on red.
+          const g=c.createRadialGradient(0,0,s.r*.2,0,0,s.r*1.35),v=.34*(s.r-34)/(big-34);
+          g.addColorStop(0,'rgba(255,255,255,'+v+')');g.addColorStop(.6,'rgba(255,255,255,'+v*.45+')');g.addColorStop(1,'rgba(255,255,255,0)');
+          c.fillStyle=g;c.fillRect(-s.r*1.4,-s.r*1.4,s.r*2.8,s.r*2.8);
+        }
+        c.rotate(s.turn);c.scale(s.sx,s.sy);crest(c,names[k],0,0,s.r,kits[k][0]);c.restore()};
+      c.save();rr(c,34,182,604,282,16);c.clip();
+      if(a<0&&t>.12)for(const k of [0,1])for(let i=4;i;i--)put(k,place(k,Math.max(0,t-i*.018)),.13*(1-i/6));
+      c.restore();
+      for(const k of [0,1])put(k,place(k,t),1);
+      if(a>=0){
+        c.save();rr(c,34,182,604,282,16);c.clip();
+        c.lineCap='round';
+        for(const w of [0,.07]){const z=clamp((a-w)/.42,0,1);if(z>0&&z<1){c.beginPath();c.ellipse(cx,cy,30+230*ease(z),30+150*ease(z),0,0,7);c.strokeStyle='rgba(255,240,205,'+.8*(1-z)+')';c.lineWidth=5*(1-z)+.6;c.stroke()}}
+        for(let i=0;i<64;i++){
+          const q=(i*i*.137+i*.271)%1,life=.28+.34*((i*.733)%1),z=a/life;if(z>=1)continue;
+          const turn=i*2.399,speed=260+640*q,go=(1-Math.exp(-a*4.5))/4.5,x=u=>cx+Math.cos(turn)*speed*u,y=u=>cy+Math.sin(turn)*speed*.72*u+190*u*u;
+          const tail=Math.max(0,go-.03-.02*q),col=i%4===0?'#ffffff':i%4===1?'#ffd166':i%4===2?statColors[0].number:statColors[1].number;
+          c.globalAlpha=1-z*z;c.strokeStyle=col;c.lineWidth=(3.4-1.6*q)*(1-.5*z);c.beginPath();c.moveTo(x(tail),y(tail));c.lineTo(x(go),y(go));c.stroke();
+        }
+        c.restore();
+      }
       c.restore();
     }
     /* Penalty: first the award, then the taker's name while the referee gets ready. */
@@ -1994,22 +2065,85 @@
       }
       c.restore();
     }
+    /* A goal net is a small sheet hanging between the bar and the ground. The ball pushes it out where it went in; the
+     * sheet then swings back past its place and settles. Lengths are pitch units, `out` points away from the field. */
+    const attackOpenOf=(hold,open)=>hold?open:0;
+    const NET={half:.054,rise:.075};
+    const netWide=(grown,close)=>1+.65*grown*(1-close);
+    const netDepth=grown=>7+5*grown;
+    const netPush=(party,grown)=>party<0?0:(5+8*grown)*(party<NET.rise?ease(party/NET.rise):Math.exp(-2.7*(party-NET.rise))*Math.cos(9.5*(party-NET.rise)));
+    // Along the sheet: s=0 at the bar, .28 at the back of the roof, 1 on the ground.
+    const netShape=s=>s<.28?[.6*s/.28,1-.06*s/.28]:[.6+.4*(s-.28)/.72,.94*(1-(s-.28)/.72)];
+    const netEntry=([v,z],wide=1)=>[clamp(.5+(v-.5)/(2*NET.half*wide),.1,.9),.28+.72*(1-clamp(z,.06,.9)/.94)];
+    function goalNet(c,{k,at,GH,squash,grown,party,entry,wide}){
+      const out=k?1:-1,D=netDepth(grown),amp=netPush(party,grown),[q0,s0]=netEntry(entry,wide),from=.5-NET.half*wide,span=2*NET.half*wide;
+      const knot=(q,s)=>{
+        const [d,h]=netShape(s),dq=q-q0,ds=s-s0,far=Math.hypot(dq*1.1,ds);
+        const hang=Math.sin(Math.PI*clamp(q,0,1))*.5+.5,held=Math.min(1,s/.16)*Math.min(1,(1-s)/.1+.25); // bar and ground hold their edges
+        let push=amp*Math.exp(-(dq*dq)/.075-(ds*ds)/.11)*held;
+        if(party>0)push+=(.6+.9*grown)*Math.exp(-2.1*party)*Math.sin(far*15-party*17)*clamp(party*9-far*2,0,1)*held*hang;
+        const [x,y]=at(k,from+span*q);
+        return [x+out*(D*d+push),y-GH*h*squash+.22*Math.abs(push)*(s<.4?1:0)];
+      };
+      const cols=grown>.02?11:5,rows=grown>.02?8:4;
+      const path=list=>{c.beginPath();for(const p of list)c.lineTo(...p)};
+      const lit=party>=0?Math.exp(-party*2.6):0;
+      c.save();c.lineJoin='round';c.lineCap='round';
+      const outline=[];
+      for(let i=0;i<=12;i++)outline.push(knot(0,i/12));for(let i=1;i<=12;i++)outline.push(knot(i/12,1));
+      for(let i=11;i>=0;i--)outline.push(knot(1,i/12));for(let i=11;i>0;i--)outline.push(knot(i/12,0));
+      path(outline);c.closePath();c.fillStyle='rgba(8,16,36,'+.3*grown+')';c.fill();c.fillStyle='rgba(255,255,255,'+(.16+.3*lit)+')';c.fill();
+      c.strokeStyle='rgba(255,255,255,'+(.55+.25*grown)+')';c.lineWidth=.6+.15*grown;
+      for(let i=0;i<=cols;i++){path(Array.from({length:13},(_,j)=>knot(i/cols,j/12)));c.stroke()}
+      for(let j=1;j<=rows;j++){path(Array.from({length:13},(_,i)=>knot(i/12,j/rows)));c.stroke()}
+      // Side walls, then the frame on top.
+      for(const q of [0,1]){
+        const [x,y]=at(k,from+span*q);
+        for(let j=1;j<4;j++){const [a,b]=knot(q,.28+.72*j/4);c.beginPath();c.moveTo(x,y-GH*squash*(1-j/4));c.lineTo(a,b);c.stroke()}
+      }
+      const a=at(k,from),b=at(k,from+span),h=GH*squash,shake=party>=0?1.1*Math.exp(-party*5)*Math.sin(party*52):0;
+      path([[a[0],a[1]],[a[0]+shake,a[1]-h],[b[0]+shake,b[1]-h],[b[0],b[1]]]);
+      c.strokeStyle='rgba(5,12,28,.75)';c.lineWidth=2+1.6*grown;c.stroke();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+      c.restore();
+    }
+    // The ball rides the bulge, then drops down the inside of the net.
+    function netBall(at,GH,side,party,entry,grown,wide){
+      const out=side?-1:1,D=netDepth(grown),[d]=netShape(netEntry(entry,wide)[1]),rise=clamp(party/NET.rise,0,1);
+      const fall=clamp((party-.16)/.34,0,1),bounce=party>.5?1.6*Math.abs(Math.sin((party-.5)*9))*Math.exp(-(party-.5)*5):0;
+      const deep=(D*d+Math.max(0,netPush(party,grown))*.9)*rise*(1-fall)+D*.72*fall;
+      return at((side?0:1)+out*(deep-3)/584,entry[0],GH*entry[1]*(1-fall*fall)+bounce);
+    }
+    /* Four corner flags, planted on the moving surface itself: the foot is always the corner of the pitch, the pole
+     * stays upright and the cloth flies in one wind that freshens with the pressure. */
+    function cornerFlags(c,{at,upright,t,power,alpha,close=0,far=1}){
+      const wind=.55+.45*Math.abs(power);
+      for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]]){
+        // The penalty camera moves in until the far corners leave the frame; their flags go with them, never cut in half.
+        // The shot map writes its numbers up there, so the far flags make room for them too.
+        const seen=alpha*(v?1:far*(1-ease(close*3.2)));if(seen<.02)continue;
+        const [x,y]=at(u,v),phase=t*7.5-u*2-v*3.1;
+        upright(x,y,()=>{
+          c.globalAlpha=seen;c.lineCap='round';c.lineJoin='round';
+          c.fillStyle='rgba(3,8,20,.45)';c.beginPath();c.ellipse(0,.4,3.6,1.3,0,0,7);c.fill();
+          for(const [w,col] of [[3.6,'#071324'],[1.7,'#ffffff']]){c.beginPath();c.moveTo(0,0);c.lineTo(0,-FLAG.pole);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+          const wave=i=>[i/6*FLAG.long*(.9+.1*wind),i/6*(1.1+1.5*wind)*Math.sin(phase-i*.95)*.75+i*(1-wind)*.5];
+          c.beginPath();
+          for(let i=0;i<=6;i++){const [a,b]=wave(i);c.lineTo(a,-FLAG.pole+b)}
+          for(let i=6;i>=0;i--){const [a,b]=wave(i);c.lineTo(a,-FLAG.pole+FLAG.high+b)}
+          c.closePath();c.strokeStyle='#071324';c.lineWidth=2;c.stroke();
+          const g=c.createLinearGradient(0,0,FLAG.long,0);for(let i=0;i<=6;i++)g.addColorStop(i/6,Math.cos(phase-i*.95)>0?'#ffe14d':'#ffb21f');
+          c.fillStyle=g;c.fill();c.globalAlpha=1;
+        });
+      }
+    }
+    const FLAG={pole:18,long:10,high:7};
     /* Everything that lives on the moving surface: attack flow, shots, the ball and both nets. */
-    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0,map=null}){
-      const GH=9+5*close; // goal height; taller when the camera is close to the box
+    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0,open=0,map=null}){
+      const grown=attackOpenOf(hold,open),wide=netWide(grown,close),GH=9+6*grown+6*grown*(1-close); // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
-      // Nets
-      for(const k of [0,1]){
-        const hit=party>=0&&partySide!==k,bulge=hit?9*Math.exp(-party*3.2)*Math.abs(Math.cos(party*11)):0,out=k?1:-1;
-        const [a,b]=[at(k,.446),at(k,.554)],h=GH*squash,deep=(7+bulge)*out;
-        c.lineJoin='round';
-        c.fillStyle=hit&&party<1.6?'rgba(255,255,255,.5)':'rgba(255,255,255,.18)';
-        c.beginPath();c.moveTo(a[0],a[1]-h);c.lineTo(a[0]+deep,a[1]-h*.35);c.lineTo(b[0]+deep,b[1]-h*.35);c.lineTo(b[0],b[1]-h);c.closePath();c.fill();
-        c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.6;
-        for(let i=0;i<=5;i++){const q=i/5,x=a[0]+(b[0]-a[0])*q,y=a[1]+(b[1]-a[1])*q;c.beginPath();c.moveTo(x,y-h);c.lineTo(x+deep,y-h*.35);c.lineTo(x+deep,y);c.stroke()}
-        c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0],a[1]-h);c.lineTo(b[0],b[1]-h);c.lineTo(b[0],b[1]);c.stroke();
-      }
+      for(const k of [0,1])goalNet(c,{k,at,GH:partySide!==k?GH:9,wide:partySide!==k?wide:1,squash,grown:partySide!==k?grown:0,party:partySide!==k?party:-1,entry:hold?.attack?[.5+(hold.attack.mouth[1]-.5)*wide,hold.attack.gz]:[.5,.3]});
+      if(!map)cornerFlags(c,{at,upright,t,power,alpha:1,close});
       // Attack flow: light runs with the pressing side, faster and brighter as it pushes on.
       const force=Math.abs(power);
       if(!flat&&!final&&party<0&&force>.12&&!close){
@@ -2037,7 +2171,7 @@
         });
       };
       const flying=new Set(liveShots);
-      if(map)shotMap(c,{map,at,upright,dot,text});
+      if(map){shotMap(c,{map,at,upright,dot,text});const night=ease(map.age/.5)*(1-map.leave);cornerFlags(c,{at,upright,t,power,alpha:1-.6*night,far:1-night})}
       else for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28*(1-close):final?1:.8);
       const trail=(pts,from,to,width,col)=>{
         c.lineCap='round';
@@ -2060,10 +2194,11 @@
       }
       if(hold&&!hold.attack&&party>=0){
         // No supplied position for this goal: only the ball in the net, nothing invented before it.
-        const [u,v]=[partySide?-.01:1.01,.5];c.globalAlpha=clamp(1-(party-.9)/.6,0,1);drawBall(at(u,v),6.8,hold.age*4);c.globalAlpha=1;
+        c.globalAlpha=clamp(1-(party-.9)/.6,0,1);drawBall(netBall(at,GH,partySide,party,[.5,.3],grown,wide),6.8,hold.age*4);c.globalAlpha=1;
       }
       if(!hold||!hold.attack)return;
-      const {path,mouth,gz}=hold.attack,n=path.length,legs=n-1,build=legs?hold.build:0;
+      // The goal is drawn larger during an attack; the end of the shot moves with its posts.
+      const {path,gz}=hold.attack,mouth=[hold.attack.mouth[0],.5+(hold.attack.mouth[1]-.5)*wide],n=path.length,legs=n-1,build=legs?hold.build:0;
       const shoot=hold.build,q=legs?clamp(hold.age/build,0,1)*legs:0,leg=Math.min(legs-1,Math.floor(q));
       const done=Math.max(party,missed),fade=done>=0?clamp(1-done/1.4,0,1)*.75:1;
       c.globalAlpha=fade;
@@ -2116,7 +2251,7 @@
         if(hold.attack.shot?.unknown)c.globalAlpha=1-ease((k-.35)/.6);
         const p=flight([last.u,last.v],[mouth[0]+(partySide?-.012:.012)*k,mouth[1]],gz,k*k*(3-2*k));
         if(party>=0){
-          const drop=Math.max(0,1-party*2.4);p[1]=at(mouth[0],mouth[1],GH*gz*drop)[1];
+          [p[0],p[1]]=netBall(at,GH,partySide,party,[mouth[1],gz],grown,wide);
           for(let i=0;i<16;i++){
             const a=i*2.399,far=(18+46*((i*.37)%1))*ease(party/.55),alpha=clamp(1-party/.75,0,1);
             upright(p[0]+Math.cos(a)*far,p[1]+Math.sin(a)*far*.7*squash,()=>{c.fillStyle=i%3?hexA(col,alpha):'rgba(255,255,255,'+alpha+')';c.beginPath();c.arc(0,0,2.6,0,7);c.fill()});
@@ -2286,6 +2421,7 @@
       cues.push({t:d.result+.33,kind:'whistleFull'});
     }
     for (const g of goalTimes) cues.push({ t: g.t, kind: 'goal', side: g.side, row: g.row });
+    if(pressureView&&!preds[0].story.summaryOnly)cues.push({t:CLASH.hit,kind:'clash'});
     cues.sort((a, b) => a.t - b.t);
     const intensity = [];
     for (let s = 0; s <= Math.ceil(duration); s++) {
