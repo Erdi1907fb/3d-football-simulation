@@ -1,3 +1,7 @@
+## V436 · Claude
+
+T-616. Football prediction films have an empty foot (no "18+ · statistical prediction" line) and simulation-style captions, after TikTok took boards down under regulated goods and services. Titles, header words and everything else in the film are unchanged.
+
 ## V435 · Claude
 
 T-615. Optional video concepts in a block of their own on the prediction and finished-match pages; the first is Christmas. "None" is always the default and draws exactly the V434 film. Registry: `assets/predict-concepts.js`.

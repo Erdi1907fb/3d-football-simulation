@@ -1,3 +1,7 @@
+## V436 · Claude
+
+T-616. Removed the "18+" line from single, multi-match and multi-league prediction videos and rewrote their TR/EN captions and hashtags. Includes V427 to V435.
+
 ## V435 · Claude
 
 T-615. Christmas look (optional) for single, multi-match and multi-league videos, and a place to add further concepts. Includes V427 to V434.

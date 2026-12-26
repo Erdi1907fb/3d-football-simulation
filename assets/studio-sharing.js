@@ -217,27 +217,33 @@
     const upcoming = entries.every(({ kickoff }) => kickoff > Date.now());
     const lead = single ? '⚽ ' + entries[0].home + ' – ' + entries[0].away + '\n'
       : upcoming && !predict ? (en ? '⚽ Kickoff is still to come. ' : '⚽ Maçlar henüz oynanmadı. ') : '';
+    // V436: a prediction film is described as what it is, an animated simulation, and not in the words of a tipster.
     const intro = predict
-      ? (en ? '📊 We looked at form and pre-match stats, then simulated one way the 90 minutes could unfold in Next90Sim.' : '📊 Son form ve maç önü istatistiklerine baktık. Ardından 90 dakikanın nasıl geçebileceğini Next90Sim’de canlandırdık.')
+      ? (en ? '🎮 We played ' + (entries.length === 1 ? 'this match' : 'these matches') + ' out in Next90Sim, our animated football simulation. ' + (entries.length === 1 ? 'The score is simulated, not a real result.' : 'The scores are simulated, not real results.')
+        : '🎮 Animasyonlu futbol simülasyonumuz Next90Sim’de ' + (entries.length === 1 ? 'bu maçı canlandırdık. Skor simülasyona ait, gerçek sonuç değil.' : 'bu maçları canlandırdık. Skorlar simülasyona ait, gerçek sonuç değil.'))
       : (en ? '📊 We looked at recent form and pre-match stats to see what stands out in each matchup on Next90Sim.' : '📊 Son formu ve maç önü istatistiklerini karşılaştırıp her eşleşmede nelerin öne çıktığına Next90Sim’de baktık.');
-    const question = en ? 'Which fixture are you most looking forward to?' : 'En çok hangi maçı bekliyorsun?';
+    const question = predict ? (en ? 'Which team are you supporting?' : 'Sen hangi takımı tutuyorsun?')
+      : en ? 'Which fixture are you most looking forward to?' : 'En çok hangi maçı bekliyorsun?';
     const eventTag = champions
       ? (en ? '#ChampionsLeague' : '#ŞampiyonlarLigi')
       : (en ? '#Matchday' : '#MaçGünü');
-    const tags = (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
+    const leagueTag = '#' + competition.replace(/^(?:UEFA|Trendyol)\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '');
+    const tags = predict
+      ? (en ? '#Football #Soccer ' : '#Football #Futbol ') + (champions || mixed || leagueTag.length < 3 || competition.includes(' / ') ? eventTag : leagueTag) + (en ? ' #FootballSimulation #Next90Sim' : ' #FutbolSimülasyonu #Next90Sim')
+      : (en ? '#Football #Soccer #FootballAnalysis #MatchPreview' : '#Football #Futbol #MaçAnalizi #FutbolAnalizi') + ' ' + eventTag;
     if (mixed) {
       const groups = new Map();
       for (const m of entries) {
         const key = matchdayCompetition(m.league, en);
         if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push('• ' + m.home + ' – ' + m.away);
+        groups.get(key).push(m.home + ' – ' + m.away);
       }
       const list = [...groups].map(([name, matches]) => [name, ...matches].join('\n')).join('\n\n');
       return { title: matchday, description: [matchday, dateLabel, list, lead + intro, question, tags].filter(Boolean).join('\n\n') };
     }
     return {
       title: single ? simulationTitle([[entries[0].home, entries[0].away]], 'eleven', '', '', lang) : predict ? multiTitle : subject + preview + ' | ' + heading + ' ⚽',
-      description: [predict && !single && multiTitle, lead + intro, dateLabel, !single && entries.map(m => '• ' + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
+      description: [predict && !single && multiTitle, lead + intro, dateLabel, !single && entries.map(m => (predict ? '' : '• ') + m.home + ' – ' + m.away).join('\n'), question, tags].filter(Boolean).join('\n\n')
     };
   }
 

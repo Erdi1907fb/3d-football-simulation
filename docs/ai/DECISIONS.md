@@ -1,3 +1,7 @@
+## V436 · Claude
+
+- Prediction films and captions say what they are, an animated simulation, without "18+" or tipster wording. Coupon films keep their 18+ and "not betting advice" lines: they are betting content.
+
 ## V435 · Claude
 
 - Concepts are opt-in per video, never automatic and never remembered. They decorate empty space only: names, scores, crests, charts and league colours stay as they are.
