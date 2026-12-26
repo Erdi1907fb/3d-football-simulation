@@ -1,3 +1,7 @@
+## V434 · Claude
+
+T-614. Goal celebrations as long as before V432, for home and away goals. Includes V427 to V433.
+
 ## V433 · Claude
 
 T-613. Restless home crowd, shot map at half time and full time, and score locks on boards with several matches. Includes V427 to V432.

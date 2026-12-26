@@ -12,10 +12,11 @@
   const RATE = 48000;
   /* crowd-goal.mp3: silence, murmur from 0.6 s, build-up from 2 s, the crowd erupts at 4.1 s. That moment is
    * always placed on the frame where the ball crosses the line. */
-  const ROAR = 4.1, CHEER = 8.5;
+  const ROAR = 4.1, CHEER = 5.6;
   /* The near-miss recording goes on with the other end celebrating a goal (from 2.45 s to its end);
-   * the late part of the goal recording, heard from just as far away, lets that cheer die down naturally. */
-  const AWAY = { from: 2.45, gap: .4, shout: 3.45, join: 2.3, tail: 8.5, length: 6.6 };
+   * the late part of the goal recording, heard from just as far away, lets that cheer die down naturally.
+   * Both sides' celebrations last equally long: CHEER, the length the user settled on by ear (V434). */
+  const AWAY = { from: 2.45, gap: .4, shout: 3.45, join: 2.3, tail: 8.5, length: CHEER - .4 };
   function goalWindows(spec) {
     const stops = spec.cues.filter(c => /^whistle(Half|Full|Foul)$/.test(c.kind)).map(c => c.t).sort((a, b) => a - b);
     // Missed chances use the same build-up and held breath, but the recording leaves before its roar.
@@ -25,10 +26,9 @@
       // Goals in quick succession: the first one keeps its cheer, the next enters later in the recording.
       const start = Math.max(0, at - ROAR, before ? Math.min(at - .25, before.at + 1.9) : 0);
       const stop = stops.find(t => t > at + .05) ?? Infinity;
-      let end = Math.min(spec.duration, at + (miss ? 2.3 : away ? AWAY.gap + AWAY.length + 1 : CHEER), away ? Infinity : spec.anticipation.duration - ROAR + at);
-      // A celebration is never chopped off: it dies away under the whistle or the next attack.
-      if (stop < end) end = Math.min(end, Math.max(at + .3, stop + (miss ? .25 : 1.6)));
-      if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35, before.miss ? 0 : Math.min(before.end, start + 2.4, at - 1.1));
+      let end = Math.min(spec.duration, at + (miss ? 2.3 : CHEER), away ? Infinity : spec.anticipation.duration - ROAR + at);
+      if (stop < end) end = Math.max(at + .3, stop + .25);
+      if (before && before.end > start) before.end = Math.max(before.at + .3, start + .35);
       windows.push(miss ? { at, start, end, miss } : away ? { at, start, end, away } : { at, start, end });
     }
     return windows;
@@ -55,7 +55,7 @@
     }
     g.gain.setValueAtTime(.22, at - .03);
     g.gain.linearRampToValueAtTime(.82, at + .12);
-    const fade = Math.min(3, (end - at) * .55);
+    const fade = Math.min(2.2, (end - at) * .55);
     g.gain.setValueAtTime(.82, Math.max(at + .13, end - fade)); g.gain.linearRampToValueAtTime(0.0001, end);
     fl.frequency.setValueAtTime(12000, start); fl.frequency.setValueAtTime(12000, strike);
     fl.frequency.exponentialRampToValueAtTime(900, strike + (at - strike) * .55);
@@ -75,7 +75,7 @@
     if (lasting) { voice.gain.setValueAtTime(1, at + AWAY.join); voice.gain.linearRampToValueAtTime(0.0001, shout); }
     g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(level, at + .28);
     const last = lasting ? stop : shout;
-    g.gain.setValueAtTime(level, last - Math.min(2.4, (last - at) * .45)); g.gain.linearRampToValueAtTime(0.0001, last);
+    g.gain.setValueAtTime(level, last - Math.min(2.2, (last - at) * .45)); g.gain.linearRampToValueAtTime(0.0001, last);
     const far = [node('highpass', 210), node('peaking', 1300, 2.5, .8), node('lowpass', 4800, 0, .5)];
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan) pan.pan.value = .38;
     const chain = [src, voice, ...far, g, ...(pan ? [pan] : [])]; chain.reduce((a, b) => (a.connect(b), b));
@@ -94,8 +94,8 @@
     if (!spec.boo || !spec.crowd?.restless) return [];
     return spec.crowd.restless.map(r => {
       const limit = [...shots.filter(w => w.at > r.t).map(w => w.start + .5), ...boos.filter(w => w.end > r.t).map(w => w.start), ...(spec.cues || []).filter(c => /^whistle/.test(c.kind) && c.t > r.t).map(c => c.t)];
-      // After a home goal the cheer comes first; after an away goal the whistles may start over the distant end.
-      const from = Math.max(r.t, ...shots.filter(w => w.at <= r.t && w.end > r.t).map(w => w.away ? w.at + 3.4 : w.end - .8));
+      // After a goal the cheer comes first.
+      const from = Math.max(r.t, ...shots.filter(w => w.at <= r.t && w.end > r.t).map(w => w.end - .8));
       return { start: from, end: Math.min(r.end, ...limit), level: r.level, min: r.min };
     }).filter(r => r.end - r.start >= 1.4);
   }
@@ -189,15 +189,14 @@
     for (const c of spec.cues || []) {
       if (c.t >= dur) continue;
       if (c.kind === 'goal') {
-        // The site's goal cheer, softened: gentle attack, low-passed, faded out over its last seconds.
+        // The site's goal cheer, softened: gentle attack, low-passed, faded out after ~3 s.
         if (!spec.goal) continue;
         const shot = shots.find(w => Math.abs(w.at - c.t) < 1e-6), own = !!shot;
         if (shot?.away) continue;
         const src = ctx.createBufferSource(); src.buffer = spec.goal;
         const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 5200; fl.Q.value = 0.5;
         const nextStop=Math.min(Infinity,...stops.filter(t=>t>c.t));
-        // The half-time or full-time whistle is heard over the dying cheer.
-        const end=Math.min(dur,c.t+(c.away?5.2:spec.goal.duration),nextStop+(c.shootout?-.12:1.2));
+        const end=Math.min(dur,c.t+3.4,c.t+spec.goal.duration,nextStop-.12);
         if(end<=c.t)continue;
         // Several grounds on one board: no silence to play with, only the smaller, distant cheer.
         if(c.away&&spec.miss){awayEnd(ctx,master,spec,c.t,end,LEVEL.awayBoard);continue}
@@ -205,7 +204,7 @@
         const span=end-c.t,g=ctx.createGain(),peak=own?LEVEL.goal*.5:LEVEL.goal;
         g.gain.setValueAtTime(0,c.t);
         g.gain.linearRampToValueAtTime(peak,c.t+Math.min(.35,span*.25));
-        g.gain.setValueAtTime(peak,end-Math.min(1.9,span*.45));
+        g.gain.setValueAtTime(peak,end-Math.min(1.4,span*.42));
         g.gain.linearRampToValueAtTime(0,end);
         src.connect(fl); fl.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (c.kind === 'miss') {
