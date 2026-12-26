@@ -1,3 +1,11 @@
+## [2026-12-26] Claude · V436 — TikTok kaldırmaları: "+18" satırı ve tahmin açıklamaları
+
+- **Sorun:** TikTok çoklu tahmin videolarını "Denetime Tabi Ürünler ve Hizmetler" (kumar/bahis bu başlıkta) gerekçesiyle kaldırıyor, itirazdan sonra geri yüklüyor. Hangi yazının tetiklediği bildirilmiyor; değişiklik olasılığa dayanır.
+- `predict-video.js`: futbol tahmin videolarının altındaki "+18 · İstatistiksel tahmindir…" satırı tek, tek lig ve çoklu ligde kaldırıldı, yeri boş. Kullanıcı kararı: videoda başka hiçbir şey değişmez ("Skor Tahminleri", "Senin tahminin ne?" durur). 35 karede V435 ile fark yalnızca o satırın kutusunda.
+- `studio-sharing.js` `socialCopy`: üç tahmin türünün açıklaması simülasyonu anlatır; 📊, form/istatistik cümlesi, madde işaretleri ve analiz etiketleri yok. Etiketler: futbol + lig + simülasyon + Next90Sim. Başlıklar aynı. Kupon ve bitmiş maç metinleri değişmedi.
+- **Değişmeyen:** kupon videolarındaki "+18" (bahis içeriği) ve basketbol tahmin videosundaki satır. Tahmin motoru değişmedi.
+- **Kontrol:** `tests/v436.cjs`.
+
 ## [2026-12-26] Claude · V435 — Video konseptleri: Christmas (isteğe bağlı)
 
 - **Seçim:** `tahmin.html` `#prConceptPanel` ayrı bir bölüm (tahmin ve bitmiş maç sayfaları). Varsayılan her açılışta "Yok"; seçim saklanmaz. Kullanıcı kararı: konsept hiçbir videoya kendiliğinden uygulanmaz.

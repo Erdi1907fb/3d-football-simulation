@@ -902,14 +902,14 @@
       ctx.fillStyle = th.bg[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, 2);
       ctx.restore();
     }
-    function footer(ctx, t, y = 1672) {
+    // V436: the foot of a prediction film stays empty until the closing question.
+    function footer(ctx, t) {
       if (finished) return;
       ctx.save();
-      if (t >= tFT && !finished && !single) { // full-time call to action, in place of a separate outro
+      if (t >= tFT && !single) { // full-time call to action, in place of a separate outro
         ctx.globalAlpha = clamp((t - tFT - 0.35) / 0.3, 0, 1); ctx.fillStyle = '#fff'; ctx.font = font(36); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1722); ctx.globalAlpha = 1;
-      } ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = font(24, '600'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(tr ? '+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR' : '18+ · STATISTICAL PREDICTION · NOT A RESULT', single ? 486 : 540, y);
+        ctx.fillText(tr ? 'SENİN TAHMİNİN NE? YORUMLARA YAZ!' : 'WHAT IS YOUR PREDICTION? COMMENT BELOW!', 540, 1722);
+      }
       ctx.restore();
     }
     const totals = single ? (finished ? [preds[0].story.finalStats] : P.singleStats(preds[0])) : null;
@@ -1806,7 +1806,6 @@
         taken[e.side].push(x);badge(e,x,e.side?992:869,8);
       }
       c.restore();
-      if(!finished)text(en('+18 · İSTATİSTİKSEL TAHMİNDİR · KESİN SONUÇ DEĞİLDİR','18+ · STATISTICAL PREDICTION · NOT A RESULT'),336,1045,16,muted);
       c.translate(0,57);
       if(spot)penaltyBanner(c,{hold,text,box,label,stamp,en});
       if(party>=0&&scoredBy&&hold)goalBanner(c,{party,side:partySide,goal:scoredBy,shot:hold?.attack?.shot,left:hold.length-hold.age,text,box,label,stamp,en});
@@ -2229,7 +2228,6 @@
       if (single) {
         if(cover)profileInset(ctx);
         singleDraw(ctx, t);
-        if (!finished) footer(ctx, t, 1551);
       }
       else {
         if (cover || spec.safeFraming) {
