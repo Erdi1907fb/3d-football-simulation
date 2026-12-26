@@ -1,3 +1,12 @@
+## V433 · Claude
+
+- Locks on a board are silent; only the last match gets the final whistle (user decision, several whistles in a row were noise).
+- The MS stamp never covers a score, not even while landing: both halves of the row move apart and it grows in the gap.
+- The whistles reuse the user's own VAR boo recording, quiet and filtered; no new sound file.
+- The best chance of the map is named without its xG value (user decision from V426).
+- Shots and shots on target on the map end on the official totals, so the map and the statistics never disagree.
+- Matches without shot data and penalty shoot-outs keep the old break screens; nothing is made up.
+
 ## V432 · Claude
 
 - The away cheer reuses the tail of the existing near-miss recording, so no new sound file or licence was needed.

@@ -1620,13 +1620,18 @@
         squash:zoom/deep,zoom,text,close})});
       c.restore();
       const lit=map?map.list.filter((s,i)=>map.age>=MAP.wait+map.span*(map.list.length>1?i/(map.list.length-1):0)):[];
-      const swap=map?ease((map.age-.45)/.25)*(1-map.leave):0;
+      const swap=map?ease((map.age-.45)/.25)*(1-map.leave):0,targets=[];
       if(map&&swap>0){
-        // Each side's count stands above the goal it shot at, in its own colour.
+        // Each side's count stands above the goal it shot at, in its own colour, and how many were on target beside the title.
+        // Counted with the lights; once they are all on, both numbers are those of the statistics below.
         c.save();c.globalAlpha=swap;
+        const told=liveStats?liveStats(mm):totals[Math.min(totals.length-1,Math.floor(mm))],all=lit.length===map.list.length,typed=map.list.some(s=>s.type);
+        const upTo=(n,most)=>Number.isFinite(most)?all?most:Math.min(n,most):n;
         for(const k of [0,1]){
-          const x=k?44:628,count=lit.filter(s=>s.side===k).length,word=tr?' ŞUT':count===1?' SHOT':' SHOTS';
-          text(upName(spec.localizedNames?.[names[k]]||names[k])+'  '+count+word,x,448,18,statColors[k].number,k?'left':'right',285);
+          const x=k?44:628,own=lit.filter(s=>s.side===k),count=upTo(own.length,told[k]?.shots),target=upTo(own.filter(onTarget).length,told[k]?.onTarget);
+          const word=tr?' ŞUT':count===1?' SHOT':' SHOTS',ink=statColors[k].number;
+          text(upName(spec.localizedNames?.[names[k]]||names[k])+'  '+count+word,x,448,18,ink,k?'left':'right',285);
+          if(typed||Number.isFinite(told[k]?.onTarget))targets[k]={label:target+en(' İSABETLİ',' ON TARGET'),ink};
         }
         c.restore();
       }
@@ -1665,7 +1670,13 @@
         // The whistle's own sign first, then the lights go down behind it.
         const a=ease(map.age/.16)*(1-ease((map.age-.42)/.24));
         if(a>0){c.save();c.globalAlpha=a;box(174,552,324,62,'#081426f5',9);text(map.full?en('MAÇ SONU','FULL TIME'):en('İLK YARI SONU','HALF TIME'),336,583,30,mint,'center',304);c.restore()}
-        if(swap>0&&!(final&&decisions[0])){c.save();c.globalAlpha=swap;const label=map.full?en('MAÇIN ŞUTLARI','ALL SHOTS'):en('İLK YARININ ŞUTLARI','FIRST-HALF SHOTS');c.font=font(17);const w=c.measureText(label).width+22;box(336-w/2,528,w,24,'#081426f0',6);text(label,336,540.5,17,mint,'center',w-10);c.restore()}
+        if(swap>0&&!(final&&decisions[0])){c.save();c.globalAlpha=swap;const label=map.full?en('MAÇIN ŞUTLARI','FULL-MATCH SHOTS'):en('İLK YARININ ŞUTLARI','FIRST-HALF SHOTS');c.font=font(17);const w=c.measureText(label).width+22;box(336-w/2,528,w,24,'#081426f0',6);text(label,336,540.5,17,mint,'center',w-10);
+          // Beside the title, outside the pitch: a filled mark like the ones on it, and the number on target.
+          targets.forEach((x,k)=>{
+            c.font=font(17);const wide=Math.min(150,c.measureText(x.label).width),left=k?44:628-wide-18;
+            c.beginPath();c.arc(left+6,540,5,0,7);c.fillStyle=x.ink;c.fill();c.strokeStyle='#fff';c.lineWidth=1.3;c.stroke();text(x.label,left+18,540.5,17,x.ink,'left',150);
+          });
+          c.restore()}
         if(final&&decisions[0]){box(86,604,500,49,'#081426e8',6);text(decisions[0].line,336,628,21,ink,'center',470)}
       }else if(flat){
         box(174,552,324,62,'#081426f5',9);
@@ -1901,7 +1912,9 @@
       c.globalAlpha=1;
     }
     /* Half time and full time: the lights go down and every shot of the period comes back on, one after another, with a
-     * beam to where it went. Size is the quality of the chance; the best one of the period is named. */
+     * beam to where it went. Size is the quality of the chance, a filled mark was on target; the best one of the period
+     * is named. */
+    function onTarget(s){return s.type==='goal'||s.type==='save'}
     function shotMap(c,{map,at,upright,dot,text}){
       const {age,list,span,leave}=map,night=ease(age/.5)*(1-leave),n=list.length;
       if(age<.5)for(const s of list){dot(s,.8*(1-ease(age/.35)))}
@@ -1922,7 +1935,7 @@
         c.globalCompositeOperation='source-over';
       }
       for(const {s,a} of [...items].sort((x,y)=>(x.s.type==='goal')-(y.s.type==='goal')||(x.s.xg||0)-(y.s.xg||0))){
-        const [u,v]=flip(s.side,s.x,s.y),[x,y]=at(u,v),goal=s.type==='goal',on=goal||s.type==='save'||s.type==='post',glow=statColors[s.side].number;
+        const [u,v]=flip(s.side,s.x,s.y),[x,y]=at(u,v),goal=s.type==='goal',on=onTarget(s),glow=statColors[s.side].number;
         const r=3+7.5*Math.sqrt(s.xg||.04),pop=back(a/.3),halo=r*(2.5+2.2*Math.exp(-a*4.5))+(goal?6:0),light=(.5+.5*Math.exp(-a*4)+.07*Math.sin(a*5+x))*(1-leave);
         upright(x,y,()=>{
           c.globalCompositeOperation='lighter';
