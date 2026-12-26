@@ -8,9 +8,9 @@
  * The competition logo (local HD file or iddaa's logo) sits in the header like the club crests; goal markers use a
  * shaded football sprite (assets/predict/ball-spin.png, CC0) that spins in when the goal goes in. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./predict-engine.js'), require('./predict-concepts.js'));
-  else root.Next90PredictVideo = factory(root.Next90Predict, root.Next90PredictConcepts);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, Concepts) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./predict-engine.js'), require('./predict-concepts.js'), require('./board-fx.js'));
+  else root.Next90PredictVideo = factory(root.Next90Predict, root.Next90PredictConcepts, root.Next90BoardFx);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, Concepts, BoardFx) {
   'use strict';
   const W = 1080, H = 1920;
   const COND = '"Next90 Cond", "Barlow Condensed", "Arial Narrow", Arial, sans-serif';
@@ -420,11 +420,10 @@
     const look = spec.concept && Concepts ? Concepts.create(spec.concept, {
       theme: { bg: mixed ? ['#122d35', '#070d13'] : th.bg, accent: mixed ? graphTheme.accent : th.accent }, sceneTop: single ? 1580 : finished ? 1700 : 1748,
       ball: (c, x, y, r) => ball(c, x, y, r, 'rgba(0,0,0,0)', .1) }) : null;
-    /* Board effects (assets/board-fx.js): each one is optional and named in spec.boardFx. `live` is empty on covers. */
-    const BoardFx = !single && !look && spec.boardFx?.length ? (typeof globalThis !== 'undefined' ? globalThis : {}).Next90BoardFx : null;
+    // Board effects (assets/board-fx.js) for more than one match. `live` is empty on covers.
     const rowPlan = rowH => {
       const cr = Math.min(42, rowH * 0.17), bw = Math.min(82, rowH * 0.36), bh = Math.min(92, rowH * 0.38), crestX = 82 + Math.max(0, cr - 30);
-      return { cr, bw, bh, crestX, nameX: crestX + cr + 16, scoreX: 486 - momentumShift, x0: 530 - momentumShift, x1: 1022, hh: rowH * 0.34, ball: Math.max(8, Math.min(13, rowH * 0.085)) };
+      return { cr, bw, bh, crestX, nameX: crestX + cr + 16, scoreX: 486 - momentumShift };
     };
     const spots = [];
     if (!single) {
@@ -432,21 +431,27 @@
       if (!mixed) preds.forEach((_, i) => { spots[i] = { y: y0 + i * (defaultRowH + gap), h: defaultRowH, order: i }; });
       else for (const g of groups) { y += groupHeader; order++; for (const i of g.indices) { spots[i] = { y, h: mixedRowH, order: order++ }; y += mixedRowH + matchGap; } y += groupGap - matchGap; }
     }
+    // Boards of up to four matches: the scoreboard on top of a tall card.
+    const tallPlan = h => {
+      const size = clamp((h - 290) / 420, 0, 1), cr = 38 + 68 * size, under = h >= 480, headH = under ? 118 + 170 * size + 30 : 104 + 40 * size;
+      return { size, cr, under, headH, mid: 540, bw: 74 + 58 * size, bh: 84 + 62 * size, cy: under ? 34 + cr : headH / 2 + 8, cx: under ? 250 + 20 * size : 430 - (cr - 38) };
+    };
     const spotOf = i => {
-      const { y, h } = spots[i]; if (h >= 290 && !preds[i].story.summaryOnly) return null;
+      const { y, h } = spots[i];
+      if (h >= 290 && !preds[i].story.summaryOnly) {
+        const q = tallPlan(h), cy = y + q.cy, half = q.bw + 12;
+        return { y, h, cy, crest: [-1, 1].map(d => ({ x: q.mid + d * q.cx, y: cy, r: q.cr })), tile: [-1, 1].map(d => ({ x: q.mid + d * (q.bw / 2 + 12), y: cy, w: q.bw, h: q.bh })),
+          net: [q.mid - half - 34, cy - q.bh / 2 - 17, q.mid + half + 34, cy + q.bh / 2 + 12] };
+      }
       const q = rowPlan(h), at = side => y + h * (side ? .72 : .3);
       return { y, h, q, crest: [0, 1].map(k => ({ x: q.crestX, y: at(k), r: q.cr })), tile: [0, 1].map(k => ({ x: q.scoreX, y: at(k) + 1, w: q.bw, h: q.bh })) };
     };
-    const fx = BoardFx && preds.every((_, i) => spotOf(i)) ? BoardFx.create(spec.boardFx, {
-      n, tGame, tFT, end: duration - LOOP, gap: mixed ? matchGap : gap, count: n + groups.length, rowOf: spotOf, hexA, font,
-      orderOf: i => spots.filter(q => q.y < spots[i].y).length, lastRow: spots.reduce((k, q, i) => q.y > spots[k].y ? i : k, 0),
-      leagues: (mixed ? groups : [{ competition: P.competitionFor?.(preds[0].match.league) || { id: '', theme: th }, indices: preds.map((_, i) => i) }]).map(g => ({ id: g.competition.id, accent: g.competition.theme.accent, rows: g.indices })),
-      goals: preds.flatMap((p, row) => p.story.goals.map(g => ({ t: timeOf(tick(g)), row, side: g.side, tile: () => spotOf(row).tile[g.side],
-        mark: () => { const { y, h, q } = spotOf(row), cy = y + h / 2; return { x: q.x0 + (q.x1 - q.x0) * tick(g) / lastMinute, y: g.side ? cy + q.hh - q.ball * .2 : cy - q.hh + q.ball * .2, r: q.ball }; } }))),
-      clock: t => ({ x: 62 + 956 * minuteAt(t) / lastMinute, y: 404 }),
-      crest: (c, i, side, x, y, r) => crest(c, side ? preds[i].match.away : preds[i].match.home, x, y, r, side ? th.away : th.home),
-      ball: (c, x, y, r, spin) => { c.save(); c.translate(x, y); c.rotate(-.23); ball(c, 0, 0, r, 'rgba(255,255,255,.9)', spin); c.restore(); },
-      caption: [spec.dateLabel, spec.roundLabel].filter(Boolean).join(' · '), backdrop: (c, t) => { wall(c, t); fx.city(c, t); }
+    const shown = spots.map((_, i) => i).filter(i => spots[i]); // a match outside the listed competitions has no row
+    const fx = shown.length && BoardFx ? BoardFx.create({
+      rows: shown, gap: mixed ? Math.min(6, matchGap) : gap, count: n + groups.length, rowOf: spotOf, pauses: [[tHT, tH2], [tFT, boardEnd]],
+      orderOf: i => shown.filter(k => spots[k].y < spots[i].y).length,
+      goals: preds.flatMap((p, row) => p.story.goals.map(g => ({ t: timeOf(tick(g)), row, side: g.side }))),
+      crest: (c, i, side, x, y, r) => crest(c, side ? preds[i].match.away : preds[i].match.home, x, y, r, side ? th.away : th.home)
     }) : null;
     let live = null;
     // The solid panels of this frame in canvas pixels.
@@ -466,7 +471,7 @@
     const lastGoal = (p, t) => Math.min(Infinity, ...p.story.goals.map(g => t - timeOf(tick(g))).filter(a => a >= 0));
     // tint: a colour wash for the backdrop. It stays behind the scenery of a concept, which keeps its own colours.
     function background(ctx, t, cover, party, tint) {
-      wall(ctx, t); tint?.(); fx?.city(ctx, t); if (!look) return;
+      wall(ctx, t); tint?.(); if (!look) return;
       const since = single && pressureView ? (party >= 0 ? party : Infinity) : Math.min(...preds.map(p => lastGoal(p, t)));
       look.behind(ctx, t, { cards: lookCards(cover), cheer: clamp(1 - since / 1.6, 0, 1) });
     }
@@ -670,12 +675,12 @@
     const glowOf=age=>age<0?0:age<.5?1:Math.max(0,1-(age-.5)/.45);
     function row(ctx, t, i, y = y0 + i * (defaultRowH + gap), rowH = defaultRowH, palette = th, order = i) {
       const p = preds[i], m = p.match, th = palette;
-      if (rowH >= 290 && !p.story.summaryOnly) return tallRow(ctx, t, p, y, rowH, th, i);
+      if (rowH >= 290 && !p.story.summaryOnly) return tallRow(ctx, t, p, y, rowH, th, i, order);
       const kin = 1;
       if (kin <= 0) return;
       ctx.save();
       const up = live ? live.lift(order, t) : 0;
-      ctx.translate((1 - kin) * 700, knock(t, i) - (up && live.rise * up)); ctx.globalAlpha = clamp(kin * 1.4, 0, 1);
+      ctx.translate((1 - kin) * 700, knock(t, i) - (up && live.rise * up)); if (up) { ctx.translate(540, y + rowH / 2); ctx.scale(1 + .022 * up, 1); ctx.translate(-540, -y - rowH / 2); } ctx.globalAlpha = clamp(kin * 1.4, 0, 1);
       const minute = minuteAt(t), sc = p.story.summaryOnly ? p.score : t < tGame ? [0, 0] : P.scoreAt(p.story, minute + 1e-7);
       // Goal flash on the row
       let flash = 0;
@@ -697,7 +702,7 @@
       const lines = [[m.home, place(y + rowH * 0.3, -1), 0], [m.away, place(y + rowH * 0.72, 1), 1]];
       const ft = t >= lockAt(i), win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
       for (const [name, ly, side] of lines) {
-        if (!live?.crestsAway(i, t)) crest(ctx, name, crestX, ly - up * 9, cr * (1 + .1 * up), side ? th.away : th.home);
+        if (!live?.crestsAway(i, t)) crest(ctx, name, crestX, ly - up * 7, cr * (1 + .14 * up), side ? th.away : th.home);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(255,255,255,.62)' : '#fff';
         const nm = fit(ctx, upName(spec.localizedNames?.[name] || name), nameWidth, fs, 20);
@@ -737,8 +742,8 @@
       // Goal markers on the chart edge (home on top, away below)
       const br = Math.max(8, Math.min(13, rowH * 0.085));
       for (const g of p.story.goals) {
-        const tg = timeOf(tick(g)); if (t < tg + (live?.land || 0)) continue;
-        const k = live?.land ? 1 : back((t - tg) / 0.35);
+        const tg = timeOf(tick(g)); if (t < tg) continue;
+        const k = back((t - tg) / 0.35);
         const gx = xAt(tick(g)), gy = g.side === 0 ? cy - hh + br * 0.2 : cy + hh - br * 0.2;
         const spin = Math.min(1.5, (t - tg) / 0.6);
         ctx.save(); ctx.translate(gx, gy); ctx.scale(k, k); goalIcon(ctx, g, 0, 0, br, themeColors[g.side], spin);
@@ -760,31 +765,31 @@
     }
 
     /* One to four matches: a scoreboard on top, scorers under it, and the momentum chart across the full width. */
-    function tallRow(ctx, t, p, y, h, th, i) {
+    function tallRow(ctx, t, p, y, h, th, i, order) {
       const m = p.match, minute = minuteAt(t), sc = t < tGame ? [0, 0] : P.scoreAt(p.story, minute + 1e-7);
-      const size = clamp((h - 290) / 420, 0, 1), ft = t >= lockAt(i), win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+      const { size, cr, under, headH, mid, bw, bh, cy: boardY } = tallPlan(h), cy = y + boardY, up = live ? live.lift(order, t) : 0, ft = t >= lockAt(i), win = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
       const goals = p.story.goals.filter(g => t >= timeOf(tick(g)));
       const since = side => Math.min(9, ...goals.filter(g => side == null || g.side === side).map(g => t - timeOf(tick(g))));
-      const flash = glowOf(since());
-      ctx.save(); ctx.translate(0, knock(t, i));
+      const flash = Math.max(glowOf(since()), up * .9);
+      ctx.save(); ctx.translate(0, knock(t, i) - (up && live.rise * up)); if (up) { ctx.translate(540, 0); ctx.scale(1 + .022 * up, 1); ctx.translate(-540, 0); }
       rr(ctx, 40, y, 1000, h, 26); ctx.fillStyle = 'rgba(255,255,255,' + (.065 + flash * .15) + ')'; ctx.fill();
       ctx.strokeStyle = flash ? hexA(th.accent, .4 + .6 * flash) : 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke();
       if (look) look.edge(ctx, { x: 40, y, w: 1000, r: 26 }, { progress: played(t), since: lastGoal(p, t), seed: i + 11, max: mixed ? Math.max(4, matchGap) : 13, drip: 10 });
       ctx.fillStyle = th.accent; rr(ctx, 40, y + h * .12, 6, h * .76, 3); ctx.fill();
       ctx.textBaseline = 'middle';
       // Scoreboard. Compact boards put the name beside the crest, tall ones under it.
-      const cr = 38 + 68 * size, under = h >= 480, headH = under ? 118 + 170 * size + 30 : 104 + 40 * size;
-      const mid = 540, bw = 74 + 58 * size, bh = 84 + 62 * size, cy = y + (under ? 34 + cr : headH / 2 + 8);
+      if (live) { live.net(ctx, t, i, spotOf(i)); ctx.globalAlpha *= live.open(i, t); }
       for (const side of [0, 1]) {
         const dir = side ? 1 : -1, name = side ? m.away : m.home, shown = upName(spec.localizedNames?.[name] || name);
         const bx = mid + dir * (bw / 2 + 12);
         const cx = under ? mid + dir * (250 + 20 * size) : mid + dir * (430 - (cr - 38));
-        crest(ctx, name, cx, cy, cr, side ? th.away : th.home);
+        if (!live?.crestsAway(i, t)) crest(ctx, name, cx, cy - up * 7, cr * (1 + .1 * up), side ? th.away : th.home);
         ctx.fillStyle = ft && win !== -1 && win !== side ? 'rgba(255,255,255,.62)' : '#fff';
         if (under) { ctx.textAlign = 'center'; ctx.fillText(fit(ctx, shown, 430, 44 + 18 * size, 26), cx, cy + cr + 34 + 8 * size); }
         else { ctx.textAlign = side ? 'right' : 'left'; ctx.fillText(fit(ctx, shown, 430 - 2 * cr - bw - 24, 46, 24), cx - dir * (cr + 16), cy + 1); }
         const lost = ft && win !== -1 && win !== side;
-        flapScore(ctx, { x: bx, y: cy, w: bw, h: bh, r: 10, size: 72 + 50 * size, value: sc[side], age: since(side), flash: th.accent,
+        const hit = live ? live.punch(i, side, t) : 1;
+        flapScore(ctx, { x: bx, y: cy, w: bw * hit, h: bh * hit, r: 10, size: (72 + 50 * size) * hit, value: sc[side], age: since(side), flash: th.accent,
           fill: ft && win === side ? '#fff' : 'rgba(255,255,255,.9)', ink: lost ? 'rgba(10,14,28,.55)' : '#0a0e1c' });
       }
       lockStamp(ctx, t, i, { x: mid, y: cy + bh / 2 + 15 + 5 * size, w: 54 + 32 * size, h: 32 + 14 * size, palette: th,
@@ -2411,7 +2416,7 @@
         htBanner(ctx, t);
         ftBanner(ctx, t);
         footer(ctx, t);
-        if (live) { live.domino(ctx, t); live.ball(ctx, t); live.led(ctx, t); live.photo(ctx, t); }
+        if (live) live.domino(ctx, t);
       }
       ctx.restore();
     }

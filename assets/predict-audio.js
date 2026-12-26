@@ -116,15 +116,6 @@
     const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.34, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .13); g.connect(out);
     for (const [f, k] of [[210, .8], [540, .5], [1270, .22]]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = f * (1 + .045 * (step || 0)); v.gain.value = k; o.connect(v); v.connect(g); o.start(t); o.stop(t + .14); }
   }
-  // Camera shutter: two clicks a tenth of a second apart.
-  function shutter(ctx, out, t) {
-    let seed = 91;
-    for (const [at, level, tone] of [[0, 1.9, 2600], [.095, 1.4, 1800]]) {
-      const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.ceil(RATE * .05), RATE), d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 1073741823.5 - 1) * Math.exp(-i / (RATE * .009)); }
-      const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = tone; f.Q.value = .8; g.gain.value = level; n.buffer = b; n.connect(f); f.connect(g); g.connect(out); n.start(t + at);
-    }
-  }
   // Overlap the end of the loop with its beginning, so the bed never clicks or jumps in level.
   function seamless(ctx, buf) {
     const x = Math.floor(Math.min(1.5, buf.duration / 4) * buf.sampleRate), skip = Math.floor(.05 * buf.sampleRate), n = buf.length - 2 * skip - x;
@@ -247,8 +238,6 @@
         ballStrike(ctx, master, c.t, true);
       } else if (c.kind === 'clack') {
         clack(ctx, master, c.t, c.step);
-      } else if (c.kind === 'shutter') {
-        shutter(ctx, master, c.t);
       } else if (/^whistle/.test(c.kind)) {
         const buf = spec.whistles && spec.whistles[c.kind];
         if (buf) { const src = ctx.createBufferSource(); src.buffer = buf; const g = ctx.createGain(); g.gain.value = 0.8; src.connect(g); g.connect(master); src.start(c.t); }
