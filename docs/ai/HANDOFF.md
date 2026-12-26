@@ -1,9 +1,9 @@
-## [2026-12-26] Claude · TASLAK (yayınlanmadı) — Video konsepti: Christmas
+## [2026-12-26] Claude · V435 — Video konseptleri: Christmas (isteğe bağlı)
 
-- **Durum:** yalnızca çalışma dalında. Kullanıcı ekran görüntülerine bakıp karar verecek; onaydan önce `main`'e ve pakete girmez.
-- `assets/predict-concepts.js` (yeni): `CONCEPTS` kaydı; yeni konsept buraya bir fonksiyon olarak eklenir. `behind()` panellerin arkasına, `edge()` kart üst kenarına çizer. Sabit çizim bir kez hazırlanır.
-- `predict-video.js`: `spec.concept`; boşsa kareler V434 ile piksel piksel aynı (90 karede denendi). `tahmin.html` `#prConcept`, varsayılan "Yok".
-- **Yayın için kalan:** kalıcı test, tam test turu, sürüm ve `?v=` numaraları.
+- **Seçim:** `tahmin.html` `#prConceptPanel` ayrı bir bölüm (tahmin ve bitmiş maç sayfaları). Varsayılan her açılışta "Yok"; seçim saklanmaz. Kullanıcı kararı: konsept hiçbir videoya kendiliğinden uygulanmaz.
+- `assets/predict-concepts.js` (yeni): `CONCEPTS` kaydı (`icon`, `name`, `note`, `create`). Yeni özel gün, derbi, final ya da lig görünümü buraya bir fonksiyon olarak eklenir; sayfa listeyi kendisi oluşturur. `behind()` panellerin arkasına, `edge()` kart üst kenarına, `hat()` yalnızca next90sim logosuna çizer. Kulüp armasına, isme, skora, grafiğe dokunulmaz.
+- `predict-video.js`: `spec.concept`; boş ya da bilinmeyen değerde kareler V434 ile piksel piksel aynı (90 kare). Golde takım rengi artık `background()` içindeki `tint` ile arka duvara boyanır, konsept manzarası onun önünde net kalır.
+- **Kontrol:** `tests/v435.cjs` (konsept açıkken bütün yazılar ve yerleri aynı, süre ve sesler aynı). Tahmin motoru değişmedi.
 
 ## [2026-12-26] Claude · V434 — Gol sevinci eski sürede
 

@@ -1,6 +1,7 @@
 /* Optional looks for the score-prediction videos ("Konsept"). A concept only decorates empty space: it draws behind
  * every panel and never touches a name, a score, a crest, a chart or the league's own colours.
- * To add one: write a function like christmas() and register it in CONCEPTS. */
+ * To add one (another holiday, a derby, a final, one league's own look): write a function like christmas() that returns
+ * { behind, edge, hat } and register it in CONCEPTS. The page lists it by itself; "none" always stays the default. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Next90PredictConcepts = factory();
@@ -306,9 +307,9 @@
     };
   }
 
-  const CONCEPTS = { christmas: { name: ['Christmas · kar ve ışıklar', 'Christmas · snow and lights'], create: christmas } };
+  const CONCEPTS = { christmas: { icon: '🎄', name: ['Christmas', 'Christmas'], note: ['Kar, ışıklar ve kış sahası', 'Snow, lights and a winter ground'], create: christmas } };
   return {
-    list: Object.entries(CONCEPTS).map(([id, c]) => ({ id, name: c.name })),
+    list: Object.entries(CONCEPTS).map(([id, { icon, name, note }]) => ({ id, icon, name, note })),
     create: (id, options) => Object.hasOwn(CONCEPTS, id) ? CONCEPTS[id].create(options) : null
   };
 });

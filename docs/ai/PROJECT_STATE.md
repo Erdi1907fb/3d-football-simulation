@@ -1,3 +1,7 @@
+## V435 · Claude
+
+T-615. Optional video concepts in a block of their own on the prediction and finished-match pages; the first is Christmas. "None" is always the default and draws exactly the V434 film. Registry: `assets/predict-concepts.js`.
+
 ## V434 · Claude
 
 T-614. Goal celebrations are back to their length before V432 (5.6 s windows, fading from 3.4 s) for both sides; the visitors keep their own far-end sound. Boards: 3.4 s again.

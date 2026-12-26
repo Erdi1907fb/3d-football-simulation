@@ -1,3 +1,7 @@
+## V435 · Claude
+
+- Concepts are opt-in per video, never automatic and never remembered. They decorate empty space only: names, scores, crests, charts and league colours stay as they are.
+
 ## V434 · Claude
 
 - Celebration length: the user compared V431 and V433 by ear and chose the old, shorter one for home and away goals. Do not lengthen it again unasked. The V432 notes about 8.5 s are superseded.

@@ -435,8 +435,9 @@
     }
     const played = t => clamp(minuteAt(t) / lastMinute, 0, 1);
     const lastGoal = (p, t) => Math.min(Infinity, ...p.story.goals.map(g => t - timeOf(tick(g))).filter(a => a >= 0));
-    function background(ctx, t, cover, party) {
-      wall(ctx, t); if (!look) return;
+    // tint: a colour wash for the backdrop. It stays behind the scenery of a concept, which keeps its own colours.
+    function background(ctx, t, cover, party, tint) {
+      wall(ctx, t); tint?.(); if (!look) return;
       const since = single && pressureView ? (party >= 0 ? party : Infinity) : Math.min(...preds.map(p => lastGoal(p, t)));
       look.behind(ctx, t, { cards: lookCards(cover), cheer: clamp(1 - since / 1.6, 0, 1) });
     }
@@ -1519,15 +1520,15 @@
         c.restore();
       };
       // Keep header and footer inside the shared Reels / Shorts viewport.
-      background(c,t,cover,party);
-      if(party>=0){
+      background(c,t,cover,party,()=>{
+        if(party<0)return;
         // The scoring side floods the backdrop from the goal mouth, under every panel.
         const gx=partySide?70:930,gy=905,reach=60+2300*ease(party/.6);
         const flood=c.createRadialGradient(gx,gy,0,gx,gy,reach);
         const a=.7*clamp(1-(party-.45)/1.2,0,1);
         flood.addColorStop(0,hexA(teamInk,a));flood.addColorStop(.72,hexA(teamInk,a*.62));flood.addColorStop(1,hexA(teamInk,0));
         c.fillStyle=flood;c.fillRect(0,0,W,H);
-      }
+      });
       if(cover)profileInset(c);
       c.save();c.scale(1.5,1.5);c.translate(0,24);
       const glow=c.createRadialGradient(312,202,8,312,202,470);
