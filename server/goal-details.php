@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Super cups are not covered by BSD and keep the FotMob shot detail. */
 require_once __DIR__.'/bsd-provider.php';
 
-const GD_LEAGUES=['tr.1'=>11,'en.1'=>1,'es.1'=>3,'it.1'=>4,'de.1'=>5,'fr.1'=>6,'pt.1'=>2,'gr.1'=>24,'sa.1'=>17,
+const GD_LEAGUES=['tr.1'=>11,'en.1'=>1,'es.1'=>3,'it.1'=>4,'de.1'=>5,'fr.1'=>6,'pt.1'=>2,'gr.1'=>24,'sa.1'=>17,'nl.1'=>10,'be.1'=>14,
     'ucl'=>7,'uel'=>8,'uecl'=>83,'tr.cup'=>110,'en.fa'=>39,'en.efl'=>40,'es.cup'=>41,'it.cup'=>42,'de.cup'=>43,'fr.cup'=>44];
 const GD_HOW=['corner','free-kick','set-piece','throw-in-set-piece','fast-break','penalty'];
 const GOAL_DETAIL_VERSION=4;

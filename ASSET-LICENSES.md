@@ -318,3 +318,9 @@ Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi
 
 ## Club power table (V427)
 `assets/club-power.json`: derived ratings only, no source rows. Inputs: xgabora/Club-Football-Match-Data-2000-2025 (MIT), football-data.co.uk 2026-27 results and prices, BSD consensus prices.
+
+## V438 · Eredivisie ve Belgian Pro League
+
+- `assets/logos/nl/*.png`, `assets/logos/be/*.png`: 36 kulüp arması, [football-logos.cc](https://football-logos.cc/) dosyalarından küçültüldü. Armalar kulüplerin markasıdır; yalnızca takımı tanıtmak için kullanılır.
+- `assets/competitions/nl.1.png`, `be.1.png`: lig amblemleri. Hollanda amblemi sade geometriyle yeniden çizildi, Belçika amblemi kaynak görselinden tek renge çevrildi; ikisi de beyaz daire üstünde. Markalar lig yönetimlerine aittir.
+- `assets/board-fx.js` çizimleri ve `predict-audio.js` arma sesleri bu projenin özgün kodudur, dış dosya yoktur.

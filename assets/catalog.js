@@ -1914,8 +1914,8 @@ const all=[
     "strength": 82,
     "attack": 82,
     "defense": 82,
-    "color": "#0078bf",
-    "secondary": "#ffffff",
+    "color": "#0a72bd",
+    "secondary": "#15191e",
     "short": "BRU",
     "quality": "editorial",
     "competitions": [
@@ -1930,14 +1930,14 @@ const all=[
     "strength": 83,
     "attack": 87,
     "defense": 77,
-    "color": "#bb9752",
-    "secondary": "#ffffff",
+    "color": "#d8202f",
+    "secondary": "#f4f3ee",
     "short": "PSV",
     "quality": "editorial",
     "competitions": [
       "ucl"
     ],
-    "logo": "assets/logos/psv.png"
+    "logo": "assets/logos/nl/148.png"
   },
   {
     "id": "feyenoord",
@@ -1946,8 +1946,8 @@ const all=[
     "strength": 82,
     "attack": 82,
     "defense": 82,
-    "color": "#b0a072",
-    "secondary": "#000000",
+    "color": "#d8172b",
+    "secondary": "#f4f3ee",
     "short": "FEY",
     "quality": "editorial",
     "competitions": [
@@ -3245,11 +3245,11 @@ const all=[
     "id": "az-alkmaar",
     "name": "AZ Alkmaar",
     "league": "netherlands",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 79,
+    "attack": 79,
+    "defense": 79,
+    "color": "#d5132a",
+    "secondary": "#f4f3ee",
     "short": "AZA",
     "quality": "generic-prior",
     "competitions": [
@@ -3277,11 +3277,11 @@ const all=[
     "id": "union-saint-gilloise",
     "name": "Union Saint-Gilloise",
     "league": "belgium",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 82,
+    "attack": 82,
+    "defense": 82,
+    "color": "#ffdf12",
+    "secondary": "#0b4ea2",
     "short": "USG",
     "quality": "generic-prior",
     "competitions": [
@@ -3373,11 +3373,11 @@ const all=[
     "id": "nec-nijmegen",
     "name": "N.E.C. Nijmegen",
     "league": "netherlands",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 76,
+    "attack": 76,
+    "defense": 76,
+    "color": "#c8202f",
+    "secondary": "#15793f",
     "short": "NEC",
     "quality": "generic-prior",
     "competitions": [
@@ -3581,11 +3581,11 @@ const all=[
     "id": "anderlecht",
     "name": "RSC Anderlecht",
     "league": "belgium",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 77,
+    "attack": 77,
+    "defense": 77,
+    "color": "#55307f",
+    "secondary": "#f4f3ee",
     "short": "RSC",
     "quality": "generic-prior",
     "competitions": [
@@ -3661,11 +3661,11 @@ const all=[
     "id": "gent",
     "name": "KAA Gent",
     "league": "belgium",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 76,
+    "attack": 76,
+    "defense": 76,
+    "color": "#1761ae",
+    "secondary": "#f4f3ee",
     "short": "KAA",
     "quality": "generic-prior",
     "competitions": [
@@ -3869,11 +3869,11 @@ const all=[
     "id": "twente",
     "name": "Twente",
     "league": "netherlands",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 82,
+    "attack": 82,
+    "defense": 82,
+    "color": "#d8172b",
+    "secondary": "#f4f3ee",
     "short": "T",
     "quality": "generic-prior",
     "competitions": [
@@ -3917,11 +3917,11 @@ const all=[
     "id": "sint-truidense",
     "name": "Sint-Truidense VV",
     "league": "belgium",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
+    "strength": 75,
+    "attack": 75,
+    "defense": 75,
+    "color": "#ffd21a",
+    "secondary": "#0b5cab",
     "short": "STV",
     "quality": "generic-prior",
     "competitions": [
@@ -5264,9 +5264,460 @@ const all=[
       "pt.1"
     ],
     "logo": "assets/logos/pt/5309.png"
+  },
+  {
+    "id": "ado-den-haag",
+    "name": "ADO Den Haag",
+    "league": "Nederland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#1c7a3e",
+    "secondary": "#f7d518",
+    "short": "ADO",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/2726.png"
+  },
+  {
+    "id": "excelsior",
+    "name": "Excelsior",
+    "league": "Nederland",
+    "strength": 71,
+    "attack": 71,
+    "defense": 71,
+    "color": "#15191e",
+    "secondary": "#d7202f",
+    "short": "EXC",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/2566.png"
+  },
+  {
+    "id": "fc-groningen",
+    "name": "FC Groningen",
+    "league": "Nederland",
+    "strength": 75,
+    "attack": 75,
+    "defense": 75,
+    "color": "#f4f3ee",
+    "secondary": "#00935c",
+    "short": "GRO",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/145.png"
+  },
+  {
+    "id": "fc-utrecht",
+    "name": "FC Utrecht",
+    "league": "Nederland",
+    "strength": 73,
+    "attack": 73,
+    "defense": 73,
+    "color": "#d8142a",
+    "secondary": "#f4f3ee",
+    "short": "UTR",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/153.png"
+  },
+  {
+    "id": "fortuna-sittard",
+    "name": "Fortuna Sittard",
+    "league": "Nederland",
+    "strength": 69,
+    "attack": 69,
+    "defense": 69,
+    "color": "#fbdc14",
+    "secondary": "#00743f",
+    "short": "FOR",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/143.png"
+  },
+  {
+    "id": "go-ahead-eagles",
+    "name": "Go Ahead Eagles",
+    "league": "Nederland",
+    "strength": 73,
+    "attack": 73,
+    "defense": 73,
+    "color": "#d5152b",
+    "secondary": "#f9d616",
+    "short": "GAE",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/3706.png"
+  },
+  {
+    "id": "sc-heerenveen",
+    "name": "SC Heerenveen",
+    "league": "Nederland",
+    "strength": 75,
+    "attack": 75,
+    "defense": 75,
+    "color": "#1257a8",
+    "secondary": "#f4f3ee",
+    "short": "HEE",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/146.png"
+  },
+  {
+    "id": "pec-zwolle",
+    "name": "PEC Zwolle",
+    "league": "Nederland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#1161b0",
+    "secondary": "#f4f3ee",
+    "short": "ZWO",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/2565.png"
+  },
+  {
+    "id": "sc-cambuur",
+    "name": "SC Cambuur",
+    "league": "Nederland",
+    "strength": 69,
+    "attack": 69,
+    "defense": 69,
+    "color": "#fcd900",
+    "secondary": "#15458f",
+    "short": "CAM",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/3736.png"
+  },
+  {
+    "id": "sparta-rotterdam",
+    "name": "Sparta Rotterdam",
+    "league": "Nederland",
+    "strength": 72,
+    "attack": 72,
+    "defense": 72,
+    "color": "#d3202f",
+    "secondary": "#f4f3ee",
+    "short": "SPA",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/151.png"
+  },
+  {
+    "id": "telstar",
+    "name": "Telstar",
+    "league": "Nederland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#f4f3ee",
+    "secondary": "#1d4b9b",
+    "short": "TEL",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/3735.png"
+  },
+  {
+    "id": "willem-ii",
+    "name": "Willem II",
+    "league": "Nederland",
+    "strength": 66,
+    "attack": 66,
+    "defense": 66,
+    "color": "#c8142d",
+    "secondary": "#f4f3ee",
+    "short": "WIL",
+    "quality": "baseline",
+    "competitions": [
+      "nl.1"
+    ],
+    "logo": "assets/logos/nl/156.png"
+  },
+  {
+    "id": "royal-antwerp",
+    "name": "Royal Antwerp",
+    "league": "Belgique",
+    "strength": 71,
+    "attack": 71,
+    "defense": 71,
+    "color": "#d5122b",
+    "secondary": "#f4f3ee",
+    "short": "ANT",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/17544.png"
+  },
+  {
+    "id": "cercle-brugge",
+    "name": "Cercle Brugge",
+    "league": "Belgique",
+    "strength": 73,
+    "attack": 73,
+    "defense": 73,
+    "color": "#17803f",
+    "secondary": "#15191e",
+    "short": "CER",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/3610.png"
+  },
+  {
+    "id": "kv-kortrijk",
+    "name": "KV Kortrijk",
+    "league": "Belgique",
+    "strength": 68,
+    "attack": 68,
+    "defense": 68,
+    "color": "#d8182c",
+    "secondary": "#f4f3ee",
+    "short": "KOR",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/5786.png"
+  },
+  {
+    "id": "kv-mechelen",
+    "name": "KV Mechelen",
+    "league": "Belgique",
+    "strength": 71,
+    "attack": 71,
+    "defense": 71,
+    "color": "#fbd016",
+    "secondary": "#d4152a",
+    "short": "MEC",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/7879.png"
+  },
+  {
+    "id": "kvc-westerlo",
+    "name": "KVC Westerlo",
+    "league": "Belgique",
+    "strength": 72,
+    "attack": 72,
+    "defense": 72,
+    "color": "#fcd70a",
+    "secondary": "#0a5caa",
+    "short": "WES",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/606.png"
+  },
+  {
+    "id": "lommel-sk",
+    "name": "Lommel SK",
+    "league": "Belgique",
+    "strength": 68,
+    "attack": 68,
+    "defense": 68,
+    "color": "#00784b",
+    "secondary": "#f4f3ee",
+    "short": "LOM",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/22269.png"
+  },
+  {
+    "id": "oh-leuven",
+    "name": "OH Leuven",
+    "league": "Belgique",
+    "strength": 71,
+    "attack": 71,
+    "defense": 71,
+    "color": "#f4f3ee",
+    "secondary": "#c8202f",
+    "short": "OHL",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/5579.png"
+  },
+  {
+    "id": "raal-la-louviere",
+    "name": "RAAL La Louvière",
+    "league": "Belgique",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#2c8a4b",
+    "secondary": "#f4f3ee",
+    "short": "LAL",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/131235.png"
+  },
+  {
+    "id": "krc-genk",
+    "name": "KRC Genk",
+    "league": "Belgique",
+    "strength": 77,
+    "attack": 77,
+    "defense": 77,
+    "color": "#0d4c9e",
+    "secondary": "#f4f3ee",
+    "short": "GNK",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/938.png"
+  },
+  {
+    "id": "charleroi",
+    "name": "Charleroi",
+    "league": "Belgique",
+    "strength": 75,
+    "attack": 75,
+    "defense": 75,
+    "color": "#15191e",
+    "secondary": "#f4f3ee",
+    "short": "CHA",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/3616.png"
+  },
+  {
+    "id": "standard-liege",
+    "name": "Standard Liège",
+    "league": "Belgique",
+    "strength": 72,
+    "attack": 72,
+    "defense": 72,
+    "color": "#cf102a",
+    "secondary": "#f4f3ee",
+    "short": "STA",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/559.png"
+  },
+  {
+    "id": "sk-beveren",
+    "name": "SK Beveren",
+    "league": "Belgique",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#ffdd12",
+    "secondary": "#14418b",
+    "short": "BEV",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/13450.png"
+  },
+  {
+    "id": "zulte-waregem",
+    "name": "Zulte Waregem",
+    "league": "Belgique",
+    "strength": 72,
+    "attack": 72,
+    "defense": 72,
+    "color": "#c8142d",
+    "secondary": "#0b7a45",
+    "short": "ZWA",
+    "quality": "baseline",
+    "competitions": [
+      "be.1"
+    ],
+    "logo": "assets/logos/be/4691.png"
   }
 
 ],aliases={
+  "SBV Excelsior": "Excelsior",
+  "Excelsior Rotterdam": "Excelsior",
+  "Groningen": "FC Groningen",
+  "Utrecht": "FC Utrecht",
+  "GA Eagles": "Go Ahead Eagles",
+  "Heerenveen": "SC Heerenveen",
+  "Zwolle": "PEC Zwolle",
+  "Cambuur": "SC Cambuur",
+  "Cambuur Leeuwarden": "SC Cambuur",
+  "SC Telstar": "Telstar",
+  "Willem II Tilburg": "Willem II",
+  "Antwerp": "Royal Antwerp",
+  "Royal Antwerp FC": "Royal Antwerp",
+  "Cercle Brugge KSV": "Cercle Brugge",
+  "Kortrijk": "KV Kortrijk",
+  "Mechelen": "KV Mechelen",
+  "Westerlo": "KVC Westerlo",
+  "Lommel": "Lommel SK",
+  "O.H. Leuven": "OH Leuven",
+  "Oud-Heverlee Leuven": "OH Leuven",
+  "RAAL La Louviere": "RAAL La Louvière",
+  "La Louvière": "RAAL La Louvière",
+  "La Louviere": "RAAL La Louvière",
+  "Genk": "KRC Genk",
+  "Racing Genk": "KRC Genk",
+  "Royal Charleroi SC": "Charleroi",
+  "RC Sporting Charleroi": "Charleroi",
+  "Royal Charleroi": "Charleroi",
+  "Sporting Charleroi": "Charleroi",
+  "Standard Liege": "Standard Liège",
+  "Royal Standard de Liège": "Standard Liège",
+  "Beveren": "SK Beveren",
+  "Waasland-Beveren": "SK Beveren",
+  "Zulte-Waregem": "Zulte Waregem",
+  "SV Zulte Waregem": "Zulte Waregem",
+  "SV Zulte-Waregem": "Zulte Waregem",
+  "PSV": "PSV Eindhoven",
+  "AFC Ajax": "Ajax",
+  "AZ": "AZ Alkmaar",
+  "NEC": "N.E.C. Nijmegen",
+  "Club Brugge KV": "Club Brugge",
+  "St. Truidense": "Sint-Truidense VV",
+  "St.Truiden": "Sint-Truidense VV",
+  "Sint-Truiden": "Sint-Truidense VV",
+  "Sint-Truidense": "Sint-Truidense VV",
+  "STVV": "Sint-Truidense VV",
+  "Gent": "KAA Gent",
+  "Royale Union Saint-Gilloise": "Union Saint-Gilloise",
+  "Union Saint Gilloise": "Union Saint-Gilloise",
+  "Union St.Gilloise": "Union Saint-Gilloise",
+  "Union SG": "Union Saint-Gilloise",
 
   "Académico de Viseu": "Académico de Viseu",
   "Académico de Viseu FC": "Académico de Viseu",
@@ -5692,6 +6143,41 @@ function uiLang(){try{const l=globalThis.Sekme3D?.lang||(typeof document!=='unde
 function localName(input,lang=uiLang()){const t=typeof input==='object'&&input?.names?input:find(input||'');const raw=typeof input==='string'?input:input?.name;return t?.names?.[lang==='en'?'en':'tr']||raw||t?.name||'';}
 // Club identities, not a claim to reproduce every season's licensed shirt.
 const kitIdentity={
+ 'ado-den-haag':{style:'stripes',shirt:0x1c7a3e,stripe:0xf7d518,shorts:0x1c7a3e,socks:0x1c7a3e,number:0xffffff},
+ 'excelsior':{style:'centre',shirt:0x15191e,stripe:0xd7202f,shorts:0x15191e,socks:0x15191e,number:0xffffff},
+ 'fc-groningen':{style:'centre',shirt:0xf4f3ee,stripe:0x00935c,shorts:0xf4f3ee,socks:0xf4f3ee,number:0x15222c},
+ 'fc-utrecht':{style:'solid',shirt:0xd8142a,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0xd8142a,number:0xffffff},
+ 'fortuna-sittard':{style:'solid',shirt:0xfbdc14,stripe:0x00743f,shorts:0x00743f,socks:0xfbdc14,number:0x15222c},
+ 'go-ahead-eagles':{style:'stripes',shirt:0xd5152b,stripe:0xf9d616,shorts:0xd5152b,socks:0xd5152b,number:0xffffff},
+ 'sc-heerenveen':{style:'stripes',shirt:0x1257a8,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x1257a8,number:0x15222c},
+ 'pec-zwolle':{style:'solid',shirt:0x1161b0,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x1161b0,number:0xffffff},
+ 'sc-cambuur':{style:'solid',shirt:0xfcd900,stripe:0x15458f,shorts:0x15458f,socks:0xfcd900,number:0x15222c},
+ 'sparta-rotterdam':{style:'stripes',shirt:0xd3202f,stripe:0xf4f3ee,shorts:0x15191e,socks:0x15191e,number:0x15222c},
+ 'telstar':{style:'solid',shirt:0xf4f3ee,stripe:0x1d4b9b,shorts:0x1d4b9b,socks:0xf4f3ee,number:0x15222c},
+ 'willem-ii':{style:'stripes',shirt:0xc8142d,stripe:0xf4f3ee,shorts:0x1a316b,socks:0x1a316b,number:0x15222c},
+ 'royal-antwerp':{style:'solid',shirt:0xd5122b,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0xd5122b,number:0xffffff},
+ 'cercle-brugge':{style:'stripes',shirt:0x17803f,stripe:0x15191e,shorts:0x15191e,socks:0x17803f,number:0xffffff},
+ 'kv-kortrijk':{style:'solid',shirt:0xd8182c,stripe:0xf4f3ee,shorts:0xd8182c,socks:0xd8182c,number:0xffffff},
+ 'kv-mechelen':{style:'stripes',shirt:0xfbd016,stripe:0xd4152a,shorts:0x15191e,socks:0x15191e,number:0x15222c},
+ 'kvc-westerlo':{style:'solid',shirt:0xfcd70a,stripe:0x0a5caa,shorts:0x0a5caa,socks:0xfcd70a,number:0x15222c},
+ 'lommel-sk':{style:'solid',shirt:0x00784b,stripe:0xf4f3ee,shorts:0x00784b,socks:0x00784b,number:0xffffff},
+ 'oh-leuven':{style:'solid',shirt:0xf4f3ee,stripe:0xc8202f,shorts:0xf4f3ee,socks:0xf4f3ee,number:0x15222c},
+ 'raal-la-louviere':{style:'solid',shirt:0x2c8a4b,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x2c8a4b,number:0xffffff},
+ 'krc-genk':{style:'solid',shirt:0x0d4c9e,stripe:0xf4f3ee,shorts:0x0d4c9e,socks:0x0d4c9e,number:0xffffff},
+ 'charleroi':{style:'stripes',shirt:0x15191e,stripe:0xf4f3ee,shorts:0x15191e,socks:0x15191e,number:0xffffff},
+ 'standard-liege':{style:'solid',shirt:0xcf102a,stripe:0xf4f3ee,shorts:0xcf102a,socks:0xcf102a,number:0xffffff},
+ 'sk-beveren':{style:'solid',shirt:0xffdd12,stripe:0x14418b,shorts:0x14418b,socks:0xffdd12,number:0x15222c},
+ 'zulte-waregem':{style:'solid',shirt:0xc8142d,stripe:0x0b7a45,shorts:0x0b7a45,socks:0xc8142d,number:0xffffff},
+ 'psv':{style:'stripes',shirt:0xd8202f,stripe:0xf4f3ee,shorts:0x15191e,socks:0xf4f3ee,number:0x15222c},
+ 'feyenoord':{style:'halves',shirt:0xd8172b,stripe:0xf4f3ee,shorts:0x15191e,socks:0x15191e,number:0x15222c},
+ 'az-alkmaar':{style:'solid',shirt:0xd5132a,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0xf4f3ee,number:0xffffff},
+ 'nec-nijmegen':{style:'solid',shirt:0xc8202f,stripe:0x15793f,shorts:0x15191e,socks:0xc8202f,number:0xffffff},
+ 'twente':{style:'solid',shirt:0xd8172b,stripe:0xf4f3ee,shorts:0xd8172b,socks:0xd8172b,number:0xffffff},
+ 'club-brugge':{style:'stripes',shirt:0x0a72bd,stripe:0x15191e,shorts:0x15191e,socks:0x15191e,number:0xffffff},
+ 'anderlecht':{style:'solid',shirt:0x55307f,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x55307f,number:0xffffff},
+ 'sint-truidense':{style:'solid',shirt:0xffd21a,stripe:0x0b5cab,shorts:0x0b5cab,socks:0xffd21a,number:0x15222c},
+ 'gent':{style:'solid',shirt:0x1761ae,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x1761ae,number:0xffffff},
+ 'union-saint-gilloise':{style:'solid',shirt:0xffdf12,stripe:0x0b4ea2,shorts:0x0b4ea2,socks:0xffdf12,number:0x15222c},
  'viking':{style:'solid',shirt:0x102d4b,stripe:0xf4f1e8,shorts:0xf4f1e8,socks:0x102d4b,number:0xffffff},
  'galatasaray':{style:'halves',shirt:0xfdb912,stripe:0xa90432,shorts:0xa90432,socks:0xa90432,number:0xffffff},
  'fenerbahce':{style:'stripes',shirt:0xf5cf22,stripe:0x10254b,shorts:0x10254b,socks:0x10254b,number:0xffffff},
@@ -5712,6 +6198,6 @@ function colorDistance(a,b){const rgb=n=>[n>>16&255,n>>8&255,n&255],x=rgb(a),y=r
 function kitOptions(t){const home={...t.kit,variant:'home'},supplied=t.kits||{},custom=[supplied.away,supplied.third].filter(Boolean),fallback=alternates[t.id]||[{shirt:0xf4f4ee,stripe:t.primary,shorts:0xf4f4ee,socks:0xf4f4ee,style:'solid',number:0x17232e},{shirt:0x172331,stripe:t.secondary,shorts:0x172331,socks:0x172331,style:'solid',number:0xffffff}];return K.variants(t,[home,...(custom.length?custom:fallback).map((k,i)=>({...home,...k,variant:i?'third':'away'}))]);}
 function pair(home,away){const ts=[team(home,0),team(away,1)];return K.select(ts,ts.map(kitOptions));}
 
-function logo(t,thumbnail=false){if(!t.logo&&globalThis.next90MatchCrests?.has(t.name))return globalThis.next90MatchCrests.get(t.name);const embedded=typeof window!=='undefined'&&(window.PULSE_LOGOS?.[t.logo]||window.Next90CrestFallbacks?.get(t.logo));const value=embedded||portugalCrests[t.logo]||(thumbnail&&t.logo?.endsWith('.png')?t.logo.replace('/logos/','/logos/thumbs/'):t.logo)||null;return value?.startsWith('assets/')?value+'?v=39':value;}
+function logo(t,thumbnail=false){if(!t.logo&&globalThis.next90MatchCrests?.has(t.name))return globalThis.next90MatchCrests.get(t.name);const embedded=typeof window!=='undefined'&&(window.PULSE_LOGOS?.[t.logo]||window.Next90CrestFallbacks?.get(t.logo));const value=embedded||portugalCrests[t.logo]||(thumbnail&&t.logo?.endsWith('.png')&&!/\/logos\/(?:nl|be)\//.test(t.logo)?t.logo.replace('/logos/','/logos/thumbs/'):t.logo)||null;return value?.startsWith('assets/')?value+'?v=39':value;}
 function nationalConceptTeams(registry,archive=[]){return Object.values(registry.teams||{}).filter(e=>e.national).map(e=>{const t=team(e.catalogId),old=archive.find(a=>a.kind==='national'&&find(a.nameEn||a.name)?.id===t.id),year=String(e.asOf||'2026').slice(0,4);return{id:'national-current-'+t.id,kind:'national',name:localName(t,'tr'),nameEn:localName(t,'en'),label:localName(t,'tr')+' · '+year+' kadro',labelEn:localName(t,'en')+' · '+year+' squad',era:year+' · güncel kadro',eraEn:year+' · current squad',stadium:old?.stadium||'Millî saha / National ground',year:Number(year),groupId:old?.groupId||'national-'+t.id,country:old?.country||t.id,primary:t.primary,secondary:t.secondary,short:t.short,logo:t.logo,kit:{...t.kit},kits:t.kits,lineup:e.team,registryId:e.espnId,baseline:t.strength,source:{...e.team.source,scope:'Current provider squad; simulation XI, not a historical match sheet'},conceptStyle:{press:.58,width:.62,tempo:.6,source:'Editorial simulation prior'}};});}
 return{all,find,team,pair,logo,kitOptions,colorDistance,localName,uiLang,nationalConceptTeams};});

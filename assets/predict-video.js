@@ -2096,8 +2096,9 @@
           for(const w of [0,.5]){const z=((told*.95+w)%1);c.beginPath();c.arc(0,0,r+3+20*z,0,7);c.strokeStyle='rgba(255,221,130,'+(1-z)*a+')';c.lineWidth=2.4;c.stroke()}
           const name=fullName(best.side,best.player);
           if(!name)return;
+          // Under the shot unless it was taken low on the pitch: after full time the pitch shrinks right up to the two counters.
           const label=(best.type==='goal'?'':tr?'En net: ':'Best chance: ')+name;
-          c.font=font(17);const w=Math.min(210,c.measureText(label).width+16),low=v<.36,shift=clamp(0,50-x+w/2,622-x-w/2);
+          c.font=font(17);const w=Math.min(210,c.measureText(label).width+16),low=v<.62,shift=clamp(0,50-x+w/2,622-x-w/2);
           c.globalAlpha=a;rr(c,shift-w/2,low?r+9:-r-31,w,22,5);c.fillStyle='#ffdd82';c.fill();text(label,shift,low?r+20.5:-r-19.5,17,'#0a1530','center',w-12);c.globalAlpha=1;
         });
       }

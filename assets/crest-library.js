@@ -16,7 +16,7 @@
    }
    return cache;
  }
- // Saudi and Greek clubs ship with the site; every source spells them differently (see idl_guest_club in PHP).
+ // Saudi, Greek, Dutch and Belgian clubs ship with the site; every source spells them differently (see idl_guest_club in PHP).
  const guests=new Map();
  for(const [id,names] of [
    [817,'nassr nasr'],
@@ -50,8 +50,44 @@
    [605,'paok paokthessaloniki paoksaloniki'],
    [435,'olympiacos olympiakos olympiacospiraeus'],
    [887,'aekathens aekatina'],
-   [443,'panathinaikos']
- ])for(const n of names.split(' '))guests.set(n,'assets/logos/guest/'+id+'.png');
+   [443,'panathinaikos'],
+   ['nl/2726','adodenhaag denhaag'],
+   ['nl/140','azalkmaar az alkmaar'],
+   ['nl/139','ajax ajaxamsterdam afcajax'],
+   ['nl/2566','excelsior excelsiorrotterdam sbvexcelsior'],
+   ['nl/145','groningen'],
+   ['nl/152','twente twenteenschede'],
+   ['nl/153','utrecht'],
+   ['nl/142','feyenoord feyenoordrotterdam'],
+   ['nl/143','fortunasittard'],
+   ['nl/3706','goaheadeagles goaheadeaglesdeventer'],
+   ['nl/146','heerenveen'],
+   ['nl/147','necnijmegen nec nijmegen'],
+   ['nl/2565','peczwolle zwolle'],
+   ['nl/148','psveindhoven psv'],
+   ['nl/3736','cambuur cambuurleeuwarden'],
+   ['nl/151','spartarotterdam'],
+   ['nl/3735','telstar telstar1963'],
+   ['nl/156','willemii willemiitilburg willem2 willem2tilburg'],
+   ['be/441','anderlecht rscanderlecht'],
+   ['be/17544','antwerp royalantwerp rantwerp antwerpen royalantwerpfcb'],
+   ['be/3610','cerclebrugge cerclebruggeksv cercle'],
+   ['be/570','brugge bruggekv brugges clubbruggekv'],
+   ['be/3611','kaagent gent aagent'],
+   ['be/5786','kvkortrijk kortrijk'],
+   ['be/7879','kvmechelen mechelen yrkvmechelen'],
+   ['be/606','westerlo kvcwesterlo vcwesterlo'],
+   ['be/22269','lommel lommelsk lommelunited'],
+   ['be/5579','ohleuven oudheverleeleuven oudheverlee ohl'],
+   ['be/131235','lalouviere raallalouviere raal'],
+   ['be/938','genk krcgenk racinggenk racingclubgenk'],
+   ['be/3616','charleroi rcharleroi royalcharleroi sportingcharleroi rcsportingcharleroi rcharleroisc'],
+   ['be/936','sttruidense sinttruidense sinttruiden sttruiden sinttruidensevv sttruidensevv stvv struidense'],
+   ['be/559','standardliege standard standardliegeois standardluik rstandardliege royalstandardliege standarddeliege'],
+   ['be/5807','unionsaintgilloise unionstgilloise unionsg royaleunionsaintgilloise unionstgilles royaleunionsg royaleunionstgilloise usgilloise unionstgillis'],
+   ['be/13450','beveren skbeveren waaslandbeveren'],
+   ['be/4691','zultewaregem svzultewaregem']
+ ])for(const n of names.split(' '))guests.set(n,'assets/logos/'+(typeof id==='number'?'guest/':'')+id+'.png');
  function guest(name){
    const key=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ')
      .replace(/\b(?:al|fc|sfc|sc|nfc|club|saudi|ksa|pae)\b/g,'').replace(/ /g,'');

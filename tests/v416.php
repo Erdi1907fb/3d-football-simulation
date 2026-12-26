@@ -7,7 +7,7 @@ $cfg=['storage_dir'=>$dir];
 $now=new DateTimeImmutable('2026-12-22T20:15:00Z');
 try {
     $supported=fm_competitions();
-    check416(count(array_unique($supported))===26,'archive coverage');
+    check416(count(array_unique($supported))===28,'archive coverage');
     $round=array_column(fm_display_rounds($cfg),null,'competition')['tr.cup'];
     $rows=array_column($round['matches'],null,'id');
     foreach (['fotmob-6844219'=>[6,1],'fotmob-6844225'=>[1,3]] as $id=>$score){

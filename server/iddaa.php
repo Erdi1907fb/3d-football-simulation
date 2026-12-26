@@ -146,7 +146,7 @@ function idd_meta(array $cfg, DateTimeImmutable $now, ?callable $fetcher): array
 }
 
 function idd_site_league(array $comp): bool {
-    return in_array((int)($comp['i']??0),[262,402,1923,5441,58615],true) || ($comp['p'] ?? 9999) <= IDD_SITE_PRIORITY || (bool)preg_match('/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/u', (string)($comp['n'] ?? ''));
+    return in_array((int)($comp['i']??0),[148,262,322,402,1923,5441,58615],true) || ($comp['p'] ?? 9999) <= IDD_SITE_PRIORITY || (bool)preg_match('/Şampiyonlar Ligi|Avrupa Ligi|Konferans Ligi/u', (string)($comp['n'] ?? ''));
 }
 
 /* Matches of one Istanbul calendar day from the iddaa bulletin (football, not started, priced, real fixtures only). */

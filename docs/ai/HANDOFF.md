@@ -1,3 +1,14 @@
+## [2026-12-27] Claude · V438 — Hollanda ve Belçika ligleri, arma çarpışması, file, korner bayrakları, dalga
+
+- **Onay:** Kullanıcı bütün efektleri örnek videolarda görüp onayladı, iki ligi her yere istedi.
+- **Tek maç (`predict-video.js`):** başlama düdüğünden hemen önce iki arma çarpışır (ses `clash`), golde kale ağı topun girdiği yerden gerilir, dört köşede korner bayrağı var. Bayraklar saha yüzeyine bağlıdır; penaltı yakın çekiminde ve şut haritasında üstteki ikisi gizlenir. Şut haritasında oyuncu adı artık şutun altında durur (saha küçülünce isabetli şut sayısının üstüne düşüyordu).
+- **Çoklu maç (`assets/board-fx.js`, yeni; tek lig ve çoklu lig, tahmin ve bitmiş maç):** açılışta satır satır arma tokuşması (ses `clack`), golde skorun arkasında küçük file, devre ve maç sonu düdüğünden sonra bir Meksika dalgası. Süre, düdük sayısı, yazılar ve skorlar değişmedi. Şehir, fotoğraf bitişi, LED açılış ve gezen top örneklerde reddedildi; yeniden önerme.
+- **Yeni ligler `nl.1` (Hollanda Ligi / Eredivisie) ve `be.1` (Belçika Pro Ligi / Belgian Pro League):** gr.1/sa.1 düzeni. `assets/domestic-cups.json` `league:true`; fikstür iddaa bülteninden (`dc_schedule`), takvim ve sonuç `DC_FEEDS` 57/40, gol ayrıntısı `GD_LEAGUES` 10/14, öğrenme `forecast-review-<lig>.json` üstünden `se_learn`. Sezon modu eklenmedi.
+- **36 kulüp:** arma `assets/logos/nl|be/<espnId>.png`, renk ve forma `catalog.js`, adlar `club-name-match.js` + `idl_guest_club`, yedek arma `crest-fallbacks.js` (`tests/crests.cjs` eksik kalanı yakalar). İki ad da bilinen kulüpse `idl_team_same` artık benzerliğe bakmaz (Club/Cercle Brugge, Antwerp/Union). "Willem II" ikinci takım sayılmaz.
+- **Paylaşım metni:** `studio-sharing.js` `matchdayCompetition` kupaların ve yeni liglerin adını `domestic-cups.json`'dan alır; İngilizce başlıkta artık "Yunanistan Süper Lig" yerine "Super League Greece" yazar.
+- **Tahmin motoru:** `SE_VERSION` değişmedi; yayımlanmış skorlar aynı kalır.
+- **Kontrol:** `tests/v438.cjs`, `tests/v438.php`; gerçek veriyle 27 Aralık'taki dört Belçika maçı iddaa oranıyla tahmin aldı, iki ligin son haftası gol, şut ve momentumla geldi. Sesler ölçüldü, dinlenmedi.
+
 ## [2026-12-26] Claude · V437 — Bitmiş maçların paylaşım adı ve açıklaması
 
 - `predict-ui.js` `postCopy` (bitmiş maç): kısa ad. Tek maç "Ev - Deplasman | Maç Sonucu ⚽", tek lig "Lig | Maç Sonuçları ⚽", çoklu lig "Maç Sonuçları ⚽". Tarih addan açıklamaya taşındı; skor yazılmaz.
