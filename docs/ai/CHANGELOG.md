@@ -1,3 +1,7 @@
+## V437 · Claude
+
+T-617. Shorter post names and simpler TR/EN descriptions for finished matches. Includes V427 to V436.
+
 ## V436 · Claude
 
 T-616. Removed the "18+" line from single, multi-match and multi-league prediction videos and rewrote their TR/EN captions and hashtags. Includes V427 to V435.

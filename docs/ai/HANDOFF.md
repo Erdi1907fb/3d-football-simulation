@@ -1,3 +1,10 @@
+## [2026-12-26] Claude · V437 — Bitmiş maçların paylaşım adı ve açıklaması
+
+- `predict-ui.js` `postCopy` (bitmiş maç): kısa ad. Tek maç "Ev - Deplasman | Maç Sonucu ⚽", tek lig "Lig | Maç Sonuçları ⚽", çoklu lig "Maç Sonuçları ⚽". Tarih addan açıklamaya taşındı; skor yazılmaz.
+- Açıklama: animasyon olduğunu söyler, takımları listeler; analiz, istatistik, momentum ve baskı sözleri ile etiketleri yok. Tek maçta etiketler lig ve iki kulüp. Her zaman beş etiket.
+- V436'daki TikTok değişikliğinin devamı. Videoda hiçbir şey değişmedi. Tahmin açıklamaları, kupon metinleri ve tahmin motoru aynı.
+- **Kontrol:** `tests/v437.cjs`; 240 gerçek maçta TR/EN metin üretildi.
+
 ## [2026-12-26] Claude · V436 — TikTok kaldırmaları: "+18" satırı ve tahmin açıklamaları
 
 - **Sorun:** TikTok çoklu tahmin videolarını "Denetime Tabi Ürünler ve Hizmetler" (kumar/bahis bu başlıkta) gerekçesiyle kaldırıyor, itirazdan sonra geri yüklüyor. Hangi yazının tetiklediği bildirilmiyor; değişiklik olasılığa dayanır.

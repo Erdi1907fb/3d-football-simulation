@@ -1,3 +1,7 @@
+## V437 · Claude
+
+- Finished-match post names carry no date, no score and no more than one league; the description holds the date and the fixtures.
+
 ## V436 · Claude
 
 - Prediction films and captions say what they are, an animated simulation, without "18+" or tipster wording. Coupon films keep their 18+ and "not betting advice" lines: they are betting content.
