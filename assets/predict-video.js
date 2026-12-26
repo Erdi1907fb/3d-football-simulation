@@ -8,9 +8,9 @@
  * The competition logo (local HD file or iddaa's logo) sits in the header like the club crests; goal markers use a
  * shaded football sprite (assets/predict/ball-spin.png, CC0) that spins in when the goal goes in. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./predict-engine.js'));
-  else root.Next90PredictVideo = factory(root.Next90Predict);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (P) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./predict-engine.js'), require('./predict-concepts.js'));
+  else root.Next90PredictVideo = factory(root.Next90Predict, root.Next90PredictConcepts);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P, Concepts) {
   'use strict';
   const W = 1080, H = 1920;
   const COND = '"Next90 Cond", "Barlow Condensed", "Arial Narrow", Arial, sans-serif';
@@ -416,7 +416,31 @@
     }
 
     /* Backdrop: the competition's colours, a soft top glow and sweeping light ribbons (bottom-left and top-right). */
-    function background(ctx, t) {
+    /* Optional concept (Christmas and so on): it fills the empty edges only and draws behind every panel. */
+    const look = spec.concept && Concepts ? Concepts.create(spec.concept, {
+      theme: { bg: mixed ? ['#122d35', '#070d13'] : th.bg, accent: mixed ? graphTheme.accent : th.accent }, sceneTop: single ? 1580 : finished ? 1700 : 1748,
+      ball: (c, x, y, r) => ball(c, x, y, r, 'rgba(0,0,0,0)', .1) }) : null;
+    // The solid panels of this frame in canvas pixels.
+    function lookCards(cover) {
+      if (pressureView) { const z = cover ? .88 : 1, ox = cover ? 100 : 0, oy = cover ? 211 : 0; return (preds[0].story.summaryOnly ? [[34, 182, 604, 282, 16]] : [[34, 182, 604, 282, 16], [38, 639, 596, 111, 12], [38, 753, 596, 221, 12]]).map(([x, y, w, h, r]) => ({ x: ox + x * 1.5 * z, y: oy + (y + 24) * 1.5 * z, w: w * 1.5 * z, h: h * 1.5 * z, r: r * 1.5 * z })); }
+      const framed = !single && (cover || spec.safeFraming), inset = single && cover, z = framed ? .78 : inset ? .88 : 1, ox = framed ? 68 : inset ? 100 : 0, oy = framed ? 178 : inset ? 211 : 0;
+      return lookRows().map(k => ({ x: ox + k.x * z, y: oy + k.y * z, w: k.w * z, h: k.h * z, r: k.r * z }));
+    }
+    function lookRows() {
+      if (single) return [[358, 507], [883, 224], [1125, 377]].map(([y, h]) => ({ x: 76, y, w: 820, h, r: 28 }));
+      if (!mixed) return preds.map((_, i) => ({ x: 40, y: y0 + i * (defaultRowH + gap), w: 1000, h: defaultRowH, r: 22 }));
+      const list = []; let y = top;
+      for (const g of groups) { list.push({ x: 40, y, w: 1000, h: groupHeader - 6, r: 9 }); y += groupHeader; for (const _ of g.indices) { list.push({ x: 40, y, w: 1000, h: mixedRowH, r: 22 }); y += mixedRowH + matchGap; } y += groupGap - matchGap; }
+      return list;
+    }
+    const played = t => clamp(minuteAt(t) / lastMinute, 0, 1);
+    const lastGoal = (p, t) => Math.min(Infinity, ...p.story.goals.map(g => t - timeOf(tick(g))).filter(a => a >= 0));
+    function background(ctx, t, cover, party) {
+      wall(ctx, t); if (!look) return;
+      const since = single && pressureView ? (party >= 0 ? party : Infinity) : Math.min(...preds.map(p => lastGoal(p, t)));
+      look.behind(ctx, t, { cards: lookCards(cover), cheer: clamp(1 - since / 1.6, 0, 1) });
+    }
+    function wall(ctx, t) {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixed ? '#122d35' : th.bg[0]); g.addColorStop(1, mixed ? '#070d13' : th.bg[1]);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       if (mixed) {
@@ -450,11 +474,13 @@
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = s * 0.12; ctx.shadowOffsetY = s * 0.04;
       rr(ctx, x, y, s, s, s * 0.2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
       drawContain(ctx, icon, x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
+      if (look && icon === leagueLogo) look.edge(ctx, { x, y, w: s, r: s * .2 }, { max: s * .085, drip: s * .05, seed: 3 });
     }
 
     function avatar(ctx,logo,right,y) {
       ctx.save();ctx.beginPath();ctx.arc(right-34,y,34,0,Math.PI*2);ctx.clip();
       drawContain(ctx,logo,right-68,y-34,68,68);ctx.restore();
+      if(look)look.hat(ctx,right-15,y-20,21,.72);
     }
     function header(ctx, t, cover) {
       const k = 1;
@@ -626,6 +652,7 @@
       rr(ctx, 40, y, 1000, rowH, Math.min(22, rowH * 0.2));
       ctx.fillStyle = 'rgba(255,255,255,' + (0.065 + flash * 0.17) + ')'; ctx.fill();
       ctx.strokeStyle = flash > 0 ? hexA(th.accent, 0.4 + 0.6 * flash) : 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke();
+      if (look) look.edge(ctx, { x: 40, y, w: 1000, r: Math.min(22, rowH * .2) }, { progress: played(t), since: lastGoal(p, t), seed: i + 11, max: mixed ? Math.max(4, matchGap) : gap, drip: rowH > 130 ? 9 : 6 });
       ctx.fillStyle = th.accent; rr(ctx, 40, y + rowH * 0.18, 6, rowH * 0.64, 3); ctx.fill();
       // Teams + score
       const cr = Math.min(42, rowH * 0.17), fs = Math.min(48, rowH * (mixed ? 0.34 : 0.25)), ss = Math.min(78, rowH * 0.34);
@@ -710,6 +737,7 @@
       ctx.save(); ctx.translate(0, knock(t, i));
       rr(ctx, 40, y, 1000, h, 26); ctx.fillStyle = 'rgba(255,255,255,' + (.065 + flash * .15) + ')'; ctx.fill();
       ctx.strokeStyle = flash ? hexA(th.accent, .4 + .6 * flash) : 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke();
+      if (look) look.edge(ctx, { x: 40, y, w: 1000, r: 26 }, { progress: played(t), since: lastGoal(p, t), seed: i + 11, max: mixed ? Math.max(4, matchGap) : 13, drip: 10 });
       ctx.fillStyle = th.accent; rr(ctx, 40, y + h * .12, 6, h * .76, 3); ctx.fill();
       ctx.textBaseline = 'middle';
       // Scoreboard. Compact boards put the name beside the crest, tall ones under it.
@@ -943,6 +971,7 @@
         rr(ctx, x, y, w, h, 28);
         ctx.fillStyle = 'rgba(5,12,26,.81)'; ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = hexA(th.accent, .29); ctx.stroke();
+        if (look) look.edge(ctx, { x, y, w, r: 28 }, { progress: played(t), since: lastGoal(p, t), seed: Math.round(y), max: 9, drip: 5 });
       };
       // Original venue silhouette and lighting using the current competition's palette.
       const bloom = ctx.createRadialGradient(mid, 295, 10, mid, 295, 570);
@@ -1490,7 +1519,7 @@
         c.restore();
       };
       // Keep header and footer inside the shared Reels / Shorts viewport.
-      background(c,t);
+      background(c,t,cover,party);
       if(party>=0){
         // The scoring side floods the backdrop from the goal mouth, under every panel.
         const gx=partySide?70:930,gy=905,reach=60+2300*ease(party/.6);
@@ -1509,6 +1538,7 @@
         c.lineWidth=4;c.strokeStyle=hexA(th.accent,.09);c.stroke();
       }
       box(34,182,604,282,'rgba(5,12,26,.82)',16);
+      if(look)look.edge(c,{x:34,y:182,w:604,r:16},{progress:played(t),since:party>=0?party:Infinity,seed:21,max:7,drip:5,puff:.25});
       if(leagueLogo)leagueBadge(c,44,125,42);
       text(up(title,lang),leagueLogo?96:44,137,25,th.accent,'left',300);
       text(spec.subtitle||sub,leagueLogo?96:44,162,16,ink,'left',300);
@@ -1698,6 +1728,7 @@
       c.translate(0,-14);
       c.save();c.globalAlpha=1-open;
       box(38,696,596,111,'#0a1326e8',12);
+      if(look)look.edge(c,{x:38,y:696,w:596,r:12},{progress:played(t),since:party>=0?party:Infinity,seed:22,max:5,drip:4,puff:0});
       if(finished)text(mm>=lastMinute-1e-6?en('MAÇ SONU VERİLERİ','FULL-TIME STATS'):en('MAÇ İSTATİSTİKLERİ','MATCH STATS'),336,715,13,muted);
       // The pitch layout is scaled from 720 units. Snap both borders to physical pixels.
       const scale=c.canvas.width/720;
@@ -1734,6 +1765,7 @@
       c.save();
       if(party>=0){const a=9*Math.exp(-party*3.1);c.translate(a*Math.sin(party*43),a*.8*Math.cos(party*37))}
       c.translate(0,-4);box(38,814,596,221,'#090f21e8',12);
+      if(look)look.edge(c,{x:38,y:814,w:596,r:12},{progress:played(t),since:party>=0?party:Infinity,seed:23,max:4,drip:4,puff:0});
       if(party>=0){c.save();rr(c,38,814,596,221,12);c.strokeStyle=hexA(teamInk,clamp(1-party/1.5,0,1));c.lineWidth=3.5;c.stroke();c.restore()}
       text(finished&&!story.points.length?en('MAÇ AKIŞI','MATCH EVENTS'):'MOMENTUM',44,835,23,th.accent,'left');
       names.forEach((n,k)=>{
@@ -2189,7 +2221,7 @@
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       if(pressureView){fieldFrame(ctx,t,review,cover);ctx.restore();return}
-      background(ctx, t);
+      background(ctx, t, cover);
       if(!single&&!cover&&decisions.length&&t>=boardEnd){
         decisionBoard(ctx,t);ctx.restore();return;
       }

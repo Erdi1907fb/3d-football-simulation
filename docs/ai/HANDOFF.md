@@ -1,3 +1,10 @@
+## [2026-12-26] Claude · TASLAK (yayınlanmadı) — Video konsepti: Christmas
+
+- **Durum:** yalnızca çalışma dalında. Kullanıcı ekran görüntülerine bakıp karar verecek; onaydan önce `main`'e ve pakete girmez.
+- `assets/predict-concepts.js` (yeni): `CONCEPTS` kaydı; yeni konsept buraya bir fonksiyon olarak eklenir. `behind()` panellerin arkasına, `edge()` kart üst kenarına çizer. Sabit çizim bir kez hazırlanır.
+- `predict-video.js`: `spec.concept`; boşsa kareler V434 ile piksel piksel aynı (90 karede denendi). `tahmin.html` `#prConcept`, varsayılan "Yok".
+- **Yayın için kalan:** kalıcı test, tam test turu, sürüm ve `?v=` numaraları.
+
 ## [2026-12-26] Claude · V434 — Gol sevinci eski sürede
 
 - **Kullanıcı kararı:** V431 ve V433'ü yan yana dinledi, eski süreyi seçti. `predict-audio.js` `CHEER` 8,5 → 5,6 sn; sönme 3,4. saniyede başlar. Yeni atak ve düdük davranışı da V431'deki gibi. Kendiliğinden uzatma.
