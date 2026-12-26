@@ -1057,6 +1057,7 @@
     }) : [];
     if (finished && s) {
       const english = s.lang === 'en';
+      // V437: a short name (the clubs or the league, then the result) and plain words: no analysis or statistics talk.
       const fixtures = matches.map(m => m.home + ' – ' + m.away);
       const groups = new Map();
       s.preds.forEach(({match},i)=>{
@@ -1064,32 +1065,23 @@
         if(!groups.has(name)) groups.set(name,[]);
         groups.get(name).push(fixtures[i]);
       });
-      const league=[...groups.keys()].join(' · ');
-      const single=matches.length===1;
-      const limited=s.preds.some(p=>p.story?.points?.length===0);
-      const heading=limited&&single ? (english?'Match Result':'Maç Sonucu') : single ? (english?'Match Momentum':'Maçın Hikâyesi') : (english?'Match Results':'Maç Sonuçları');
-      const lead=single?fixtures[0]:league;
-      const title='⚽ '+[lead.length<=60?lead:single?lead.slice(0,56)+'…':'',heading,
-        single&&lead.length+league.length<65?league:s.dateLabel].filter(Boolean).join(' | ');
-      // Without momentum data the text keeps its full form but only promises what the film shows.
-      const events=s.preds.some(p=>p.story?.goals?.length||p.story?.events?.length);
-      const intro=limited
-        ? (single ? (english
-            ? 'How did '+fixtures[0]+' finish? '+(events?'Follow the goals, cards and key moments of this '+league+' match minute by minute.':'See the final score of this '+league+' match.')+' Who was your man of the match?'
-            : fixtures[0]+' maçı nasıl bitti? '+(events?league+' karşılaşmasının gollerini, kartlarını ve kritik anlarını dakika dakika izle.':league+' karşılaşmasının sonucunu izle.')+' Sence maçın adamı kimdi?')
-          : english?'Follow the goals and final scores across '+matches.length+' matches. Which result surprised you most?'
-            :matches.length+' maçın gollerini ve sonuçlarını aynı ekranda izle. Seni en çok hangi sonuç şaşırttı?')
-        : single
-        ? (english ? 'When did the momentum shift? Follow the pressure and key moments in '+fixtures[0]+' from kick-off to the final whistle.'
-          : fixtures[0]+' maçında baskı ne zaman el değiştirdi? İlk düdükten son ana kadar maçın akışını ve kritik anları grafikte izle.')
-        : (english ? 'Follow the momentum swings and final scores across '+matches.length+' matches. Which game had the biggest turning point?'
-          : matches.length+' maçın skorlarını ve baskının nasıl değiştiğini aynı ekranda izle. Sence en kritik an hangi maçtaydı?');
-      const list=single?'':[...groups].map(([name,rows])=>[name,...rows].join('\n')).join('\n\n');
-      // Always five tags; a single match without momentum names both clubs instead of the momentum tags.
-      const clubTag=name=>'#'+name.normalize('NFC').replace(/\s+(FC|FK|SK|JK)$/i,'').replace(/[^\p{L}\p{N}]+/gu,'');
-      const tags=limited&&single?(english?'#Football #MatchResults #MatchAnalysis ':'#Futbol #MaçSonuçları #MaçAnalizi ')+[matches[0].home,matches[0].away].map(clubTag).join(' '):english?'#Football #MatchResults #FootballStats #MatchAnalysis #MatchMomentum'
-        :'#Futbol #MaçSonuçları #Futbolİstatistikleri #MaçAnalizi #MaçAkışı';
-      return {title,description:[intro,list,tags].filter(Boolean).join('\n\n')};
+      const single=matches.length===1, league=groups.size===1 ? [...groups.keys()][0] : '';
+      const heading=single ? (english?'Match Result':'Maç Sonucu') : (english?'Match Results':'Maç Sonuçları');
+      const title=[single?matches[0].home+' - '+matches[0].away:league,heading].filter(Boolean).join(' | ')+' ⚽';
+      const tag=name=>name.normalize('NFC').replace(/^(UEFA|Trendyol)\s+/,'').replace(/\s+(FC|FK|SK|JK)$/i,'').replace(/[^\p{L}\p{N}]+/gu,'');
+      const matchday=english?'Matchday':'MaçGünü', animation=english?'FootballAnimation':'FutbolAnimasyonu';
+      // The film is drawn, not match footage; the text says so. It never gives the score away.
+      const moments=s.preds.some(p=>p.story?.goals?.length||p.story?.events?.length);
+      const intro=single
+        ? '🎬 '+(moments ? (english?'Watch the key moments from kick-off to the final whistle, shown as an animation.':'Maçın önemli anlarını ilk düdükten son düdüğe kadar animasyonla izle.')
+          : (english?'See how the match ended, shown as an animation.':'Maçın nasıl bittiğini animasyonla izle.'))
+        : '🎬 '+(english?'Watch the goals and final scores of '+matches.length+' matches on one screen, shown as an animation.':matches.length+' maçın gollerini ve sonuçlarını animasyonla aynı ekranda izle.');
+      const question=single?(english?'Who was your man of the match?':'Sence maçın adamı kimdi?'):(english?'Which result surprised you most?':'Seni en çok hangi sonuç şaşırttı?');
+      const head=single?'⚽ '+fixtures[0]+'\n'+[league,s.dateLabel].filter(Boolean).join(' · '):title;
+      const list=single?'':[...groups].map(([name,rows])=>(league?rows:[name,...rows]).filter(Boolean).join('\n')).join('\n\n');
+      const tags=(single?[english?'Football':'Futbol',english?'MatchResult':'MaçSonucu',tag(league)||matchday,tag(matches[0].home),tag(matches[0].away)]
+        :[english?'Football':'Futbol',english?'MatchResults':'MaçSonuçları',tag(league)||(english?'Soccer':'Football'),animation,matchday]).map(x=>'#'+x).join(' ');
+      return {title,description:[head.trim(),intro,!single&&s.dateLabel,list,question,tags].filter(Boolean).join('\n\n')};
     }
     return Share.socialCopy(matches, s?.lang, s?.layout === 'single' ? 'predict-single' : s?.layout === 'mixed' ? 'predict-mixed' : 'predict', s?.dateLabel);
   }

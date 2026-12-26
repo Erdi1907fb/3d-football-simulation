@@ -1,3 +1,7 @@
+## V437 · Claude
+
+T-617. Finished-match posts have a short name (clubs or league, then "Match Result(s)") and a plain, animation-style description with five tags. The films are unchanged.
+
 ## V436 · Claude
 
 T-616. Football prediction films have an empty foot (no "18+ · statistical prediction" line) and simulation-style captions, after TikTok took boards down under regulated goods and services. Titles, header words and everything else in the film are unchanged.
