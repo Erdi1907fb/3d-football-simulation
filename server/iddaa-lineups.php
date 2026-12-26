@@ -64,7 +64,7 @@ function idl_canon(string $s): string {
 }
 
 /* Same club? Bulletin names are short ("B. Leverkusen", "Inter"); both sides and the kick-off must agree. */
-/* Saudi and Greek clubs are transliterated differently by every source (Khlood / Kholood, Paneitolikos / Panetolikos).
+/* Saudi, Greek, Dutch and Belgian clubs are written differently by every source (Khlood / Kholood, Paneitolikos / Panetolikos).
  * Only complete, known names match here, so Al Ahli Doha or Olympiakos Nicosia never do. */
 function idl_guest_club(string $name): ?string {
     static $names = null;
@@ -78,6 +78,42 @@ function idl_guest_club(string $name): ?string {
         'aris' => 'aristhessaloniki', 'asteras' => 'asterastripoli asterastripolis asterasaktor', 'volos' => 'volosnps', 'ofi' => 'oficrete',
         'kifisia' => 'aekifisia kifissia', 'levadiakos' => '', 'atromitos' => 'atromitosathens apsatromitosathinon', 'paok' => 'paokthessaloniki paoksaloniki',
         'olympiacos' => 'olympiakos olympiacospiraeus olympiakospiraeus', 'aekathens' => 'aekatina', 'panathinaikos' => 'panathinaikosathens',
+        'adodenhaag' => 'denhaag',
+        'azalkmaar' => 'az alkmaar',
+        'ajax' => 'ajaxamsterdam afcajax',
+        'excelsior' => 'excelsiorrotterdam sbvexcelsior',
+        'groningen' => '',
+        'twente' => 'twenteenschede',
+        'utrecht' => '',
+        'feyenoord' => 'feyenoordrotterdam',
+        'fortunasittard' => '',
+        'goaheadeagles' => 'goaheadeaglesdeventer',
+        'heerenveen' => '',
+        'necnijmegen' => 'nec nijmegen',
+        'peczwolle' => 'zwolle',
+        'psveindhoven' => 'psv',
+        'cambuur' => 'cambuurleeuwarden',
+        'spartarotterdam' => '',
+        'telstar' => 'telstar1963',
+        'willemii' => 'willemiitilburg willem2 willem2tilburg',
+        'anderlecht' => 'rscanderlecht',
+        'antwerp' => 'royalantwerp rantwerp antwerpen royalantwerpfcb',
+        'cerclebrugge' => 'cerclebruggeksv cercle',
+        'brugge' => 'bruggekv brugges clubbruggekv',
+        'kaagent' => 'gent aagent',
+        'kvkortrijk' => 'kortrijk',
+        'kvmechelen' => 'mechelen yrkvmechelen',
+        'westerlo' => 'kvcwesterlo vcwesterlo',
+        'lommel' => 'lommelsk lommelunited',
+        'ohleuven' => 'oudheverleeleuven oudheverlee ohl',
+        'lalouviere' => 'raallalouviere raal',
+        'genk' => 'krcgenk racinggenk racingclubgenk',
+        'charleroi' => 'rcharleroi royalcharleroi sportingcharleroi rcsportingcharleroi rcharleroisc',
+        'sttruidense' => 'sinttruidense sinttruiden sttruiden sinttruidensevv sttruidensevv stvv struidense',
+        'standardliege' => 'standard standardliegeois standardluik rstandardliege royalstandardliege standarddeliege',
+        'unionsaintgilloise' => 'unionstgilloise unionsg royaleunionsaintgilloise unionstgilles royaleunionsg royaleunionstgilloise usgilloise unionstgillis',
+        'beveren' => 'skbeveren waaslandbeveren',
+        'zultewaregem' => 'svzultewaregem',
     ] as $key => $more) foreach (array_filter([$key, ...explode(' ', $more)]) as $n) $names[$n] = $key;
     $s = preg_replace('/[^a-z0-9]+/', ' ', idl_fold($name));
     $s = preg_replace('/\b(?:al|fc|sfc|sc|nfc|club|saudi|ksa|pae)\b/', '', $s);
@@ -85,7 +121,8 @@ function idl_guest_club(string $name): ?string {
 }
 function idl_team_same(string $a, string $b): bool {
     if ($a === '' || $b === '') return false;
-    if (($guest = idl_guest_club($a)) !== null && $guest === idl_guest_club($b)) return true;
+    // Two known clubs are decided here: Club Brugge / Cercle Brugge or Royal Antwerp / Royale Union share a word, not a team.
+    if (($guest = idl_guest_club($a)) !== null && ($other = idl_guest_club($b)) !== null) return $guest === $other;
     // V327: women's "(K)", reserve and youth sides never match the first team, even when the public names agree.
     $reserve = function (string $s): string { $f = ' ' . trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s))) . ' '; preg_match_all('/(?:^|\s)(ii|iii|u1[6-9]|u2[0-3]|youth|jong|primavera|kadin|kadinlar|women|fem|femenino|feminin)(?=\s|$)/u', $f, $m); if (preg_match('/\s(b|c|k|w)\s$/', $f, $bc)) $m[1][] = $bc[1]; $t = array_map(fn($x) => in_array($x, ['k', 'w', 'kadin', 'kadinlar', 'women', 'fem', 'femenino', 'feminin'], true) ? 'women' : $x, $m[1]); sort($t); return implode(',', array_unique($t)); };
     if ($reserve($a) !== $reserve($b)) return false;

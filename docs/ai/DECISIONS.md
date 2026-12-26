@@ -1,3 +1,8 @@
+## V438 · Claude
+
+- A new national league is a `league: true` entry in `assets/domestic-cups.json` plus one feed id and one detail id; no league-specific code. Two known club names are compared by identity, never by similarity.
+- Board effects never move a row onto another and never change film length, whistles, names or scores. Rejected after samples: city skylines, photo ending, LED opening, travelling ball.
+
 ## V437 · Claude
 
 - Finished-match post names carry no date, no score and no more than one league; the description holds the date and the fixtures.

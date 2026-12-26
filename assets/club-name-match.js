@@ -73,13 +73,14 @@
   const TOP_FLIGHTS = new Map([
     ['trendyol super lig','Türkiye'],['super lig','Türkiye'],['premier lig','England'],
     ['premier league','England'],['la liga','España'],['bundesliga','Deutschland'],
-    ['serie a','Italia'],['ligue 1','France']
+    ['serie a','Italia'],['ligue 1','France'],
+    ['eredivisie','Hollanda'],['belgian pro league','Belçika'],['belcika pro ligi','Belçika'],['belcika pro lig','Belçika']
   ]);
   function leagueFits(team, league) {
     if (!league) return true;
     const l = String(league).toLocaleLowerCase('tr-TR').trim();
     const country = TOP_FLIGHTS.get(fold(l));
-    if (country) return team.league === country;
+    if (country) return (COUNTRY[country.toLocaleLowerCase('tr-TR')] || [country]).includes(team.league);
     const key = Object.keys(COUNTRY).sort((a, b) => b.length - a.length).find(k => l.startsWith(k + ' '));
     if (!key) return INTERNATIONAL.test(l);
     if (!COUNTRY[key].includes(team.league)) return false;
@@ -121,10 +122,11 @@
     return v;
   }
 
-  // FotMob team IDs, checked against the nine 2026-27 fixture lists.
+  // FotMob team IDs, checked against the 2026-27 fixture lists.
   const fotmobClubs = {
     "1569": "kocaelispor",
     "1693": "kups",
+    "1773": "oh-leuven",
     "1925": "goztepe",
     "1933": "basaksehir",
     "1957": "jagiellonia",
@@ -139,10 +141,16 @@
     "6019": "slovan-bratislava",
     "6033": "viktoria-plzen",
     "6379": "paris-fc",
+    "6413": "pec-zwolle",
+    "6414": "telstar",
+    "6422": "fortuna-sittard",
+    "6433": "go-ahead-eagles",
     "6504": "monza",
+    "6702": "lommel-sk",
     "7753": "ofi",
     "7758": "jablonec",
     "7787": "slavia-prague",
+    "7788": "sc-cambuur",
     "7800": "genclerbirligi",
     "7881": "venezia",
     "7896": "lugano",
@@ -156,6 +164,7 @@
     "8127": "mjallby",
     "8149": "union-berlin",
     "8178": "leverkusen",
+    "8203": "kv-mechelen",
     "8222": "ferencvaros",
     "8226": "tsg-hoffenheim",
     "8232": "sv-elversberg",
@@ -176,10 +185,12 @@
     "8464": "nec-nijmegen",
     "8468": "brann",
     "8472": "sunderland",
+    "8475": "sk-beveren",
     "8476": "lillestrom",
     "8478": "viking",
     "8521": "stade-brestois-29",
     "8524": "atalanta",
+    "8525": "willem-ii",
     "8529": "cagliari",
     "8535": "fiorentina",
     "8543": "lazio",
@@ -187,6 +198,7 @@
     "8560": "real-sociedad",
     "8563": "aek-athens",
     "8564": "milan",
+    "8571": "kv-kortrijk",
     "8581": "levante-ud",
     "8583": "aj-auxerre",
     "8586": "tottenham",
@@ -196,6 +208,7 @@
     "8600": "udinese",
     "8603": "real-betis",
     "8611": "twente",
+    "8614": "sparta-rotterdam",
     "8622": "konyaspor",
     "8632": "levski",
     "8633": "real-madrid",
@@ -210,6 +223,7 @@
     "8667": "hull-city",
     "8668": "everton",
     "8669": "coventry-city",
+    "8674": "fc-groningen",
     "8678": "bournemouth",
     "8682": "le-mans-fc",
     "8686": "roma",
@@ -254,13 +268,21 @@
     "9902": "ipswich-town",
     "9905": "mainz-05",
     "9906": "atletico",
+    "9908": "fc-utrecht",
     "9910": "rc-celta",
     "9925": "celtic",
     "9937": "brentford",
     "9941": "toulouse-fc",
     "9977": "lask",
+    "9984": "cercle-brugge",
+    "9985": "standard-liege",
+    "9986": "charleroi",
+    "9987": "krc-genk",
+    "9988": "royal-antwerp",
     "9991": "gent",
     "9997": "sint-truidense",
+    "10000": "zulte-waregem",
+    "10001": "kvc-westerlo",
     "10013": "salzburg",
     "10014": "sturm-graz",
     "10039": "egnatia",
@@ -279,6 +301,9 @@
     "10203": "nottingham-forest",
     "10204": "brighton",
     "10205": "villarreal-cf",
+    "10217": "ado-den-haag",
+    "10218": "excelsior",
+    "10228": "sc-heerenveen",
     "10229": "az-alkmaar",
     "10233": "genoa",
     "10235": "feyenoord",
@@ -302,13 +327,15 @@
     "545012": "lincoln-red-imps",
     "624924": "riga",
     "866109": "ararat-armenia",
-    "951893": "sabah"
+    "951893": "sabah",
+    "1218969": "raal-la-louviere"
 };
   function resolve(Cat, name, league, fotmobId) {
     if (!Cat || !name) return null;
     const raw = String(name).trim();
     const f = fold(raw);
-    if (!f || SIDE.test(f)) return null;
+    // "Willem II" is the club's own name, not a second team.
+    if (!f || SIDE.test(f.replace(/^willem ii\b/, 'willem'))) return null;
     if (fotmobId && Object.hasOwn(fotmobClubs, fotmobId)) {
       const known = index(Cat).byId.get(fotmobClubs[fotmobId]);
       if (known?.logo) return known;

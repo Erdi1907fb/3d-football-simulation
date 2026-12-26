@@ -185,7 +185,13 @@
       [/^(?:pt\.1|Portekiz Premier Lig|Liga Portugal|Primeira Liga)$/i, 'Liga Portugal','Liga Portugal'],
       [/^(?:fr\.1|(?:Fransa )?Ligue 1)$/i, 'Ligue 1', 'Ligue 1']
     ];
-    return names.find(([pattern]) => pattern.test(name))?.[en ? 2 : 1] ?? name;
+    const known = names.find(([pattern]) => pattern.test(name));
+    if (known) return known[en ? 2 : 1];
+    // Cups and the leagues that share their calendar (Greece, Saudi Arabia, Netherlands, Belgium) carry their own two names.
+    const cups = typeof module === 'object' && module.exports ? require('./domestic-cups.json') : globalThis.Next90Cups || {};
+    const key = value => value.toLocaleLowerCase('tr-TR');
+    const cup = cups[name] || Object.values(cups).find(c => [c.tr, c.en, ...c.aliases].some(label => key(label) === key(name)));
+    return cup ? cup[en ? 'en' : 'tr'] : name;
   }
 
   function socialCopy(matches, lang, mode, dateLabel = '') {

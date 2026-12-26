@@ -33,7 +33,7 @@ assert(count['KAFA GOLÜ']/n<.13&&count['KONTRA ATAK GOLÜ']/n<.2&&count['SERBES
 assert(!Object.keys(count).some(k=>/AYAK|VOLE|RÖVAŞATA/.test(k)));
 for(const [name,id] of [['Suudi Arabistan Pro Lig','sa.1'],['Yunanistan Süper Lig','gr.1'],['Suudi Arabistan Süper Kupa','sa.super']])assert.equal(P.competitionFor({name})?.id,id);
 assert.equal(new Set(P.competitions.map(c=>c.id)).size,P.competitions.length);
-assert.equal(P.competitions.at(-1).id,'sa.1');
+assert(P.competitions.findIndex(c=>c.id==='sa.1')>P.competitions.findIndex(c=>c.id==='tr.1'));
 for(const [a,b] of [['AL Nassr','Al Nassr FC'],['AL Khlood','Al Kholood'],['Ahli Saudi','Al Ahli'],['Olympiakos','Olympiacos'],['PAE PS Kalamata','Kalamata']]){
   assert(L.guest(a)&&L.guest(a)===L.guest(b),a);assert(fs.existsSync(__dirname+'/../'+L.guest(a)));
 }

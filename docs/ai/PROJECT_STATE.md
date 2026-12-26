@@ -1,3 +1,7 @@
+## V438 · Claude
+
+T-618. Eredivisie (`nl.1`) and Belgian Pro League (`be.1`) run on the shared league path (fixtures, forecasts, learning, finals, goal details, crests, kits). Single films: badge clash, moving goal net, corner flags. Boards: `assets/board-fx.js` with badge domino, goal net and one wave after each whistle.
+
 ## V437 · Claude
 
 T-617. Finished-match posts have a short name (clubs or league, then "Match Result(s)") and a plain, animation-style description with five tags. The films are unchanged.

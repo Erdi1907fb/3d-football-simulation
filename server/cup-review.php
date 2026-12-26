@@ -10,10 +10,11 @@ const DC_FEEDS=[
     'de.cup'=>[209,'dfb-pokal'],'de.super'=>[8924,'super-cup'],
     'it.cup'=>[141,'coppa-italia'],'it.super'=>[222,'super-cup'],
     'fr.cup'=>[134,'coupe-de-france'],'fr.super'=>[207,'super-cup'],
-    'gr.1'=>[135,'super-league'],'sa.1'=>[536,'saudi-pro-league']
+    'gr.1'=>[135,'super-league'],'sa.1'=>[536,'saudi-pro-league'],
+    'nl.1'=>[57,'eredivisie'],'be.1'=>[40,'belgian-pro-league']
 ];
 // Leagues followed through their public calendar: weekly rounds, no legs, no knockout rules.
-const DC_LEAGUES=['gr.1','sa.1'];
+const DC_LEAGUES=['gr.1','sa.1','nl.1','be.1'];
 
 function dc_round(string $raw):?string {
     $raw=strtolower(trim($raw));

@@ -217,5 +217,38 @@
     "logo": "assets/competitions/sa.1.png",
     "source": "https://www.fotmob.com/leagues/536/fixtures/saudi-pro-league",
     "league": true
+  },
+  "nl.1": {
+    "tr": "Hollanda Ligi",
+    "en": "Eredivisie",
+    "aliases": [
+      "Hollanda Eredivisie",
+      "Hollanda Eredivisie Ligi",
+      "Dutch Eredivisie",
+      "VriendenLoterij Eredivisie"
+    ],
+    "accent": "#ff9447",
+    "dark": "#12305e",
+    "logo": "assets/competitions/nl.1.png",
+    "source": "https://www.fotmob.com/leagues/57/fixtures/eredivisie",
+    "league": true
+  },
+  "be.1": {
+    "tr": "Belçika Pro Ligi",
+    "en": "Belgian Pro League",
+    "aliases": [
+      "Belçika Pro Lig",
+      "Belçika Ligi",
+      "Belçika 1. Lig A",
+      "Jupiler Pro League",
+      "Belgian First Division A",
+      "Belgium Pro League",
+      "First Division A"
+    ],
+    "accent": "#ffd23f",
+    "dark": "#451019",
+    "logo": "assets/competitions/be.1.png",
+    "source": "https://www.fotmob.com/leagues/40/fixtures/belgian-pro-league",
+    "league": true
   }
 }
