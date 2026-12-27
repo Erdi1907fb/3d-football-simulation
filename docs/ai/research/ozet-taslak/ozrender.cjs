@@ -1,0 +1,6 @@
+const S=require('./ozscene.cjs'),fs=require('fs');(async()=>{const [W,H,q,k,n]=[+process.argv[2],+process.argv[3],process.argv[4],+process.argv[5],+process.argv[6]];const x=await S.open(W,H,q);const FPS=30;
+const segs=await x.p.evaluate(()=>{const m=oz.m,o=[];let a=0;for(const c of m.chapters){o.push([a,c.end]);a=c.end;if(c.break){o.push([a,a+c.break.length]);a+=c.break.length;}}return o;});
+const jobs=segs.map(([a,b])=>[Math.ceil(a*FPS-1e-6),Math.ceil(b*FPS-1e-6)]).filter(j=>j[1]>j[0]).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])),load=Array(n).fill(0),mine=[];for(const j of jobs){const i=load.indexOf(Math.min(...load));load[i]+=j[1]-j[0];if(i===k)mine.push(j);}
+await x.p.evaluate(async()=>{for(const e of oz.m.events.filter(e=>e.type==='goal'))await oz.draw(e.at+1.6);await new Promise(r=>setTimeout(r,2500));});
+const t0=Date.now();let done=0;for(const[a,b]of mine.sort((p,q)=>p[0]-q[0]))for(let f=a;f<b;f++){const file='oz/fr/'+String(f).padStart(5,'0')+'.jpg';if(fs.existsSync(file))continue;await x.shot(f/FPS,file+'.tmp');fs.renameSync(file+'.tmp',file);done++;if(done%40===0)console.log(k,done,'/',load[k],((Date.now()-t0)/done/1000).toFixed(2)+' sn');}
+console.log(k,'BITTI',done);await x.b.close();})();

@@ -1,0 +1,4 @@
+/* referee–player distance over the whole film; prints runs closer than 1.1 m and writes the referee path */
+const m=require('./oznode.cjs')(),fs=require('fs');const N=Math.floor(m.duration*30),R=[],bad=[];
+for(let f=0;f<N;f++){const s=m.sample(f/30),r=s.officials&&s.officials[0];if(!r){R.push(null);continue;}R.push([r.x,r.z]);let b=9,w='';for(const p of s.players){const d=Math.hypot(p.x-r.x,p.z-r.z);if(d<b){b=d;w=p.shirtName||p.playerName;}}if(b<1.1&&!s.replay)bad.push([f,+b.toFixed(2),w]);}
+fs.writeFileSync(process.argv[2],JSON.stringify(R));let g=null;const G=[];for(const x of bad){if(g&&x[0]-g.b<=2&&g.w===x[2]){g.b=x[0];g.d=Math.min(g.d,x[1]);}else G.push(g={a:x[0],b:x[0],d:x[1],w:x[2]});}for(const q of G)console.log(q.a+'-'+q.b,(q.a/30).toFixed(1)+' sn',q.d,q.w);console.log('toplam kare',bad.length);

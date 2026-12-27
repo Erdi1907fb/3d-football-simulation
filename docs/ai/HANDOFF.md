@@ -1,3 +1,12 @@
+## [2026-12-27] Claude · TASLAK (sürüm değil) — 11v11 maç özeti ve Premier Lig aslanı
+
+- **Durum:** Yalnızca çalışma dalında. `main`'e, sürüme ve siteye girmedi; kullanıcı örnek videoyu görüp karar verecek. VERSION V438'de kalır.
+- **Yeni motor `assets/real-match.js` (`Next90RealMatch.create(base, film)`):** gerçek maçın pozisyonlarını 11v11 sahnesinde kurar. `film.chapters[].touches` topun bilinen dokunuşlarıdır; 22 oyuncunun geri kalanı 60 Hz'de çözülür. Henüz hiçbir sayfa yüklemiyor. Örnek filmler ve çizim betikleri: `docs/ai/research/ozet-taslak/`.
+- **Koordinat kuralı (hata buradan çıktı):** `p:[kaleden uzaklık, y]`; y hücumun solundan (0) sağına (100) gider. BSD `shotmap` bu düzendedir. BSD `sequence` ev sahibi için `[100-x, 100-y]`, deplasman için `[x, y]`. Ortalama pozisyonlar ise ters (sağ = küçük y). `gm.x` kale içi yüzdedir: `y = 50 - 0,186·(x-50)`.
+- **Mekanikler:** gerçek saat, kaleci elle oyuna sokma hatası, savunma hatası, çizgiden çıkarma, dönen top, blok, kendi kalesine gol (`ownGoal`, `scorerTeam`), ayak dışı vuruş, korner dizilişi, altta kısa değişiklik/kart satırı (`noteLine`). Yenilen kaleci topun içinden geçmez, dalarken dönmez. Hakem oyunculara 1,1 m'den fazla yaklaşmaz (`stepAside`; ölçüm: `ozhakem.cjs`).
+- **Hata bilgisi:** BSD `events/<id>/player-stats/` içinde `error_lead_to_a_goal` ve `clearance_off_line` var; hatanın nasıl olduğu yok (o ayrıntı kullanıcıdan geldi).
+- **Premier Lig logosu:** `assets/competition-data.js` içindeki gömülü `en.1.png` tek bayt bozuktu (saydamlık parçası), tarayıcı arkasına gri-yeşil kare çiziyordu. Dosyadaki sağlam görselle değiştirildi. `broadcast.js` beyaz zeminde siyah aslan yerine mor aslanı kullanır; koyu mor zeminde beyaz kalır.
+
 ## [2026-12-27] Claude · V438 — Hollanda ve Belçika ligleri, arma çarpışması, file, korner bayrakları, dalga
 
 - **Onay:** Kullanıcı bütün efektleri örnek videolarda görüp onayladı, iki ligi her yere istedi.
