@@ -1,3 +1,8 @@
+## V440 · Claude
+
+- The home protest in 11v11 uses the owner's stadium recording (`varBoo`), only when the visitors score at a real home ground, and ends with the celebration. Other modes keep the CC0 recording.
+- A panel or surface never switches in one frame at a whistle; it eases, without changing the film's length.
+
 ## V439 · Claude
 
 - A match summary shows known facts only as facts: goals, chances, minutes, passes and cards come from the record, the rest of the play is filled in and the shared text says it is an animation. No shot record means no summary.

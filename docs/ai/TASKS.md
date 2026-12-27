@@ -1,3 +1,4 @@
+- T-620 · done · Claude · V440 devre arası geçişi (11v11 özet, 11v11 maç, tek maç) ve 11v11 ev sahibi yuh sesi.
 - T-619 · done · Claude · V439 Maç Özeti (11v11) bölümü; hakem gövdesi ve kart düzeltmesi; Premier Lig aslanı.
 - T-618 · done · Claude · V438 Hollanda ve Belçika ligleri; arma çarpışması, file, korner bayrakları; çoklu maçta domino, file ve dalga.
 - T-617 · done · Claude · V437 bitmiş maçların paylaşım adı kısaltıldı, açıklama ve etiketler yenilendi.

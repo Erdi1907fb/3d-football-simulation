@@ -1,3 +1,7 @@
+## V440 · Claude
+
+T-620. Half-time and full-time changes run smoothly: the 11v11 result table leaves completely with its break, the single film's pitch settles and rises instead of switching in one frame. In 11v11 films and summaries the home crowd boos an away goal (`varBoo`) until the celebration ends.
+
 ## V439 · Claude
 
 T-619. New section "Maç Özeti (11v11)" (`mac-ozeti.php`): played matches retold in the 11v11 studio from the real record (`server/match-summary.php` → `assets/match-summary.js` → `assets/real-match.js`). Extra time included; matches without a shot record have no summary. Officials are drawn once and their cards are visible in every 11v11 film. The Premier League lion stands alone.

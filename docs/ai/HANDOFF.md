@@ -1,3 +1,13 @@
+## [2026-12-27] Claude · V440 — Devre arası geçişi, 11v11 yuh sesi
+
+- **İstek:** Kullanıcı 11v11 özetinde (Coventry–Chelsea) ilk yarı bitince görüntünün bozulduğunu bildirdi; ayrıca skor tahminindeki yuh kaydını 11v11 analiz ve özetlerinde ev sahibi gol yiyince, sevinç bitene kadar istedi.
+- **11v11 devre arası tablosu (`broadcast.js` `result`):** tablo 2 sn'lik araya göre soluyordu ve en fazla üçte birine iniyordu. Özetin arası daha uzun olduğu için yarı saydam takılı kalıyordu. Artık süresini `state.resultHold` ile bilir (özet) ya da 2 sn'dir (maç) ve tamamen kapanır. `pattern` artık üst saydamlıkla çarpılır; Premier Lig'in dikey çizgileri tablodan sonra ekranda kalıyordu.
+- **Tek maç videosu (`predict-video.js`):** `live` (1 dalgalı, 0 düz) saha yüzeyini her düdükte yumuşatır; eskiden düzleşme ve dalgalanma tek karede oluyordu. İstatistikler şut haritası küçülmeden görünmez. Yeni yarıda önceki yarının son olayı yazmaz. 516 bitmiş maç filminin süresi, bölümleri ve sesleri V439 ile aynıdır.
+- **Yuh (`video-core.js` `protestCue`):** 11v11'de gol olayları `protest:'varBoo'` taşır (`app.js`). Ev sahibi gol yiyince 0,35 sn sonra başlar, `musicEnd`e kadar sürer. Deplasmanın gol şarkısı varsa 1,2 sn sonra girer ve kısıktır. Tarafsız sahada ve ev sahibi golünde çalmaz. Diğer modlar eski `boo` kaydını kullanır.
+- **Özette gol şarkısı:** `cheerEnd` ile sahnesinin sonunda biter; V439'da sonraki pozisyonların üstünde 18 sn'ye kadar sürüyordu.
+- **Dokunulmadı:** tahmin motoru, `SE_VERSION`, yayımlanmış skorlar, çoklu maç videoları.
+- **Test:** `tests/v440.cjs`.
+
 ## [2026-12-27] Claude · V439 — Maç Özeti (11v11), Premier Lig aslanı, hakem gövdesi
 
 - **Onay:** Kullanıcı örnek videoyu görüp "hazırla ver" dedi.

@@ -1442,17 +1442,23 @@
         }
         return sum;
       };
-      const edge=v=>(flat||final) ? .5 :clamp(.5+.387*power+(.064-.034*Math.abs(power))*Math.sin(v*6+t*2.7)+.025*Math.cos(v*10-t*2),.055,.945);
+      // V440: at a whistle the surface settles, and it rises again with the restart; both used to happen in a single frame.
+      const live=fx.live??(flat||final?0:1);
+      const edge=v=>live<=0?.5:.5*(1-live)+live*clamp(.5+.387*power+(.064-.034*Math.abs(power))*Math.sin(v*6+t*2.7)+.025*Math.cos(v*10-t*2),.055,.945);
       // The corner flags hold the far corners down, so a wave never lifts them into the labels above.
       const pin=(u,v)=>v>=.5?1:1-.68*(1-2*v)*Math.exp(-((Math.min(u,1-u)/.075)**2));
       const height=(u,v)=>raised(u,v)*pin(u,v);
       function raised(u,v){
-        if(flat)return 0;
-        if(final){
-          const x=u*48,y=v*16,i=Math.min(47,Math.floor(x)),j=Math.min(15,Math.floor(y));
-          const lerp=row=>row[i]+(row[i+1]-row[i])*(x-i);
-          return (lerp(heat[j])*(1-y+j)+lerp(heat[j+1])*(y-j))*(1-(fx.level||0));
-        }
+        if(live>=1)return played(u,v);
+        const rest=flat?0:final?density(u,v):0;
+        return live<=0?rest:rest*(1-live)+live*played(u,v);
+      }
+      function density(u,v){
+        const x=u*48,y=v*16,i=Math.min(47,Math.floor(x)),j=Math.min(15,Math.floor(y));
+        const lerp=row=>row[i]+(row[i+1]-row[i])*(x-i);
+        return (lerp(heat[j])*(1-y+j)+lerp(heat[j+1])*(y-j))*(1-(fx.level||0));
+      }
+      function played(u,v){
         const spring=waves.length?bounce(u,v):0;
         // A broad lifting front travels with the attacking side. Keep the top edge below the labels.
         const strength=Math.abs(power),r=(u-edge(v)+.065*power)/(.145+.04*strength);
@@ -1547,6 +1553,8 @@
       const score=[...(story.summaryOnly?preds[0].score:P.scoreAt(story,mm))],shown=incidents3D.filter(e=>tick(e)<=mm);
       if(provisional){score[provisional.side]++;shown.push({...provisional,type:'goal'})}
       const flat=isBreak(t)||(extra&&t>=tExtraHalf&&t<tExtraSecond),final=t>=tFT;
+      const settle=at=>1-ease((t-at)/.4),rise=at=>ease((t-at)/.55);
+      const live=final?settle(tFT):extra&&t>=tExtraSecond?rise(tExtraSecond):extra&&t>=tExtraHalf?settle(tExtraHalf):t>=tH2?rise(tH2):t>=tHT?settle(tHT):1;
       const en=(a,b)=>tr?a:b,ink='#f8faff',muted='#bcc9db',mint='#74eac6',rule='#354259';
       const text=(s,x,y,z,col=ink,align='center',max=580,stroke=null)=>{
         c.textBaseline='middle';c.textAlign=align;c.font=font(z);
@@ -1654,8 +1662,9 @@
       // The front overshoots and settles when momentum swings, like a stretched sheet.
       const late=pressureAt(story.momentum,Math.max(0,Math.min(mm,story.graphEnd??lastMinute)-1.4));
       let power=clamp(signal+impulse+.32*(signal-late)*Math.cos(t*4.2),-1,1);
-      if(!flat&&!final){
-        const period=x=>x<=split?0:x<=regulationEnd?1:x<=extraSplit?2:3;
+      const period=x=>x<=split?0:x<=regulationEnd?1:x<=extraSplit?2:3;
+      const half=t<tH2?0:!extra||t<tRegEnd?1:t<tExtraSecond?2:3; // what is on the clock now: nothing from the half before is news any more
+      if(live>0){
         let strongest=0,target=0;
         for(const e of incidents3D){
           if(e.type!=='goal'&&e.type!=='var')continue;
@@ -1675,8 +1684,9 @@
       const waves=[];
       if(party>=0&&party<3){const at=hold?.attack?.mouth||[partySide?0:1,.5];waves.push({u:at[0],v:at[1],age:party,size:46})}
       if(missed>=0&&missed<2.4){const [u,v]=hold.attack.mouth;waves.push({u:clamp(u,0,1),v,age:missed,size:20})}
-      const liveShots=flat||final||hold||review?[]:shots3D.filter(s=>s.type!=='goal'&&!goalHolds.some(h=>h.miss&&h.attack.shot===s)&&mm>=s.tick&&(mm-s.tick)*minuteDuration<1.1);
-      for(const s of liveShots){
+      const recent=live<=0||hold||review?[]:shots3D.filter(s=>s.type!=='goal'&&!goalHolds.some(h=>h.miss&&h.attack.shot===s)&&mm>=s.tick&&(mm-s.tick)*minuteDuration<1.1&&period(s.tick)>=half);
+      const liveShots=flat||final?[]:recent;
+      for(const s of recent){
         const age=(mm-s.tick)*minuteDuration-.3;
         if(age>0)waves.push({u:s.side?0:1,v:.5,age,size:9+26*(s.xg||0)});
       }
@@ -1692,11 +1702,11 @@
       const deep=pitchScale;
       const lift=492+(17+17*push)*open-496*deep;
       c.translate(0,lift+(612-589*deep-lift)*close);c.scale(1,deep);
-      drawPitch(c,t,power,flat,final,{waves,calm:close,level:.7*mapOpen,overlay:(point,edge)=>attackLayer(c,{map,open,point,edge,t,mm,power,flat,final,hold,review,party,missed,partySide,liveShots,
+      drawPitch(c,t,power,flat,final,{waves,live,calm:close,level:.7*mapOpen,overlay:(point,edge)=>attackLayer(c,{map,open,point,edge,t,mm,power,live,final,hold,review,party,missed,partySide,liveShots,
         squash:zoom/deep,zoom,text,close})});
       c.restore();
       const lit=map?map.list.filter((s,i)=>map.age>=MAP.wait+map.span*(map.list.length>1?i/(map.list.length-1):0)):[];
-      const swap=map?ease((map.age-.45)/.25)*(1-map.leave):0,targets=[];
+      const swap=map?ease((map.age-.45)/.25)*(map.full?1-map.leave:1-ease((t-(tH2-.5))/.16)):0,targets=[];
       if(map&&swap>0){
         // Each side's count stands above the goal it shot at, in its own colour, and how many were on target beside the title.
         // Counted with the lights; once they are all on, both numbers are those of the statistics below.
@@ -1718,7 +1728,7 @@
         const state=review.age<.85?en('Gol','Goal'):pending?en('VAR inceliyor','VAR checking'):review.allowed?en('VAR onayladı','VAR confirmed'):en('VAR iptal etti','VAR disallowed');
         text([review.player,state].filter(Boolean).join(' · '),628,448,18,resultColor,'right',328);
       }else if(spot){ // the band above says it all
-      }else if(!flat&&!final&&latest&&mm-tick(latest)<3){
+      }else if(!flat&&!final&&latest&&mm-tick(latest)<3&&period(tick(latest))>=half){
         const activity={goal:en('GOL','GOAL'),sub:en('Değişiklik','Substitution'),yellow:en('Sarı kart','Yellow card'),red:en('Kırmızı kart','Red card'),'second-yellow':en('İkinci sarı','Second yellow'),'penalty-miss':en('Penaltı kaçtı','Missed penalty'),var:en('Gol iptal','No goal')};
         text([label(latest),activity[latest.type]].filter(Boolean).join(' · '),628,448,18,ink,'right',325);
       }else if(liveShots.length){
@@ -1755,8 +1765,9 @@
           c.restore()}
         if(final&&decisions[0]){box(86,604,500,49,'#081426e8',6);text(decisions[0].line,336,628,21,ink,'center',470)}
       }else if(flat){
-        box(174,552,324,62,'#081426f5',9);
-        text(t>=tExtraHalf&&extra?en('UZATMA DEVRE ARASI','EXTRA TIME INTERVAL'):en('İLK YARI SONU','HALF TIME'),336,583,30,mint,'center',304);
+        const late=extra&&t>=tExtraHalf,[from,to]=late?[tExtraHalf,tExtraSecond]:[tHT,tH2];
+        c.save();c.globalAlpha=ease((t-from)/.16)*(1-ease((t-to+.16)/.16));box(174,552,324,62,'#081426f5',9);
+        text(late?en('UZATMA DEVRE ARASI','EXTRA TIME INTERVAL'):en('İLK YARI SONU','HALF TIME'),336,583,30,mint,'center',304);c.restore();
       }else if(hasShootout&&t>=tPlayEnd){
         const count=final?shootout.length:clamp(Math.floor((t-tPens)/kickPace),0,shootout.length);
         const taken=shootout.slice(0,count);
@@ -1772,7 +1783,7 @@
       }else if(final&&decisions[0]){box(86,604,500,49,'#081426e8',6);text(decisions[0].line,336,628,21,ink,'center',470)}
       const stats=liveStats?liveStats(mm):totals[Math.min(totals.length-1,Math.floor(mm))];
       c.translate(0,-14);
-      c.save();c.globalAlpha=1-open;
+      c.save();c.globalAlpha=map?1-ease(mapOpen/.32):1-open; // the map and the numbers never lie over each other
       box(38,696,596,111,'#0a1326e8',12);
       if(look)look.edge(c,{x:38,y:696,w:596,r:12},{progress:played(t),since:party>=0?party:Infinity,seed:22,max:5,drip:4,puff:0});
       if(finished)text(mm>=lastMinute-1e-6?en('MAÇ SONU VERİLERİ','FULL-TIME STATS'):en('MAÇ İSTATİSTİKLERİ','MATCH STATS'),336,715,13,muted);
@@ -2177,7 +2188,7 @@
     }
     const FLAG={pole:18,long:10,high:7};
     /* Everything that lives on the moving surface: attack flow, shots, the ball and both nets. */
-    function attackLayer(c,{point,t,mm,power,flat,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0,open=0,map=null}){
+    function attackLayer(c,{point,t,mm,power,live,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0,open=0,map=null}){
       const grown=attackOpenOf(hold,open),wide=netWide(grown,close),GH=9+6*grown+6*grown*(1-close); // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
@@ -2185,12 +2196,12 @@
       if(!map)cornerFlags(c,{at,upright,t,power,alpha:1,close});
       // Attack flow: light runs with the pressing side, faster and brighter as it pushes on.
       const force=Math.abs(power);
-      if(!flat&&!final&&party<0&&force>.12&&!close){
+      if(live>0&&party<0&&force>.12&&!close){
         const dir=power>0?1:-1,front=edge(.5);
         for(let i=0;i<11;i++){
           const v=.06+.88*((i*.618)%1),phase=(t*(.34+.5*force)+i*.37)%1;
           const from=dir>0?0:1,span=Math.abs(front-from)+.05,head=from+dir*span*phase,long=.05+.1*force;
-          const a=Math.min(.85,.3+.75*force)*Math.sin(Math.PI*phase)*(hold?.5:1);
+          const a=Math.min(.85,.3+.75*force)*Math.sin(Math.PI*phase)*(hold?.5:1)*live;
           for(let j=0;j<6;j++){
             const u1=head-dir*long*j/6,u2=head-dir*long*(j+1)/6;
             if(u1<0||u1>1||u2<0||u2>1)continue;
@@ -2211,7 +2222,7 @@
       };
       const flying=new Set(liveShots);
       if(map){shotMap(c,{map,at,upright,dot,text});const night=ease(map.age/.5)*(1-map.leave);cornerFlags(c,{at,upright,t,power,alpha:1-.6*night,far:1-night})}
-      else for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28*(1-close):final?1:.8);
+      else for(const s of shots3D)if(s.tick<=mm&&!flying.has(s))dot(s,hold||review?.28*(1-close):final?1-.2*live:.8);
       const trail=(pts,from,to,width,col)=>{
         c.lineCap='round';
         for(let i=from;i<to;i++){const q=(i-from+1)/(to-from);c.beginPath();c.moveTo(...pts[i]);c.lineTo(...pts[i+1]);
