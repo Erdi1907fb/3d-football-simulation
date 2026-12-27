@@ -1,0 +1,13 @@
+/* The summary studio is the match studio without the forecast controls. */
+[data-studio=summary] :is(.day-tabs,#simulationMode,#customScore,#matchModes,#extraFrameWrap,.match-context,.presentation-control,#freePlayNote,#newMatch,#scorePick,#camera,#analysisEvidence,#dailyReport,#summaryStudioLink,.fps-option:has(#exportStart),.audio-option:has(#exportHighlights),#prototypeNote,#providerLink,#setupLink){display:none!important}
+[data-studio=summary] .bulletin-filters>select{margin:0;flex:0 1 320px;font-size:14px;width:auto}
+[data-studio=summary] .fixture-score{margin-left:auto;font-size:19px;font-weight:750;color:#f2f5ef;font-variant-numeric:tabular-nums}
+[data-studio=summary] .fixture:disabled{opacity:.55;cursor:default}
+[data-studio=summary] .fixture-team{padding-right:0}
+[data-studio=summary] .fixture-cta{position:static}
+[data-studio=summary] #selectionStatus{font-size:14px;min-height:22px}
+[data-studio=summary] #selectionStatus.warn{color:#f0c987}
+[data-studio=summary] #retrySummary{margin-left:12px}
+[data-studio=summary] .bottom details{max-width:760px}
+[data-studio=summary] .bottom,[data-studio=summary] .bottom summary{font-size:13px}
+@media(max-width:700px){[data-studio=summary] .bulletin-filters>select{flex:1 1 100%;font-size:14px}}

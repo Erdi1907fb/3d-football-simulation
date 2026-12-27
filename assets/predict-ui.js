@@ -10,6 +10,7 @@
   const MAX = 10, DAYS = 8;
   const TEXT = {
     finishedNav: ['Bitmiş Maçlar', 'Finished Matches'],
+    summaryNav: ['Maç Özeti (11v11)', 'Match Summary (11v11)'],
     forecastNav: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'],
     home: ['← Ana sayfa', '← Home'], title: ['Skor Tahmini · 90 Dakika', 'Score Predictions · 90 Minutes'], eyebrow: ['YENİ · HAFTANIN MAÇLARI PRO', 'NEW · MATCHES OF THE WEEK PRO'],
     subtitle: ['Turnuvayı ve günü seç (ör. Şampiyonlar Ligi salı / çarşamba), en fazla 10 maç: iddaa oranları ve istatistiklerle skor tahmini, 90 dakikalık momentum grafikli video (TR/EN, 1080p/1440p, 60 FPS).', 'Pick the competition and day (e.g. Champions League Tuesday / Wednesday), up to 10 matches: score predictions from iddaa prices and statistics, a 90-minute momentum video (TR/EN, 1080p/1440p, 60 FPS).'],
@@ -461,7 +462,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=438');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=439');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -1111,6 +1112,13 @@
     $('prTitleControl').hidden = isMixed();
     setOrderDisabled(locked);
     sharing.showCopy(lang => postCopy(spec(lang)), '', s?.lang);
+    // V439: a single played match with recorded shots also has an 11v11 summary.
+    const summary = $('prSummaryLink'), played = finished && isSingle() && preds[0];
+    summary.hidden = !played?.story?.shots?.length;
+    if (!summary.hidden) {
+      summary.textContent = tr('Bu maçın 11v11 özetini aç ↗', 'Open the 11v11 summary of this match ↗');
+      summary.href = 'mac-ozeti.php?competition=' + encodeURIComponent(competitionId(played.match)) + '&id=' + encodeURIComponent(played.match.id) + (en ? '&lang=en' : '');
+    }
     $('prDuration').textContent = video ? tr('Video süresi: ', 'Video length: ') + Math.round(video.duration) + tr(' sn', ' s') : '';
     draw();
   }

@@ -99,6 +99,7 @@
   const brand = 'Next90Sim';
   const modeLabels = {
     eleven: ['11’e 11 maç', '11v11 Match'],
+    summary: ['Animasyonlu Maç Özeti', 'Animated Match Summary'],
     five: ['5v5 maç', '5v5 Match'],
     penalties: ['Penaltılar', 'Penalties'],
     freekick: ['Serbest Vuruş', 'Free Kicks'],
@@ -151,8 +152,33 @@
     return (shorter ? shorter + ' …' : brand) + suffix;
   }
 
+  // V439: the 11v11 summary of a match that has been played. Same rules as the finished-match films: a short name,
+  // plain words, five tags, and the score is never given away. It says that the film is drawn.
+  function summaryCopy(group, competition, kickoff, en) {
+    const [home, away] = group;
+    const tag = name => String(name || '').normalize('NFC').replace(/^(UEFA|Trendyol)\s+/, '').replace(/\s+(FC|FK|SK|JK)$/i, '').replace(/[^\p{L}\p{N}]+/gu, '');
+    const when = new Date(kickoff || '');
+    const date = Number.isFinite(+when) ? new Intl.DateTimeFormat(en ? 'en-GB' : 'tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }).format(when) : '';
+    const suffix = ' | ' + modeLabels.summary[en ? 1 : 0] + ' ⚽';
+    const tags = [en ? 'Football' : 'Futbol', en ? 'MatchSummary' : 'MaçÖzeti', tag(competition) || (en ? 'Matchday' : 'MaçGünü'), tag(home), tag(away)];
+    return {
+      title: home + ' - ' + away + suffix,
+      description: [
+        '⚽ ' + home + ' – ' + away + '\n' + [competition, date].filter(Boolean).join(' · '),
+        en ? '🎬 The goals and the big moments of the match, retold as an 11v11 animation. These are not real match pictures.'
+          : '🎬 Maçın golleri ve önemli pozisyonları, 11’e 11 animasyonla. Gerçek maç görüntüsü değildir.',
+        en ? 'Which moment stayed with you?' : 'Aklında en çok hangi pozisyon kaldı?',
+        tags.map(name => '#' + name).join(' ')
+      ].join('\n\n')
+    };
+  }
+
   function simulationCopy({ groups, mode, analysis, competition, kickoff }, lang) {
     const en = lang === 'en';
+    if (mode === 'summary') {
+      const [group] = groups.map(names => names.map(name => String(name || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+      return group?.length === 2 ? summaryCopy(group, competition, kickoff, en) : { title: '', description: '' };
+    }
     const format = modeLabels[mode]?.[en ? 1 : 0];
     const participants = groups.map(group => group.map(name => String(name || '').replace(/\s+/g, ' ').trim()).filter(Boolean))
       .filter(group => group.length >= 2);

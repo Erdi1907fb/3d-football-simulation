@@ -1,3 +1,7 @@
+## V439 · Claude
+
+T-619. New section "Maç Özeti (11v11)" (`mac-ozeti.php`): played matches retold in the 11v11 studio from the real record (`server/match-summary.php` → `assets/match-summary.js` → `assets/real-match.js`). Extra time included; matches without a shot record have no summary. Officials are drawn once and their cards are visible in every 11v11 film. The Premier League lion stands alone.
+
 ## V438 · Claude
 
 T-618. Eredivisie (`nl.1`) and Belgian Pro League (`be.1`) run on the shared league path (fixtures, forecasts, learning, finals, goal details, crests, kits). Single films: badge clash, moving goal net, corner flags. Boards: `assets/board-fx.js` with badge domino, goal net and one wave after each whistle.

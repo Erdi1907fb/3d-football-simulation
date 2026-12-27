@@ -1,3 +1,8 @@
+## V439 · Claude
+
+- A match summary shows known facts only as facts: goals, chances, minutes, passes and cards come from the record, the rest of the play is filled in and the shared text says it is an animation. No shot record means no summary.
+- Substitutions and yellow cards are short lines, never scenes; a red card is a scene. The film ends on the score after extra time even though the list keeps the 90-minute score.
+
 ## V438 · Claude
 
 - A new national league is a `league: true` entry in `assets/domestic-cups.json` plus one feed id and one detail id; no league-specific code. Two known club names are compared by identity, never by similarity.

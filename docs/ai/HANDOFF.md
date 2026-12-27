@@ -1,11 +1,17 @@
-## [2026-12-27] Claude · TASLAK (sürüm değil) — 11v11 maç özeti ve Premier Lig aslanı
+## [2026-12-27] Claude · V439 — Maç Özeti (11v11), Premier Lig aslanı, hakem gövdesi
 
-- **Durum:** Yalnızca çalışma dalında. `main`'e, sürüme ve siteye girmedi; kullanıcı örnek videoyu görüp karar verecek. VERSION V438'de kalır.
-- **Yeni motor `assets/real-match.js` (`Next90RealMatch.create(base, film)`):** gerçek maçın pozisyonlarını 11v11 sahnesinde kurar. `film.chapters[].touches` topun bilinen dokunuşlarıdır; 22 oyuncunun geri kalanı 60 Hz'de çözülür. Henüz hiçbir sayfa yüklemiyor. Örnek filmler ve çizim betikleri: `docs/ai/research/ozet-taslak/`.
-- **Koordinat kuralı (hata buradan çıktı):** `p:[kaleden uzaklık, y]`; y hücumun solundan (0) sağına (100) gider. BSD `shotmap` bu düzendedir. BSD `sequence` ev sahibi için `[100-x, 100-y]`, deplasman için `[x, y]`. Ortalama pozisyonlar ise ters (sağ = küçük y). `gm.x` kale içi yüzdedir: `y = 50 - 0,186·(x-50)`.
-- **Mekanikler:** gerçek saat, kaleci elle oyuna sokma hatası, savunma hatası, çizgiden çıkarma, dönen top, blok, kendi kalesine gol (`ownGoal`, `scorerTeam`), ayak dışı vuruş, korner dizilişi, altta kısa değişiklik/kart satırı (`noteLine`). Yenilen kaleci topun içinden geçmez, dalarken dönmez. Hakem oyunculara 1,1 m'den fazla yaklaşmaz (`stepAside`; ölçüm: `ozhakem.cjs`).
-- **Hata bilgisi:** BSD `events/<id>/player-stats/` içinde `error_lead_to_a_goal` ve `clearance_off_line` var; hatanın nasıl olduğu yok (o ayrıntı kullanıcıdan geldi).
-- **Premier Lig logosu:** `assets/competition-data.js` içindeki gömülü `en.1.png` tek bayt bozuktu (saydamlık parçası), tarayıcı arkasına gri-yeşil kare çiziyordu. Dosyadaki sağlam görselle değiştirildi. `broadcast.js` beyaz zeminde siyah aslan yerine mor aslanı kullanır; koyu mor zeminde beyaz kalır.
+- **Onay:** Kullanıcı örnek videoyu görüp "hazırla ver" dedi.
+- **Yeni bölüm `mac-ozeti.php`:** oynanan her maçı 11v11 sahnesinde özetler. Sayfa `index.html`'in kendisidir (`data-studio="summary"`), oynatma, ses ve indirme ortaktır. Giriş yolları: 11v11 sayfasının üst menüsü, tahmin sayfasının menüsü ve bitmiş tek maçın altındaki "Bu maçın 11v11 özetini aç" bağlantısı.
+- **Sunucu `server/match-summary.php` (`api.php?action=match-summary&competition=&id=`):** kadro, şut, pas dizisi, gol, kart, değişiklik, VAR, hata ve istatistiği tek belgede toplar, saklar. Skor listeyle tutmuyorsa belge verilmez (`summary_preparing`). Uzatmaya giden kupa maçında liste 90 dakikanın skorunu, film uzatma sonrası skoru gösterir (`ms_score`). Şut kaydı olmayan maç `summary_unavailable` döner; hiçbir şey uydurulmaz. Ziraat Türkiye Kupası'nda bu kayıt yok.
+- **Film planı `assets/match-summary.js`, motor `assets/real-match.js`:** bütün goller, en net pozisyonlar ve kırmızı kart sahne olur; sarı kart, değişiklik ve VAR altta en çok birkaç kısa satırdır. Süre 45-90 sn. `templateOnly` (match.js, isteğe bağlı) sahne kalıbını 0,7 sn'de kurar; varsayılan davranış değişmedi.
+- **VAR anlamı:** `decision` sahadaki karar, `confirmed` kararın geçerli kaldığıdır. İptal = `(decision==='goalAwarded') !== confirmed`.
+- **Koordinat kuralı:** `p:[kaleden uzaklık, y]`; y hücumun solundan (0) sağına (100) gider. BSD `shotmap` bu düzendedir. BSD `sequence` ev sahibi için `[100-x, 100-y]`, deplasman için `[x, y]`. Ortalama pozisyonlar terstir. `gm.x` kale içi yüzdedir: `y = 50 - 0,186·(x-50)`.
+- **Gerçek ve tamamlanan:** dakika, golcü, şut yeri, bilinen paslar, kadro ve istatistik gerçektir. Topsuz koşular, bazı ara paslar ve hatanın biçimi tamamlanır (kaynakta yalnızca hatayı yapan var).
+- **Hakem (bütün 11v11 videoları):** `FullBody.mark` hakemlere hiç uygulanmıyordu; basit gövde toplu çizimde kalıp tam gövdenin üstüne biniyordu. Kart ve düdük de tam gövdeyle birlikte gizleniyordu. İkisi düzeldi (`scene.js`). Özette hakem oyunculara 1 m'den fazla yaklaşmaz.
+- **Premier Lig logosu:** `competition-data.js` içindeki gömülü `en.1.png` bir baytı bozuktu, tarayıcı arkasına kare çiziyordu. Sağlam görselle değiştirildi; beyaz zeminde mor aslan tek başına durur.
+- **Paylaşım metni:** "Takım - Takım | Animasyonlu Maç Özeti ⚽"; skoru vermez, "Gerçek maç görüntüsü değildir" der, beş etiket.
+- **Dokunulmadı:** tahmin motoru, `SE_VERSION`, yayımlanmış skorlar, tahmin ve bitmiş maç videoları.
+- **Test:** `tests/v439.cjs`, `tests/v439.php`; gerçek kayıtlar `tests/fixtures/match-summary*.json`.
 
 ## [2026-12-27] Claude · V438 — Hollanda ve Belçika ligleri, arma çarpışması, file, korner bayrakları, dalga
 

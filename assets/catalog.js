@@ -6060,6 +6060,8 @@ const all=[
   "Schalke 04": "Schalke 04",
   "Alavés": "Deportivo Alavés",
   "Amed SFK": "Amed SK",
+  "Amed Sportif": "Amed SK",
+  "Amed Sportif Faaliyetler": "Amed SK",
   "Anderlecht": "RSC Anderlecht",
   "Angers": "Angers SCO",
   "Barcelona": "FC Barcelona",

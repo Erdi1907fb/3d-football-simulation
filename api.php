@@ -41,6 +41,13 @@ try{
         header('Cache-Control: no-store');
         require_once __DIR__.'/server/finished-matches.php';
         $out=['rounds'=>fm_display_rounds($cfg),'supported'=>fm_competitions()];
+    }elseif($method==='GET' && $action==='match-summary'){
+        header('Cache-Control: no-store');
+        require_once __DIR__.'/server/match-summary.php';
+        $comp=$_GET['competition']??'';$id=$_GET['id']??'';
+        if(!is_string($comp)||!preg_match('/^[a-z]{2,5}(?:\.[a-z0-9]{1,8})?$/',$comp)||!is_string($id)||!preg_match('/^[\w.:-]{1,80}$/',$id))throw new InvalidArgumentException('Invalid match');
+        $out=ms_match(['_bsd_deadline'=>microtime(true)+18]+$cfg,$comp,$id,$now);
+        if(isset($out['error']))http_response_code(['summary_preparing'=>202,'unknown_match'=>404][$out['error']]??422);
     }elseif($method==='GET' && $action==='forecast-review' && ($_GET['view']??null)==='latest'){
         header('Cache-Control: no-store');
         $id=$_GET['competition']??'ucl';
