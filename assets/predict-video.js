@@ -1722,7 +1722,7 @@
         c.restore();
       }
       if(!spot&&(!map||map.age<.45)){c.save();c.globalAlpha=map?1-ease((map.age-.3)/.15):1;text(tag,44,448,17,muted,'left',242);c.restore()}
-      const latest=shown.at(-1);
+      const latest=party>=0&&scoredBy&&!review?{...scoredBy,type:'goal'}:shown.at(-1); // a rebound shares its minute with the missed penalty
       const resultColor=pending?'#ffdc79':review?.allowed?mint:'#ff7581';
       if(review){
         const state=review.age<.85?en('Gol','Goal'):pending?en('VAR inceliyor','VAR checking'):review.allowed?en('VAR onayladı','VAR confirmed'):en('VAR iptal etti','VAR disallowed');
@@ -1973,29 +1973,85 @@
       text(who,336,416,25,number,'center',560);
       c.restore();
     }
+    /* The scorer is announced on a captain's-style armband in the club colours: a roll runs across, the cloth pulls tight
+     * around the arm, and it is rolled up again at the end. */
     function goalBanner(c,{party,side,goal,shot,left,text,box,label,stamp,en}){
-      const enter=ease(party/.32),leave=clamp(left/.28,0,1),dir=side?1:-1;
-      const [rim,core]=[statColors[side].rim,statColors[side].core];
+      const dir=side?1:-1,[rim,core]=[statColors[side].rim,statColors[side].core];
       const lum=[16,8,0].map(n=>parseInt(core.slice(1),16)>>n&255).reduce((n,v,i)=>n+v*[.299,.587,.114][i],0);
-      const ink=lum>150?'#0a1222':'#ffffff';
-      c.save();c.globalAlpha=leave;
-      c.beginPath();c.rect(35,301,602,134);c.clip();
-      c.translate(dir*620*(1-enter),0);
-      box(35,301,602,134,core);
-      c.save();c.globalAlpha=leave*.34;c.fillStyle=rim;
-      for(let i=-1;i<6;i++){const x=35+i*122+party*34;c.beginPath();c.moveTo(x+60,301);c.lineTo(x+106,301);c.lineTo(x+46,441);c.lineTo(x,441);c.closePath();c.fill()}
+      const ink=lum>150?'#0a1222':'#ffffff',edge=ink==='#ffffff'?'rgba(5,10,24,.55)':'rgba(255,255,255,.5)';
+      const X=35,Y=301,WW=602,HH=134,roll=party<.46?1-Math.pow(1-clamp(party/.46,0,1),2.2):1,shut=1-ease(left/.3),open=Math.min(roll,1-shut);
+      if(open<=0)return;
+      const from=side?X+WW:X,head=from-dir*(WW+30)*open,rolling=open<1;
+      // The cloth is loose while it unrolls, then snaps tight with a short spring.
+      const snap=party-.44,tight=snap<0?0:1-Math.exp(-7*snap)*Math.cos(17*snap),loose=(1-clamp(tight,0,1))*3.4;
+      const top=Y+9,tall=HH-25,bow=x=>{const q=(x-X-WW/2)/(WW/2);return 11*tight*q*q+loose*Math.sin(x*.021-party*11)};
+      const line=(y,a=X-4,b=X+WW+4)=>{for(let k=0;k<=36;k++){const x=a+(b-a)*k/36;c.lineTo(x,y+bow(x))}};
+      const cloth=(y0,y1)=>{c.beginPath();line(y0);line(y1,X+WW+4,X-4);c.closePath()};
+      c.save();c.beginPath();c.rect(X,Y,WW,HH);c.clip();
+      const cut=()=>{c.beginPath();if(dir>0)c.rect(head,Y-10,X+WW+10-head,HH+20);else c.rect(X-10,Y-10,head-X+10,HH+20);c.clip()};
+      c.save();cut();box(X,Y,WW,HH,'#081120');
+      c.save();c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=14;c.shadowOffsetY=6;cloth(top,top+tall);c.fillStyle=core;c.fill();c.restore();
+      c.save();cloth(top,top+tall);c.clip();
+      // Knitted ribs, the two trim stripes and their stitching.
+      c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.07)';for(let y=top+3;y<top+tall;y+=4){c.beginPath();line(y);c.stroke()}
+      for(const y of [top+5,top+tall-11]){cloth(y,y+6);c.fillStyle=rim;c.fill()}
+      c.setLineDash([7,5]);c.lineWidth=1.5;c.strokeStyle=ink==='#ffffff'?'rgba(255,255,255,.6)':'rgba(10,18,34,.5)';
+      for(const y of [top+14,top+tall-14]){c.beginPath();line(y);c.stroke()}
+      c.setLineDash([]);
+      // Round the arm: light in the middle, both ends turning away into the shade, with the pull lines of a tight band.
+      const round=c.createLinearGradient(X,0,X+WW,0),dark=.2+.42*clamp(tight,0,1.1);
+      for(const [q,a] of [[0,dark],[.09,dark*.42],[.2,0],[.8,0],[.91,dark*.42],[1,dark]])round.addColorStop(q,'rgba(0,0,0,'+a+')');
+      c.fillStyle=round;c.fillRect(X,Y,WW,HH);
+      const sheen=c.createLinearGradient(0,top,0,top+tall);sheen.addColorStop(0,'rgba(255,255,255,.2)');sheen.addColorStop(.35,'rgba(255,255,255,.05)');sheen.addColorStop(1,'rgba(0,0,0,.24)');
+      c.fillStyle=sheen;c.fillRect(X,Y,WW,HH);
+      c.lineCap='round';
+      for(const k of [0,1])for(let i=0;i<4;i++){
+        const x=k?X+WW-9-i*8:X+9+i*8,y=top+24+i*17;
+        c.beginPath();c.moveTo(x,y+bow(x));c.quadraticCurveTo(x+(k?-16:16),y+4+bow(x),x+(k?-34:34),y-3+bow(x));c.strokeStyle='rgba(0,0,0,'+.2*clamp(tight,0,1)+')';c.lineWidth=2.4;c.stroke();
+      }
+      const shine=clamp((party-.5)/.7,0,1);
+      if(shine>0&&shine<1){const x=X-120+(WW+240)*shine,g=c.createLinearGradient(x-60,0,x+60,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(X,Y,WW,HH)}
       c.restore();
-      const shade=c.createLinearGradient(0,301,0,441);shade.addColorStop(0,'rgba(255,255,255,.14)');shade.addColorStop(1,'rgba(0,0,0,.2)');
-      c.fillStyle=shade;c.fillRect(35,301,602,134);
-      const edge=ink==='#ffffff'?'rgba(5,10,24,.55)':'rgba(255,255,255,.5)';
-      const punch=1+.5*Math.exp(-party*7);
-      c.save();c.translate(132,372);c.scale(punch,punch);text(en('GOL','GOAL'),0,0,tr?92:74,ink,'center',170,edge);c.restore();
-      c.fillStyle=ink;c.globalAlpha=leave*.35;c.fillRect(226,322,2,98);c.globalAlpha=leave;
+      const punch=1+.32*Math.exp(-Math.max(0,snap)*8)*(snap>0?1:0),mid=top+tall/2+3;
+      c.save();c.translate(136,mid+1);c.scale(punch,punch);text(en('GOL','GOAL'),0,0,tr?80:66,ink,'center',152,edge);c.restore();
+      c.save();c.globalAlpha=.35;c.fillStyle=ink;c.fillRect(224,top+24,2,tall-46);c.restore();
       const who=label(goal)||upName(spec.localizedNames?.[side?preds[0].match.away:preds[0].match.home]||(side?preds[0].match.away:preds[0].match.home));
       const kind=goalKind(goal,shot),assist=goal.assist?en('Asist: ','Assist: ')+goal.assist:'';
-      text(stamp(goal)+(kind?'  ·  '+kind:''),246,331,22,ink,'left',376,edge);
-      text(who,246,assist?368:378,assist?40:44,ink,'left',376,edge);
-      if(assist)text(assist,246,406,20,ink,'left',378,edge);
+      text(stamp(goal)+(kind?'  ·  '+kind:''),242,mid-(assist?30:23),20,ink,'left',350,edge);
+      // A long name gets smaller letters before the canvas would squeeze them.
+      const fitted=(s,z,max,least)=>{c.font=font(z);return Math.max(least,Math.min(z,z*max/Math.max(1,c.measureText(s).width)))};
+      text(who,242,assist?mid-1:mid+14,fitted(who,assist?35:42,356,25),ink,'left',356,edge);
+      if(assist)text(assist,242,mid+25,fitted(assist,18,350,15),ink,'left',350,edge);
+      c.restore();
+      if(rolling){
+        // What is left of the roll, thinner as the cloth runs out.
+        const r=11+17*(1-open),x=head,g=c.createLinearGradient(x-r,0,x+r,0);
+        c.fillStyle='rgba(0,0,0,.4)';c.fillRect(x-r-7*(dir<0?-1:1)-r*.2,top+4,r*2.2,tall-2);
+        g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.38,'rgba(255,255,255,.34)');g.addColorStop(1,'rgba(0,0,0,.55)');
+        for(const f of [core,g]){rr(c,x-r,top-3,2*r,tall+6,Math.min(r,7));c.fillStyle=f;c.fill()}
+        for(const y of [top+3,top+tall-9]){c.fillStyle=rim;c.fillRect(x-r,y,2*r,6);c.fillStyle=g;c.fillRect(x-r,y,2*r,6)}
+        c.lineWidth=1.4;c.strokeStyle='rgba(0,0,0,.45)';for(const q of [.35,.68]){c.beginPath();c.moveTo(x-r+2*r*q,top);c.lineTo(x-r+2*r*q,top+tall);c.stroke()}
+      }
+      c.restore();
+    }
+    /* The goalkeeper's glove stays printed in the air for half a second where the ball was stopped. */
+    function glovePrint(c,age,tall,flip=1){
+      const life=.62;if(age<0||age>=life)return;
+      const k=tall/40,pop=1+.5*Math.exp(-age*24)-.1*Math.exp(-age*9)*Math.sin(age*30),a=1-ease((age-.36)/(life-.36));
+      c.save();c.globalAlpha*=a;c.scale(flip*k*pop,k*pop);c.rotate(-.1+.07*Math.exp(-age*8)*Math.sin(age*48));
+      const g=c.createRadialGradient(0,0,2,0,0,34),v=.2+.6*Math.exp(-age*10);
+      g.addColorStop(0,'rgba(116,212,255,'+v+')');g.addColorStop(1,'rgba(116,212,255,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,34,0,7);c.fill();
+      // Four fingers, the thumb, the palm and the wrist strap; one outline behind, latex and seams in front.
+      const fingers=[[-8.4,-3,-11.4,-14.5,5.6],[-2.9,-5,-4,-19,6],[2.9,-5,3.8,-18.4,6],[8.3,-3,10.8,-13.4,5.4],[8.6,8,16.6,-1,6]];
+      const shape=(grow,col)=>{
+        c.lineCap='round';c.strokeStyle=c.fillStyle=col;
+        for(const [x1,y1,x2,y2,w] of fingers){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.lineWidth=w+grow*2;c.stroke()}
+        rr(c,-11.4-grow,-6-grow,22.8+2*grow,20+2*grow,6+grow);c.fill();rr(c,-9-grow,13-grow,18+2*grow,7+2*grow,2+grow);c.fill();
+      };
+      shape(2.1,'#061222');shape(0,'#f4fbff');
+      c.strokeStyle='#39b8f2';for(const [x1,y1,x2,y2,w] of fingers){c.beginPath();c.moveTo(x1+(x2-x1)*.42,y1+(y2-y1)*.42);c.lineTo(x2,y2);c.lineWidth=w*.46;c.stroke()}
+      rr(c,-7.6,-2.2,15.2,11.6,4);c.fillStyle='#39b8f2';c.fill();rr(c,-9,14.2,18,4.6,1.6);c.fillStyle='#ff9a2e';c.fill();
+      c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1;for(let i=0;i<3;i++){c.beginPath();c.moveTo(-5.2,.8+i*3);c.lineTo(5.2,.8+i*3);c.stroke()}
       c.restore();
     }
     /* Taker, goalkeeper and referee around the spot. Heights are in pitch pixels, feet at the origin. */
@@ -2238,7 +2294,12 @@
         const age=(mm-s.tick)*minuteDuration,k=clamp(age/.32,0,1),from=flip(s.side,s.x,s.y);
         const blocked=s.type==='block',end=blocked?[from[0]+(s.side?-.05:.05),from[1]]:flip(s.side,s.type==='save'?.985:1.012,s.gy??.5);
         dot(s,1);c.globalAlpha=1-clamp((age-.6)/.45,0,1);
-        const p=flight(from,end,s.gz??.3,k);drawBall(p,5.2,age*3);
+        const p=flight(from,end,s.gz??.3,k),stop=s.type==='save'&&!s.line&&k===1?age-.32:-1;
+        if(stop>=0){
+          upright(p[0],p[1],()=>glovePrint(c,stop,29,s.side?-1:1));
+          const z=ease((stop-.07)/.5),dir=s.side?1:-1,to=at(end[0]+dir*.05,clamp(end[1]+((s.gy??.5)<.5?-.11:.11),.03,.97),0);
+          drawBall([p[0]+(to[0]-p[0])*z,p[1]+(to[1]-p[1])*z-7*Math.sin(Math.PI*z)*squash],5.2,1-stop*3);
+        }else drawBall(p,5.2,age*3);
         if(k===1&&!blocked){const q=clamp((age-.32)/.4,0,1);upright(p[0],p[1],()=>{c.beginPath();c.arc(0,0,5+16*q,0,7);c.strokeStyle='rgba(255,255,255,'+(1-q)+')';c.lineWidth=2.2;c.stroke()})}
         c.globalAlpha=1;
       }
@@ -2285,7 +2346,7 @@
       }else if(hold.miss&&missed>=0){
         if(hold.attack.shot.unknown)return;
         // Off the keeper, the frame or a defender it comes back; past the goal it keeps running and fades.
-        const s=hold.attack.shot,back=s.type==='miss'?0:1,q=ease(missed/.7),dir=partySide?1:-1;
+        const s=hold.attack.shot,back=s.type==='miss'?0:1,glove=s.type==='save'&&!s.line,q=ease((missed-(glove?.09:0))/.7),dir=partySide?1:-1;
         const wide=mouth[1]<.5?-1:1,from=at(mouth[0],mouth[1],GH*gz);
         const to=back?at(mouth[0]+dir*(s.type==='post'?.1:.055),mouth[1]+wide*(s.type==='post'?.1:.13),0):at(mouth[0]-dir*.02,mouth[1]+wide*.02,GH*gz);
         const p=[from[0]+(to[0]-from[0])*q,from[1]+(to[1]-from[1])*q-(back?9*Math.sin(Math.PI*q)*squash:0)];
@@ -2293,6 +2354,7 @@
         c.globalAlpha=1;
         upright(from[0],from[1],()=>{
           for(const w of [0,.28]){const z=clamp(ring-w,0,1);c.beginPath();c.arc(0,0,6+30*z,0,7);c.strokeStyle='rgba('+col+','+(1-ring)+')';c.lineWidth=3;c.stroke()}
+          if(glove)glovePrint(c,missed,46,wide*dir);
         });
         c.globalAlpha=clamp(1-(missed-.8)/.5,0,1);drawBall(p,6.4,(hold.age-missed)*4+missed*(back?-3:3));c.globalAlpha=1;
       }else{

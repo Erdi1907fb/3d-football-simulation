@@ -1,3 +1,8 @@
+## V443 · Claude
+
+- The glove print stands for a save by the goalkeeper only; a post, a block, a miss or a clearance off the line never shows it.
+- The armband replaces the goal band, it does not come on top of it: one effect per moment.
+
 ## V442 · Claude
 
 - `poseActor` starts every picture from a neutral body: position and rotation of every joint a motion layer adds to must be reset first.

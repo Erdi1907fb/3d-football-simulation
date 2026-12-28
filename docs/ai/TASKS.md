@@ -1,3 +1,4 @@
+- T-628 · done · Claude · V443 tek maçta kalecinin eldiven izi ve golcünün pazubandı.
 - T-627 · done · Claude · V442 11v11 özetin açılışında "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS", 1,5 sn.
 - T-626 · done · Claude · V442 lig tabelaları ve sonuç tabloları dikeyde ve yatayda düzgün, logoların arkası temiz.
 - T-625 · done · Claude · V442 öne düşen gövde düzeltmesi, sakin dönüşler, topun yolu, yerden kalkan kaleci.

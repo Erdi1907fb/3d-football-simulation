@@ -1,3 +1,7 @@
+## V443 · Claude
+
+T-628. Single-match film: a goalkeeper's glove stays printed for half a second where a shot was saved and the ball springs off it; the scorer is announced on an armband in the club colours that unrolls, pulls tight and rolls up again. Length, cues and boards unchanged.
+
 ## V442 · Claude
 
 T-625…T-627. Bodies stand upright again (the hips are reset before every pose), players no longer turn there and back, known passes and shots never go through a body, a beaten goalkeeper stays down and gets up. The live board of the Premier League and the result tables of all competitions fit portrait and landscape without squares behind the marks. The 11v11 summary opens for 1.5 s with "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS".

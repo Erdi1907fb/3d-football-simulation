@@ -1,3 +1,12 @@
+## [2026-12-28] Claude · V443 — eldiven izi ve pazubant (tek maç)
+
+- **İstek:** Kullanıcı 9 ve 10 numaralı önerilerin örnek videosunu gördü ve onayladı. V442 sitede kurulu değildi; V443 paketi onu da içerir (`--base 431`).
+- **Eldiven izi (`predict-video.js` `glovePrint`):** kaleci topu durdurunca vuruş noktasında yaklaşık yarım saniye kalır, top oradan seker. Hem büyük pozisyonda (`hold.miss`) hem oyun akarken (`liveShots`). Yalnızca `type==='save'` ve `line` olmayan şut: direk, blok, dışarı giden şut ve çizgiden çıkan top iz bırakmaz.
+- **Pazubant (`goalBanner`):** gol bandının yerini aldı. Rulo açılır, kumaş kola sarılır gibi gerilir, sonunda geri toplanır; ev sahibi soldan, deplasman sağdan. Dakika, gol türü, golcü ve asist aynı; uzun isim küçülür.
+- **Düzeltme:** kaçan penaltıyla aynı dakikadaki golde sahanın üstündeki küçük yazı artık golü yazar, "Penaltı kaçtı" demez.
+- **Dokunulmadı:** film süresi, sesler, çoklu maç, tahmin motoru, `SE_VERSION`.
+- **Test:** `tests/v443.cjs`.
+
 ## [2026-12-28] Claude · V442 — dik gövde, sakin dönüş, yerden kalkan kaleci, lig tabloları, "MAÇ ÖZETİ" açılışı
 
 - **İstekler:** Premier Lig ve bütün lig şablonları (dikey, yatay, bütün modlar); oyuncuların anlamsızca öne düşmesi; hareket ve takım oyununda bir adım daha; 11v11 özetin açılışında "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS", 1,5 sn.
