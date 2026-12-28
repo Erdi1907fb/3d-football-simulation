@@ -202,7 +202,8 @@ function fm_index_match(array $matches, array $fixture, ?int $round = null): ?ar
         // For archive requests, the match detail verifies final status independently of index freshness.
         if ($round !== null && ((int)($match['round'] ?? 0) !== $round || empty($status['finished']) || ($status['reason']['short'] ?? '') !== 'FT'
             || !empty($status['awarded']) || !empty($status['cancelled']))) continue;
-        $window = $round === null ? 7200 : 86400;
+        // Some league calendars carry one placeholder day per round (V445): the pairing meets once per season, so days may differ.
+        $window = $round === null ? 7200 : 10*86400;
         if (!empty($fixture['kickoff']) && (!$stamp || abs($stamp-(int)$fixture['kickoff']) > $window)) continue;
         if (!fm_same($match['home']['name'],$fixture['home']) || !fm_same($match['away']['name'],$fixture['away'])) continue;
         $candidates[] = $match;

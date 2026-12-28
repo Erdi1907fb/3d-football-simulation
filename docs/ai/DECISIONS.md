@@ -1,3 +1,9 @@
+## V445 · Claude
+
+- The most likely score of every single match is not a likely round: scores are chosen against the round's own expected spread. The user accepts about two exact scores in a hundred less for it; the right side must not suffer.
+- Never draw a score by lot, and never move a published score because of its neighbours alone.
+- A league calendar may carry one placeholder day per round; pairing plus round number identifies the match.
+
 ## V444 · Claude
 
 - iddaa's league list describes the open matches of the moment, not all leagues: an unknown league asks for a new list, a known name is never forgotten.

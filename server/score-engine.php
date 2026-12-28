@@ -5,13 +5,17 @@ declare(strict_types=1);
  *   market - goal rates implied by iddaa's 1X2 (power margin removal), over 2.5 and both-teams-score prices
  *   power  - club strength on one scale across leagues, cups and Europe (assets/club-power.json + own learning)
  *   table  - the iddaa statistics model (tables, form, motivation, probable XI, head-to-head)
- * The published score is chosen, never drawn: the cell with the best chance of an exact hit, plus a share for getting the
- * side right. Weights were chosen on 2018-23 matches and checked on 2023-26 (docs/ai/HANDOFF.md, V427).
+ * The side is the one with the best supported score. V445: the score inside that side follows the round. Every match adds
+ * its own score chances to what the round is owed; a score or goal total the round is owed most goes to the match that
+ * supports it best. No dice, and high scores appear about as often as the forecasts themselves expect them.
+ * Weights were chosen on 2018-23 matches and checked on 2023-26 (docs/ai/HANDOFF.md, V427 and V445).
  */
-const SE_VERSION='score-engine-429';
-const SE_POLICY='best-score-v429';
-const SE_REPEAT=.02; // what a score loses for each time its round already has it
-const SE_REACH=.05;  // how far below the best score an alternative may be
+const SE_VERSION='score-engine-445';
+const SE_POLICY='round-score-v445';
+const SE_OWED=.5;    // weight of a score the round is still owed
+const SE_TOTAL=.5;   // weight of a goal total (0-1, 2, 3, 4, 5+) the round is still owed
+const SE_FLOOR=.3;   // a score needs this share of the support of the best score of its side
+const SE_KEEP=.25;   // a published score only gives way to a clearly better one
 const SE_RHO=-.06;
 const SE_SIDE=.3;
 const SE_WEIGHTS=['market'=>.85,'power'=>.10,'table'=>.05];
@@ -128,32 +132,77 @@ function se_slate(?array $predictions=null,?array $keep=null):array {
     static $all=[],$own=null;if($predictions!==null){$all=$predictions;$own=$keep;}
     return [$all,$own];
 }
-function se_used(array $m):array {
-    [$all,$keep]=se_slate();$used=[];$kick=strtotime((string)($m['kickoff']??$m['date']??''));
-    if($kick)foreach($all as $id=>$p){
-        if($id===($m['id']??null)||($p['competitionId']??'')!==($m['competitionId']??'')||($p['quality']['inputs']['engine']['version']??'')!==SE_VERSION||!isset($p['publishedScore']['home'],$p['publishedScore']['away']))continue;
-        if(abs(strtotime((string)($p['kickoff']??$p['date']??''))-$kick)<=60*3600){$k=$p['publishedScore']['home'].'-'.$p['publishedScore']['away'];$used[$k]=($used[$k]??0)+1;}
-    }
-    // Neighbours alone never move a score that is already published.
-    if($keep)unset($used[$keep['home'].'-'.$keep['away']]);
-    return $used;
+function se_total(int $i,int $j):int { return max(1,min(5,$i+$j)); }
+function se_result(int $i,int $j):string { return $i>$j?'home':($i===$j?'draw':'away'); }
+/** Chances of the scores of one side (up to six goals each) and of its goal totals. */
+function se_given(array $g,string $side,array $learned=[]):array {
+    $c=[];$t=array_fill(1,5,0.);$sum=0.;
+    for($i=0;$i<=6;$i++)for($j=0;$j<=6;$j++)if(se_result($i,$j)===$side){$c["$i-$j"]=$g[$i][$j];$sum+=$g[$i][$j];}
+    foreach($c as $k=>$v){[$i,$j]=array_map('intval',explode('-',$k));$c[$k]=$v/$sum;$t[se_total($i,$j)]+=$c[$k];}
+    if($learned){foreach($t as $n=>$v)$t[$n]=$v*($learned[$n]??1.);$sum=array_sum($t);foreach($t as $n=>$v)$t[$n]=$v/$sum;}
+    return [$c,$t];
 }
-/** Best supported score. No dice. A score the round already shows gives way to one with practically the same support. */
-function se_pick(float $h,float $a,array $cal=[],?float $side=null,array $used=[]):array {
-    $side??=SE_SIDE;$g=se_grid($h,$a,$cal);$p=se_sides($g);$best=-1.;$pick=[0,0,'draw'];
-    $o=fn($i,$j)=>$i>$j?'home':($i===$j?'draw':'away');
-    foreach($g as $i=>$row)foreach($row as $j=>$v){$u=$v+$side*$p[$o($i,$j)];if($u>$best){$best=$u;$pick=[$i,$j,$o($i,$j)];}}
+/** What the round of this match still owes: the chances of its other forecasts minus the scores they already show. */
+function se_used(array $m,array $learned=[]):array {
+    [$all,$keep]=se_slate();$owed=[];$total=array_fill(1,5,0.);$kick=strtotime((string)($m['kickoff']??$m['date']??''));
+    if($kick)foreach($all as $id=>$p){
+        if($id===($m['id']??null)||($p['competitionId']??'')!==($m['competitionId']??'')||($p['quality']['inputs']['engine']['version']??'')!==SE_VERSION
+            ||!isset($p['publishedScore']['home'],$p['publishedScore']['away'],$p['expectedGoals']['home'],$p['expectedGoals']['away']))continue;
+        if(abs(strtotime((string)($p['kickoff']??$p['date']??''))-$kick)>60*3600)continue;
+        [$h,$a]=[(int)$p['publishedScore']['home'],(int)$p['publishedScore']['away']];
+        [$c,$t]=se_given(se_grid((float)$p['expectedGoals']['home'],(float)$p['expectedGoals']['away'],$p['scoreSelection']['calibration']??[]),se_result($h,$a),$learned);
+        foreach($c as $k=>$v)$owed[$k]=($owed[$k]??0.)+$v;
+        foreach($t as $n=>$v)$total[$n]+=$v;
+        $owed["$h-$a"]=($owed["$h-$a"]??0.)-1;$total[se_total($h,$a)]-=1;
+    }
+    return ['owed'=>$owed,'total'=>$total,'keep'=>$keep?$keep['home'].'-'.$keep['away']:null,'learned'=>$learned];
+}
+/** The best supported score on its own: exact chance plus a share for the right side. */
+function se_best(array $g,array $p,float $h,float $a,float $side):array {
+    $best=-1.;$pick=[0,0,'draw'];
+    foreach($g as $i=>$row)foreach($row as $j=>$v){$u=$v+$side*$p[se_result($i,$j)];if($u>$best){$best=$u;$pick=[$i,$j,se_result($i,$j)];}}
     // Among practically equal scores of that side, take the one closest to the expected goals.
     [$x,$y,$s]=$pick;$top=$g[$x][$y];$near=INF;
-    foreach($g as $i=>$row)foreach($row as $j=>$v)if($o($i,$j)===$s&&$v>=.95*$top){$d=($i-$h)**2+($j-$a)**2;if($d<$near){$near=$d;$pick=[$i,$j,$s];}}
-    [$x,$y]=$pick;$first=[$x,$y];
-    if($used){
-        $value=fn($i,$j)=>$g[$i][$j]+$side*$p[$o($i,$j)];$top=$best-SE_REPEAT*($used["$x-$y"]??0)+1e-9;
-        for($i=0;$i<=5;$i++)for($j=0;$j<=5;$j++){$u=$value($i,$j);if($u<$best-SE_REACH)continue;$u-=SE_REPEAT*($used["$i-$j"]??0);if($u>$top){$top=$u;[$x,$y]=[$i,$j];}}
-        $s=$o($x,$y);
+    foreach($g as $i=>$row)foreach($row as $j=>$v)if(se_result($i,$j)===$s&&$v>=.95*$top){$d=($i-$h)**2+($j-$a)**2;if($d<$near){$near=$d;$pick=[$i,$j,$s];}}
+    return $pick;
+}
+/** Side from the evidence of the match, score from what the round is owed. Same evidence, same score. */
+function se_pick(float $h,float $a,array $cal=[],?float $side=null,array $round=[]):array {
+    $side??=SE_SIDE;$g=se_grid($h,$a,$cal);$p=se_sides($g);$pick=se_best($g,$p,$h,$a,$side);$s=$pick[2];
+    [$c,$t]=se_given($g,$s,$round['learned']??[]);$top=max($c);$best=-INF;$value=[];
+    foreach($c as $k=>$v){
+        if($v<SE_FLOOR*$top)continue;
+        [$i,$j]=array_map('intval',explode('-',$k));$n=se_total($i,$j);
+        $value[$k]=$v/$top+SE_OWED*($v+($round['owed'][$k]??0.))+SE_TOTAL*($t[$n]+($round['total'][$n]??0.));
+        if($value[$k]>$best+1e-9){$best=$value[$k];[$x,$y]=[$i,$j];}
     }
+    $keep=$round['keep']??null;
+    if($keep!==null&&isset($value[$keep])&&$value[$keep]>=$best-SE_KEEP)[$x,$y]=array_map('intval',explode('-',$keep));
     return ['score'=>['home'=>$x,'away'=>$y],'selection'=>['policy'=>SE_POLICY,'sideWeight'=>$side,'probability'=>$g[$x][$y],
-        'resultProbability'=>$p[$s],'forcedHighScores'=>false,'calibration'=>$cal]+([$x,$y]!==$first?['roundAlternativeTo'=>implode('-',$first)]:[])];
+        'resultProbability'=>$p[$s],'forcedHighScores'=>false,'calibration'=>$cal]+([$x,$y]!==[$pick[0],$pick[1]]?['roundAlternativeTo'=>$pick[0].'-'.$pick[1]]:[])];
+}
+/** Goal totals learned from closed rounds: how often 0-1, 2, 3, 4 and 5+ goals came compared with what was forecast. */
+function se_goal_habit(string $dir,string $competition):array {
+    $s=se_state($dir)['goals']??[];
+    return array_map('floatval',$s['by'][$competition]??$s['all']??[]);
+}
+function se_learn_goals(array $rows):array {
+    $sum=['all'=>[array_fill(1,5,0.),array_fill(1,5,0.)]];
+    foreach($rows as $r){
+        if(empty($r['rates']['home'])||empty($r['rates']['away']))continue;
+        $n=se_total((int)$r['score']['home'],(int)$r['score']['away']);
+        $x=array_fill(1,5,0.);foreach(se_grid((float)$r['rates']['home'],(float)$r['rates']['away']) as $i=>$row)foreach($row as $j=>$v)$x[se_total($i,$j)]+=$v;
+        foreach(['all',$r['competition']] as $k){$sum[$k]??=[array_fill(1,5,0.),array_fill(1,5,0.)];$sum[$k][0][$n]++;foreach($x as $q=>$v)$sum[$k][1][$q]+=$v;}
+    }
+    // Shrunk: about 200 matches move the shared habit half way, 120 matches a league away from it.
+    $fit=function(array $s,array $prior,float $weight):array{
+        $n=array_sum($s[1]);$out=[];
+        foreach($s[1] as $q=>$x){$share=$n>0?$x/$n:.2;$out[$q]=round(max(.7,min(1.4,($s[0][$q]+$weight*$share*$prior[$q])/max(1e-9,$x+$weight*$share))),4);}
+        return $out;
+    };
+    $all=$fit($sum['all'],array_fill(1,5,1.),200);$by=[];
+    foreach($sum as $k=>$s)if($k!=='all')$by[$k]=$fit($s,$all,120);
+    return ['matches'=>(int)array_sum($sum['all'][0]),'all'=>$all,'by'=>$by];
 }
 function se_side_weight(string $dir):float { return (float)(se_state($dir)['side']??SE_SIDE); }
 
@@ -163,7 +212,8 @@ function se_rows(string $dir):array {
     foreach(glob($dir.'/forecast-review-*.json')?:[] as $file)foreach(pp_read($file)['rounds']??[] as $round)foreach($round['matches']??[] as $r){
         $e=$r['prediction']['engine']??null;$s=fr_score($r['result']['score']??null);
         if(!$e||!$s||($r['prediction']['at']??PHP_INT_MAX)>=($r['kickoff']??0))continue;
-        $out[$r['prediction']['id']]=['t'=>(int)$r['kickoff'],'id'=>$r['prediction']['id'],'score'=>$s,'engine'=>$e];
+        $out[$r['prediction']['id']]=['t'=>(int)$r['kickoff'],'id'=>$r['prediction']['id'],'score'=>$s,'engine'=>$e,'rates'=>$r['prediction']['early']['rates']??se_mix($e,$e['weights']??SE_WEIGHTS),
+            'competition'=>preg_replace('/^forecast-review-|(-\d{4}-\d{2})?\.json$/','',basename($file))];
     }
     usort($out,fn($a,$b)=>$a['t']<=>$b['t']?:strcmp($a['id'],$b['id']));
     return $out;
@@ -175,8 +225,8 @@ function se_judge(array $rows,array $weights,float $side):array {
         $p=se_grid($x['home'],$x['away']);$q=se_sides($p);
         $o=$s['home']>$s['away']?'home':($s['home']===$s['away']?'draw':'away');
         $ll-=log(max(1e-9,$q[$o]))+.3*log(max(1e-9,$p[min(10,$s['home'])][min(10,$s['away'])]));
-        $k=se_pick($x['home'],$x['away'],[],$side)['score'];
-        $hit+=(int)(($k['home']<=>$k['away'])===($s['home']<=>$s['away']));$exact+=(int)($k===$s);
+        [$i,$j]=se_best($p,$q,$x['home'],$x['away'],$side);
+        $hit+=(int)(($i<=>$j)===($s['home']<=>$s['away']));$exact+=(int)([$i,$j]===[(int)$s['home'],(int)$s['away']]);
     }
     return ['loss'=>$ll/max(1,count($rows)),'sides'=>$hit,'exact'=>$exact];
 }
@@ -218,7 +268,7 @@ function se_learn(string $dir,DateTimeImmutable $now):bool {
         $st['fitted']=count($full);
     }
     if(count($seen)>4000){arsort($seen);$seen=array_slice($seen,0,4000,true);}
-    pp_write($dir.'/score-engine.json',['sign'=>$sign,'updatedAt'=>$now->format(DATE_ATOM),'weights'=>$weights,'side'=>$side,'clubs'=>$clubs,'seen'=>$seen,'fitted'=>$st['fitted']??0,'learning'=>$note]);
+    pp_write($dir.'/score-engine.json',['sign'=>$sign,'updatedAt'=>$now->format(DATE_ATOM),'weights'=>$weights,'side'=>$side,'goals'=>se_learn_goals($rows),'clubs'=>$clubs,'seen'=>$seen,'fitted'=>$st['fitted']??0,'learning'=>$note]);
     $GLOBALS['se_epoch'][$dir]=($GLOBALS['se_epoch'][$dir]??0)+1;
     return true;
 }
@@ -259,7 +309,7 @@ function se_upgrade(array $p,array $m,array $history,DateTimeImmutable $now,arra
     if(isset($p['iddaaInsight']))$em['iddaaInsight']=$p['iddaaInsight'];
     $em['authorizedInputs']=$p['inputSnapshot']??[];
     $p['priceCheckedAt']=$now->format(DATE_ATOM);$old=$p['quality']['inputs']['engine']??null;$first=!$old||($old['version']??SE_VERSION)!==SE_VERSION||se_price_new($p,$m,$now);$priced=false;
-    [$slate]=se_slate();se_slate($slate,$old?($p['publishedScore']??null):null);
+    [$slate]=se_slate();se_slate($slate,($old['version']??null)===SE_VERSION?($p['publishedScore']??null):null);
     try{[$live,$ok]=pp_iq_pipeline($m,$history,['analysis_network_enabled'=>false]+$cfg,$now,$fetcher,PHP_INT_MAX,true);
         if($ok&&(isset($live['authorizedInputs']['marketOdds'])||!isset($em['authorizedInputs']['marketOdds']))){$em=$live;$priced=isset($live['authorizedInputs']['marketOdds']);}
     }catch(Throwable $e){}

@@ -1,3 +1,7 @@
+## V445 · Claude
+
+T-630, T-631. Score engine `score-engine-445`: the side comes from the match, the score from what its round is still owed, so high scores appear about as often as the forecasts expect them. Goal totals are learned per league from closed rounds. La Liga and Bundesliga rounds close again although their calendars carry one placeholder day per round. Films unchanged.
+
 ## V444 · Claude
 
 T-629. League names: a league that iddaa opens after the daily list was stored gets its name at once (new list at most once a minute, names seen once are kept, our own leagues are also known by their iddaa number), and England, Spain and Italy are recognised on the server despite the Turkish İ. Films and the engine unchanged.

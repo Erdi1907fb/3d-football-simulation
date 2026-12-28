@@ -1,3 +1,5 @@
+- T-631 · done · Claude · V445 La Liga ve Bundesliga haftaları kapanıyor, sistem bu liglerden de öğreniyor.
+- T-630 · done · Claude · V445 skor çeşitliliği: hafta bazında gerçekçi gol dağılımı, gol alışkanlığını ligden öğrenme.
 - T-629 · done · Claude · V444 Premier Lig ve adı boş kalan ligler Skor Tahmini listesinde; "İ" ile başlayan ligler sunucuda tanınıyor.
 - T-628 · done · Claude · V443 tek maçta kalecinin eldiven izi ve golcünün pazubandı.
 - T-627 · done · Claude · V442 11v11 özetin açılışında "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS", 1,5 sn.

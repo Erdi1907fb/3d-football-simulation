@@ -1,3 +1,13 @@
+## [2026-12-28] Claude · V445 — skorlar gerçek futboldaki kadar çeşitli, La Liga ve Bundesliga'dan öğrenme
+
+- **Şikâyet:** tahminler 1-1, 2-1, 1-2, 1-0 arasında sıkışıyordu. Yaklaşan 63 maçta beklenen gol 3,00, yayımlanan skorların ortalaması 2,19; 4+ gollü yalnızca 1 skor vardı. Sebep: motor her maçta tek başına en olası skoru seçiyordu.
+- **Yeni kural (`server/score-engine.php` `se_pick`, `se_used`):** taraf eskisi gibi maçın kendi verisinden gelir. Skor, aynı haftanın (aynı lig, ±60 saat) "alacağına" göre seçilir: her maç kendi skor ve toplam gol olasılıklarını haftaya ekler, yayımlanan skor düşülür, en çok alacaklı ve en çok desteklenen skor yazılır (`SE_OWED`, `SE_TOTAL`, `SE_FLOOR`). Zar yok; aynı veri aynı skoru verir. Yayımlanmış skor ancak belirgin biçimde iyisi varsa değişir (`SE_KEEP`).
+- **Ölçüm (2023-26, 8.602 maç, eski → yeni):** maç başına gol 2,0 → 2,5 (gerçek 2,8); 4+ gol %2 → %21 (gerçek %31); taraf %53,9 → %54,3; tam skor %12,2 → yaklaşık %10,4. Kullanıcı bu bedeli bilerek onayladı. Ayarlar 2018-23 ile de denendi.
+- **Öğrenme:** `se_learn_goals` kapanan haftalarda 0-1, 2, 3, 4, 5+ gollü maçların beklenene oranını genel ve lig bazında tutar (`score-engine.json` `goals`), haftanın alacağını buna göre ayarlar. Ağırlık, taraf payı ve kulüp gücü öğrenmesi sürüyor.
+- **La Liga ve Bundesliga:** takvimde haftanın bütün maçları tek geçici günde duruyor; sonuç araması ±1 gündü, cuma/pazartesi maçı bulunmadığı için hafta kapanmıyordu (La Liga hiç, Bundesliga 12. haftadan beri). `fm_index_match` aynı hafta numarası ve eşleşmede 10 güne kadar bakar. FotMob'un 13 kısa kulüp adı `team-map.json` içine eklendi.
+- **Geçiş:** `SE_VERSION` değişti; açık tahminler bir kez yenilenir. Videosu yapılmış, elle yazılmış ve yayımlanmış tahminler aynı kalır (`video-kept` tahmin sonradan da değişmez).
+- **Test:** `tests/v445.php`, güncellenen `tests/v429.php`. `assets/predict-engine.js` tek maç kuralı aynı.
+
 ## [2026-12-28] Claude · V444 — Premier Lig Skor Tahmini listesinde yoktu
 
 - **Şikâyet:** 29-30 Aralık Premier Lig maçları tek maç, çoklu maç ve çoklu ligde görünmüyordu. iddaa maçları ve oranları açmıştı.

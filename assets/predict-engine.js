@@ -76,7 +76,7 @@
     const p1 = published?.home ?? C.gridP(grid, (h, a) => h > a);
     const px = published?.draw ?? C.gridP(grid, (h, a) => h === a);
     const p2 = published?.away ?? C.gridP(grid, (h, a) => h < a);
-    // V427: same rule as server/score-engine.php se_pick. Exact chance plus a share for the right side.
+    // Same rule as server/score-engine.php se_pick for a match without a round (V445).
     let best;
     if (fc?.score) {
       const h = +fc.score.home, a = +fc.score.away;
@@ -85,8 +85,12 @@
       const side=(h,a)=>h>a?p1:h<a?p2:px, cells=[];
       grid.forEach((row,h)=>row.forEach((p,a)=>cells.push({h,a,p})));
       const top=cells.reduce((x,y)=>y.p+.3*side(y.h,y.a)>x.p+.3*side(x.h,x.a)?y:x);
-      const gap=c=>(c.h-lh)**2+(c.a-la)**2;
-      best=cells.filter(c=>Math.sign(c.h-c.a)===Math.sign(top.h-top.a)&&c.p>=.95*top.p).reduce((x,y)=>gap(y)<gap(x)?y:x);
+      const s=Math.sign(top.h-top.a);
+      const own=cells.filter(c=>Math.sign(c.h-c.a)===s&&c.h<7&&c.a<7), sum=own.reduce((v,c)=>v+c.p,0), high=Math.max(...own.map(c=>c.p));
+      const total=c=>Math.max(1,Math.min(5,c.h+c.a)), t={};
+      own.forEach(c=>{t[total(c)]=(t[total(c)]||0)+c.p/sum;});
+      const value=c=>c.p/high+.5*c.p/sum+.5*t[total(c)];
+      best=own.filter(c=>c.p>=.3*high).reduce((x,y)=>value(y)>value(x)+1e-9?y:x);
     }
     const st = match.stats || {};
     const info = {
