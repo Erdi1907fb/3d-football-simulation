@@ -102,7 +102,35 @@ function refine(c,o,round=0){
   const z=mOf[at(o.end)];offset[i]={x:FX[z*22+i]-X[z*22+i],z:FZ[z*22+i]-Z[z*22+i],travel:first+dist};}
  /* the last frame of the opening is the first of the attack */
  if(open.length){const f=c.frames[0];for(const list of[open.at(-1).players,c.proceduralOpening.endPlayers||[]])for(const i of free){const p=list[i],n=i*7;if(!p||!offset[i])continue;p.x=f[n];p.z=f[n+1];p.vx=f[n+2];p.vz=f[n+3];p.heading=f[n+4];p.travel=f[n+5];p.speed=f[n+6];}}
- return offset;}
+ calm();
+ return offset;
+ /* V442: how people really move between two touches. The baked runs stopped and started within a few steps and the shoulders went there and
+    back in half a second. Away from the ball every way is evened out (more, the further the next touch is) and nobody turns round for less
+    than half a second; at a touch, on the ball, in a duel and at both ends of the record nothing changes. */
+ function calm(){
+  const P=k=>k<O?null:(k-O),end=mOf[at(o.end)],x=new Float32Array(M*22),z=new Float32Array(M*22),h=new Float32Array(M*22),tr=new Float32Array(22);
+  for(let m=0;m<M;m++){const k=live[m],ps=row(k),f=ps?null:c.frames[P(k)];for(let i=0;i<22;i++){const e=m*22+i;x[e]=ps?ps[i].x:f[i*7];z[e]=ps?ps[i].z:f[i*7+1];const q=ps?ps[i].heading:f[i*7+4];h[e]=m?h[e-22]+turn(h[e-22],q):q;if(!m)tr[i]=ps?ps[i].travel:f[i*7+5];}}
+  const hot=new Uint8Array(M*22),warm=(id,m)=>{if(id!=null&&id>=0&&id<22&&m>=0&&m<M)hot[m*22+id]=1;};
+  for(let m=0;m<M;m++){const k=live[m];if(own[m]>=0)warm(own[m],m);for(let i=0;i<22;i++)if(m>=end||hyp(x[m*22+i]-B[m*3],z[m*22+i]-B[m*3+2])<1.25&&B[m*3+1]<2.5)warm(i,m);if(k<O){const q=open[k];if(q.kick)warm(q.kick.id,m);if(q.tackle){warm(q.tackle.actor,m);warm(q.tackle.victim,m);}}}
+  for(const[a,b,s,e]of o.passes){warm(a,mOf[at(s)]);warm(b,mOf[at(e)]);}for(const id of o.core){warm(id,shot);warm(id,impact);}
+  const asked=o.passes.map(([a,b,s])=>[a,b,mOf[at(s)]]);{let a=-1,left=0;for(let m=0;m<M;m++)if(own[m]>=0){if(a>=0&&own[m]!==a&&Math.floor(own[m]/11)===Math.floor(a/11))asked.push([a,own[m],left]);a=own[m];left=m;}}
+  const over=(X1,m,b)=>{const s=Math.floor(b/11),d=s===o.team?1:-1,xs=[];for(let i=0;i<22;i++)if(Math.floor(i/11)!==s&&!o.dismissed?.includes(i))xs.push(X1[m*22+i]*d);xs.sort((p,q)=>q-p);return X1[m*22+b]*d-Math.max(xs[1],B[m*3]*d,0);};
+  const nx=new Float32Array(M*22),nz=new Float32Array(M*22),far=new Float32Array(M*22);
+  for(let round=0;round<5;round++){nx.set(x);nz.set(z);
+   for(let i=0;i<22;i++){if(i%11===0||o.dismissed?.includes(i))continue;let r=99;for(let m=0;m<M;m++){r=hot[m*22+i]?0:r+DT;far[m*22+i]=r;}r=99;for(let m=M-1;m>=0;m--){r=hot[m*22+i]?0:r+DT;far[m*22+i]=Math.min(far[m*22+i],r);}
+    for(let m=0;m<M;m++){const e=m*22+i,sg=Math.min(.34,far[e]*.40)/DT;if(sg<1)continue;const n=Math.ceil(2.2*sg);let X1=0,Z1=0,w=0;for(let q=-n;q<=n;q+=2){/* mirrored at the first and last frame: the pace there stays */const j=m+q,g=Math.exp(-q*q/(2*sg*sg)),y=j<0?-j:j>M-1?2*(M-1)-j:j;if(y<0||y>M-1)continue;const u=y*22+i,s=y===j?0:1,b=(j<0?0:M-1)*22+i;X1+=g*(s?2*x[b]-x[u]:x[u]);Z1+=g*(s?2*z[b]-z[u]:z[u]);w+=g;}nx[e]=X1/w;nz[e]=Z1/w;}}
+   let again=false;for(const[a,b,m]of asked){if(Math.floor(a/11)!==Math.floor(b/11)||a===b)continue;if(over(nx,m,b)>.03&&over(nx,m,b)>over(x,m,b)+.02){const s=Math.floor(b/11);warm(b,m);for(let i=0;i<22;i++)if(Math.floor(i/11)!==s&&Math.abs(x[m*22+i]-x[m*22+b])<6)warm(i,m);again=true;}}
+   if(!again)break;if(round===4){nx.set(x);nz.set(z);}}
+  const W=Math.round(.48/DT),S1=.075/DT,R1=Math.ceil(2.5*S1),mid=[],col=new Float32Array(M);
+  for(let i=0;i<22;i++){if(o.dismissed?.includes(i))continue;const keeper=i%11===0;
+   if(!keeper){/* a turn that is taken back within half a second is left out (running median), then the rest starts and stops softly */
+    for(let m=0;m<M;m++){const n=Math.min(W,m,M-1-m);mid.length=0;for(let q=-n;q<=n;q+=4)mid.push(h[(m+q)*22+i]);if(!mid.length||n<4){col[m]=h[m*22+i];continue;}mid.sort((p,q)=>p-q);col[m]=mid[mid.length>>1];}
+    for(let m=0;m<M;m++){let v=0,w=0;for(let q=-R1;q<=R1;q++){const j=clamp(m+q,0,M-1),g=Math.exp(-q*q/(2*S1*S1));v+=col[j]*g;w+=g;}const e=m*22+i,k=smooth((far[e]-.05)/.30);h[e]=mix(h[e],v/w,k);}}
+   let dist=0;for(let m=0;m<M;m++){const e=m*22+i;if(m)dist+=hyp(nx[e]-nx[e-22],nz[e]-nz[e-22]);const a=Math.max(0,m-2),b=Math.min(M-1,m+2),sp=1/((b-a)*DT),same=far[e]<.03||keeper;for(let k=live[m];k<(m<M-1?live[m+1]:K);k++){if(k<O){const p=open[k].players[i];p.heading=h[e];if(!keeper){p.x=nx[e];p.z=nz[e];p.travel=tr[i]+dist;if(!same){p.vx=(nx[b*22+i]-nx[a*22+i])*sp;p.vz=(nz[b*22+i]-nz[a*22+i])*sp;p.speed=hyp(p.vx,p.vz);}}}
+     else{const f=c.frames[k-O],n=i*7;f[n+4]=h[e];if(!keeper){f[n]=nx[e];f[n+1]=nz[e];f[n+5]=tr[i]+dist;if(!same){f[n+2]=(nx[b*22+i]-nx[a*22+i])*sp;f[n+3]=(nz[b*22+i]-nz[a*22+i])*sp;f[n+6]=hyp(f[n+2],f[n+3]);}}}}}
+   if(offset[i]){const z1=c.frames[Math.min(N-1,Math.max(0,live[end]-O))];offset[i].travel=z1[i*7+5];}
+   if(open.length&&!keeper){const f=c.frames[0],n=i*7;for(const list of[open.at(-1).players,c.proceduralOpening.endPlayers||[]]){const p=list[i];if(!p)continue;p.x=f[n];p.z=f[n+1];p.vx=f[n+2];p.vz=f[n+3];p.heading=f[n+4];p.travel=f[n+5];p.speed=f[n+6];}}}}
+}
 /* the seconds after a save, a post or a block come from another record: whoever has no part in them carries his place over and closes up slowly */
 function carry(frames,offset,rate,from=0){const last=[];frames.forEach((f,j)=>{const t=(from+j)*rate;for(let i=0;i<22;i++){const d=offset[i];if(!d)continue;const l=hyp(d.x,d.z);if(l<.03)continue;const k=Math.max(0,1-.75*t/l),n=i*7;f[n]=clamp(f[n]+d.x*k,-51,51.8);f[n+1]=clamp(f[n+1]+d.z*k,-33.5,33.5);if(k>0){f[n+2]-=d.x/l*.75;f[n+3]-=d.z/l*.75;f[n+6]=hyp(f[n+2],f[n+3]);if(f[n+6]>1.6)f[n+4]=Math.atan2(f[n+2],f[n+3]);}}});}
 return{refine,carry};

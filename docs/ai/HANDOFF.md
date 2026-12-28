@@ -1,3 +1,15 @@
+## [2026-12-28] Claude · V442 — dik gövde, sakin dönüş, yerden kalkan kaleci, lig tabloları, "MAÇ ÖZETİ" açılışı
+
+- **İstekler:** Premier Lig ve bütün lig şablonları (dikey, yatay, bütün modlar); oyuncuların anlamsızca öne düşmesi; hareket ve takım oyununda bir adım daha; 11v11 özetin açılışında "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS", 1,5 sn.
+- **Öne düşme (V441 hatası, `scene.js` `poseActor`):** `waist.position.z` her karede sıfırlanmıyordu; `People.trunkTo` ve hızlanma eğimi her karede birkaç santim ekliyordu, kalça metrelerce öne kayıyordu. Artık `waist.position.x/z` her karede sıfırdan başlar. Yeni bir hareket katmanı konuma `+=` yazacaksa bu sıfırlamaya güvenir. Hızlanma eğimi de azaldı (`athlete-motion.js` `transition`). Canlı sayfada ölçüm: koşuda ortanca 6°, en fazla 19°.
+- **Git-gel dönüş:** özetlerde koşu ya da topa bakma kararı artık kalıcıdır (`stride`, `retreat`), yön yumuşatılır (`real-match.js`); tahmin maçlarında `team-shape.js` `calm()` topa uzak yolu ve omuz yönünü düzler. Topa dokunuş, müdahale, sahiplik, ofsayt çizgisi ve skor değişmez.
+- **İçinden geçen top:** bilinen pas ve şutun yolunda kalan oyuncu tek yumuşak yan adım atar (`real-match.js`, `at60`'tan önce).
+- **Yenik kaleci:** golden sonra yerde kalır, sonra doğrulur (`player-acts.js` `beatenKeeper`, `state.celebration.clock/from`); `aftermath` onu daha geç yürütür.
+- **Lig şablonları (`broadcast.js`):** Premier Lig tabelası yeniden çizildi (mor skor kutuları, ortada tek başına mor aslan); sonuç tablosunun satırları sütunlara eşit dağılır (yatayda taşıyordu); kupa logolarının arkasındaki beyaz kare ve dışarı taşan forma şeritleri kalktı. Sayfa ve bülten logoları da çerçevesiz (`img.bare`).
+- **Açılış yazısı:** `state.introTitle` yalnızca özet filminde gelir (`real-match.js`), `titleRibbon()` ligin renginde çizer; açılış 1,5 sn.
+- **Dokunulmadı:** tahmin motoru, `SE_VERSION`, yayımlanmış skor, golcü ve dakikalar. Sevinç koşusu en çok 0,1 sn değişebilir.
+- **Test:** `tests/v442.cjs`.
+
 ## [2026-12-28] Claude · V441 — 11v11 takım düzeni, oyuncu hareketi, ofsayt, nadir goller, lig renkleri
 
 - **İstekler:** "Ortak 11-11 kaydı alınamadı" (Porto – N. Madeira) hatası; golde ayağa fırlayan yedekler; gerçek sıklıkta kendi kalesine gol, çizgiden çıkan top, boş kale; 11v11 oyuncu görünümü, hareketi ve takım oyunu; ofsayt pas; Premier Lig'in mor tablosu.

@@ -83,8 +83,8 @@
     const head = el('span', null, 'fixture-meta'), mark = el('small', null, 'fixture-competition');
     const time = el('time', window.Next90StudioSharing.fixtureLabel(asFixture(match), studio.lang));
     time.dateTime = match.kickoff;
-    const logo = M.competitionLogo(asFixture(match), true);
-    if (logo) { const img = el('img'); img.src = logo; img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.remove(); mark.append(img); }
+    const bare = window.SekmeBroadcast?.visualAssets(asFixture(match)).competitionIconLight, logo = bare || M.competitionLogo(asFixture(match), true);
+    if (logo) { const img = el('img', null, bare ? 'bare' : null); img.src = logo; img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.remove(); mark.append(img); }
     mark.append(el('span', name(match.competitionId)));
     head.append(time, mark);
     button.append(head);

@@ -167,7 +167,7 @@ function kick(a,p,x,u,foot,room){const plan=chooseKick(x,foot);if(!plan)return n
  const s=capture(a,clip,clamp(k.at+u,0,clip.duration),mirrored);if(!k.still){/* around contact the standing foot must not slide: the captured path leads, the engine's run takes over away from it */const lead=u<0?1-smooth(.09,.30,-u):1-smooth(.11,.34,u),dx=(s.path.x-m.path.x)*scale,dz=(s.path.z-m.path.z)*scale;ox+=(dx*cos+dz*sin-(p.x-x.root.x))*lead;oz+=(-dx*sin+dz*cos-(p.z-x.root.z))*lead;}else{const lead=smooth(.26,.06,Math.abs(u));ox-=(p.x-x.root.x)*lead;oz-=(p.z-x.root.z)*lead;}
  const o=limit(local(p,p.x+ox,p.z+oz),1.25),ground=m.soles[1-index]*(1-smooth(.06,.24,Math.abs(u)));
  lay(a,s,w,wrap(face-(p.heading||0)),{x:o.x,y:s.hip-ground,z:o.z});return out;}
-function save(a,p,x,u,room){const plan=chooseSave(x,a),{k,clip,mirrored}=plan;if(!clip)return null;const before=Math.min(k.at+.30,k.dive?.60:.50,room),rest=clip.duration-k.at,rise=k.dive?.42:0,total=rest+(k.dive?rise+(Clips.raw(RISE_FRONT)?.duration||.7)+.36:.45);if(u<-before||u>total)return null;const m=mark(a,k.clip,k.at,mirrored),face=x.start.heading,cos=Math.cos(face),sin=Math.sin(face),scale=legs(a);
+function save(a,p,x,u,room){const plan=chooseSave(x,a),{k,clip,mirrored}=plan;if(!clip)return null;const before=Math.min(k.at+.30,k.dive?.60:.50,room),rest=clip.duration-k.at,rise=k.dive?x.beaten?.95:.42:0,total=rest+(k.dive?rise+(Clips.raw(RISE_FRONT)?.duration||.7)+.36:.45);if(u<-before||u>total)return null;const m=mark(a,k.clip,k.at,mirrored),face=x.start.heading,cos=Math.cos(face),sin=Math.sin(face),scale=legs(a);
  const near=k.dive&&!k.front?(mirrored===((k.side||1)>0)?0:1):null,hand=near==null||k.hold?m.hands[0].clone().add(m.hands[1]).multiplyScalar(.5):m.hands[near],gx=x.ball.x-(hand.x*cos+hand.z*sin),gz=x.ball.z-(-hand.x*sin+hand.z*cos);
  let s,w=smooth(-before,-before*.26,u),hx,hz,hy;const t=clamp(k.at+u,0,clip.duration);s=capture(a,clip,t,mirrored);const dx=(s.path.x-m.path.x)*scale,dz=(s.path.z-m.path.z)*scale;hx=gx+dx*cos+dz*sin;hz=gz-dx*sin+dz*cos;hy=s.hip+(x.ball.y-hand.y)*(k.dive?smooth(-.24,0,u)*(1-smooth(.02,.24,u)):0)*.8;
  if(u>rest&&k.dive){/* lies for a moment, then gets up the captured way */const name=RISE_FRONT,c=Clips.raw(name),r=u-rest-rise;if(r>0&&c){const q=capture(a,c,clamp(r,0,c.duration),mirrored),g=smooth(0,.30,r);blend(s,q,g);hy=mix(hy,q.hip,g);w*=1-smooth(c.duration-.20,c.duration+.34,r);}}
@@ -203,11 +203,13 @@ function rest(a){a.root.updateMatrixWorld(true);const k=Math.abs(a.body.scale.y)
 const RATE=1.5;
 /* the live picture leaves out the wait of a settled finisher: one continuous clock on both sides of that cut */
 function content(state,at){const q=state.chance?.quickRelease;if(!q||state.replay)return at;return at<=q.from?at:at>=q.to?at-(q.to-q.from):q.from;}
-const usable=(p,state,sample)=>!!sample&&!!Clips.raw('shot/walk/010_short')&&!state.pregame&&!state.endSequence&&!state.kickoff&&!state.celebration&&!state.substitution&&!p.celebrate&&!p.photoPose&&!p.dismissed&&Number.isFinite(state.physicsTime);
-const TAIL={kick:.86,save:2.5,head:1.7,tackle:2.4,foul:2.6,fall:30};
+/* V442: the goalkeeper who was beaten stays on the grass while the others celebrate and gets up slowly; he used to stand up within one picture */
+const beatenKeeper=(p,state)=>!!p.keeper&&p.team!==state.celebration.team&&Number.isFinite(state.celebration.clock)&&Number.isFinite(state.celebration.from);
+const usable=(p,state,sample)=>!!sample&&!!Clips.raw('shot/walk/010_short')&&!state.pregame&&!state.endSequence&&!state.kickoff&&(!state.celebration||beatenKeeper(p,state))&&!state.substitution&&!p.celebrate&&!p.photoPose&&!p.dismissed&&Number.isFinite(state.physicsTime);
+const TAIL={kick:.86,save:3.4,head:1.7,tackle:2.4,foul:2.6,fall:30};
 /* the acts of a player at this instant, earliest first: the next one grows out of the pose of the one before */
-function active(p,state,sample){if(!usable(p,state,sample))return null;const b=book(sample),rate=state.clockRate||RATE,index=state.index??0,list=[];
- for(const x of b.acts){if(x.id!==p.id||x.index!==index||x.dead||!!x.incident!==!!state.incident)continue;const u=(x.incident?state.incident.clock-x.at:content(state,state.physicsTime)-content(state,x.at))/rate;if(u<-.64||u>TAIL[x.kind])continue;if(x.fill)x.fill();if(x.dead)continue;x.rate=rate;list.push({x,u});}
+function active(p,state,sample){if(!usable(p,state,sample))return null;const b=book(sample),rate=state.clockRate||RATE,index=state.index??0,list=[],joy=state.celebration;
+ for(const x of b.acts){if(x.id!==p.id||x.index!==index||x.dead||!!x.incident!==!!state.incident)continue;if(joy&&x.kind!=='save')continue;const u=(x.incident?state.incident.clock-x.at:content(state,joy?joy.from:state.physicsTime)-content(state,x.at))/rate+(joy?joy.clock:0);if(u<-.64||u>TAIL[x.kind])continue;if(x.fill)x.fill();if(x.dead)continue;x.rate=rate;list.push({x,u});}
  if(!list.length)return null;list.sort((m,n)=>n.u-m.u);/* the ball won and played on in one movement is one action */
  for(let i=list.length-2;i>=0;i--){const m=list[i],n=list[i+1];if(m.x.kind==='tackle'&&(n.x.kind==='kick'||n.x.kind==='tackle')&&m.u-n.u<.24)list.splice(i,1);}
  while(list.length>2){let k=0;for(let i=1;i<list.length;i++)if(Math.abs(list[i].u)>Math.abs(list[k].u))k=i;list.splice(k,1);}return list;}

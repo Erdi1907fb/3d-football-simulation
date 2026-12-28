@@ -1,3 +1,7 @@
+## V442 · Claude
+
+T-625…T-627. Bodies stand upright again (the hips are reset before every pose), players no longer turn there and back, known passes and shots never go through a body, a beaten goalkeeper stays down and gets up. The live board of the Premier League and the result tables of all competitions fit portrait and landscape without squares behind the marks. The 11v11 summary opens for 1.5 s with "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS".
+
 ## V441 · Claude
 
 T-621…T-624. 11v11 films: `assets/team-shape.js` places everybody without a part as a team after the attack is decided; the referee runs in the openings too; new body, kit and movement layers (`people-motion`, `player-acts`, `mocap-people`, `kit-tailor`, `bench-life`). New forecasts (`expanded-v3`) carry own goals, goal-line clearances, empty-net goals and open-goal misses at measured frequencies. No pass to an offside player in summaries. Result tables of en.1, es.1 and de.1 use the league's colours. A fixture named differently by iddaa and the match list is found by club identity.

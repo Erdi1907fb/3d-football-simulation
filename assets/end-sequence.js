@@ -25,7 +25,7 @@ function leaving(p,{a,kind,winner,seed,rate,meet,plan}){const n=k=>noise(p.id*7.
 const BEATEN=[['low','walkLow',30],['hips','walkHips',26],['calm','walkLow',14],['low','walkLow',15,'head'],['low','walkBent',15,'knees']];
 function aftermath(players,{team,seed=0,rate=1.5,runners,group,target,length}){const DT=1/30,men=players.filter(p=>!runners.has(p.id)&&!p.dismissed),N=Math.max(2,Math.ceil(length/DT)+2),plans=men.map(p=>{const n=k=>noise(p.id*5.77+k*4.19+(seed%991)*.83);
   if(p.team===team){const dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz)||1,go=Math.min(14,Math.max(0,d-13));return{begin:.3+.6*n(6),style:choose(UP,n(1)),goal:p.keeper||go<2||n(2)<.3?null:{x:p.x+dx/d*go,z:p.z+dz/d*go},pace:1.5+.7*n(3),jump:n(4)<.6};}
-  return{begin:.7+1.7*n(6),style:choose(BEATEN,n(1)),goal:p.keeper&&n(2)<.7||n(2)<.22?null:{x:p.x*.3+3-n(3)*4,z:p.z*.82+(n(4)-.5)*5},pace:1.05+.4*n(5),jump:false};});
+  return{begin:(p.keeper?2.3:.7)+1.7*n(6),style:choose(BEATEN,n(1)),goal:p.keeper&&n(2)<.7||n(2)<.22?null:{x:p.x*.3+3-n(3)*4,z:p.z*.82+(n(4)-.5)*5},pace:1.05+.4*n(5),jump:false};});
  const wish=(k,a)=>leaving(men[k],{a,kind:'goal',winner:null,seed:seed+17,rate,meet:null,plan:plans[k]});
  /* walked once from the first instant to the last: everybody follows his own way and steps aside in time for a runner who comes through */
  const now=men.map(p=>{const v=Math.min(4.6,(p.speed||0)*rate),h=Number.isFinite(p.vx)&&Math.hypot(p.vx,p.vz)>.05?Math.atan2(p.vx,p.vz):p.heading||0;return{x:p.x,z:p.z,vx:Math.sin(h)*v,vz:Math.cos(h)*v};}),track=new Float32Array(N*men.length*4),put=f=>now.forEach((q,k)=>track.set([q.x,q.z,q.vx,q.vz],(f*men.length+k)*4));put(0);

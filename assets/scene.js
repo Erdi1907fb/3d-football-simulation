@@ -590,7 +590,7 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
    if(p.kicking&&!p.kickFoot)p={...p,kickFoot:Feet.resolve(p).foot};if(p.kicking&&!p.headingBall&&!p.strikePoint&&p.kickPhase*.52-.22<.025&&state.ball)p={...p,strikePoint:{...state.ball}};
    a.root.position.set(p.x,0,p.z);a.root.rotation.y=p.heading;Motion.untread(a);a.root.userData.hipTwist=0;a.root.userData.grip=null;
    const presentation=!official&&(state.phase==='intro'||p.ceremony),speed=presentation?0:p.speed||0,strength=Math.min(1,speed/5.8),gait=p.gait||0;
-   a.waist.position.x=0;a.waist.position.y=(.215+(Next90BP.THIGH+Next90BP.SHIN)*.985)*(1-strength)+Next90BP.waist(.885)*strength+Math.abs(Math.sin(gait))*strength*.025;/* V262: athletic ready stance (knees ~20 deg; the 0.885 waist bent standing knees ~41 deg) */a.waist.rotation.set(0,0,0);a.body.rotation.set(0,0,0);a.body.position.set(0,0,0);a.head.rotation.y=p.lookAngle||0;a.head.rotation.x=0;a.head.rotation.z=0;
+   a.waist.position.x=0;a.waist.position.z=0;/* V442: trunk and act poses move the hips along z; left over from frame to frame it added up to metres and tipped everybody forward */a.waist.position.y=(.215+(Next90BP.THIGH+Next90BP.SHIN)*.985)*(1-strength)+Next90BP.waist(.885)*strength+Math.abs(Math.sin(gait))*strength*.025;/* V262: athletic ready stance (knees ~20 deg; the 0.885 waist bent standing knees ~41 deg) */a.waist.rotation.set(0,0,0);a.body.rotation.set(0,0,0);a.body.position.set(0,0,0);a.head.rotation.y=p.lookAngle||0;a.head.rotation.x=0;a.head.rotation.z=0;
    for(let k=0;k<2;k++){
     const sign=k===0?1:-1,l=a.legs[k],arm=a.arms[k],phase=gait+(k?Math.PI:0),forward=Math.sin(phase)*.28*strength*(p.backpedal?-.6:1),lift=Math.max(0,Math.cos(phase))*(p.backpedal?.10:.18)*strength,dy=a.waist.position.y-.15-(.065+lift),r=Math.min(Next90BP.THIGH+Next90BP.SHIN-.004,Math.hypot(dy,forward)),alpha=Math.acos(Math.max(-1,Math.min(1,(Next90BP.THIGH**2+r*r-Next90BP.SHIN**2)/(2*Next90BP.THIGH*r)))),theta=Math.atan2(-forward,dy);
     l.hip.rotation.set(theta-alpha,0,0);l.knee.rotation.set(Math.PI-Math.acos(Math.max(-1,Math.min(1,(Next90BP.THIGH**2+Next90BP.SHIN**2-r*r)/(2*Next90BP.THIGH*Next90BP.SHIN)))),0,0);l.boot.rotation.set(-(l.hip.rotation.x+l.knee.rotation.x),0,0);
@@ -893,6 +893,7 @@ function overlay(ctx,w,h,state,images={},lang='tr'){
   }
   if(!competitionMark(w/2,cy-12*unit,65*unit)){ctx.font=`bold ${31*unit}px Arial`;ctx.fillStyle='#d3e0e5';ctx.fillText('VS',w/2,cy);}
   let date='';try{if(state.fixture?.kickoff){const at=new Date(state.fixture.kickoff);if(Number.isFinite(+at)){const locale=lang==='tr'?'tr-TR':'en-GB';date=new Intl.DateTimeFormat(locale,{day:'numeric',month:'long',timeZone:'Europe/Istanbul'}).format(at);}}else if(state.fixture?.date){const at=new Date(state.fixture.date+'T12:00:00+03:00');if(Number.isFinite(+at))date=new Intl.DateTimeFormat(lang==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'}).format(at);}}catch{}
+  if(state.introTitle){ctx.fillStyle='#e6b54a';ctx.font=`bold ${21*unit}px Arial`;ctx.fillText(state.introTitle[lang==='en'?'en':'tr'],w/2,y+hh-58*unit,ww*.9);}
   if(date){ctx.fillStyle='#c1d1d8';ctx.font=`bold ${18*unit}px Arial`;ctx.fillText(date,w/2,y+hh-31*unit,ww*.9);}
   ctx.fillStyle=hex(teams[0].primary);ctx.fillRect(x,y+hh-3*unit,ww*.5,3*unit);ctx.fillStyle=hex(teams[1].primary);ctx.fillRect(w/2,y+hh-3*unit,ww*.5,3*unit);ctx.restore();return;
  }
@@ -932,7 +933,7 @@ function overlay(ctx,w,h,state,images={},lang='tr'){
   teams.forEach((t,i)=>ctx.fillText(t.name,x+ww*(i?.79:.21),y+119*s,ww*.39));
   competitionMark(w/2,y+141*s,27*s);ctx.font=`bold ${11*s}px Arial`;ctx.fillStyle='#b9ccd4';ctx.fillText(M.competitionName(state.fixture,lang),w/2,y+172*s,ww-30*s);
   const gap=20*s,inner=ww-32*s,cw=(inner-gap*(cols-1))/cols;
-  rows.forEach((r,i)=>{const col=P?0:Math.floor(i/6),n=P?i:i%6,xx=x+16*s+col*(cw+gap),yy=y+top+n*rowH;
+  const per=Math.max(1,Math.ceil(rows.length/cols));rows.forEach((r,i)=>{const col=Math.floor(i/per),n=i%per,xx=x+16*s+col*(cw+gap),yy=y+top+n*rowH;
    ctx.fillStyle=i%2?'#a8c4d40a':'#a8c4d413';ctx.fillRect(xx,yy,cw,rowH-1*s);
    ctx.font=`bold ${12*s}px Arial`;ctx.fillStyle='#f0f5ee';ctx.textAlign='left';ctx.fillText(r.home,xx+12*s,yy+rowH/2,65*s);ctx.textAlign='right';ctx.fillText(r.away,xx+cw-12*s,yy+rowH/2,65*s);
    ctx.font=`${10*s}px Arial`;ctx.fillStyle='#bdced6';ctx.textAlign='center';ctx.fillText(r.name,xx+cw/2,yy+rowH/2,cw-145*s);

@@ -482,7 +482,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=441');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=442');
         } catch {
           reject(Error('replay-worker'));
           return;

@@ -1,3 +1,9 @@
+## V442 · Claude
+
+- `poseActor` starts every picture from a neutral body: position and rotation of every joint a motion layer adds to must be reset first.
+- Running or watching the ball is a lasting decision, not a speed threshold; away from the ball paths and shoulders are evened out, at a touch nothing is.
+- Only the summary film carries the title "MAÇ ÖZETİ"; forecast films keep their own opening.
+
 ## V441 · Claude
 
 - The story of an attack (score, minute, scorer, shots, passes, ball) is decided first; the team shape only moves men without a part and may never change an event, the film's length or put a receiver offside.

@@ -1,3 +1,6 @@
+- T-627 · done · Claude · V442 11v11 özetin açılışında "MAÇ ÖZETİ" / "MATCH HIGHLIGHTS", 1,5 sn.
+- T-626 · done · Claude · V442 lig tabelaları ve sonuç tabloları dikeyde ve yatayda düzgün, logoların arkası temiz.
+- T-625 · done · Claude · V442 öne düşen gövde düzeltmesi, sakin dönüşler, topun yolu, yerden kalkan kaleci.
 - T-624 · done · Claude · V441 lig sonuç tabloları kendi renginde; koyu zemin için açık turnuva logoları.
 - T-623 · done · Claude · V441 özetlerde ve 11v11 maçlarda ofsayt pası yok.
 - T-622 · done · Claude · V441 11v11 takım düzeni, oyuncu hareketi ve görünümü, sevinçler, yürüyüşler, yedek kulübesi, hakem.

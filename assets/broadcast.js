@@ -41,7 +41,7 @@ function live(c,w,h,state,images,t,helpers,lang){const L=frameLayout(w,h,state.f
   rect(c,8,84,924,4,a);
   image(c,images[0],42,42,48);named(c,n,0,76,42,'#fff');
   named(c,n,1,864,42,'#fff','right');image(c,images[1],898,42,48);
-  round(c,282,10,66,64,10,'#fff');icon(c,images,315,42,54,true);
+  icon(c,images,315,42,62);/* V442: the mark itself, no white tile behind it */
   text(c,A,386,43,41,'#fff','center',true,62);
   round(c,425,19,138,48,8,a);text(c,time,494,43,26,'#080f18','center',true,128);
   text(c,B,601,43,41,'#fff','center',true,62);
@@ -53,11 +53,12 @@ function live(c,w,h,state,images,t,helpers,lang){const L=frameLayout(w,h,state.f
   image(c,images[0],228,44,38);named(c,n,0,261,44,'#fff');rect(c,495,0,148,88,scoreFill);text(c,A,533,44,40,scoreInk,'center',true,66);text(c,B,605,44,40,scoreInk,'center',true,66);
   named(c,n,1,877,44,'#fff','right');image(c,images[1],910,44,38);if(t.key==='unl'){const cols=['#e30613','#ffcc00','#009640','#0a7fc2','#1d4f9c','#e94e3d'];for(let k=0;k<12;k++)rect(c,198+k*742/12,88,742/12+.5,3,cols[k%6]);}else rect(c,198,88,742,3,a);
  }else if(t.key==='en.1'){
-  rect(c,0,0,940,86,'#fff');rect(c,0,0,8,86,'#6c1d45');image(c,images[0],37,43,44);const n=N.prepare(c,teams,242,27,18);named(c,n,0,75,43,d);
-  rect(c,341,0,90,86,d);text(c,A,386,44,42,'#fff','center',true,80);rect(c,431,0,78,86,'#fff');icon(c,images,470,42,60,true);rect(c,509,0,90,86,d);text(c,B,554,44,42,'#fff','center',true,80);
-  named(c,n,1,638,43,d);image(c,images[1],904,43,44);rect(c,932,0,8,86,'#20252b');rect(c,382,86,176,46,a);text(c,time,470,109,28,d,'center',true,164);
+  /* V442: one white bar. The purple lion stands alone in its middle; it used to sit in a white square between two purple boxes. */
+  rect(c,0,0,940,86,'#fff');image(c,images[0],42,41,46);const n=N.prepare(c,teams,242,27,18);named(c,n,0,79,42,d);
+  round(c,340,10,82,62,14,d);text(c,A,381,42,42,'#fff','center',true,70);icon(c,images,470,41,68,true);round(c,518,10,82,62,14,d);text(c,B,559,42,42,'#fff','center',true,70);
+  named(c,n,1,861,42,d,'right');image(c,images[1],898,41,46);const edge=c.createLinearGradient(0,0,940,0);edge.addColorStop(0,d);edge.addColorStop(.42,t.secondary);edge.addColorStop(.72,'#8a1fa8');edge.addColorStop(1,a);rect(c,0,82,940,5,edge);round(c,384,87,172,42,[0,0,12,12],a);text(c,time,470,108,28,d,'center',true,160);
  }
- for(let side=0;side<2;side++){const k=teams[side].kit||{},hex=n=>'#'+Number(n??teams[side].primary).toString(16).padStart(6,'0'),xx=kitBarLayout(state.fixture)[side].x;rect(c,xx-1,0,10,88,'#ffffffb0');rect(c,xx,0,8,44,hex(k.shirt));rect(c,xx,44,8,44,hex(k.stripe??k.shorts));rect(c,xx,43.6,8,.8,'#ffffffb0');}
+ for(let side=0;side<2;side++){const k=teams[side].kit||{},hex=n=>'#'+Number(n??teams[side].primary).toString(16).padStart(6,'0'),xx=kitBarLayout(state.fixture)[side].x;const tall=t.key==='en.1'?82:88;rect(c,xx,0,8,tall/2,hex(k.shirt));rect(c,xx,tall/2,8,tall/2,hex(k.stripe??k.shorts));rect(c,side?xx-1:xx+8,0,1,tall,t.key==='en.1'?'#00000024':'#ffffff3d');}/* V442: inside the bar; a white outline used to stick out of both ends */
  if (state.shootoutBoard) {
   const {score,kicks}=state.shootoutBoard;
   round(c,239,91,462,78,12,d);
@@ -91,11 +92,16 @@ function pattern(c,x,y,w,h,t,alpha=.13){c.save();c.beginPath();c.rect(x,y,w,h);c
 }
 function panel(c,x,y,w,h,t){if(t.domestic){D.panel(c,t,x,y,w,h);return;}gradient(c,x,y,w,h,t.dark,t.key==='ucl'?'#061246':t.key==='en.1'?'#27042d':t.key==='unl'?'#030b24':t.key==='intl'?'#0b0d11':'#101713');pattern(c,x,y,w,h,t);rect(c,x,y,w,3,t.accent);}
 function dateLabel(fixture,lang){try{const value=fixture?.kickoff||fixture?.date&&fixture.date+'T12:00:00+03:00';if(!value)return'';return new Intl.DateTimeFormat(lang==='en'?'en-GB':'tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:lang==='en'?'UTC':'Europe/Istanbul'}).format(new Date(value))+(lang==='en'?' UTC':'');}catch{return'';}}
+/* V442: "MAÇ ÖZETİ" on the opening card of a finished match, in the colours and the shape of its league */
+function luminance(hex){const n=parseInt(hex.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255);}
+function titleRibbon(c,label,cx,cy,u,t,age){const look=TABLES[t.key],a=look?look.band[0]:t.accent,b=look?look.band[1]:t.accent,q=ease((age-.12)/.26),hh=50*u;if(q<=0)return;c.save();c.font=`bold ${29*u}px Arial`;if('letterSpacing'in c)c.letterSpacing=2*u+'px';const tw=c.measureText(label).width,mark=26*u,full=tw+mark+58*u,ww=full*q,cut=['tr.1','it.1','ucl','fr.1','unl'].includes(t.key)?16*u:0,ink=luminance(a)>.30?t.dark:'#ffffff',x=cx-ww/2,y=cy-hh/2;
+ const g=c.createLinearGradient(cx-full/2,0,cx+full/2,0);g.addColorStop(0,a);g.addColorStop(1,b);if(cut)poly(c,[[x+cut,y],[x+ww,y],[x+ww-cut,y+hh],[x,y+hh]],g);else round(c,x,y,ww,hh,t.cup||t.key==='uecl'?hh/2:t.key==='en.1'?10*u:5*u,g);
+ c.globalAlpha*=ease((age-.24)/.2);const left=cx-(tw+mark)/2;poly(c,[[left,cy-10*u],[left+16*u,cy],[left,cy+10*u]],ink);c.fillStyle=ink;c.textAlign='left';c.textBaseline='middle';c.fillText(label,left+mark,cy+1*u);c.restore();}
 function intro(c,w,h,state,images,t,lang){const P=w<h,ww=w*(P?.90:.66),hh=ww*(P?.65:.48),x=(w-ww)/2,y=(h-hh)/2,u=ww/940,age=state.presentationTime??0,enter=ease(age/.24),exit=smooth((age-((state.preMatchPlan?.intro||2)-.20))/.20),tx=(a,b)=>lang==='en'?b:a,ink=t.lightPanel?'#171a1c':'#fff',muted=t.lightPanel?'#56616a':'#d4e2df';
  c.save();rect(c,0,0,w,h,'#010a164d');c.globalAlpha=(.75+.25*enter)*(1-exit);c.translate(0,(1-enter)*16*u);panel(c,x,y,ww,hh,t);
 
- const crestY=y+hh*.43,n=155*u,left=x+ww*.22,right=x+ww*.78;image(c,images[0],left,crestY,n);image(c,images[1],right,crestY,n);icon(c,images,w/2,crestY,100*u,!!t.lightPanel);
- const names=sharedNames(c,state.teams,ww*.38,29*u,18*u);named(c,names,0,left,crestY+139*u,ink,'center');named(c,names,1,right,crestY+139*u,ink,'center');const date=dateLabel(state.fixture,lang),stadium=Pregame.stadiumName(state,lang);if(date)text(c,date,w/2,y+hh-(stadium?70:38)*u,24*u,muted,'center');if(stadium)text(c,stadium,w/2,y+hh-31*u,24*u,ink,'center',true,ww*.88);
+ const title=state.introTitle?.[lang==='en'?'en':'tr']||null,crestY=y+hh*(title?P?.35:.33:.43),n=(title&&!P?140:155)*u,left=x+ww*.22,right=x+ww*.78;image(c,images[0],left,crestY,n);image(c,images[1],right,crestY,n);icon(c,images,w/2,crestY,100*u,!!t.lightPanel);
+ const names=sharedNames(c,state.teams,ww*.38,29*u,18*u);const under=(title&&!P?116:139)*u;named(c,names,0,left,crestY+under,ink,'center');named(c,names,1,right,crestY+under,ink,'center');const date=dateLabel(state.fixture,lang),stadium=Pregame.stadiumName(state,lang);if(date)text(c,date,w/2,y+hh-(stadium?70:38)*u,24*u,muted,'center');if(stadium)text(c,stadium,w/2,y+hh-31*u,24*u,ink,'center',true,ww*.88);if(title)titleRibbon(c,title,w/2,y+hh-(stadium?P?140:122:P?112:98)*u,P?u*1.12:u,t,age);
  rect(c,x,y+hh-4*u,ww/2,4*u,'#'+state.teams[0].primary.toString(16).padStart(6,'0'));rect(c,w/2,y+hh-4*u,ww/2,4*u,'#'+state.teams[1].primary.toString(16).padStart(6,'0'));c.restore();}
 function resultLayout(w,h,state){
  const P=w<h,s=P?w/720:w/1280,base=P?940:1100,goalRows=Math.max(0,...[0,1].map(team=>(state?.events||[]).filter(e=>e.type==='goal'&&e.team===team).length)),goalHeight=goalRows?42+goalRows*34:0,compact=state?.resultCompact,units=320+goalHeight+(compact?30+compact.rows*42:(P?(state?.panelKeys?.length||12):Math.ceil((state?.panelKeys?.length||12)/2))*42)+22,desired=compact?(P?Math.min(w*.78,828):Math.min(w*.64,980)):(P?w*.92:Math.min(w*.86,930*s)),u=Math.min(desired/base,h*(compact?(P?.58:.80):.90)/units),ww=u*base,cols=compact?1:P?1:2,rowH=42*u,top=(320+goalHeight+(compact?30:0))*u,hh=units*u;
@@ -123,8 +129,8 @@ function result(c,w,h,state,images,t,helpers,lang){const L=resultLayout(w,h,stat
   rect(c,x+ww/2,y+304*u,1*u,L.goalRows*34*u+7*u,'#ffffff25');rect(c,x+18*u,y+top-(compact?38:18)*u,ww-36*u,1*u,'#ffffff20');
  }
  if(compact)text(c,tx('MAÇ İSTATİSTİKLERİ','MATCH STATISTICS'),center,y+top-16*u,16*u,'#fff','center');
- const rows=helpers.statRows(state,lang),gap=24*u,inner=ww-36*u,cw=(inner-gap*(cols-1))/cols;
- rows.forEach((r,i)=>{const col=L.cols===1?0:Math.floor(i/6),n=L.cols===1?i:i%6,xx=x+18*u+col*(cw+gap),yy=y+top+n*rowH;rect(c,xx,yy,cw,rowH-1*u,i%2?'#ffffff09':'#ffffff14');text(c,r.home,xx+17*u,yy+rowH/2,25*u,'#fff','left',true,72*u);text(c,r.away,xx+cw-17*u,yy+rowH/2,25*u,'#fff','right',true,72*u);text(c,r.name,xx+cw/2,yy+rowH/2,20*u,look?'#ece2f0':'#d5e1df','center',false,cw-180*u);});c.restore();}
+ const rows=helpers.statRows(state,lang),gap=24*u,inner=ww-36*u,cw=(inner-gap*(cols-1))/cols,per=Math.max(1,Math.ceil(rows.length/cols))/* V442: the panel is as tall as half the rows, so both columns share them; the first one always took six and ran out of the panel */;
+ rows.forEach((r,i)=>{const col=Math.floor(i/per),n=i%per,xx=x+18*u+col*(cw+gap),yy=y+top+n*rowH;rect(c,xx,yy,cw,rowH-1*u,i%2?'#ffffff09':'#ffffff14');text(c,r.home,xx+17*u,yy+rowH/2,25*u,'#fff','left',true,72*u);text(c,r.away,xx+cw-17*u,yy+rowH/2,25*u,'#fff','right',true,72*u);text(c,r.name,xx+cw/2,yy+rowH/2,20*u,look?'#ece2f0':'#d5e1df','center',false,cw-180*u);});c.restore();}
 function statistics(c,w,h,state,t,helpers,lang){if(state.statKeys&&!state.statKeys.length)return;const L=helpers.layout(w,h),s=L.scale,st=L.stats,shown=helpers.statRows(state,lang).filter(r=>(state.statKeys||['possession','shots','xg','passes','completedPasses']).includes(r.key)),height=state.statKeys?Math.min(st.h,(14+shown.length*25)*s):st.h;rect(c,st.x,st.y,st.w,height,t.dark+'ed');rect(c,st.x,st.y,st.w,2*s,t.accent);shown.forEach((r,i)=>{const y=st.y+(17+i*25)*s;if(i)rect(c,st.x+12*s,y-12*s,st.w-24*s,.6*s,'#ffffff18');text(c,r.home,st.x+15*s,y,13*s,'#fff','left',true,65*s);text(c,r.away,st.x+st.w-15*s,y,13*s,'#fff','right',true,65*s);text(c,r.name,st.x+st.w/2,y,10*s,'#d8e5e2','center',false,st.w-145*s);});
  if(!L.portrait){const x=w*.70,y=st.y,ww=w*.245;rect(c,x,y,ww,98*s,t.dark+'ed');text(c,lang==='en'?'MATCH FLOW':'MAÇ AKIŞI',x+15*s,y+17*s,10*s,t.accent);helpers.visibleEvents(state.events).slice(-2).reverse().forEach((e,i)=>text(c,(e.minute||0)+'′  '+(e.team!=null?state.teams[e.team].name+'  ':'')+helpers.eventText(e,lang),x+15*s,y+(45+i*28)*s,11*s,'#fff','left',false,ww-28*s));}}
 /* V330: the scorer's photo next to GOL (11v11 and 5v5). Verified portrait file first, else the site's portrait proxy; the number if neither loads. */
