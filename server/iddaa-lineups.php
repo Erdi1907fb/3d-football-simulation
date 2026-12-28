@@ -260,6 +260,11 @@ function idl_match(array $row, array $pool, int $min = 60): ?array {
             if (!$s && $initial === null && count($pt) === count($toks) && count($toks) >= 2) { $a = $pt; $b = $toks; sort($a); sort($b); if ($a === $b) $s = 90; }
             // First and last name with a middle name left out ("Sidny Cabral" = Sidny Lopes Cabral).
             if (!$s && $initial === null && count($toks) >= 2 && count($pt) > count($toks) && $pt[0] === $toks[0] && end($pt) === end($toks) && strlen(end($toks)) >= 3) $s = 85;
+            // V446: the same with the row holding the longer form ("José Luis Gayà" = José Gayà, "Reinildo Mandava" = Reinildo).
+            if (!$s && $initial === null && count($toks) > count($pt) && $toks[0] === $pt[0] && (count($pt) === 1 ? $numOk && strlen($pt[0]) >= 4 : end($pt) === end($toks) && strlen(end($toks)) >= 3)) $s = 85;
+            // V446: another form of the given name ("Joe" / Joseph Gomez, "Đorđe" / Djordje Petrović): same surname and initial, and the shirt number may not disagree.
+            if (!$s && $initial === null && count($toks) >= 2 && count($pt) >= 2 && end($pt) === end($toks) && strlen(end($toks)) >= 3 && $pt[0][0] === $toks[0][0] && ($numOk || $row['j'] === null || !is_numeric($num))) $s = 62;
+            if (!$s && $initial === null && count($toks) >= 2 && count($pt) >= 2 && end($pt) === end($toks) && strlen(end($toks)) >= 3 && $numOk) $s = 35;
             if (!$s && $initial === null && count($toks) === 1 && in_array($sur, $pt, true) && strlen($sur) >= 4) $s = 50;
             if (!$s && strlen($sur) >= 5 && (str_contains(implode('', $pt), $sur))) $s = 35;
         }
@@ -267,6 +272,12 @@ function idl_match(array $row, array $pool, int $min = 60): ?array {
         if ($s <= 0) continue;
         $key = (string)($p['id'] ?? $name);
         if ($s > $top) { $top = $s; $best = [$key => $p]; } elseif ($s === $top) $best[$key] = $p;
+    }
+    /* V446: one player listed twice under two providers' ids (same name, birth dates not disagreeing) is one candidate; the row with the birth date and the photo speaks for him. */
+    if (count($best) > 1) {
+        $names = []; $dates = [];
+        foreach ($best as $p) { $names[implode(' ', idl_tokens((string)($p['name'] ?? '')))] = true; if (!empty($p['dateOfBirth'])) $dates[substr((string)$p['dateOfBirth'], 0, 10)] = true; }
+        if (count($names) === 1 && count($dates) <= 1) { usort($best, fn($a, $b) => (!empty($b['dateOfBirth']) + !empty($b['portrait'])) <=> (!empty($a['dateOfBirth']) + !empty($a['portrait']))); $best = [$best[0]]; }
     }
     return $top >= $min && count($best) === 1 ? array_values($best)[0] : null;
 }

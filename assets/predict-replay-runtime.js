@@ -12,8 +12,8 @@
   'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js?v=441',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=444', 'match.js?v=442'
-].map(path => path.split('?')[0] + '?v=445');
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=444', 'match.js?v=446'
+].map(path => path.split('?')[0] + '?v=446');
   // Only shootouts consume the 8 MB preferred-foot dictionary.
   function needsFeet(replay) {
     const prior=replay?.fixture?.videoTie?.prior, score=replay?.targetScore;

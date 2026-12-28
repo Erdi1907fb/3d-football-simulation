@@ -48,12 +48,15 @@
   // let the existing choreography recovery choose a valid earlier attack.
   const closeOpen=wanted==='nonGoal'&&Math.hypot(52.5-ctx.start.x,ctx.start.z)<9&&(ctx.keeper.x<ctx.start.x+.8||Math.hypot(52.5-ctx.keeper.x,ctx.keeper.z)>4.2);
   let attempts=0;
-  for(const trial of trials){const target={z:trial.z,y:trial.y},keeper=keeperFor(ctx,target,trial.power,errors[0]),args={start:ctx.start,target,power:trial.power,spin:trial.spin,keeper,defenders:ctx.defenders,reaction:ctx.gk.reaction,reach:.95+(ctx.gk.keeping||.76),finish:ctx.c.finish,oneOnOne:ctx.c.oneOnOne};attempts++;
-   const result=Physics.shot({...args,probe:true}).result;if(!matches(result,wanted)||closeOpen&&!['save','block','post'].includes(result))continue;
+  /* V446: a man nobody has caught makes the keeper work or hits the frame; he does not put it wide */const alone=wanted==='nonGoal'&&!closeOpen&&!['penalty','freeKick','corner'].includes(ctx.c.pattern)&&Math.hypot(52.5-ctx.start.x,ctx.start.z)<18&&ctx.start.y<1&&!ctx.defenders.some(p=>Math.hypot(p.x-ctx.start.x,p.z-ctx.start.z)<2.7);
+  for(const strict of alone?[true,false]:[false])for(const trial of trials){const target={z:trial.z,y:trial.y},keeper=keeperFor(ctx,target,trial.power,errors[0]),args={start:ctx.start,target,power:trial.power,spin:trial.spin,keeper,defenders:ctx.defenders,reaction:ctx.gk.reaction,reach:.95+(ctx.gk.keeping||.76),finish:ctx.c.finish,oneOnOne:ctx.c.oneOnOne};attempts++;
+   const result=Physics.shot({...args,probe:true}).result;if(!matches(result,wanted)||(closeOpen||strict)&&!['save','block','post'].includes(result))continue;
    return{physical:Physics.shot(args),keeper,attempts,args};
   }
   return{attempts};
  }
+ /* V446: how far a miss passes the post grows with the distance of the shot: a hand's width from close in, two metres from range */
+ function missTarget(c,frames,at){const z=c.target,over=Math.abs(z)-3.66;if(!(over>.6)||['penalty','freeKick'].includes(c.pattern))return z;const p=at(frames,SHOT)[c.team*11+(c.finisher??9)],d=Math.hypot(52.5-p.x,p.z),share=clamp((over-1.2)/1.3,0,1);return Math.sign(z)*(3.77+clamp(.10+.075*d,.35,1.9)*(.55+.45*share));}
  function moveStrike(frames,id,dz,release){
   const slot=id*7;
   for(let i=0;i<frames.length;i++){const source=i*DT,visible=t=>release?t-Math.max(0,Math.min(t,release.to)-release.from):t,t=visible(source),strike=visible(SHOT),q=clamp((t-(strike-1.25))/1.25,0,1),blend=q*q*(3-2*q);frames[i][slot+1]+=dz*blend;}
@@ -69,7 +72,7 @@
  }
  function resolve(c,frames,at,foot){
   if(c.scene)return resolveScene(c,frames,at,foot);
-  const wanted=intent(c),original=c.target,seed=c.ai.seed^0x3849;let ctx=context(c,frames,at,foot),chosen=solve(ctx,wanted,seed,original),attempts=chosen.attempts;
+  const wanted=intent(c),original=wanted==='nonGoal'?missTarget(c,frames,at):c.target,seed=c.ai.seed^0x3849;let ctx=context(c,frames,at,foot),chosen=solve(ctx,wanted,seed,original),attempts=chosen.attempts;
   // If a defender completely blocks the original corridor, take an actual
   // lateral setup touch over 1.25 s. The ball still leaves the rendered foot.
   if(!chosen.physical&&!['penalty','freeKick'].includes(c.pattern)){

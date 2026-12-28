@@ -1,3 +1,10 @@
+## V446 · Claude
+
+- The summary source counts the goal mouth from the attack's other post: store `100 - y`. Check any new coordinate against a second known point (blocked shots) before drawing it.
+- Real data stays real (minute, shooter, place, result). What the data does not say (where exactly a miss passes, how far a save bounces, who presses) must be what a football viewer would expect.
+- A face is only taken from another form of a name when club or birth date confirms it; two possible men mean no match.
+- Face landmarks place a photo on a head in the page; they are never stored and never identify anybody.
+
 ## V445 · Claude
 
 - The most likely score of every single match is not a likely round: scores are chosen against the round's own expected spread. The user accepts about two exact scores in a hundred less for it; the right side must not suffer.

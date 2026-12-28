@@ -1,3 +1,19 @@
+## [2026-12-28] Claude · V446 — mantıklı pozisyonlar, isimli kurtarış/kaçan şut, eksik yüzler, daha iyi dripling ve kaleci
+
+- **Şikâyet:** 11v11 özet ve tahminde kale dibinden taca giden vuruş, kaleciye gelip uzağa seken top, önü boşken avuta atılan şut, Mac Allister gibi ünlü oyuncuların yüzünün çıkmaması, "kaçtı/kurtardı" yanında isim olmaması, ısınan yedeklerin fotoğrafçının içinden geçmesi.
+- **Asıl hata (`server/match-summary.php`):** kaynak kale ağzını ters direkten sayıyor; biz düz okuyorduk, vuruşlar yanlış köşeye gidiyordu. `end[0]` artık `100-y`. `MATCH_SUMMARY_VERSION=2`; 1. sürüm kayıtlar yeniden sorulmadan çevrilir (`ms_match`, `ms_relink`).
+- **Özet sahneleri (`match-summary.js`, `real-match.js`):** kaçan şut mesafesine göre kaleye yakın geçer (`missAt`), kaleci gelen topu tutar, yakın mesafede önüne düşürür, uzanınca direğin yanından çeler (`saveAt`; serbest vuruş ve penaltı dahil), önü boş şutta en az bir savunmacı baskı yapar. Dakika, şutu çeken, şutun yeri ve sonucu gerçek kalır.
+- **Tahmin maçları (`match.js`):** `closeDown` boş kalan şutçuya savunmacı yaklaştırır, `forecast-physics.js` kaçan şutu makul yere yollar, `football-physics.js` tipOver/parryWide yumuşadı. `sideStep`: hakem koşan savunmacıya tek yumuşak adımla yol verir. Skor, golcü ve dakikalar aynı (gol defteri 18/18 aynı).
+- **İsimler:** olaylar `shooterName` + `playerName` taşır; kurtarışta kaleci, kaçanda şutçu, blok ve çizgide savunmacı yazar (tabela, MAÇ AKIŞI, gol dışı kutu; TR/EN).
+- **Yüzler:** `player-heads.js` ismin başka yazımını kulüp ve doğum tarihiyle eşler; `idl_match` aynı kuralı sunucuda uygular. Gerçek kafası olmayanın fotoğrafı `face-points.js` (68 yüz noktası, MIT, sayfada çalışır, kimlik tanımaz) ile kafaya tam oturur; ışık, ten, sakal ve saç kafaya uyarlanır. `portrait.php?id=bsd-<no>` özet kaynağının fotoğrafını verir (saatte en çok 600 yeni). Çizim kafalar gerçek kafalarla aynı boyda (`HEAD_SEAT`). Bütün modlar aynı katmanı kullanır.
+- **Hareket:** top koşanın ayağının altında değil önünde (`Motion.runningTouch`), tutulan top göğse gelir (`cradle`), vuruşta bacak salınımı tamamlanır (`swing`), kaleci iki eli önde bekler. `bench-life.js` `warmup` halkası fotoğrafçıdan ve birbirinden en az 1,3 m uzakta.
+- **Film:** golcü fotoğrafları ilk kareden önce iner (`broadcast.js` `readyFaces`, en çok 6 sn).
+- **Çoklu maç çoklu lig paylaşım metni (`studio-sharing.js`):** başlık ve açıklamanın ilk satırı "Maç Günü ⚽" / "Match Day ⚽"; tek ligde ve bitmiş maçlarda zaten vardı. Videonun içi değişmedi.
+- **Ölçüm (223 özet, 1.574 pozisyon):** mesafesine göre çok uzağa kaçan şut %59 → 0, önü boş ve baskısız şut %38 → 0, 12 m'den uzağa seken kurtarış %76 → 0.
+- **Dokunulmadı:** tahmin motoru, `SE_VERSION`, yayımlanmış skor/golcü/dakika, film süreleri, sesler.
+- **Bilinen sınır:** Malick Fofana, Charlie Hughes ve Demba Thiam bilerek eşlenmedi (aynı adda iki kişi).
+- **Test:** `tests/v446.cjs`, `tests/v446.php`; `v315-fixes` yeni alanlara uyarlandı.
+
 ## [2026-12-28] Claude · V445 — skorlar gerçek futboldaki kadar çeşitli, La Liga ve Bundesliga'dan öğrenme
 
 - **Şikâyet:** tahminler 1-1, 2-1, 1-2, 1-0 arasında sıkışıyordu. Yaklaşan 63 maçta beklenen gol 3,00, yayımlanan skorların ortalaması 2,19; 4+ gollü yalnızca 1 skor vardı. Sebep: motor her maçta tek başına en olası skoru seçiyordu.

@@ -358,7 +358,7 @@ if(!options.penaltyCrowd){
  const sidelines=[],stewards=[],benchRoster=teams.map(t=>({...t,kit:{...t.kit,shirt:t.kit.shirt,shorts:t.kit.shorts}}));
  const Bench=globalThis.Next90Bench||null,People=globalThis.Next90People||null;
  /* during the short look at the bench the pictures are those of the instant of the goal */
- function benchCtx(state,item,shot,c){const seen=shot?.team===item.team,goal=state.celebration?.target||{x:(state.dir||1)*45,z:10};return{...c,cheer:seen||c.cheer,warm:c.warm&&!seen,age:seen?shot.age+.02:c.age,sad:!seen&&c.lost&&state.phase!=='finished',ball:state.ball,goal,seed:state.seed||0};}
+ function benchCtx(state,item,shot,c){const seen=shot?.team===item.team,goal=state.celebration?.target||{x:(state.dir||1)*45,z:10};return{...c,cheer:!c.warm&&(seen||c.cheer),age:seen?shot.age+.02:c.age,sad:!seen&&c.lost&&state.phase!=='finished',ball:state.ball,goal,seed:state.seed||0};}
  function addSideline(team,index,kind,x,z,identity=null){
   if(kind!=='substitute'&&!identity)identity={id:'generic-'+kind+':'+team+':'+x+':'+z,name:kind,staffRole:kind};
   const a=player(team,kind==='substitute'&&identity?.roles?.includes('GK')?0:index,kind!=='substitute',kind==='substitute'?benchRoster:teams,identity,options.canvasFactory);a.root.userData.animate=true;a.root.position.set(x,0,z);scene.add(a.root);
@@ -675,7 +675,7 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
    }
    if(state.matchPresentation?.big&&p.celebrate&&p.celebrationStage==='group'&&!p.goalScorer)a.body.position.y*=1.3;
    if(p.keeper&&!p.dive&&!p.celebrate&&p.speed>.1){const guard=Motion.begin(a,'keeperGuard');a.body.rotation.x=.06;a.arms.forEach((arm,k)=>{arm.shoulder.rotation.z=(k?1:-1)*.32;arm.elbow.rotation.x=-.65;});Motion.blend(guard,official?1:Motion.smooth(.1,.9,p.speed));}if(p.keeperSet){const pose=Motion.begin(a,'keeperReady');// Ready-stance signature per goalkeeper: classic, low and wide, or hands high; all stay live on the toes.
- const kid=String(p.player?.id??p.playerId??p.name??p.id??''),style=[...kid].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%3,kt=state.presentationTime??state.time??0,bounce=Math.sin(kt*6.2+style)*.012,sway=Math.sin(kt*1.7+style*2)*.03;const S=[[.065,.24,.48,.48,.7],[.115,.36,.72,.64,.42],[.05,.18,.36,.3,1.2]][style];a.waist.position.y-=Next90BP.drop(S[0]+bounce);a.body.rotation.z+=sway;a.legs.forEach(l=>{l.hip.rotation.x=-S[1];l.knee.rotation.x=S[2];});a.arms.forEach((arm,k)=>{arm.shoulder.rotation.z=(k?1:-1)*S[3];arm.elbow.rotation.x=-S[4];});if(p.setLoad){a.waist.position.y-=Next90BP.drop(.042*p.setLoad);a.body.rotation.x+=.08*p.setLoad;
+ const kid=String(p.player?.id??p.playerId??p.name??p.id??''),style=[...kid].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%3,kt=state.presentationTime??state.time??0,bounce=Math.sin(kt*6.2+style)*.012,sway=Math.sin(kt*1.7+style*2)*.03;const S=[[.065,.24,.48,.48,.7],[.115,.36,.72,.64,.42],[.05,.18,.36,.3,1.2]][style];a.waist.position.y-=Next90BP.drop(S[0]+bounce);a.body.rotation.z+=sway;a.legs.forEach(l=>{l.hip.rotation.x=-S[1];l.knee.rotation.x=S[2];});a.arms.forEach((arm,k)=>{arm.shoulder.rotation.x=-[.42,.34,.40][style];arm.shoulder.rotation.z=(k?1:-1)*S[3]*.70;arm.elbow.rotation.x=-[.95,.78,1.25][style];});/* V446: both hands wait in front of the hips, not beside them like a scarecrow */if(p.setLoad){a.waist.position.y-=Next90BP.drop(.042*p.setLoad);a.body.rotation.x+=.08*p.setLoad;
   for(const leg of a.legs){leg.knee.rotation.x+=.19*p.setLoad;leg.hip.rotation.x-=.095*p.setLoad;}
   for(const [i,arm] of a.arms.entries())arm.shoulder.rotation.z+=(i?1:-1)*.14*p.setLoad;}
  Motion.blend(pose,Motion.readyWeight(p,state));}if(p.dive){const q=p.dive;const full=['fullStretch','parryWide','tipOver','reflex'].includes(p.saveStyle);a.legs.forEach((l,k)=>{l.hip.rotation.x=(k?-.3:.25)*q;l.knee.rotation.x=(full?.2:.65)*q;l.boot.rotation.x=-.12*q;});const smother=p.saveStyle==='smother';a.body.rotation.z=-p.diveSide*q*(smother?.38:1.42);a.body.position.y=smother?-.16*q:.12*q+Math.sin(q*Math.PI)*.30+(1-Math.cos(1.42*q))*.34;a.head.rotation.z=p.diveSide*q*.32;a.arms.forEach(arm=>{arm.shoulder.rotation.x=-1.9*q;arm.elbow.rotation.x=-.08;});}
@@ -739,7 +739,8 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
    if(p.act&&Acts.takesOver(p)){/* it grows out of a pose that already stands on the grass */Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);}
    const act=p.act?Acts.pose(a,p,state,options.sampleCamera,Feet):null;
    if(act&&act.owns){Acts.finish(a,p,state,act);}
-   else{if(act?.foot)p={...p,kickFoot:act.foot==='L'?'left':'right'};if(!act)Motion.strikeApproach?.(a,p,state);Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);if(!act)Motion.plantSupport?.(a,p,state);if(!act)Motion.strikeContact?.(a,p);else Acts.finish(a,p,state,act);Motion.receiveContact?.(a,p,state);}}
+   else{if(act?.foot)p={...p,kickFoot:act.foot==='L'?'left':'right'};if(!act)Motion.strikeApproach?.(a,p,state);Motion.supportFeet(a,p,state);Motion.groundFeet?.(a,p,state);if(!act)Motion.plantSupport?.(a,p,state);if(!act)Motion.strikeContact?.(a,p);else Acts.finish(a,p,state,act);Motion.receiveContact?.(a,p,state);}
+   if(p.cradle&&!official)Acts?.cradle(a,p,state,act);}
    // Final lower-body constraint also covers crouched celebration variants.
    // Use the exact transformed sole ellipsoid, avoiding a full actor Box3 scan.
    Motion.toes(a);if(p.celebrate||p.photoPose){let floor=Infinity;for(const l of a.legs)floor=Math.min(floor,Motion.soleFloor(l));if(floor<.003)a.waist.position.y+=(.003-floor)/Math.max(.2,Math.abs(a.body.matrixWorld.elements[5]));}
@@ -780,16 +781,16 @@ subBoardTexture.needsUpdate=true;}}fourDigit.visible=state.officials[3].board===
     a.root.visible=!exchanging;if(exchanging)continue;
     a.root.scale.setScalar(onField?0:1);
    }
-   const warm=kind==='substitute'&&!benchIdentity?.substitutedOut&&item.warmupSlot!=null&&!cheer&&state.minute>25&&state.minute<88;
+   const warm=kind==='substitute'&&!benchIdentity?.substitutedOut&&item.warmupSlot!=null&&state.minute>25&&state.minute<88;
    let x=base.x,z=base.z,speed=0,heading=Math.PI;
-   if(warm){const u=showTime*.7+index,run=Math.sin(u);x=(team?1:-1)*42+run*5;z=36.8+item.warmupSlot*.8;speed=Math.abs(Math.cos(u))*3.5;heading=Math.cos(u)>0?Math.PI/2:-Math.PI/2;}
+   if(warm&&Bench)({x,z,speed,heading}=Bench.warmup(item,showTime));
    if(['medic','ballboy','photographer'].includes(kind))heading=Math.atan2(-x,-z);
    if(kind==='coach'){x+=Math.sin(showTime*.65+team)*1.1;heading=Math.atan2(state.ball.x-x,state.ball.z-z);speed=.5;}
-   if(cheer&&important){const u=Math.min(1,Math.max(0,age-.2)/1.0);z-=u*(kind==='coach'?1.15:1.6);}
+   if(cheer&&important&&!warm){const u=Math.min(1,Math.max(0,age-.2)/1.0);z-=u*(kind==='coach'?1.15:1.6);}
    if(kind==='steward'){heading=Math.abs(base.x)>55?(base.x>0?Math.PI/2:-Math.PI/2):(base.z>0?0:Math.PI);}
    if(guest){x=guest.x;z=guest.z;heading=guest.heading;speed=guest.speed;a.root.scale.setScalar(kind==='coach'?1.10:1);scene.userData.competitionGuests.push({x,z,kind,team,name:a.identity?.name||kind});}
    /* V441 bench-life.js: people with paths and real steps instead of figures that slide and hop */
-   const life=Bench&&People?.ready()&&!guest&&(item.kind==='coach'||item.kind==='substitute')?benchCtx(state,item,benchShot,{age,cheer:!!cheer,warm:!!warm,until:4.5+energy,clock:showTime,lost:!!lastGoal&&lastGoal.team!==team&&age>=0&&age<9}):null,placed=life&&Bench.place(item,life);
+   const life=Bench&&People?.ready()&&!guest&&(item.kind==='coach'||item.kind==='substitute')?benchCtx(state,item,benchShot,{age,cheer:!!cheer,warm:!!warm,joy:warm&&lastGoal?.team===team&&age>=0&&age<16?age:null,until:4.5+energy,clock:showTime,lost:!!lastGoal&&lastGoal.team!==team&&age>=0&&age<9}):null,placed=life&&Bench.place(item,life);
    if(placed){const seenSeat=kind==='substitute'&&placed.seat>.999&&!(benchShot?.team===team);if(kind==='substitute'){benchLine[team][item.seat]={actor:a,p:placed};}poseActor(a,seenSeat?{...placed,stroll:false}:placed);Bench.finish(a,item,placed,life);continue;}
    poseActor(a,{x,z,heading,speed,gait:guest?guest.gait:showTime*speed*3,lookAngle:kind==='steward'?Math.sin(showTime*.35+index)*.10:0,...(!guest&&People&&['steward','medic','ballboy'].includes(kind)?{manner:{stand:kind==='steward'?'behind':kind==='medic'?'folded':'calm',w:1,at:index*1.7}}:{})});
    if(kind==='substitute'&&!warm&&!cheer&&!guest){a.waist.position.y=Next90BP.waist(.61);a.legs.forEach(l=>{l.hip.rotation.x=-Math.PI/2;l.knee.rotation.x=Math.PI/2;l.boot.rotation.x=0;});a.arms.forEach(arm=>{arm.shoulder.rotation.x=-.55;arm.elbow.rotation.x=-.65;});}
@@ -845,8 +846,9 @@ function layout(w,h){
  return{portrait,scale,score:{x:w*.055,y:h*(portrait?.103:.045),w:w*.89,h:94*scale},stats:{x:w*.055,y:h*(portrait?.80:.73),w:portrait?w*.89:340*scale,h:134*scale},eventY:h*(portrait?.732:.69)};
 }
 const visibleTypes=new Set(['substitution','goalKick','throwIn','interception','block','offside','corner','penalty','penalty_awarded','goal','goal_pending','goal_disallowed','var_start','var_decision','save','post','wide','half','fulltime','yellow','red']);
+/* a save or a block belongs to the side that made it, not to the attack it ended */function eventTeam(e){return e.team!=null&&e.shooterName&&e.playerName&&['save','block'].includes(e.type)?1-e.team:e.team;}
 function visibleEvents(events){return events.filter(e=>visibleTypes.has(e.type));}
-function eventText(e,lang='tr'){const en=lang==='en';if(e.type==='substitution')return(en?'SUBSTITUTION · ':'OYUNCU DEĞİŞİKLİĞİ · ')+e.outNumber+' '+(e.outName||'')+' → '+e.inNumber+' '+(e.inName||'');if(e.type==='goal'&&e.playerName)return (en?'GOAL · ':'GOL · ')+e.playerName;if(e.type==='goal_disallowed')return en?'GOAL DISALLOWED':'GOL İPTAL';if(e.type==='var_start'||e.type==='goal_pending')return en?'VAR CHECK':'VAR KONTROLÜ';if(e.type==='var_decision')return e.reviewType==='penalty'?(en?'PENALTY':'PENALTI'):e.allowed?(en?'GOAL CONFIRMED':'GOL ONAYLANDI'):(en?'GOAL DISALLOWED':'GOL İPTAL');return M.label(e.type,lang);}
+function eventText(e,lang='tr'){const en=lang==='en';if(e.type==='substitution')return(en?'SUBSTITUTION · ':'OYUNCU DEĞİŞİKLİĞİ · ')+e.outNumber+' '+(e.outName||'')+' → '+e.inNumber+' '+(e.inName||'');if(e.type==='goal'&&e.playerName)return (en?'GOAL · ':'GOL · ')+e.playerName;/* V446: the man behind it */{const who=['save','block'].includes(e.type)?e.shooterName&&e.playerName:['wide','post'].includes(e.type)?e.shooterName:null;if(who)return({save:en?'SAVED':'KURTARIŞ',block:e.line?(en?'OFF THE LINE':'ÇİZGİDEN ÇIKTI'):en?'BLOCKED':'BLOK',wide:en?'WIDE':'DIŞARIDA',post:en?'OFF THE POST':'DİREKTEN DÖNDÜ'})[e.type]+' · '+who;}if(e.type==='goal_disallowed')return en?'GOAL DISALLOWED':'GOL İPTAL';if(e.type==='var_start'||e.type==='goal_pending')return en?'VAR CHECK':'VAR KONTROLÜ';if(e.type==='var_decision')return e.reviewType==='penalty'?(en?'PENALTY':'PENALTI'):e.allowed?(en?'GOAL CONFIRMED':'GOL ONAYLANDI'):(en?'GOAL DISALLOWED':'GOL İPTAL');return M.label(e.type,lang);}
 function broadcastNotice(state,lang='tr'){
  if(state.notice!==undefined)return state.notice&&{text:lang==='en'&&state.notice.en||state.notice.text,tone:state.notice.tone};
  const en=lang==='en';if(state.ruleReplay)return{text:(en?'REPLAY · ':'TEKRAR · ')+(state.ruleReplay.kind==='offside'?(en?'OFFSIDE':'OFSAYT'):(en?'FOUL':'FAUL')),tone:'replay'};if(state.phase==='initialDecision')return{text:en?'ON-FIELD DECISION · NO GOAL':'SAHA KARARI · GOL İPTAL',tone:'review'};if(state.phase==='kickoff')return{text:state.kickoff?.half===2?(en?'SECOND HALF':'İKİNCİ YARI'):(en?'KICK OFF':'SANTRA'),tone:'restart'};if(state.phase==='finished'||state.phase==='halftime'||state.phase==='endWhistle'||state.phase==='intro')return null;
@@ -856,11 +858,11 @@ function broadcastNotice(state,lang='tr'){
  if(state.phase==='replay')return {text:(en?'REPLAY':'TEKRAR')+(['post','wide'].includes(state.chance.result)?' · '+(state.chance.result==='post'?(en?'POST':'DİREK'):(en?'WIDE':'DIŞARI')):''),tone:'replay'};
  if(state.phase==='goal'||state.phase==='celebration')return {text:(en?'GOAL':'GOL')+' · '+state.teams[state.chance.team].name,tone:'goal'};
  if(state.outOfPlay)return{text:(en?'BALL OUT · ':'TOP DIŞARIDA · ')+(state.outOfPlay.kind==='throwIn'?(en?'THROW-IN':'TAÇ'):state.outOfPlay.kind==='corner'?(en?'CORNER':'KORNER'):(en?'GOAL KICK':'AUT')),tone:'result'};
- if(state.resolution?.stage==='hold'&&state.owner===state.resolution.actor)return {text:en?'KEEPER HAS IT':'TOP KALECİDE',tone:'result'};
+ const credit=state.chance.credit,by=n=>n?' · '+n:'',late=!!state.chance.resolution?.secondaryShot&&state.physicsTime>=(state.chance.resolution.start??M.BASE)+state.chance.resolution.kickAt,men=(late?credit?.second:credit)||credit;if(state.resolution?.stage==='hold'&&state.owner===state.resolution.actor)return {text:(en?'KEEPER HAS IT':'TOP KALECİDE')+by(state.resolution.actor%11===0?credit?.keeper:null),tone:'result'};
  if(state.resolution?.stage==='clearance')return {text:en?'CLEARED':'UZAKLAŞTIRILDI',tone:'result'};
  if(state.resolution?.stage==='out')return {text:en?'BALL OUT':'TOP DIŞARIDA',tone:'result'};
- const activeShot=state.chance.resolution?.secondaryShot&&state.physicsTime>=(state.chance.resolution.start??M.BASE)+state.chance.resolution.kickAt?state.chance.resolution.secondaryShot:state.chance.physicalShot;if(activeShot?.result==='block'&&state.physicsTime>=M.IMPACT)return{text:state.chance.scene?.kind==='line'?(en?'CLEARED OFF THE LINE':'ÇİZGİDEN ÇIKTI'):en?'BLOCKED':'BLOK',tone:'result'};
- if(state.chance.followUpGoal&&state.physicsTime>=M.IMPACT&&state.physicsTime<state.chance.goalImpact)return {text:en?'REBOUND':'DÖNEN TOP',tone:'result'};if(state.physicsTime>=M.IMPACT)return {text:state.chance.result==='post'?(en?'OFF THE POST':'DİREKTEN DÖNDÜ'):state.chance.result==='wide'?(en?'WIDE':'DIŞARIDA'):state.chance.result==='save'?(en?'SAVED':'KURTARIŞ'):(en?'VAR CHECK':'VAR KONTROLÜ'),tone:'result'};
+ const activeShot=state.chance.resolution?.secondaryShot&&state.physicsTime>=(state.chance.resolution.start??M.BASE)+state.chance.resolution.kickAt?state.chance.resolution.secondaryShot:state.chance.physicalShot;if(activeShot?.result==='block'&&state.physicsTime>=M.IMPACT)return{text:state.chance.scene?.kind==='line'?(en?'CLEARED OFF THE LINE':'ÇİZGİDEN ÇIKTI')+by(men?.blocker):(en?'BLOCKED':'BLOK')+by(men?.blocker),tone:'result'};
+ if(state.chance.followUpGoal&&state.physicsTime>=M.IMPACT&&state.physicsTime<state.chance.goalImpact)return {text:en?'REBOUND':'DÖNEN TOP',tone:'result'};if(state.physicsTime>=M.IMPACT)return {text:state.chance.result==='post'?(en?'OFF THE POST':'DİREKTEN DÖNDÜ')+by(men?.shooter):state.chance.result==='wide'?(en?'WIDE':'DIŞARIDA')+by(men?.shooter):state.chance.result==='save'?(en?'SAVED':'KURTARIŞ')+by(men?.keeper):(en?'VAR CHECK':'VAR KONTROLÜ'),tone:'result'};
  if(state.chance.pattern==='corner'&&state.physicsTime<M.SHOT)return {text:en?'CORNER':'KORNER',tone:'restart'};
  if(state.chance.pattern==='penalty'&&state.physicsTime<M.SHOT)return {text:en?'PENALTY':'PENALTI',tone:'restart'};return null;
 }
@@ -878,7 +880,7 @@ function scoreGeometry(ctx,w,h,teams){
 }
 function overlay(ctx,w,h,state,images={},lang='tr'){
  const label=images.playerLabel;if(label&&label.time===state.time)PlayerLabel.draw(ctx,w,h,label);
- if(B&&B.render(ctx,w,h,state,images,lang,{layout,statRows,notice:broadcastNotice,visibleEvents,eventText}))return;
+ if(B&&B.render(ctx,w,h,state,images,lang,{layout,statRows,notice:broadcastNotice,visibleEvents,eventText,eventTeam}))return;
  const teams=state.teams||M.teams,L=layout(w,h),s=L.scale,P=L.portrait,box=scoreGeometry(ctx,w,h,teams),tx=(a,b)=>lang==='tr'?a:b,hex=v=>'#'+(v??0x668392).toString(16).padStart(6,'0');
  const panel=(x,y,ww,hh,color)=>{if(color)ctx.fillStyle=color;else{const g=ctx.createLinearGradient(x,y,x+ww*.35,y+hh);g.addColorStop(0,'#142d3df5');g.addColorStop(1,'#07151ff2');ctx.fillStyle=g;}ctx.fillRect(x,y,ww,hh);ctx.strokeStyle='#bbd6df25';ctx.lineWidth=.7*s;ctx.strokeRect(x,y,ww,hh);},crest=(i,x,y,n)=>{ctx.save();if(images[i]){const im=images[i],iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,k=n/Math.max(iw,ih);ctx.shadowColor='#0006';ctx.shadowBlur=4*s;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,x-iw*k/2,y-ih*k/2,iw*k,ih*k);}ctx.restore();};ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.textBaseline='middle';
  const competitionMark=(x,y,n)=>{if(!images.competition||!M.competitionLogo(state.fixture))return false;const im=images.competition,iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,k=n/Math.max(iw,ih);ctx.save();ctx.fillStyle='#f6f6ee';ctx.beginPath();ctx.arc(x,y,n*.64,0,Math.PI*2);ctx.fill();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,x-iw*k/2,y-ih*k/2,iw*k,ih*k);ctx.restore();return true;};
@@ -921,7 +923,7 @@ function overlay(ctx,w,h,state,images={},lang='tr'){
   panel(st.x,st.y,st.w,st.h);
   const live=rows.filter(r=>['possession','shots','xg','passes','completedPasses'].includes(r.key));
   live.forEach((r,i)=>{const y=st.y+(17+i*25)*s;if(i){ctx.fillStyle='#94b0be17';ctx.fillRect(st.x+12*s,y-12*s,st.w-24*s,.6*s);}ctx.font=`bold ${13*s}px Arial`;ctx.fillStyle='#f1f5ef';ctx.textAlign='left';ctx.fillText(r.home,st.x+15*s,y,65*s);ctx.textAlign='right';ctx.fillText(r.away,st.x+st.w-15*s,y,65*s);ctx.font=`${10*s}px Arial`;ctx.fillStyle='#b9ccd3';ctx.textAlign='center';ctx.fillText(r.name,st.x+st.w/2,y,st.w-145*s);});
-  if(!P){const x=w*.70,y=st.y,ww=w*.245;panel(x,y,ww,98*s);ctx.font=`bold ${10*s}px Arial`;ctx.fillStyle='#9eb8c3';ctx.textAlign='left';ctx.fillText(tx('MAÇ AKIŞI','MATCH FLOW'),x+15*s,y+17*s);visibleEvents(state.events).slice(-2).reverse().forEach((e,i)=>{ctx.fillStyle='#e5ece8';ctx.font=`${11*s}px Arial`;ctx.fillText((e.minute||0)+'′  '+(e.team!=null?teams[e.team].name+'  ':'')+eventText(e,lang),x+15*s,y+(45+i*28)*s,ww-28*s);});}
+  if(!P){const x=w*.70,y=st.y,ww=w*.245;panel(x,y,ww,98*s);ctx.font=`bold ${10*s}px Arial`;ctx.fillStyle='#9eb8c3';ctx.textAlign='left';ctx.fillText(tx('MAÇ AKIŞI','MATCH FLOW'),x+15*s,y+17*s);visibleEvents(state.events).slice(-2).reverse().forEach((e,i)=>{ctx.fillStyle='#e5ece8';ctx.font=`${11*s}px Arial`;ctx.fillText((e.minute||0)+'′  '+(e.team!=null?teams[eventTeam(e)].name+'  ':'')+eventText(e,lang),x+15*s,y+(45+i*28)*s,ww-28*s);});}
  }
  if(['finished','halftime'].includes(state.phase)){
   const ww=P?w*.89:Math.min(w*.82,850*s),x=(w-ww)/2,cols=P?1:2,rowH=27*s,top=184*s,hh=top+Math.ceil(rows.length/cols)*rowH+18*s,y=(h-hh)/2;
@@ -942,5 +944,5 @@ function overlay(ctx,w,h,state,images={},lang='tr'){
  ctx.fillStyle='#e3ece6';ctx.font=`bold ${16*s}px Arial`;ctx.textAlign='left';ctx.fillStyle='#8ca4ad';ctx.font=`${9*s}px Arial`;ctx.textAlign='right';ctx.fillText('WORLD OF SIMULATION',w*.945,h*.95);
  if(state.transition>0&&!['finished','intro','kickoff'].includes(state.phase)){ctx.fillStyle=`rgba(210,222,230,${state.transition*.45})`;ctx.fillRect(0,h*.115,w,Math.max(1,h*.0015));}ctx.restore();
 }
-return{build:106,substitutionRoute,create,netResponse,createPlayer:player,overlay,layout,crowdLayout,visibleEvents,eventText,broadcastNotice,goalAtmosphere,crowdReaction,scoreGeometry,statRows};
+return{build:106,substitutionRoute,create,netResponse,createPlayer:player,overlay,layout,crowdLayout,visibleEvents,eventText,eventTeam,broadcastNotice,goalAtmosphere,crowdReaction,scoreGeometry,statRows};
 });

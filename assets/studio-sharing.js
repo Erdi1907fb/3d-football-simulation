@@ -271,7 +271,7 @@
         groups.get(key).push(m.home + ' – ' + m.away);
       }
       const list = [...groups].map(([name, matches]) => [name, ...matches].join('\n')).join('\n\n');
-      return { title: matchday, description: [matchday, dateLabel, list, lead + intro, question, tags].filter(Boolean).join('\n\n') };
+      return { title: matchday + ' ⚽', description: [matchday + ' ⚽', dateLabel, list, lead + intro, question, tags].filter(Boolean).join('\n\n') };
     }
     return {
       title: single ? simulationTitle([[entries[0].home, entries[0].away]], 'eleven', '', '', lang) : predict ? multiTitle : subject + preview + ' | ' + heading + ' ⚽',

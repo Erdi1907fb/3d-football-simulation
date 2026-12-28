@@ -47,4 +47,11 @@ function bsd_national_lineup(array $m,array $cfg,DateTimeImmutable $now,?callabl
   return $out;
  }catch(Throwable $e){if(function_exists('pp_lineup_trace'))pp_lineup_trace('BSD national','unavailable-or-deferred',$e->getMessage());return null;}
 }
-
+/* V446: one player's photo by the source's own number. Six hundred new ones an hour at most, so the address cannot be used to pull the whole library. */
+function bsd_portrait(int $id,array $cfg):string{
+ if($id<1)throw new RuntimeException('BSD portrait id');$f=$cfg['storage_dir'].'/bsd-portrait-rate.json';$hour=gmdate('YmdH');$r=pp_read($f);$n=($r['hour']??'')===$hour?(int)$r['n']:0;if($n>=600)throw new RuntimeException('BSD portrait limit');pp_write($f,['hour'=>$hour,'n'=>$n+1]);
+ $url='https://sports.bzzoiro.com/img/player/'.$id.'/?bg=transparent';$headers=['Accept: image/png,image/*'];if(bsd_key($cfg)!=='')$headers[]='Authorization: Token '.bsd_key($cfg);$raw='';
+ if(function_exists('curl_init')){$h=curl_init($url);curl_setopt_array($h,[CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>8,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_HTTPHEADER=>$headers,CURLOPT_WRITEFUNCTION=>function($h,string $s)use(&$raw):int{if(strlen($raw)+strlen($s)>600000)return 0;$raw.=$s;return strlen($s);}]);$ok=curl_exec($h);$status=(int)curl_getinfo($h,CURLINFO_HTTP_CODE);curl_close($h);if(!$ok||$status!==200)throw new RuntimeException('BSD portrait unavailable');}
+ else{$ctx=stream_context_create(['http'=>['timeout'=>8,'follow_location'=>0,'ignore_errors'=>true,'header'=>implode("\r\n",$headers)],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);$raw=(string)@file_get_contents($url,false,$ctx,0,600001);if(strlen($raw)>600000||!preg_match('~^HTTP/\S+ 200\b~',$http_response_header[0]??''))throw new RuntimeException('BSD portrait unavailable');}
+ $size=@getimagesizefromstring($raw);if(!$size||!in_array($size['mime']??'',['image/png','image/jpeg','image/webp'],true))throw new RuntimeException('BSD portrait type');return $raw;
+}

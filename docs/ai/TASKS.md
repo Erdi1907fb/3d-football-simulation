@@ -1,3 +1,9 @@
+- T-637 · done · Claude · V446 çoklu lig başlık ve açıklamasında "Maç Günü ⚽".
+- T-636 · done · Claude · V446 ısınan yedekler, fotoğrafçılar ve görevliler birbirinin içinden geçmez; hakem koşan savunmacıya yol verir.
+- T-635 · done · Claude · V446 dripling, vuruş, top tutma ve kaleci duruşu.
+- T-634 · done · Claude · V446 eksik yüzler: isim eşleme, fotoğraftan kafa, bütün modlar.
+- T-633 · done · Claude · V446 kurtarışta kaleci, kaçanda oyuncu, blokta savunmacı adı.
+- T-632 · done · Claude · V446 gerçek şut verisinden mantıklı pozisyon (özet) ve aynı denetim tahmin maçlarında.
 - T-631 · done · Claude · V445 La Liga ve Bundesliga haftaları kapanıyor, sistem bu liglerden de öğreniyor.
 - T-630 · done · Claude · V445 skor çeşitliliği: hafta bazında gerçekçi gol dağılımı, gol alışkanlığını ligden öğrenme.
 - T-629 · done · Claude · V444 Premier Lig ve adı boş kalan ligler Skor Tahmini listesinde; "İ" ile başlayan ligler sunucuda tanınıyor.

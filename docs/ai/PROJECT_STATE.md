@@ -1,3 +1,7 @@
+## V446 · Claude
+
+T-632 – T-636. 11v11 summaries read the goal mouth the right way round and turn every real shot into a believable scene (misses near the goal, held or pushed‑wide saves, a defender near an open shooter); forecast matches follow the same rules with unchanged scores, scorers and minutes. Saves, misses and blocks carry names. Missing faces are matched by other forms of the name or laid from the photo with face landmarks. Ball ahead of the dribbler, held ball at the chest, symmetrical goalkeeper stance, substitutes clear of photographers.
+
 ## V445 · Claude
 
 T-630, T-631. Score engine `score-engine-445`: the side comes from the match, the score from what its round is still owed, so high scores appear about as often as the forecasts expect them. Goal totals are learned per league from closed rounds. La Liga and Bundesliga rounds close again although their calendars carry one placeholder day per round. Films unchanged.

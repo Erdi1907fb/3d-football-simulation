@@ -30,7 +30,7 @@ A.equal(H.find(man, { id: 'sofa-998', name: 'Oscar Højlund', dateOfBirth: '2005
 A.equal(por['espn-149945']?.name, 'Son Heung-Min'); A(por['espn-149945'].path.startsWith('assets/faces/'));
 // Live lookup by name + birth date in player-faces.
 const faces = fs.readFileSync(root + '/assets/player-faces.js', 'utf8');
-A(/function photoEntry\(p,selected\)\{const direct=photoById/.test(faces) && /photoIndex/.test(faces), 'photo name+dob fallback');
+A(/function filedPhoto\(p,selected\)\{const direct=photoById/.test(faces) && /photoIndex/.test(faces), 'photo name+dob fallback');
 
 // 4) Footvolley / national walls: a current star in a recent wall keeps his head; a 1980 namesake does not.
 const walls = require(root + '/assets/national-walls.json');

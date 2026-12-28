@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Everything here is copied from the source; nothing is guessed and no score, forecast or coupon is changed. */
 require_once __DIR__.'/finished-matches.php';
 
-const MATCH_SUMMARY_VERSION=1;
+const MATCH_SUMMARY_VERSION=2;
 /* Average position on the pitch for each place of a formation line, right to left. */
 const MS_WIDTH=[1=>[0],2=>[8,-8],3=>[13,0,-13],4=>[20,8,-8,-20],5=>[24,12,0,-12,-24],6=>[25,15,5,-5,-15,-25]];
 
@@ -46,6 +46,25 @@ function ms_player(array $p,array $slot,array $pool,array $registry,string $team
         'position'=>$slot['role'],'isCaptain'=>!empty($p['captain'])]+$keep;
 }
 
+/* V446: players of an older record who had no squad entry (another form of the name) are looked up again. */
+function ms_relink(array $kept,string $comp,array $cfg):array {
+    foreach (['home','away'] as $t=>$k) {
+        $list=&$kept['lineups']['teams'][$t];if (!is_array($list)) { unset($list);continue; }
+        $side=['name'=>(string)($kept['fixture'][$k]['name']??'')];$entry=idl_club_entry($side,$side['name'],$comp);$espn=(string)($entry['espnId']??'');
+        $pool=idl_pool(['home'=>$side+['espnId'=>$espn],'competitionId'=>$comp],'home',null,$cfg,$side['name']);$registry=idl_registry_pool($espn,$pool);
+        $seen=[];foreach (['players','bench'] as $b) foreach ($list[$b]??[] as $p) $seen[(string)$p['id']]=true;
+        foreach (['players','bench'] as $b) foreach ($list[$b]??[] as $i=>$p) {
+            if (!preg_match('/^(?:idd|src)-/',(string)$p['id'])) continue;
+            $free=static fn($l)=>array_values(array_filter($l,static fn($q)=>!isset($seen[(string)($q['id']??'')])));
+            $q=idl_player(['n'=>(string)$p['name'],'j'=>$p['number']??null],$free($pool),'x',(string)($p['position']??'CM'),$free($registry));
+            if (str_starts_with((string)$q['id'],'idd-')||isset($seen[(string)$q['id']])) continue;
+            $seen[(string)$q['id']]=true;$list[$b][$i]=array_merge($p,array_filter(array_intersect_key($q,array_flip(['id','dateOfBirth','appearance','portrait','physical','providerIds'])),static fn($v)=>$v!==null));
+        }
+        unset($list);
+    }
+    return $kept;
+}
+
 function ms_team(array $raw,array $side,string $comp,array $cfg,array $average):?array {
     $slots=ms_slots((string)($raw['formation']??''));
     if (!$slots || count($raw['players']??[])!==11 || ($raw['players'][0]['position']??'')!=='G') return null;
@@ -64,7 +83,8 @@ function ms_team(array $raw,array $side,string $comp,array $cfg,array $average):
 }
 
 /* Provider answers reduced to what the film needs. Positions become [distance to the attacked goal, across from the
- * attack's left], both 0..100, for shots and for every step of a goal. */
+ * attack's left], both 0..100, for shots and for every step of a goal. The source counts the goal mouth from the other
+ * post (V446: the point where 1259 blocked shots were stopped lies on the mirrored line in 97 % of cases). */
 function ms_convert(array $lineups,array $stats,array $incidents,array $plays,array $people,array $game):array {
     $num=static fn($v)=>is_numeric($v)?(float)$v:null;
     $second=[];
@@ -76,7 +96,7 @@ function ms_convert(array $lineups,array $stats,array $incidents,array $plays,ar
         $x=$num($s['pos']['x']??null);$y=$num($s['pos']['y']??null);
         if (($s['sit']??'')==='shootout' || $x===null || $y===null || !isset($s['home'],$s['min'])) continue;
         $row=['side'=>$s['home']?0:1,'min'=>(int)$s['min'],'added'=>max(0,(int)($s['added']??0)),'at'=>[round($x,1),round($y,1)],
-            'end'=>[round($num($s['gm']['y']??null)??50,1),round(max(0,$num($s['gm']['z']??null)??0)/38*2.44,2)],
+            'end'=>[round(100-($num($s['gm']['y']??null)??50),1),round(max(0,$num($s['gm']['z']??null)??0)/38*2.44,2)],
             'type'=>(string)($s['type']??'miss'),'situation'=>(string)($s['sit']??'regular'),'body'=>($s['body']??'')==='head'?'head':(($s['body']??'')==='left-foot'?'left':'right'),
             'xg'=>round((float)($s['xg']??0),3),'xgot'=>round((float)($s['xgot']??0),3),'ref'=>isset($s['player_id'])?(int)$s['player_id']:null,'own'=>($s['gtype']??'')==='own'];
         if (is_numeric($s['block']['x']??null) && is_numeric($s['block']['y']??null)) $row['stop']=[round((float)$s['block']['x'],1),round((float)$s['block']['y'],1)];
@@ -164,6 +184,8 @@ function ms_match(array $cfg,string $comp,string $id,DateTimeImmutable $now,?cal
     if (!$m) return ['error'=>'unknown_match'];
     $file=$cfg['storage_dir'].'/match-summary-'.substr(hash('sha256',$comp.'|'.$id),0,24).'.json';
     $kept=pp_read($file);$ts=$now->getTimestamp();$kick=strtotime($m['kickoff']);
+    // V446: records kept before the goal mouth was read the right way round are turned, not asked for again.
+    if (($kept['version']??0)===1) { foreach ($kept['shots'] as &$s) $s['end'][0]=round(100-$s['end'][0],1);unset($s);$kept=ms_relink($kept,$comp,$cfg);$kept['version']=2;pp_write($file,$kept); }
     $valid=($kept['version']??0)===MATCH_SUMMARY_VERSION && $kept['listed']===array_values($m['score']);
     // Providers correct positions in the hours after a match.
     if ($valid && ($kept['at']>=$kick+21600 || $ts-$kept['at']<600)) return $kept;

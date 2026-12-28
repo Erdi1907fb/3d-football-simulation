@@ -158,15 +158,19 @@ function chooseSave(x,a){if(x.plan)return x.plan;const h=x.start.heading,dx=x.ba
 /* ------------------------------------------------------------------ playing one act on the pose the engine drew */
 const local=(p,x,z)=>{const dx=x-p.x,dz=z-p.z,h=p.heading||0;return{x:dx*Math.cos(h)-dz*Math.sin(h),z:dx*Math.sin(h)+dz*Math.cos(h)};};
 const limit=(o,m)=>{const d=Math.hypot(o.x,o.z);if(d>m){const k=(m+(d-m)*.0)/d;o.x*=k;o.z*=k;}return o;};
+/* V446: a hard strike has a longer swing than the short captured ones: heel up behind him, the leg through and up after the ball; nothing changes at contact */
+function swing(a,x,u,index,w){if(!x.shot||x.finish==='chip')return;const power=.45+.55*smooth(10,22,x.speed),back=smooth(-.34,-.17,u)*(1-smooth(-.13,-.035,u))*power*w,on=smooth(.02,.15,u)*(1-smooth(.22,Math.max(.30,Math.min(.50,x.until/x.rate)),u))*power;if(back+on<.002)return;const l=a.legs[index];l.hip.rotateX(.20*back-.72*on);l.knee.rotateX(.55*back-.04*on);a.waist.rotateX(-.05*back+.09*on);}
 function kick(a,p,x,u,foot,room){const plan=chooseKick(x,foot);if(!plan)return null;const{k,clip,mirrored}=plan,before=Math.min(k.at+.12,k.still?.42:.42,room),after=Math.min(clip.duration-k.at,k.still?.50:.48),reach=smooth(-.62,-.12,u)*(1-smooth(.12,Math.min(.72,x.until/x.rate),u)),w=smooth(-before,-before*.32,u)*(1-smooth(after*.30,after,u));if(reach<.002&&w<.001)return null;
  const index=plan.foot==='L'?1:0,m=mark(a,k.clip,k.at,mirrored),face=plan.face,cos=Math.cos(face),sin=Math.sin(face),scale=legs(a);
  /* where the ball lies relative to the captured hips at contact: the kicking toe plus most of a ball radius along the strike */
  const toe=m.feet[index],dir=wrap(x.aim-face),bx=toe.x+Math.sin(dir)*.10,bz=toe.z+Math.cos(dir)*.10,shift=limit({x:x.ball.x-(bx*cos+bz*sin)-x.root.x,z:x.ball.z-(-bx*sin+bz*cos)-x.root.z},.95);/* engine hips -> captured hips at contact */
  let ox=shift.x*reach,oz=shift.z*reach;const base=local(p,p.x+ox,p.z+oz);a.body.position.x+=base.x;a.body.position.z+=base.z;
- const out={kind:'kick',weight:w,foot:plan.foot,index,u,clip:k.clip,mirrored,face,ball:x.ball,aim:x.aim};if(w<.001)return out;
+ const out={kind:'kick',weight:w,foot:plan.foot,index,u,clip:k.clip,mirrored,face,ball:x.ball,aim:x.aim};if(w<.001){swing(a,x,u,index,0);return out;}
  const s=capture(a,clip,clamp(k.at+u,0,clip.duration),mirrored);if(!k.still){/* around contact the standing foot must not slide: the captured path leads, the engine's run takes over away from it */const lead=u<0?1-smooth(.09,.30,-u):1-smooth(.11,.34,u),dx=(s.path.x-m.path.x)*scale,dz=(s.path.z-m.path.z)*scale;ox+=(dx*cos+dz*sin-(p.x-x.root.x))*lead;oz+=(-dx*sin+dz*cos-(p.z-x.root.z))*lead;}else{const lead=smooth(.26,.06,Math.abs(u));ox-=(p.x-x.root.x)*lead;oz-=(p.z-x.root.z)*lead;}
  const o=limit(local(p,p.x+ox,p.z+oz),1.25),ground=m.soles[1-index]*(1-smooth(.06,.24,Math.abs(u)));
- lay(a,s,w,wrap(face-(p.heading||0)),{x:o.x,y:s.hip-ground,z:o.z});return out;}
+ lay(a,s,w,wrap(face-(p.heading||0)),{x:o.x,y:s.hip-ground,z:o.z});
+ swing(a,x,u,index,w);
+ return out;}
 function save(a,p,x,u,room){const plan=chooseSave(x,a),{k,clip,mirrored}=plan;if(!clip)return null;const before=Math.min(k.at+.30,k.dive?.60:.50,room),rest=clip.duration-k.at,rise=k.dive?x.beaten?.95:.42:0,total=rest+(k.dive?rise+(Clips.raw(RISE_FRONT)?.duration||.7)+.36:.45);if(u<-before||u>total)return null;const m=mark(a,k.clip,k.at,mirrored),face=x.start.heading,cos=Math.cos(face),sin=Math.sin(face),scale=legs(a);
  const near=k.dive&&!k.front?(mirrored===((k.side||1)>0)?0:1):null,hand=near==null||k.hold?m.hands[0].clone().add(m.hands[1]).multiplyScalar(.5):m.hands[near],gx=x.ball.x-(hand.x*cos+hand.z*sin),gz=x.ball.z-(-hand.x*sin+hand.z*cos);
  let s,w=smooth(-before,-before*.26,u),hx,hz,hy;const t=clamp(k.at+u,0,clip.duration);s=capture(a,clip,t,mirrored);const dx=(s.path.x-m.path.x)*scale,dz=(s.path.z-m.path.z)*scale;hx=gx+dx*cos+dz*sin;hz=gz-dx*sin+dz*cos;hy=s.hip+(x.ball.y-hand.y)*(k.dive?smooth(-.24,0,u)*(1-smooth(.02,.24,u)):0)*.8;
@@ -234,6 +238,8 @@ function pose(a,p,state,sample,feet){delete a.root.userData.act;const list=p.act
  list.forEach(({x,u},i)=>{const room=i?Math.max(.06,(list[i-1].u-u)*.92):9,foot=footOf(x,p,feet),out=x.kind==='kick'?kick(a,p,x,u,foot==='left'?'L':'R',room):x.kind==='save'?save(a,p,x,u,room):x.kind==='head'?head(a,p,x,u,room):x.kind==='fall'?fall(a,p,x,u):tackle(a,p,x,u,room);if(!out)return;parts.push(out);if(!top||out.weight>=top.weight*.6)top=out;});
  if(!top)return null;const owns=!!top.owns;if(owns){const low=rest(a);if(low<.004){a.body.position.y+=.004-low;a.root.updateMatrixWorld(true);}}
  a.root.userData.act={kind:top.kind,weight:+top.weight.toFixed(3),clip:top.clip,mirrored:!!top.mirrored,u:+top.u.toFixed(3)};return{owns,foot:top.foot,kind:top.kind,weight:top.weight,parts};}
+/* V446: a caught ball rests on the chest between both gloves; it used to hang in the air beside a keeper with lowered arms */
+function cradle(a,p,state,act){const c=clamp(p.cradle||0),busy=act?.kind==='save'?clamp(act.weight):0,w=c*(1-busy),grip=c*smooth(0,.22,1-busy);if(w<.002)return;a.root.updateWorldMatrix(true,true);const b=a.waist.localToWorld(V(0,.235,.255)),s0=state.heldBall||state.ball,at=V(mix(s0.x,b.x,w),mix(s0.y,b.y,w),mix(s0.z,b.z,w));state.heldBall={x:at.x,y:at.y,z:at.z};const hold=a.waist.worldToLocal(at.clone());for(let i=0;i<2;i++)Motion.solveArm(a,i,[hold.x+(i?1:-1)*.118,hold.y-.02,hold.z+.02],grip);a.head.rotateX(.10*w);a.root.updateWorldMatrix(true,true);}
 /* last touch: the foot or the gloves meet the ball exactly at the captured contact */
 function finish(a,p,state,all){for(const act of all.parts)touch(a,p,state,act);}
 function touch(a,p,state,act){if(act.kind==='fall'||act.kind==='head')return;a.root.updateWorldMatrix(true,true);const b=act.ball;
@@ -243,4 +249,4 @@ function touch(a,p,state,act){if(act.kind==='fall'||act.kind==='head')return;a.r
   if(drawn&&act.weight>.02){const k=act.weight,s0=state.ball;state.heldBall={x:mix(s0.x,ball.x,k),y:mix(s0.y,ball.y,k),z:mix(s0.z,ball.z,k)};}}
 }
 function begin(state,sample){delete state.heldBall;if(!sample||!Number.isFinite(state.time)||state.pregame||state.endSequence)return;prepare(sample,state.time);trends(state,sample);}
-return{pose,plain,active,takesOver,begin,finish,trends,capture,lay,mark,path,rest,hipCentre,reach:legs,prepare,KICKS,SAVES,HEADERS,TACKLES,FALLS,RATE,inspect:sample=>book(sample).acts.map(({kind,id,index,at,dead,plan})=>({kind,id,index,at,dead:!!dead,clip:plan?.k?.clip,mirrored:plan?.mirrored}))};});
+return{cradle,pose,plain,active,takesOver,begin,finish,trends,capture,lay,mark,path,rest,hipCentre,reach:legs,prepare,KICKS,SAVES,HEADERS,TACKLES,FALLS,RATE,inspect:sample=>book(sample).acts.map(({kind,id,index,at,dead,plan})=>({kind,id,index,at,dead:!!dead,clip:plan?.k?.clip,mirrored:plan?.mirrored}))};});

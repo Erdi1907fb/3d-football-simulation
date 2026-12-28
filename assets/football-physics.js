@@ -23,8 +23,8 @@ function shot({start,target,power,spin=0,keeper,defenders=[],reaction=.2,reach=1
    if(!result&&keeper&&previous.x<keeper.x-.38&&b.x>=keeper.x-.38){const p=interpolate(keeper.x-.38),available=Math.max(0,t-reaction),span=Math.min(reach,.85+available*4.5),distance=Math.hypot((p.z-keeper.z)/span,(p.y-1.05)/1.32);if(distance<1){result='save';contact={...p,actor:keeper.id,time:t};b.x=p.x;b.y=p.y;b.z=p.z;const lateral=Math.abs(p.z-keeper.z),speed=Math.hypot(b.vx,b.vz),side=Math.sign(p.z-keeper.z||p.z||1);
      saveStyle=p.y>1.7?'tipOver':oneOnOne&&p.y<.55?'foot':lateral<.60&&speed<30?'smother':lateral>1.0?'parryWide':p.y<.65?'collapse':'reflex';
      if(distance>.76&&speed>26&&Math.abs(p.z)<3.45&&p.y<2.20){keeperTouch={...contact};result=null;b.vx=Math.abs(b.vx)*.68;b.vz*=.80;b.vy*=.72;saveStyle='spill';}
-     else if(saveStyle==='tipOver'){b.vx=7;b.vz=side*2.5;b.vy=6.8;}
-     else if(saveStyle==='parryWide'){b.vx=6.5;b.vz=side*13;b.vy=1.4;}
+     else if(saveStyle==='tipOver'){/* V446: fingertips lift it over the bar; it used to be launched four metres high */b.vx=5.2;b.vz=side*1.6;b.vy=4.9;}
+     else if(saveStyle==='parryWide'){/* V446: pushed round the post, as hard as that takes and no harder (was always 13 m/s sideways) */b.vx=4.8;b.vz=side*clamp((4.75-side*p.z)*4.8/Math.max(1.2,52.5-p.x),6.2,13);b.vy=1.4;}
      else if(saveStyle==='smother'){b.vx=b.vz=b.vy=0;}
      else{b.vx=-Math.max(2,Math.abs(b.vx)*.23);b.vz=side*(saveStyle==='foot'?8:4.5);b.vy=saveStyle==='foot'?.7:1.8;}}}
    /* V287: the frame is a real collider (shared ball-aero cylinders). A ball that clips a post

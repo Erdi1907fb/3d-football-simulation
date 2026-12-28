@@ -44,10 +44,15 @@ function patrol(item,s,ball){const n=k=>noise(item.team*23.1+k*4.7),period=8.5,q
 function joyfulCoach(item,t,o,s){const sign=item.team?1:-1,home=patrol(item,s,o.goal),line={x:item.base.x+sign*6.6,z:34.9},go=.22,out=way(item.base.x,item.base.z,line.x,line.z,t-go,4.1,.45),look=Math.atan2(o.goal.x-line.x,o.goal.z-line.z),end=o.until-.6,near=smooth(.72,.98,out.done);
  if(t>end){const back=way(line.x,line.z,item.base.x,item.base.z,t-end,1.5,.5),rest=smooth(end+back.length/1.5,end+back.length/1.5+3.5,t);return{x:mix(back.x,home.x,rest),z:mix(back.z,home.z,rest),heading:face(face(look,back.dir,smooth(end-.1,end+.5,t)),home.heading,rest),speed:mix(back.speed,home.speed,rest),travel:out.length+back.far,stroll:true,manner:{stand:'calm',walk:'walkProud',w:1}};}
  return{x:out.x,z:out.z,heading:face(face(home.heading,out.dir,smooth(.10,go+.32,t)),look,near),speed:out.speed,travel:out.far,stroll:true,manner:{stand:'wild',walk:'walkUp',run:'runUp',w:smooth(.05,.3,t),jump:.13*near,since:Math.max(0,t-1.9)}};}
-/* ------------------------------------------------------------------ warm-up: an oval behind the goal line side, never turns on the spot */
-function warmup(item,s){const u=s*.52+item.index*1.3,cx=(item.team?1:-1)*42,z0=36.8+item.warmupSlot*.8,vx=5*.52*Math.cos(u),vz=.52*.62*Math.sin(u),k=Math.round(u/Math.PI);return{x:cx+Math.sin(u)*5,z:z0-.62*.5*Math.cos(u),heading:Math.atan2(vx,vz),speed:Math.hypot(vx,vz),travel:5*(2*k+(k%2?-1:1)*Math.sin(u)),stroll:true,manner:null};}
+/* ------------------------------------------------------------------ warm-up: V446 three men in single file round a flat ring between the shelter and the photographers.
+   The old oval ran through the kneeling photographer at x=44 (28 cm) and the men came within 42 cm of each other. x 27.2..41.2, z 36.45..38.05, one steady pace. */
+const RING={x:34.2,half:6.2,z:37.25,r:.8,pace:2.35,gap:2.6};
+function ringAt(d){const L=RING.half*2,A=Math.PI*RING.r,all=2*(L+A);d=((d%all)+all)%all;if(d<L)return{x:-RING.half+d,z:-RING.r,dir:0};d-=L;if(d<A){const w=d/RING.r;return{x:RING.half+Math.sin(w)*RING.r,z:-Math.cos(w)*RING.r,dir:w};}d-=A;if(d<L)return{x:RING.half-d,z:RING.r,dir:Math.PI};d-=L;const w=d/RING.r;return{x:-RING.half-Math.sin(w)*RING.r,z:Math.cos(w)*RING.r,dir:Math.PI+w};}
+/* ctx.joy = seconds since the own goal: they slow to a stop where they are, cheer towards the goal and jog on */
+function warmup(item,s,ctx={}){const sign=item.team?1:-1,joy=ctx.joy,halt=Number.isFinite(joy)&&joy>=0,from=s-(halt?joy:0),run=t=>t*RING.pace,stop=1.1,slow=halt?joy<stop?joy-joy*joy/(2*stop):stop/2:0,d=run(from+slow)+item.warmupSlot*RING.gap,q=ringAt(d),v=halt?RING.pace*Math.max(0,1-joy/stop):RING.pace,ahead=Math.PI/2-q.dir,x=sign*(RING.x+q.x*sign*sign),z=RING.z+q.z,way=sign>0?ahead:-ahead;
+ const look=ctx.goal?Math.atan2(ctx.goal.x-x,ctx.goal.z-z):Math.PI,near=halt?smooth(.5,1.2,joy):0;return{x,z,heading:near?face(way,look,near):way,speed:v,travel:d,stroll:true,manner:halt?{stand:joy>5.5?'calm':noise(item.seat*2.9+item.team)<.55?'up':'wild',walk:'walkUp',run:'runUp',w:smooth(.05,.5,joy),jump:.15*near*(1-smooth(4.6,5.5,joy)),since:Math.max(0,joy-stop),at:noise(item.seat*5.1)*7}:null};}
 /* where somebody is and how he carries himself. ctx={age,cheer,sad,until,clock,ball,goal,warm} */
-function place(item,ctx){const q=item.kind==='coach'?ctx.cheer?joyfulCoach(item,ctx.age,ctx,ctx.clock):{...patrol(item,ctx.clock,ctx.ball)}:item.kind==='substitute'?ctx.warm?warmup(item,ctx.clock):ctx.cheer?burst(item,ctx.age,ctx):seated(item):null;if(!q)return null;
+function place(item,ctx){const q=item.kind==='coach'?ctx.cheer?joyfulCoach(item,ctx.age,ctx,ctx.clock):{...patrol(item,ctx.clock,ctx.ball)}:item.kind==='substitute'?ctx.warm?warmup(item,ctx.clock,{joy:ctx.joy,goal:ctx.goal}):ctx.cheer?burst(item,ctx.age,ctx):seated(item):null;if(!q)return null;
  if(item.kind==='coach'&&ctx.sad){const w=smooth(.5,1.4,ctx.age)*(1-smooth(6,7.5,ctx.age));if(w>.5)q.manner={stand:noise(item.team+ctx.seed*.37)<.5?'low':'hips',hands:noise(item.team+ctx.seed*.61)<.45?'head':null,walk:'walkLow',w:1};}
  q.gait=(q.travel||0)*GAIT;q.moving=q.speed>.2;q.lookAngle=0;return q;}
 /* after poseActor: the seat */
@@ -63,4 +68,4 @@ function follow(keys,t,idle){const at=u=>{u=clamp(u,keys[0][0],keys.at(-1)[0]);l
 /* officials between their signals: real legs when they move, a real stance when they wait */
 const WAITING=new Set(['run','assistant',undefined,null]);
 function official(p,i){if(!p)return p;const v=p.speed||0,back=Number.isFinite(p.vx)&&v>.4&&Math.sin(p.heading||0)*p.vx+Math.cos(p.heading||0)*p.vz<-.25*v;return{...p,stroll:true,backpedal:!!back,manner:WAITING.has(p.pose)&&!p.board&&v<.7?{stand:i===3?'behind':'calm',w:1,at:i*2.3}:null};}
-return{place,finish,sit,shot,camera,follow,official,patrol,warmup,burst,SHOT};});
+return{place,finish,sit,shot,camera,follow,official,patrol,warmup,burst,RING,SHOT};});
