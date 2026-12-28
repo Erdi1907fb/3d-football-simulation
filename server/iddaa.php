@@ -14,6 +14,12 @@ const IDD_SITE_PRIORITY = 22;
 /* Player and team-stat ladders: every outcome is its own yes/no bet, so the list can be trimmed safely. */
 const IDD_LIST_MARKETS = [3, 12, 788, 789, 791, 792, 793, 797, 798, 799, 852, 855, 859, 890, 912, 913, 914, 915, 917, 918, 942];
 
+/* iddaa league number => [name, priority] as published by iddaa (December 2026). */
+const IDD_OWN_LEAGUES = [584 => ['Türkiye Süper Lig', 1], 43 => ['İngiltere Premier Lig', 4], 129 => ['İspanya La Liga', 6], 143 => ['İtalya Serie A', 13], 45 => ['Almanya Bundesliga', 14],
+    381 => ['Fransa Ligue 1', 15], 566 => ['Portekiz Premier Lig', 16], 322 => ['Hollanda Eredivisie', 17], 148 => ['Belçika Pro Lig', 19], 1220 => ['Belçika Pro Lig, Şampiyona Turu', 19],
+    5441 => ['Yunanistan Süper Lig, Şampiyonluk Grubu', 18], 402 => ['Suudi Arabistan Pro Lig', 37], 126 => ['UEFA Şampiyonlar Ligi', 8], 46194 => ['UEFA Şampiyonlar Ligi', 9],
+    46195 => ['UEFA Avrupa Ligi', 10], 23986 => ['UEFA Avrupa Konferans Ligi', 11], 605 => ['İtalya Kupası', 63], 130 => ['Almanya Kupası', 71], 151 => ['İngiltere EFL Kupası', 68]];
+
 function idd_path_ok(string $p): bool {
     return (bool)preg_match('~^(?:events\?st=[12]&type=0&version=0|competitions|get_market_config|event/\d{1,10}'
         . '|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[012]&isOnlyCurrentTournament=false|statistics/soccer/recent-matches/\d{1,10}\?matchHistoryType=[01]&isOnlyCurrentTournament=true'
@@ -140,9 +146,31 @@ function idd_compact(string $p, array $d): ?array {
     return null;
 }
 
+/* League and market names. iddaa lists only the leagues that have an open match right now, so a daily copy misses a league
+ * whose matches opened later (V444: a Premier League midweek round had no name and was not offered). An event without a league
+ * name asks for a new list, at most once a minute; names seen once are kept, because a league leaves the list between rounds. */
 function idd_meta(array $cfg, DateTimeImmutable $now, ?callable $fetcher): array {
     $r = idd_get_many(['competitions', 'get_market_config'], $cfg, $now, 86400, 'idd_compact', $fetcher);
-    return [$r['competitions']['data'] ?? [], $r['get_market_config']['data'] ?? []];
+    $dir = cp_cache_dir($cfg);
+    $file = $dir . '/idd-league-names.json';
+    $known = (array)(pp_read($file)['data'] ?? []);
+    $leagues = ($r['competitions']['data'] ?? []) + $known;
+    $open = [];
+    foreach (pp_read($dir . '/idd-' . hash('sha256', 'events?st=1&type=0&version=0') . '.json')['data'] ?? [] as $e) $open[(int)($e['ci'] ?? 0)] = true;
+    unset($open[0]);
+    foreach (array_keys($open) as $id) if (($leagues[(string)$id]['n'] ?? '') === '') {
+        $fresh = idd_get_many(['competitions'], $cfg, $now, 60, 'idd_compact', $fetcher)['competitions']['data'] ?? [];
+        $leagues = $fresh + $leagues;
+        break;
+    }
+    if ($leagues && $leagues != $known) pp_write($file, ['asOf' => $now->format(DATE_ATOM), 'data' => $leagues]);
+    // Our own leagues are known by their iddaa number too: no name, or a name nobody knows yet, never hides them.
+    foreach (IDD_OWN_LEAGUES as $id => [$name, $priority]) {
+        $label = (string)($leagues[(string)$id]['n'] ?? '');
+        if ($label !== '' && (!function_exists('fr_competition') || !function_exists('dc_key') || (fr_competition($label) ?? dc_key($label)) !== null)) continue;
+        $leagues[(string)$id] = ['n' => $name, 'p' => $priority] + ($leagues[(string)$id] ?? ['c' => '', 's' => '1']);
+    }
+    return [$leagues, $r['get_market_config']['data'] ?? []];
 }
 
 function idd_site_league(array $comp): bool {
@@ -158,9 +186,13 @@ function idd_day(array $cfg, string $date, DateTimeImmutable $now, ?callable $fe
     $diff = (int)round(($day->getTimestamp() - $today->getTimestamp()) / 86400);
     if ($diff < 0 || $diff > 7) throw new InvalidArgumentException('Date out of range');
     $p = 'events?st=1&type=0&version=0';
-    $list = idd_get_many([$p], $cfg, $now, 300, 'idd_compact', $fetcher)[$p] ?? null;
+    // The page asks for all days at once: the first request renews the list (at most once a minute), the others read its copy.
+    $lock = @fopen(cp_cache_dir($cfg) . '/idd-day.lock', 'c');
+    for ($i = 0; $lock && $i < 40 && !flock($lock, LOCK_EX | LOCK_NB); $i++) usleep(200000);
+    $list = idd_get_many([$p], $cfg, $now, 60, 'idd_compact', $fetcher)[$p] ?? null;
+    if ($list) [$comps] = idd_meta($cfg, $now, $fetcher);
+    if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
     if (!$list) throw new RuntimeException('iddaa unavailable');
-    [$comps] = idd_meta($cfg, $now, $fetcher);
     $start = $day->getTimestamp(); $end = $day->modify('+1 day')->getTimestamp();
     $matches = [];
     $seen = [];

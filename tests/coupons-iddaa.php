@@ -18,7 +18,8 @@ $tz=new DateTimeZone('Europe/Istanbul');
 foreach($d['matches'] as $m){$loc=(new DateTimeImmutable($m['kickoff']))->setTimezone($tz)->format('Y-m-d');$ok($loc==='2026-12-05','local day '.$m['kickoff']);$ok($m['home']!==''&&$m['away']!=='','team names');$ok(!preg_match('/Özel|Haftalık/u',$m['league']['name']),'no special books');$ok($m['homeId']===null&&$m['prediction']===null,'no BSD ids/model');}
 $ok($d['matches'][0]['siteLeague']&&$d['matches'][0]['league']['name']==='Türkiye Süper Lig','Süper Lig first');
 $ids=array_column($d['matches'],'id');$ok(in_array(3352483,$ids,true)&&in_array(3352735,$ids,true),'Başakşehir–Fenerbahçe and Chelsea–Liverpool listed');
-$n=count($calls);idd_day($cfg,'2026-12-05',$now->modify('+2 minutes'),$fetch);$ok(count($calls)===$n,'bulletin cached for 5 minutes');
+$n=count($calls);idd_day($cfg,'2026-12-05',$now->modify('+30 seconds'),$fetch);$ok(count($calls)===$n,'bulletin cached for a minute');
+idd_day($cfg,'2026-12-05',$now->modify('+2 minutes'),$fetch);$ok(count(array_filter(array_slice($calls,$n),fn($u)=>str_contains($u,'events?')))===1,'bulletin renewed once after a minute (V444)');
 $o=idd_odds($cfg,[3352483,3352735,3353581,3355682],$now,$fetch);
 $ok($o['kind']==='iddaa'&&count($o['events'])===4,'details for 4 matches');
 $names=[];foreach($o['events'] as $e)foreach($e['markets'] as $mk){$names[$mk['name']]=1;$ok(!str_contains($mk['name'],'{'),'placeholders resolved: '.$mk['name']);$ok($mk['mbs']>=1,'mbs');foreach($mk['outcomes'] as $oc)$ok($oc['odds']>1.01&&$oc['name']!=='-','priced outcomes');

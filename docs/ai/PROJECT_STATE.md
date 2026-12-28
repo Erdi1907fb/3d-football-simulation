@@ -1,3 +1,7 @@
+## V444 · Claude
+
+T-629. League names: a league that iddaa opens after the daily list was stored gets its name at once (new list at most once a minute, names seen once are kept, our own leagues are also known by their iddaa number), and England, Spain and Italy are recognised on the server despite the Turkish İ. Films and the engine unchanged.
+
 ## V443 · Claude
 
 T-628. Single-match film: a goalkeeper's glove stays printed for half a second where a shot was saved and the ball springs off it; the scorer is announced on an armband in the club colours that unrolls, pulls tight and rolls up again. Length, cues and boards unchanged.

@@ -239,6 +239,7 @@
     "en": "Belgian Pro League",
     "aliases": [
       "Belçika Pro Lig",
+      "Belçika Pro Lig, Şampiyona Turu",
       "Belçika Ligi",
       "Belçika 1. Lig A",
       "Jupiler Pro League",

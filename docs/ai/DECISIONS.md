@@ -1,3 +1,8 @@
+## V444 · Claude
+
+- iddaa's league list describes the open matches of the moment, not all leagues: an unknown league asks for a new list, a known name is never forgotten.
+- Text folded by PHP may carry a combining dot after "i" (İ); compare league names without it.
+
 ## V443 · Claude
 
 - The glove print stands for a save by the goalkeeper only; a post, a block, a miss or a clearance off the line never shows it.

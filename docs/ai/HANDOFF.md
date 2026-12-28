@@ -1,3 +1,12 @@
+## [2026-12-28] Claude · V444 — Premier Lig Skor Tahmini listesinde yoktu
+
+- **Şikâyet:** 29-30 Aralık Premier Lig maçları tek maç, çoklu maç ve çoklu ligde görünmüyordu. iddaa maçları ve oranları açmıştı.
+- **Sebep 1 (`server/iddaa.php` `idd_meta`):** iddaa'nın lig listesi yalnızca o an açık maçı olan ligleri içerir; biz 24 saatlik kopyayı kullanıyorduk. Liste alındıktan sonra açılan ligin adı boş kalıyor, sayfa ligi tanımıyordu. Artık adı bilinmeyen lig görülünce liste yeniden istenir (en çok dakikada bir), görülen adlar `coupons/idd-league-names.json` içinde kalır. Maç listesi de sayfada en çok bir dakikalıktır; sekiz günün isteği tek yenilemeyi paylaşır (`idd-day.lock`). Bizim liglerimiz ayrıca iddaa numarasıyla tanınır (`IDD_OWN_LEAGUES`): ad boş gelse de değişse de kaybolmaz.
+- **Sebep 2 (`server/forecast-review.php` `fr_competition`):** PHP "İ" harfini "i" + birleşen nokta yapar; İngiltere Premier Lig, İspanya La Liga ve İtalya Serie A sunucuda hiç tanınmıyordu (`sharedFixture` bağlantısı ve stüdyo kaydı eksikti). Düzeldi.
+- **Aynı türden:** Belçika'nın şampiyonluk turu iddaa'da ayrı adla duruyor (`Belçika Pro Lig, Şampiyona Turu`); ilkbaharda kaybolmasın diye `domestic-cups.json` içine eklendi.
+- **Dokunulmadı:** tahmin motoru, `SE_VERSION`, yayımlanmış tahminler, `idl_fold` (motor da kullanıyor), videolar.
+- **Test:** `tests/v444.php`. Canlı veriyle: bir haftadaki bütün site ligleri (18 maç) doğru tahmine bağlandı.
+
 ## [2026-12-28] Claude · V443 — eldiven izi ve pazubant (tek maç)
 
 - **İstek:** Kullanıcı 9 ve 10 numaralı önerilerin örnek videosunu gördü ve onayladı. V442 sitede kurulu değildi; V443 paketi onu da içerir (`--base 431`).

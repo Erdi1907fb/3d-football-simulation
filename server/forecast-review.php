@@ -1034,7 +1034,8 @@ function fr_review(array $cfg,string $comp,array $data,DateTimeImmutable $now,?c
 }
 
 function fr_competition(string $name):?string {
-    $v=trim(idl_fold($name));
+    // PHP lowers İ to i plus a combining dot: without this İngiltere, İspanya and İtalya were never recognised (V444).
+    $v=trim(str_replace("i\u{0307}",'i',idl_fold($name)));
     $labels=['gr.1'=>'yunanistan super lig(?:i)?|greek super league(?: 1)?|super league greece','ucl'=>'uefa sampiyonlar ligi|uefa champions league','uel'=>'uefa avrupa ligi|uefa europa league',
         'uecl'=>'uefa (?:avrupa )?konferans ligi|uefa (?:europa )?conference league','tr.1'=>'(?:turkiye |trendyol )?super lig',
         'en.1'=>'(?:ingiltere )?premier lig(?:ue|e)?','es.1'=>'(?:ispanya )?la ?liga',
