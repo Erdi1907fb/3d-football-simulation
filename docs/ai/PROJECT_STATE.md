@@ -1,3 +1,7 @@
+## V441 · Claude
+
+T-621…T-624. 11v11 films: `assets/team-shape.js` places everybody without a part as a team after the attack is decided; the referee runs in the openings too; new body, kit and movement layers (`people-motion`, `player-acts`, `mocap-people`, `kit-tailor`, `bench-life`). New forecasts (`expanded-v3`) carry own goals, goal-line clearances, empty-net goals and open-goal misses at measured frequencies. No pass to an offside player in summaries. Result tables of en.1, es.1 and de.1 use the league's colours. A fixture named differently by iddaa and the match list is found by club identity.
+
 ## V440 · Claude
 
 T-620. Half-time and full-time changes run smoothly: the 11v11 result table leaves completely with its break, the single film's pitch settles and rises instead of switching in one frame. In 11v11 films and summaries the home crowd boos an away goal (`varBoo`) until the celebration ends.

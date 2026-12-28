@@ -143,6 +143,9 @@ def load_amc(asf, amcs):
     return out, 1 / 120
 
 
+BALL = .68
+
+
 def _collect(src, mirror_side=False):
     Pn, dt = src
     F = len(Pn['Hips'])
@@ -181,6 +184,10 @@ def _collect(src, mirror_side=False):
         def pitch_of(a, t):
             d = t - a; return np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2]))
         out['lpitch'] = pitch_of(L['la'], L['lt']); out['rpitch'] = pitch_of(L['ra'], L['rt'])
+        # V441: the ball of the foot (two thirds of the way from ankle to toe tip), the point a walking person really stands on
+        for n in ('l', 'r'):
+            b = L[n + 'a'] + BALL * (L[n + 't'] - L[n + 'a'])
+            out[n + 'bx'], out[n + 'by'], out[n + 'bz'] = b[:, 0], b[:, 1], b[:, 2]
         hl = local(Pn['Hips'], ground); out['bob'] = hl[:, 1] - hipH; out['sway'] = hl[:, 0] * S
         pel = local(Pn['LeftHip'], ground) - local(Pn['RightHip'], ground)
         out['pyaw'] = np.arctan2(-pel[:, 2], pel[:, 0]) * S; out['proll'] = np.arctan2(pel[:, 1], pel[:, 0]) * S
@@ -218,11 +225,16 @@ def extract(srcs, mirror_side=False):
         med[n + 'z'] = (med[n + 'z'] - np.mean(med[n + 'z'])) / max(1e-6, half) if abs(move[1]) >= abs(move[0]) else (med[n + 'z'] - np.mean(med[n + 'z'])) / hipH
         med[n + 'x'] = (med[n + 'x'] - np.mean(med[n + 'x'])) / (max(1e-6, half) if abs(move[0]) > abs(move[1]) else hipH)
         med[n + 'y'] = (med[n + 'y'] - np.min(med[n + 'y'])) / hipH
+    # V441: where the foot works relative to the hips (metres; the standing person has the ball .085 m in front of the hip joint)
+    along = abs(move[1]) >= abs(move[0]); foot = {'z': round(float((np.mean(med['lbz']) + np.mean(med['rbz'])) / 2), 4), 'x': round(float((np.mean(med['lbx']) - np.mean(med['rbx'])) / 2), 4)}
+    for n in ('lb', 'rb'):
+        med[n + 'z'] = (med[n + 'z'] - np.mean(med[n + 'z'])) / (max(1e-6, half) if along else hipH); med[n + 'x'] = (med[n + 'x'] - np.mean(med[n + 'x'])) / (hipH if along else max(1e-6, half))
+        med[n + 'y'] = (med[n + 'y'] - np.min(med[n + 'y'])) / hipH
     med['bob'] = (med['bob'] - np.mean(med['bob'])) / hipH; med['sway'] = (med['sway'] - np.mean(med['sway'])) / hipH
     for k2 in ('pyaw', 'proll', 'tyaw', 'tilt'): med[k2] = med[k2] - np.mean(med[k2])
     dur = float(np.median(durs))
     return {'cycles': len(cyc), 'speed': round(speed, 3), 'stride': round(stride, 3), 'hipHeight': round(hipH, 3), 'cycleSeconds': round(dur, 3),
-            'direction': [round(float(move[0]) * (-1 if mirror else 1), 2), round(float(move[1]), 2)], 'mirrored': bool(mirror),
+            'ball': foot, 'direction': [round(float(move[0]) * (-1 if mirror else 1), 2), round(float(move[1]), 2)], 'mirrored': bool(mirror),
             'curves': {k2: [round(float(x), 4) for x in v] for k2, v in med.items()}}
 
 

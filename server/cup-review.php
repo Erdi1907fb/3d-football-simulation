@@ -539,7 +539,7 @@ function dc_repair_round413(array &$state,array $cfg,DateTimeImmutable $now,?cal
             catch(Throwable $e){$doc=null;}
             $ev=$doc['data']??[];
             if(empty($doc['stale']) && ($ev['i']??0)===$event && ($ev['d']??0)===$kick
-                && idl_team_same($ev['hn'],$p['home']['name']) && idl_team_same($ev['an'],$p['away']['name'])){
+                && idl_same_meeting($ev['hn'],$ev['an'],$p['home']['name'],$p['away']['name'])){
                 $mk=iq_market($ev);
                 $odds=$mk['odds']??$mk['fitOdds']??[];
                 if(pp_market_valid($odds)){

@@ -109,18 +109,64 @@ const hash=(seed,index)=>(Math.imul((seed>>>0)^0x9e3779b9,2654435761)+Math.imul(
 function choose(n,mode){const r=n%100,m=n>>>7;if(mode==='small')return SMALL[m%SMALL.length];if(mode==='big')return r<55?KNEE[m%KNEE.length]:r<80?SLIDES[m%SLIDES.length]:JUMPS[m%JUMPS.length];return r<28?KNEE[m%KNEE.length]:r<40?SLIDES[m%SLIDES.length]:OTHERS[m%OTHERS.length];}
 function pick(seed,index=0,exclude=null,mode='goal'){const n=hash(seed,index);let c=choose(n,mode);if(exclude&&c.id===exclude)c=choose(n+977,mode);return{style:c.style,id:c.id,variant:(n>>>8)%6,team:TEAM[(n>>>4)%TEAM.length],soloSeconds:c.arrival==='none'?3.0:3.6,name:c};}
 function get(style){return typeof style==='string'&&style.startsWith('pack:')?BY_ID.get(style.slice(5))||null:null;}
+/* V441 the moves above are arms, head and trunk; the body under them comes from people (assets/people-motion.js): a recorded stance that
+   shifts its weight and breathes, knees that carry the beat, jumps with a crouch, a flight and a landing. Moves that bring their own legs
+   (kneeling, sitting, landing wide, spinning, captured clips) stay as they are. */
+const People=()=>{const P=globalThis.Next90People;return P?.ready?.()?P:null;};
+const OWN_LEGS=new Set(['siuLand','meditate','jumpSpin','clipExtreme','clipNormal','mocapKneesSky','mocapArmsSky','mocapSpinLeap','kneeFist','kneePoint','pray','samba']);
+/* recordings that already are the whole gesture */
+const WHOLE={skyPoint:'up',coolArms:'folded',meChest:'chest',clipNormal:'joy',clipExtreme:'wild'};
+const BASE={armsWide:'open',flex:'proud',salute:'behind',superman:'proud',robot:'calm',meditate:'calm',calma:'calm',disbelief:'low'};
+/* metres: beat of the knees (below zero) or height of real jumps */
+const BEAT={fistPump:-.045,doublePump:-.05,wave:-.03,boxing:-.04,shimmy:-.03,disco:-.05,conductor:-.035,clap:-.02,skyPointOne:-.02,fingerGuns:-.02,crossArmsSky:.16};
+const FISTS=new Set(['fistPump','doublePump','flex','boxing','kneeFist','shimmy','samba','robot','clipExtreme']),hand=(a,v)=>{if(a.root?.userData)a.root.userData.grip=v;};
+const beatOf=(P,move,t)=>{const b=BEAT[move]||0;return b>0?P.jumping(t,b):b<0?P.pulse(t,-b,move==='boxing'||move==='shimmy'?.42:.56):0;};
+function alive(a,move,t,v,age){const P=People();if(!P||OWN_LEGS.has(move)&&!WHOLE[move])return false;const w=Math.min(1,Math.max(0,age/.28)),clock=t+a.index*1.7;hand(a,FISTS.has(move)?.95:.05);if(WHOLE[move]){P.stand(a,WHOLE[move],clock,w,{mirrored:!!(v%2)});return true;}a.body.position.y=0;P.living(a,BASE[move]||(v%2?'calm':'joy'),clock,{mirrored:!!(v%2),trunk:.8,y:beatOf(P,move,t),w});return true;}
+/* arms of somebody running for joy, by the step of his own legs */
+const RUNNING=['runUp','runPlane','runPunch','runWild','runOpen','runJoy','runArm'],MATES=['runJoy','runUp',null,'runOpen','runPunch','runArm','runWild'];
+const RUN_AS={armsWide:'runPlane',airplane:'runPlane',superman:'runPlane',skyPoint:'runUp',crossArmsSky:'runUp',skyPointOne:'runArm',fistPump:'runPunch',doublePump:'runPunch',kneeFist:'runPunch',wave:'runArm',conductor:'runWild',clipExtreme:'runWild',clipNormal:'runJoy',mocapArmsSky:'runUp',mocapSpinLeap:'runWild'};
+function running(a,p,name,age){const P=People(),m=a.root?.userData?.athleteMotion;if(!P||!name||!m||m.source!=='mocap'||!(p.speed>.4))return false;const w=smooth((age-.12)/.5)*smooth((p.speed*1.5-1.6)/1.6);return w<.01||P.upper(a,name,m.u,w,{trunk:.35});}
 // Scorer: called by scene.js after the legacy style block.
 function apply(a,p,state){const c=get(p.celebrationStyle);if(!c||!a?.arms||!a.legs)return false;const stage=p.celebrationStage,age=p.celebrationTime||0,v=p.celebrationVariant||0;
- if(stage==='run'){const arr=ARRIVALS[c.arrival],slide=(p.celebrationSlideEnd||0)-1.8;if(arr&&['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)&&age>slide&&age<slide+2.6){arr(a,age-slide);slideMark(a,p,age-slide,c);return true;}if(age>.35){const run=[(x,y)=>both(x,-2.6+S(y*7)*.25,.35,-.3),(x,y)=>both(x,-.15,1.4,-.1),(x,y)=>{arm(x,0,-1.6+S(y*9)*.6,.2,-1.3);arm(x,1,-1.6+S(y*9+PI)*.6,.2,-1.3);},(x,y)=>both(x,-1.9,.9+S(y*6)*.2,-.6),(x,y)=>{arm(x,0,-2.7,.25,-.1);arm(x,1,-.6+S(y*8)*.5,.6,-1.0);},(x,y)=>{arm(x,1,-2.7,.25,-.1);arm(x,0,-.6+S(y*8)*.5,.6,-1.0);}][(v+c.index)%6];run(a,age);a.head.rotation.x=-.12;}if(c.arrival==='none'&&age>.6){const m=MOVES[c.move];if(m&&!['meditate','robot','boxing','samba','shimmy','disco','jumpSpin'].includes(c.move)){m(a,age,v);a.waist.position.y=Math.min(a.waist.position.y,Next90BP.waist(.923));return true;}}return false;}
+ if(stage==='run'){const arr=ARRIVALS[c.arrival],slide=(p.celebrationSlideEnd||0)-(p.celebrationSlideLead??1.8);if(arr&&['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)&&age>slide&&age<slide+2.6){arr(a,age-slide);slideMark(a,p,age-slide,c);return true;}if(People()){const slide=['kneeSlide','bellySlide','sideSlide'].includes(c.arrival);if(slide||!running(a,p,RUN_AS[c.move]||RUNNING[(v+c.index)%RUNNING.length],age-.1))running(a,p,RUNNING[(v+c.index)%RUNNING.length],age-.1);return true;}if(age>.35){const run=[(x,y)=>both(x,-2.6+S(y*7)*.25,.35,-.3),(x,y)=>both(x,-.15,1.4,-.1),(x,y)=>{arm(x,0,-1.6+S(y*9)*.6,.2,-1.3);arm(x,1,-1.6+S(y*9+PI)*.6,.2,-1.3);},(x,y)=>both(x,-1.9,.9+S(y*6)*.2,-.6),(x,y)=>{arm(x,0,-2.7,.25,-.1);arm(x,1,-.6+S(y*8)*.5,.6,-1.0);},(x,y)=>{arm(x,1,-2.7,.25,-.1);arm(x,0,-.6+S(y*8)*.5,.6,-1.0);}][(v+c.index)%6];run(a,age);a.head.rotation.x=-.12;}if(c.arrival==='none'&&age>.6){const m=MOVES[c.move];if(m&&!['meditate','robot','boxing','samba','shimmy','disco','jumpSpin'].includes(c.move)){m(a,age,v);a.waist.position.y=Math.min(a.waist.position.y,Next90BP.waist(.923));return true;}}return false;}
  if(stage!=='solo'&&stage!=='group')return false;
- const t=stage==='solo'?Math.max(0,age-(p.celebrationSoloStart||0)):(state?.celebration?.groupAge||age),arr=ARRIVALS[c.arrival];let busy=0;
+ const t=stage==='solo'?Math.max(0,age-(p.celebrationSoloStart||0)):(state?.celebration?.groupAge||age),arr=ARRIVALS[c.arrival],lead=['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)&&stage==='solo'&&p.celebrationSlideLead||0;let busy=0;
+ if(lead&&t+lead<2.4){arr(a,t+lead);slideMark(a,p,t+lead,c);busy=1;}/* V441: he is still sliding when he reaches the spot, and gets up afterwards */
  if(arr&&stage==='solo'&&['jumpTurn','leap'].includes(c.arrival))busy=arr(a,t);
  else if(arr&&stage==='solo'&&!p.celebrationSlideEnd&&['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)&&t<2.4){arr(a,t);busy=1;const h=p.heading||0,d=1.0*smooth(t/1.15);if(a.root){a.root.position.x+=Math.sin(h)*d;a.root.position.z+=Math.cos(h)*d;}slideMark(a,p,t,c);}else if(stage==='solo'&&!p.celebrationSlideEnd&&['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)){const h=p.heading||0;if(a.root){a.root.position.x+=Math.sin(h)*1.0;a.root.position.z+=Math.cos(h)*1.0;}}
- if(!busy){const m=MOVES[c.move];if(m)m(a,Math.max(0,t-(['jumpTurn','leap'].includes(c.arrival)?1.1:!p.celebrationSlideEnd&&['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)?2.4:0)),v);}
- if(c.arrival==='kneelDown'||KNEEL_MOVES.has(c.move)&&c.arrival!=='oneKnee')kneel(a,smooth(t/.5));else if(c.arrival==='oneKnee')kneel(a,smooth(t/.5),true);
+ const since=Math.max(0,t-(lead?2.4-lead:['jumpTurn','leap'].includes(c.arrival)?1.1:!p.celebrationSlideEnd&&['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)?2.4:0)),down=c.arrival==='kneelDown'||c.arrival==='oneKnee'||KNEEL_MOVES.has(c.move);if(!busy){const m=MOVES[c.move];if(m){m(a,since,v);if(!down)alive(a,c.move,since,v,stage==='solo'?since:9);}}
+ const stay=stage==='group'&&p.groupKind?1-smooth((state?.celebration?.beat||0)/.45):1;/* he gets up when the others come */if(stay>.001){if(c.arrival==='kneelDown'||KNEEL_MOVES.has(c.move)&&c.arrival!=='oneKnee')kneel(a,smooth(t/.5)*stay);else if(c.arrival==='oneKnee')kneel(a,smooth(t/.5)*stay,true);}
+ if(stage==='group'&&p.groupKind)together(a,p,state);
  return true;}
+/* V441 the group: one beat for everybody. tight = arms around each other (the arms are laid on the shoulders by People.embrace once all
+   bodies stand), open = around the scorer, each with the gesture of the routine on a living body. */
+const JUMPING=new Set(['jumpTogether','pileOn','armsLinked','liftScorer','slideTogether']);
+function together(a,p,state,routine=p.teamRoutine||state?.chance?.celebrationTeamRoutine||'jumpTogether'){const P=People();if(!P||!p.groupKind)return false;const v=state?.celebration?.beat??0,i=a.index||0,near=p.groupNear??1,clock=v+i*1.31,M=globalThis.SekmeFootballAnimation;
+ if((p.speed||0)>.12&&!p.goalScorer&&near<.999){/* coming in: the step of his own legs, arms already open */const m=a.root?.userData?.athleteMotion;if(m?.source==='mocap')P.upper(a,p.groupKind==='tight'?'runOpen':'runJoy',m.u,.8*(1-near),{trunk:.5});if(near<.02)return true;}
+ if(p.groupKind==='tight'){const seat=p.groupSeat,side=seat===0||seat===4,k=seat===0?1:0,ease=p.goalScorer?smooth(v/.5):near,was=ease<.999?M?.begin(a,'group'):null,jumps=JUMPING.has(routine),beat=Math.max(0,v-.55);reset(a);both(a,-.35,.32,-.55);hand(a,.16);
+  if(p.goalScorer)a.head.rotation.x=-.10+S(v*3)*.05;else{a.head.rotation.y=(seat===0||seat===1?-1:seat===2?0:1)*.22;bend(a,jumps?.05:.13);}
+  if(side&&(jumps||i%2))arm(a,k,-2.35+S(beat*2*PI/.98)*.28,.18,-.75-S(beat*2*PI/.98)*.35);if(seat===2&&i%2)arm(a,0,-2.6,.2,-.35);
+  P.living(a,p.goalScorer?'joy':side?'calm':'joy',clock,{mirrored:!!(i%2),trunk:.6,sway:.6,y:jumps?P.jumping(Math.max(0,v-.55+(i%5)*.018),seat===2?.24:p.goalScorer?.15:.13+.02*(i%3))*smooth((v-.45)/.2):P.pulse(v+i*.05,.03,.9)});if(was)M.blend(was,ease);return true;}
+ if(p.goalScorer){/* wide arms would lie across the faces of the others */const w=smooth(v/.4),was=w<.999?M?.begin(a,'group'):null;reset(a);both(a,-1.75+S(v*8)*.22,.30,-1.15-S(v*8)*.2);a.head.rotation.x=-.14;hand(a,.9);P.living(a,'joy',clock,{trunk:.8,y:P.jumping(v,.10)*smooth((v-.2)/.2)});if(was)M.blend(was,w);return true;}
+ hand(a,['fistBump','danceLine'].includes(routine)?.9:.06);const was=near<.999?M?.begin(a,'group'):null,beat=v+i*.09,k=i%2;reset(a);let base=i%2?'calm':'joy',y=0;
+ switch(routine){
+  case'pointAtScorer':arm(a,k,-1.45+S(beat*7)*.07,-.05,-.08);arm(a,1-k,-.25,.18,-.5);y=P.pulse(beat,.02,.7);break;
+  case'bowToScorer':{const b=smooth((S(beat*2.2)+.35)/1.35);both(a,-1.25-.9*b,.12,-.2);bend(a,.72*b);base='calm';break;}
+  case'clapCircle':{const c=S(beat*2*PI*2.1);both(a,-1.02,-.13-.10*c,-1.18);y=P.pulse(beat,.018,.95);break;}
+  case'fistBump':arm(a,k,-1.5+S(beat*9)*.32,.12,-1.2-S(beat*9)*.3);arm(a,1-k,-.45,.2,-1.1);y=P.pulse(beat,.04,.7);break;
+  case'skyTogether':P.stand(a,'up',clock,1,{mirrored:!!k});if(was)M.blend(was,near);return true;
+  case'waveCrowd':arm(a,k,-2.55,.30+S(beat*7)*.30,-.30);arm(a,1-k,-.2,.12,-.35);break;
+  case'danceLine':both(a,-.75+S(beat*6)*.25,.35,-1.35);a.waist.rotation.y=S(beat*6)*.16;y=P.pulse(beat,.05,.52);break;
+  case'highFive':arm(a,k,-2.5,.22,-.35);arm(a,1-k,-.4,.2,-.8);y=P.jumping(beat,.12);break;
+  default:P.stand(a,i%3?'joy':'wild',clock,1,{mirrored:!!k});if(was)M.blend(was,near);return true;}
+ P.living(a,base,clock,{mirrored:!!k,trunk:.7,y});if(was)M.blend(was,near);return true;}
+/* arms, head and trunk back to a neutral start: what the run left behind must not add up */
+function reset(a){a.body.rotation.set(0,0,0);a.body.position.set(0,0,0);a.waist.rotation.set(0,0,0);a.head.rotation.set(0,0,0);}
+/* the others while the scorer has his moment: they come running and wait for him */
+function mate(a,p,state){const P=People();if(!P||p.goalScorer)return false;const age=p.celebrationTime||0,i=a.index||0,v=p.speed||0;if(p.groupKind)return false;running(a,p,MATES[(i+(p.celebrationVariant||0))%MATES.length],age-.35-.06*(i%4));
+ const w=1-smooth((v*1.5-.2)/.9);if(w>.01&&age>.3){const M=globalThis.SekmeFootballAnimation,was=w<.999?M?.begin(a,'mate'):null,t=age+i*1.9,k=i%4;if(k===0)P.stand(a,'joy',t,1,{mirrored:!!(i%2)});else if(k===1){reset(a);const c=S(t*13);both(a,-1.02,-.13-.10*c,-1.18);P.living(a,'calm',t,{y:P.pulse(t,.02,.9)});}else if(k===2)P.stand(a,'up',t,1);else{reset(a);arm(a,i%2,-1.7+S(t*9)*.3,.1,-1.2);arm(a,1-i%2,-.4,.2,-1.0);P.living(a,'joy',t,{y:P.pulse(t,.04,.66)});}if(was)M.blend(was,w);}return true;}
 // Team-mates: one routine shared by the group, with per-player phase offsets.
-function team(a,p,state,routine){if(!a?.arms||!a.legs)return false;const t=(state?.celebration?.groupAge??p.celebrationTime??0)+(a.index||0)*.07,i=a.index||0,beat=S(t*8+i*.3);
+function team(a,p,state,routine){if(!a?.arms||!a.legs)return false;if(p.groupKind&&together(a,p,state,routine))return true;const t=(state?.celebration?.groupAge??p.celebrationTime??0)+(a.index||0)*.07,i=a.index||0,beat=S(t*8+i*.3);
  switch(routine){
   case'huddle':both(a,-.9,-.35,-.9);bend(a,.42);a.legs.forEach(l=>l.knee.rotation.x+=.12);a.body.position.y=Math.max(0,beat)*.05;break;
   case'pileOn':both(a,-1.3,-.2,-.5);kneel(a,i%3===0?.6:0);bend(a,.62+S(t*3+i)*.08);a.legs.forEach(l=>l.knee.rotation.x+=.18);break;
@@ -160,5 +206,5 @@ function gesture(a,p){if(!a?.arms||!a.legs)return false;const t=p.gestureTime||0
  case'wall':{const j=Math.max(0,p.wallJump||0),tuck=Math.min(1,j/.3);a.body.rotation.set(0,0,0);a.body.position.y=j;a.waist.rotation.set(0,0,0);a.waist.position.y=Next90BP.waist(.923-.03*tuck);a.head.rotation.set(-.04-.08*tuck,0,0);a.legs.forEach((l,k)=>{l.hip.rotation.set(-.05*tuck,0,(k?1:-1)*.025);l.knee.rotation.set(.08+.32*tuck,0,0);l.boot.rotation.set(-.03-.2*tuck,0,0);});a.arms.forEach((m,k)=>{m.shoulder.rotation.set(-.38-.12*tuck,0,(k?1:-1)*-.2);m.elbow.rotation.set(-1.42,0,0);});break;}
  case'sad':{const C=globalThis.SekmeFootballClips;if(C?.apply)C.apply(a,'sad',Math.min(t,2.4),1,{});else{a.body.rotation.x=.25;both(a,-2.4,-.3,-1.9);}break;}
  default:return false;}return true;}
-return{list:LIST,small:SMALL,useTrails,gesture,teamRoutines:TEAM,moves:Object.keys(MOVES),arrivals:Object.keys(ARRIVALS),pick,get,apply,team,version:'celebration-pack-v109'};
+return{mate,together,list:LIST,small:SMALL,useTrails,gesture,teamRoutines:TEAM,moves:Object.keys(MOVES),arrivals:Object.keys(ARRIVALS),pick,get,apply,team,version:'celebration-pack-v109'};
 });

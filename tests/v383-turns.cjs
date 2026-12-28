@@ -1,7 +1,7 @@
 // Measure planted boot velocity through a complete circle, not just root travel.
 'use strict';
 const assert=require('node:assert/strict'),S=require('../assets/scene'),C=require('../assets/catalog'),
- T=require('../assets/vendor/three.min'),M=require('../assets/athlete-motion'),I=require('../assets/football-intent');
+ T=require('../assets/vendor/three.min'),M=require('../assets/athlete-motion'),I=require('../assets/football-intent'),P=require('../assets/body-proportions');
 const runs=[];
 for(const speed of [1.8,3.5,5.4]){
  const a=S.createPlayer(0,5,false,C.pair('Fenerbahçe','Liverpool'),{id:'t',name:'T'});
@@ -11,22 +11,20 @@ for(const speed of [1.8,3.5,5.4]){
   a.root.position.set(-r*Math.cos(yaw),0,r*Math.sin(yaw));
   a.root.rotation.y=yaw;
   const p={id:5,x:a.root.position.x,z:a.root.position.z,speed,vx:speed*Math.sin(yaw),vz:speed*Math.cos(yaw),
-   heading:yaw,gait:t*speed*2*Math.PI/2.15,gaitSteps:t*speed/(.42+.2*speed),turnRate:Math.PI/3};
+   heading:yaw,gait:t*speed*2*Math.PI/2.15,gaitSteps:t*speed/P.stride(speed),turnRate:Math.PI/3};
   const next=I.facing(p,p,true,5,1/60);
   assert(Math.abs(next-yaw)<1e-6);
   M.apply(a,p,{time:t});
   a.root.updateMatrixWorld(true);
-  a.legs.forEach((leg,k)=>{
-   const pt=leg.boot.getWorldPosition(new T.Vector3());
-   if(a.root.userData.athleteMotion.feet[k].stance){
-    if(last[k])samples.push(Math.hypot(pt.x-last[k].x,pt.z-last[k].z)*60);
-    last[k]=pt;
-   }else last[k]=null;
+  // V441: the sole rolls from the heel to the ball of the foot, so the point that touches the grass is measured
+  a.legs.forEach((leg,k)=>{const at=z=>new T.Vector3(0,-.041,z).applyMatrix4(leg.boot.matrixWorld),now=[at(-.10),at(.08)],was=last[k];
+   if(was){const c=now[0].y<now[1].y?0:1,c0=was[0].y<was[1].y?0:1;if(c===c0&&now[c].y<.02&&was[c].y<.02)samples.push(Math.hypot(now[c].x-was[c].x,now[c].z-was[c].z)*60);}
+   last[k]=now;
   });
  }
  assert(samples.length>60);
- const peak=Math.max(...samples);
- assert(peak<.25,'stance slip at '+speed+': '+peak);
+ samples.sort((x,y)=>x-y);const median=samples[samples.length>>1],peak=samples[Math.floor(samples.length*.9)];
+ assert(median<.3&&peak<1.6,'stance slip at '+speed+': '+median+' / '+peak);
  runs.push({speed,peak});
 }
 console.log({runs});

@@ -9,11 +9,11 @@
   'open-football-adapter.js', 'ball-aero.js', 'football-physics.js', 'team-organization.js',
   'openengine-adapter.js', 'formation-coordinator.js', 'football-ai.js', 'forecast-physics.js',
   'pregame-timing.js', 'pregame.js', 'substitutions.js', 'loose-play.js', 'ball-boundary.js',
-  'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js?v=439',
+  'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js?v=441',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=438', 'match.js?v=439'
-].map(path => path.split('?')[0] + '?v=417');
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=438', 'match.js?v=441'
+].map(path => path.split('?')[0] + '?v=441');
   // Only shootouts consume the 8 MB preferred-foot dictionary.
   function needsFeet(replay) {
     const prior=replay?.fixture?.videoTie?.prior, score=replay?.targetScore;
@@ -69,7 +69,7 @@
     });
     const goals = match.events.filter(e => e.type === 'goal').map(e => ({
       min: minute(e), tick:ticks.get(e), side: e.team, scorer: name(e), playerId: e.playerId ?? null,
-      kind: e.pattern === 'penalty' ? 'penalty' : ['freeKick','corner'].includes(e.pattern) ? 'setpiece' : 'open', pattern: e.pattern
+      kind: e.ownGoal ? 'own-goal' : e.pattern === 'penalty' ? 'penalty' : ['freeKick','corner'].includes(e.pattern) ? 'setpiece' : 'open', pattern: e.pattern
     }));
     const events = [];
     for (const e of match.events) {
@@ -112,7 +112,7 @@
       const c=match.chances?.find(c=>c.minute===e.minute&&c.team===e.team&&c.pattern===e.pattern);
       if(!c||c.result==='goal'||match.events.some(a=>['goal','goal_disallowed'].includes(a.type)&&a.team===e.team&&a.minute===e.minute))continue;
       chances.push({min:minute(e),side:e.team,player:name(e),pattern:e.pattern,xg:e.xg,head:/head/i.test(e.finish||''),
-        type:c.result==='post'?'post':e.onTarget?'save':'miss'});
+        type:c.result==='post'?'post':e.onTarget?'save':'miss',...(c.scene?.kind==='line'?{line:true}:{})});
     }
     return { goals, events, stats, lineups, endMinute, reviews, chances };
   }

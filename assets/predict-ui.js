@@ -421,37 +421,57 @@
 
   function findReplayFixture(fixtures, match) {
     const cat = window.SekmeCatalog, clubs = window.Next90ClubMatch;
-    const same = (a,b) => {
+    // true: the same club, false: two different clubs, null: the site does not know one of the spellings.
+    const compare = (a,b) => {
       if (clubs.fold(a) === clubs.fold(b)) return true;
       const left = clubs.resolve(cat,a), right = clubs.resolve(cat,b);
-      return Boolean(left && right && left.id === right.id);
+      return left && right ? left.id === right.id : null;
     };
-    const hits = fixtures.filter(fixture => fixture.competitionId === competitionId(match) &&
-      Math.abs(Date.parse(fixture.kickoff) - Date.parse(match.kickoff)) <= 2 * 3600000 &&
-      same(match.home,fixture.home.name) && same(match.away,fixture.away.name));
-    return hits.length === 1 ? hits[0] : null;
+    const within = minutes => fixtures.filter(fixture => fixture.competitionId === competitionId(match) &&
+      Math.abs(Date.parse(fixture.kickoff) - Date.parse(match.kickoff)) <= minutes * 60000)
+      .map(fixture => ({ fixture, home:compare(match.home,fixture.home.name), away:compare(match.away,fixture.away.name) }));
+    const exact = within(120).filter(x => x.home && x.away);
+    if (exact.length) return exact.length === 1 ? exact[0].fixture : null;
+    // A club plays one match at a time: with the same kick-off, one shared club names the fixture.
+    const meeting = within(15).filter(x => x.home !== false && x.away !== false && (x.home || x.away));
+    return meeting.length === 1 ? meeting[0].fixture : null;
+  }
+  // Failures that another attempt cannot change.
+  const FINAL_FAILURES = ['replay-simulation','score-mismatch','fixture-early','fixture-closed','no-fixture'];
+  const awaitsReplay = p => requiresReplay(p.match) && !p.replaySynced && !p.replayUnavailable;
+  function replayReason(p) {
+    if (p.replayFailure === 'fixture-early') return tr('tahmini henüz açılmadı', 'its forecast is not open yet');
+    if (p.replayFailure === 'fixture-closed') return tr('maç başladı', 'the match has started');
+    if (['replay-worker','replay-simulation','score-mismatch'].includes(p.replayFailure)) return tr('bu cihazda hazırlanamadı', 'this device could not prepare it');
+    return tr('site şu an yanıt vermedi, biraz sonra tekrar dene', 'the site did not answer, try again shortly');
   }
 
   async function syncReplayPredictions(predictions, odds, override=null) {
     if (!predictions.some(p => requiresReplay(p.match) || p.match.stats?.forecast?.id)) return predictions;
     let bulletin, preparation = Promise.resolve();
+    const patience = performance.now() + 90000;
     async function resolveReplay(match) {
       const forecast = match.stats?.forecast;
       if (!competitionId(match)) return publishedReplay(forecast.id);
       const linked = match.stats?.sharedFixture || (forecast?.id ? {id:forecast.id,ready:true} : null);
       if (!linked) bulletin ??= replayRequest('bulletin').then(data => data.matches || []).catch(() => []);
-      const row = linked || findReplayFixture(await bulletin,match);
-      if (!row) throw Error('shared-fixture');
+      const fixtures = linked ? null : await bulletin, row = linked || findReplayFixture(fixtures,match);
+      if (!row) throw Error(fixtures.length ? 'no-fixture' : 'shared-fixture');
       if (row.ready || row.predictionAvailable) {
         try { return await publishedReplay(row.id,true); } catch {}
       }
       const job = preparation.then(async () => {
-        for (const pause of [0, 600, 1400, 2800, 4800]) {
+        const pauses = [0, 600, 1400, 2800, 4800];
+        for (let turn = 0; ; turn++) {
+          const pause = pauses[turn] ?? 5000;
           if (pause) await new Promise(resolve => setTimeout(resolve,pause));
-          const {replay} = await replayRequest('prepare&shared=1&id=' + encodeURIComponent(row.id), 'POST').catch(() => ({}));
+          const {replay, reason} = await replayRequest('prepare&shared=1&id=' + encodeURIComponent(row.id), 'POST').catch(() => ({}));
           if (replay?.sharedRevision) return replay;
+          if (['early','closed'].includes(reason)) throw Error('fixture-' + reason);
+          // The site's own minute update is running: wait for it instead of giving the match up.
+          if (turn >= pauses.length - 1 && (reason !== 'busy' || performance.now() > patience)) throw Error('shared-replay');
+          if (reason === 'busy' && turn) status(tr('Site bu maçı güncelliyor, bitmesi bekleniyor…', 'The site is updating this match, waiting for it…'));
         }
-        throw Error('shared-replay');
       });
       preparation = job.catch(() => {});
       return publishedReplay(row.id,true,await job);
@@ -462,7 +482,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=439');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=441');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -569,26 +589,34 @@
       const prices = odds.events || {};
       const forecasts = ms.map(m => P.predict({ ...m, stats:stats[String(m.id)] || null }, prices[String(m.id)], requiresReplay({...m,stats:stats[String(m.id)]}) ? null : undefined));
       status(tr('11-11 maç olayları eşleştiriliyor…', 'Matching the 11v11 replay events…'));
-      const synced = await syncReplayPredictions(forecasts,prices);
+      let synced = await syncReplayPredictions(forecasts,prices);
+      // V441: one slow answer must not cost the film.
+      const late = synced.flatMap((p,i) => awaitsReplay(p) && !FINAL_FAILURES.includes(p.replayFailure) ? [i] : []);
+      if (late.length) {
+        status(tr('Geciken maç yeniden deneniyor…', 'Trying the late match again…'));
+        await new Promise(resolve => setTimeout(resolve,1500));
+        const second = await syncReplayPredictions(late.map(i => forecasts[i]),prices);
+        late.forEach((i,k) => { synced[i] = second[k]; });
+      }
+      // The 11v11 calendar has no such match, so no published score can disagree with the page's own 90 minutes.
+      synced = synced.map((p,i) => p.replayFailure === 'no-fixture'
+        ? { ...P.predict({ ...ms[i], stats:stats[String(ms[i].id)] || null }, prices[String(ms[i].id)]), replayUnavailable:true } : p);
       if (selectionMode === 'mixed' && selection.join(',') !== orderedMatches(picked).map(m => m.id).join(',')) {
         status(tr('Maç seçimi değişti. Tahminleri yeniden hazırla.', 'Match selection changed. Analyse again.'));
         return;
       }
-      const awaiting = synced.filter(p => requiresReplay(p.match) && !p.replaySynced);
-      if (awaiting.length) {
+      // A match that cannot be prepared is named and left out; the others still make the film.
+      const awaiting = synced.filter(awaitsReplay);
+      const names = awaiting.map(p => p.match.home + ' – ' + p.match.away + ' (' + replayReason(p) + ')').join(' · ');
+      if (awaiting.length === synced.length) {
         preds = [];
         renderPreds();
         prepareVideo();
-        const names = awaiting.map(({match}) => match.home + ' – ' + match.away).join(' · ');
-        const failedInBrowser = awaiting.some(p => ['replay-worker','replay-simulation'].includes(p.replayFailure));
-        const message = failedInBrowser
-          ? tr('Ortak 11-11 kaydı alındı, video bu cihazda hazırlanamadı. ', 'The shared 11v11 replay loaded, but this device could not prepare the video. ')
-          : tr('Ortak 11-11 kaydı alınamadı. ', 'Could not load the shared 11v11 replay. ');
-        status(message + names);
+        status(tr('Hazırlanamadı: ', 'Could not prepare: ') + names);
         return;
       }
       if (selection.join(',') !== orderedMatches(picked).slice(0, isSingle() ? 1 : MAX).map(m => m.id).join(',')) return;
-      preds = synced;
+      preds = synced.filter(p => !awaitsReplay(p));
       const snapshots = preds.filter(p => p.info.source !== 'default').map(p => ({
         id: Number(p.match.id), kickoff: p.match.kickoff, score: p.score,
         probabilities: { home: p.info.p1, draw: p.info.px, away: p.info.p2 }
@@ -596,7 +624,8 @@
       if (snapshots.length) void Next90StudioSharing.archivePredictions('90-minute', snapshots);
       // Restore only after the model snapshot has been archived.
       if(!await applySavedScores())return;
-      status(tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.'));
+      const ready = tr(preds.length + ' maç için tahmin hazır.', 'Predictions ready for ' + preds.length + ' matches.');
+      status(awaiting.length ? ready + tr(' Videoya girmeyen: ', ' Left out: ') + names : ready);
       await loadCrests();
       renderPreds();
     } catch (e) { status(finished ? tr('Maç videosu hazırlanamadı.', 'Could not prepare the match video.') : tr('Oranlar alınamadı; tekrar dene.', 'Could not load the prices; try again.')); }
@@ -1036,7 +1065,7 @@
       root.append(tr('Renkler benzer. Forma veya renk sırasını değiştirebilirsin.','Similar colours. Try changing kit or colour order.'));
   }
   function spec(lang) {
-    if (building || !preds.length || preds.some(p => p.pending || (requiresReplay(p.match) && !p.replaySynced))) return null;
+    if (building || !preds.length || preds.some(p => p.pending || awaitsReplay(p))) return null;
     const layout = $('prLayout').value;
     const th = isMixed() ? { ...P.theme(''), key: 'mix' } : P.competitionFor(preds[0].match.league)?.theme || P.theme(preds[0].match.league?.name);
     const teamColors = isSingle() ? matchupColors(preds[0].match) : null;

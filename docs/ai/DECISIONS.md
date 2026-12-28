@@ -1,3 +1,10 @@
+## V441 · Claude
+
+- The story of an attack (score, minute, scorer, shots, passes, ball) is decided first; the team shape only moves men without a part and may never change an event, the film's length or put a receiver offside.
+- Rare endings appear only in forecasts saved with `expanded-v3`; published replays stay `expanded-v2` for ever. Frequencies come from real records, not taste.
+- In summaries only the unknown movement is adapted: a receiver who would have been offside starts level with the last man, because the real goal stood.
+- A league's result table carries that league's colours; white only behind the crests.
+
 ## V440 · Claude
 
 - The home protest in 11v11 uses the owner's stadium recording (`varBoo`), only when the visitors score at a real home ground, and ends with the celebration. Other modes keep the CC0 recording.

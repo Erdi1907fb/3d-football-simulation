@@ -56,9 +56,12 @@ float insideFace104=step(0.,faceUv104.x)*step(faceUv104.x,1.)*step(0.,faceUv104.
 vec4 facePhoto104=texture2D(portraitMap104,clamp(faceUv104,0.,1.));float edge104=smoothstep(0.,.2,faceUv104.x)*smoothstep(0.,.2,1.-faceUv104.x)*smoothstep(0.,.16,faceUv104.y)*smoothstep(0.,.08,1.-faceUv104.y);float faceWeight104=facePhoto104.a*insideFace104*portraitEnabled104*edge104;
 float skinLight104=clamp(dot(outgoingLight,vec3(.2126,.7152,.0722))/max(.08,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),.35,1.3);
 /* V318: the photo takes the scene light of the head (shading, not a flat sticker) and is pulled a little toward the body skin tone at its rim */
-vec3 litPhoto104=facePhoto104.rgb*mix(1.,skinLight104,.72);float rim104=1.-smoothstep(.35,.85,faceWeight104);
+/* V441: under the same light as the skin around it, colour included; an evenly lit photo stood out as an orange band across the eyes */
+vec3 skinTint104=clamp(outgoingLight/max(diffuseColor.rgb,vec3(.03)),vec3(.3),vec3(1.4));
+vec3 litPhoto104=facePhoto104.rgb*mix(vec3(mix(1.,skinLight104,.72)),skinTint104,.9);float rim104=1.-smoothstep(.35,.95,faceWeight104);
+litPhoto104=mix(litPhoto104,outgoingLight*clamp(dot(facePhoto104.rgb,vec3(.2126,.7152,.0722))/max(.03,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),0.,1.9),.4+.5*rim104);
 outgoingLight=mix(outgoingLight,litPhoto104,faceWeight104*.96);
-#include <opaque_fragment>`);};material.customProgramCacheKey=()=> 'next90-actual-head-portrait-v318';material.needsUpdate=true;}
+#include <opaque_fragment>`);};material.customProgramCacheKey=()=> 'next90-actual-head-portrait-v441';material.needsUpdate=true;}
  d.map.value=texture;d.enabled.value=1;if(full){const at=full.bones.findIndex(b=>b.name==='head');d.head.value.copy(full.skeleton.boneInverses[at]);d.box.value.set(.215,.255,.0665);}else{d.head.value.identity();d.box.value.set(.258,.335,.002);}a.root.userData.portraitSurface={method:'actual-head-material-projection',separateShell:false,skinned:!!full};
  }
  /* V301: a real 3D head owns the face. The verified photo is only a fallback for players without one; a photo that

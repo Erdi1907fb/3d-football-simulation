@@ -1,3 +1,18 @@
+## [2026-12-28] Claude · V441 — 11v11 takım düzeni, oyuncu hareketi, ofsayt, nadir goller, lig renkleri
+
+- **İstekler:** "Ortak 11-11 kaydı alınamadı" (Porto – N. Madeira) hatası; golde ayağa fırlayan yedekler; gerçek sıklıkta kendi kalesine gol, çizgiden çıkan top, boş kale; 11v11 oyuncu görünümü, hareketi ve takım oyunu; ofsayt pas; Premier Lig'in mor tablosu.
+- **Takım düzeni (`assets/team-shape.js`, yeni):** `match.js` atağı, golcüyü, pasları ve topu kararlaştırdıktan sonra (`shapeTeams`, `bakeTake`'in son adımı) rolü olmayan oyuncuları takım gibi yerleştirir: savunma ve orta saha hattı, adam paylaşımı, bir baskı bir kademe, kaçana dönüş, hücum koşuları, arkada kalanlar. Skor, dakika, golcü, şut ve paslar bire bir aynıdır. Duran top, penaltı, ofsayt ve sahneli gollerde çalışmaz. Olay üretmediği için tahmin worker'ı bu dosyayı bilerek yüklemez.
+- **Hakem (`bakeOfficials`):** açılışta da koşar (`c.openingRefs`), oyunculara yol verir, kurtarıştan sonra topu izler.
+- **Hareket ve beden:** `people-motion.js` (ayakta duruş, yürüyüş, sarılma, sevinç), `player-acts.js` (vuruş, kafa, müdahale, kurtarış), `mocap-people.js` (100STYLE'dan türetildi, CC BY 4.0), `kit-tailor.js` (forma kesimi), `boot-detail.js`, `body-proportions.js`, `head-fit.js`. Bu dosyalar `football-clips.js` yükleyen her sayfada olmalı (`tests/v441.cjs` denetler). Fotoğraf yüzler tenle aynı ışığı ve renk tonunu alır (`player-faces.js`), çizim ve fotoğraf kafalar yakaya daha yakın oturur (`fullbody-runtime.js` `HEAD_SEAT`).
+- **Yedekler (`bench-life.js`):** golde ayağa kalkarlar. Film süresi değişmez.
+- **Nadir sahneler (`match.js` `richProfile`, `rareScenes`, `stageScene`):** yalnızca `animationProfile:'expanded-v3'`. Yeni tahminler v3 ile kaydedilir (`server/lib.php`), yayımlanmış kayıtlar v2 kalır. Oranlar `docs/ai/research/rare-scenes-v441.md`.
+- **Ofsayt:** özetlerde pası alan, pas anında son adamla aynı hizadan çıkar (`real-match.js`); 145 gerçek maçta 1104 pasın hiçbiri ofsayt değil. 11v11 tahminlerde takım düzeni ofsayt üretirse o anı kendisi düzeltir.
+- **Lig renkleri (`broadcast.js` `TABLES`):** en.1, es.1, de.1 sonuç tablosu beyaz değil, ligin renginde. Altı turnuvaya koyu zemin için açık logo eklendi (`assets/competitions/broadcast/*-light.png`). Beyaz tablo depo geçmişinde V370'ten beri vardı; kareyi kaldırmakla gelmedi.
+- **Eşleşme:** `findReplayFixture` aynı ligde, aynı saatte iki kaynağın farklı yazdığı takımı kimliğinden bulur. Hazırlanamayan maç, adı ve nedeni yazılarak dışarıda bırakılır; diğerleri hazırlanır.
+- **Yuh:** ev sahibi gol yiyince her zaman tam seslidir; Fenerbahçe, Galatasaray ve Beşiktaş kendi evinde gol atınca şarkıları çalar, yuh çalmaz.
+- **Dokunulmadı:** tahmin motoru, `SE_VERSION`, yayımlanmış skor ve golcüler (65 kayıt yeniden kuruldu, hepsi aynı).
+- **Test:** `tests/v441.cjs`, `tests/v441.php`.
+
 ## [2026-12-27] Claude · V440 — Devre arası geçişi, 11v11 yuh sesi
 
 - **İstek:** Kullanıcı 11v11 özetinde (Coventry–Chelsea) ilk yarı bitince görüntünün bozulduğunu bildirdi; ayrıca skor tahminindeki yuh kaydını 11v11 analiz ve özetlerinde ev sahibi gol yiyince, sevinç bitene kadar istedi.

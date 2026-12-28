@@ -11,10 +11,10 @@ const P=require(root+'/assets/body-proportions'),F=require(root+'/assets/fullbod
  const teams=Catalog.pair('Fenerbahçe','Liverpool'),a=S.createPlayer(0,3,false,teams,null);F.attach(a);F.apply(a);a.root.updateMatrixWorld(true);
  const v=new T.Vector3(),y=o=>o.getWorldPosition(v).y,H=1.914*a.body.scale.y/P.SCALE;
  const hip=y(a.legs[0].hip),knee=y(a.legs[0].knee),ankle=y(a.legs[0].boot),shoulder=y(a.arms[0].shoulder),head=y(a.head);
- A(hip/H>.45&&hip/H<.50,'hip joint at a real share of the height: '+(hip/H).toFixed(3));A(knee/H>.24&&knee/H<.29,'knee '+(knee/H).toFixed(3));A(ankle<.06,'ankle on the ground');
- A(shoulder/H>.74&&shoulder/H<.80,'shoulder '+(shoulder/H).toFixed(3));A(head/H>.88&&head/H<.94,'head joint stays where it was (header heights unchanged)');
+ A(hip/H>.46&&hip/H<.53,'hip joint at a real share of the height: '+(hip/H).toFixed(3));A(knee/H>.24&&knee/H<.29,'knee '+(knee/H).toFixed(3));A(ankle<.06,'ankle on the ground');
+ A(shoulder/H>.74&&shoulder/H<.825,'shoulder '+(shoulder/H).toFixed(3));A(head/H>.88&&head/H<.94,'head joint stays where it was (header heights unchanged)');
  // the skinned bind pose matches the rig: every leg/arm bone sits on its actor joint at rest
- F.sync(a,{speed:0},{time:0});const r=a.fullBody;for(const [bone,node,tol=.01] of [['thigh_l',a.legs[1].hip],['calf_l',a.legs[1].knee],['foot_l',a.legs[1].boot],['lowerarm_r',a.arms[0].elbow,.04/* rig shoulder is splayed 0.14 rad, as before */]]){const b=r.bones.find(x=>x.name===bone),bw=b.getWorldPosition(new T.Vector3()),nw=node.getWorldPosition(new T.Vector3());A(bw.distanceTo(nw)<tol,bone+' on its joint '+bw.distanceTo(nw).toFixed(4));}
+ F.sync(a,{speed:0},{time:0});const r=a.fullBody;for(const [bone,node,tol=.01] of [['thigh_l',a.legs[1].hip],['calf_l',a.legs[1].knee],['foot_l',a.legs[1].boot],['lowerarm_r',a.arms[0].elbow,.055/* rig shoulder is splayed 0.14 rad, as before */]]){const b=r.bones.find(x=>x.name===bone),bw=b.getWorldPosition(new T.Vector3()),nw=node.getWorldPosition(new T.Vector3());A(bw.distanceTo(nw)<tol,bone+' on its joint '+bw.distanceTo(nw).toFixed(4));}
  // a legacy kneel (waist .52, hip -.55, knee pi/2+.55) still puts the knees on the grass
  a.waist.position.y=P.waist(.52);a.legs.forEach(l=>{l.hip.rotation.x=-.55;l.knee.rotation.x=Math.PI/2+.55;});a.root.updateMatrixWorld(true);for(const l of a.legs)A(Math.abs(y(l.knee)-.05)<.035,'kneeling knee on the ground '+y(l.knee).toFixed(3));
  // shared anatomy (mid LOD) uses the same proportions

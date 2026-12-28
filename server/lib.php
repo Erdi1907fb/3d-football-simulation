@@ -363,7 +363,7 @@ if(($m['competitionId']??'')==='tr.cup' && !isset($m['analysis']['cupStandings']
 $prediction=array_merge($m,pp_forecast($m,$history,$now,$cfg));$prediction['home']=array_merge($prediction['home'],$prediction['teamProfiles']['home']);$prediction['away']=array_merge($prediction['away'],$prediction['teamProfiles']['away']);unset($prediction['teamProfiles']);
             if(($m['competitionId']??'')==='tr.cup' && count($m['analysis']['cupStandings']??[])===2)
                 $prediction['cupRevision413']=['at'=>$now->format(DATE_ATOM)];
-            $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v2';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$args=[(float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']];
+            $prediction['publishedScore']=$prediction['mostLikelyScore'];$prediction['engineVersion']=$m['date']>='2026-10-24'?'2.6.0':'2.5.0';$prediction['animationProfile']='expanded-v3';$prediction['playerPolicy']=$m['date']>='2026-10-21'?'role-xi-v1':null;$prediction['replayDuration']=35;$prediction['replayPlan']=['policy'=>'pre-match-likelihood-v1','candidates'=>8];$prediction['context']=['venue'=>($m['neutral']??false)?'neutral':'home'];$prediction['forecastSource']=$m['source'];$prediction['seed']=(int)hexdec(substr(hash('sha256','pp-daily-v1|'.$m['id']),0,8));if($m['date']>='2026-10-27'){$v2=$m['date']>='2026-11-28';$args=[(float)$prediction['expectedGoals']['home'],(float)$prediction['expectedGoals']['away'],$prediction['seed']];
             if($v2)$args[]=$prediction['forecastReview']['early']['divisionEvidence']??null;
             if($v2)$args[]=$prediction['forecastReview']['early']['calibration']??[];
             if($v2)$args[]=true;
@@ -378,8 +378,18 @@ function pp_official_locked(array $p,DateTimeImmutable $now):bool {
         && fr_score($p['publishedScore']??$p['mostLikelyScore']??null)!==null
         && (!empty($p['officialLocked']) || pp_released($p,$now));
 }
-/** Prepare one verified fixture under the same lock used by the scheduled publisher. */
-function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $now): ?array {
+/** V441: the minute job can hold a lock for a while. A visitor's request waits its turn instead of failing at once. */
+function pp_wait_lock($handle, float $seconds): bool {
+    $until=microtime(true)+$seconds;
+    while (!flock($handle,LOCK_EX|LOCK_NB)) {
+        if (microtime(true)>=$until) return false;
+        usleep(150000);
+    }
+    return true;
+}
+/** Prepare one verified fixture under the same lock used by the scheduled publisher. $why explains a null: busy, unknown, early or closed. */
+function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $now, ?string &$why=null): ?array {
+    $why='busy';
     $dir=$cfg['storage_dir'];
     $file=$dir.'/state.json';
     $published=pp_read($file);
@@ -389,7 +399,7 @@ function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $n
     $lock=fopen($dir.'/update.lock','c');
     if (!$lock) return null;
     try {
-        if (!flock($lock,LOCK_EX|LOCK_NB)) return null;
+        if (!pp_wait_lock($lock,(float)($cfg['lock_wait_seconds']??12))) return null;
         $state=pp_read($file);
         if (isset($state['predictions'][$id])) {
             if (!$stale($state)) return $state;
@@ -402,7 +412,11 @@ function pp_prepare_shared_forecast(array $cfg, string $id, DateTimeImmutable $n
         }
         $fixture=$state['matches'][$id]??(pp_schedule_seed_apply($state,$now)['matches'][$id]??null);
         if (!$fixture || !fr_supported($fixture['competitionId']) ||
-            !in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD','iddaa'],true) || !pp_forecast_eligible($fixture,$now)) return null;
+            !in_array($fixture['source']['name']??'', ['ESPN','TFF','BSD','iddaa'],true) || !pp_forecast_eligible($fixture,$now)) {
+            $kick=strtotime((string)($fixture['kickoff']??''));
+            $why=!$fixture?'unknown':($kick&&$kick<=$now->getTimestamp()?'closed':(!pp_released($fixture,$now)?'early':'unknown'));
+            return null;
+        }
         $state['matches'][$id]=$fixture;
         // On first install the scheduled league collector may not have run yet.
         // Use only the dated, completed Portuguese results in this calculation.

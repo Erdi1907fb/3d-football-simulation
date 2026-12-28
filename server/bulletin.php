@@ -122,7 +122,7 @@ function s3_shared_replay(array $state, string $id, array $cfg, DateTimeImmutabl
     $lock = fopen($file.'.lock','c');
     if (!$lock) return null;
     try {
-        if (!flock($lock,LOCK_EX|LOCK_NB)) return null;
+        if (!pp_wait_lock($lock,(float)($cfg['lock_wait_seconds']??8))) return null;
         $cached = pp_read($file);
         if($saved=$readOfficial($cached))return $saved;
         if ($repair || ($cached['revision']??null)!==$revision) {

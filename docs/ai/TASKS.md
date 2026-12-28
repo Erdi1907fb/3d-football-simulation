@@ -1,3 +1,7 @@
+- T-624 · done · Claude · V441 lig sonuç tabloları kendi renginde; koyu zemin için açık turnuva logoları.
+- T-623 · done · Claude · V441 özetlerde ve 11v11 maçlarda ofsayt pası yok.
+- T-622 · done · Claude · V441 11v11 takım düzeni, oyuncu hareketi ve görünümü, sevinçler, yürüyüşler, yedek kulübesi, hakem.
+- T-621 · done · Claude · V441 "Ortak 11-11 kaydı alınamadı" düzeltmesi, golde yedekler (Ö1), nadir goller (Ö2).
 - T-620 · done · Claude · V440 devre arası geçişi (11v11 özet, 11v11 maç, tek maç) ve 11v11 ev sahibi yuh sesi.
 - T-619 · done · Claude · V439 Maç Özeti (11v11) bölümü; hakem gövdesi ve kart düzeltmesi; Premier Lig aslanı.
 - T-618 · done · Claude · V438 Hollanda ve Belçika ligleri; arma çarpışması, file, korner bayrakları; çoklu maçta domino, file ve dalga.

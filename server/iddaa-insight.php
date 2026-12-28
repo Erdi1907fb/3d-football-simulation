@@ -681,7 +681,7 @@ function pp_iq_enrich(array $m, array $cfg, DateTimeImmutable $now, ?callable $f
         $id = idl_event($m, $cfg, $now, $fetcher);
         if (!$id) { $m['analysis']['iddaaStatus'] = 'no-event'; return [$m, false]; }
         $x = iq_insights($cfg, [$id], $now, $fetcher, true, [$id => $m['competition'] ?? ''])[(string)$id] ?? null;
-        if (!$x || !idl_team_same($x['home']['name'], (string)($m['home']['name'] ?? '')) || !idl_team_same($x['away']['name'], (string)($m['away']['name'] ?? ''))) { $m['analysis']['iddaaStatus'] = 'no-data'; return [$m, false]; }
+        if (!$x || !idl_same_meeting((string)$x['home']['name'], (string)$x['away']['name'], (string)($m['home']['name'] ?? ''), (string)($m['away']['name'] ?? ''))) { $m['analysis']['iddaaStatus'] = 'no-data'; return [$m, false]; }
     } catch (Throwable $e) { $m['analysis']['iddaaStatus'] = 'unavailable'; return [$m, false]; }
     $m['iddaaInsight'] = iq_trim($x);
     $odds = $x['market']['probabilities']['odds'] ?? null;
@@ -826,7 +826,22 @@ function iq_shared_event_fixture(array $state, array $event, string $competition
         if (count($linked)===1) return reset($linked);
         if ($hits) return null;
     }
-    return null;
+    // V441: no spelling rule knew the opponent. The same kick-off and one shared club still leave a single fixture.
+    foreach ([$listed,array_values($state['predictions']??[])] as $pool) {
+        $hits = [];
+        foreach ($pool as $fixture) {
+            if (($fixture['competitionId']??null)!==$competition || pp_big_cancelled($fixture)) continue;
+            $kickoff = strtotime($fixture['kickoff']??'');
+            if (!$kickoff || abs($kickoff-(int)$event['d'])>900) continue;
+            if (idl_same_meeting((string)$fixture['home']['name'],(string)$fixture['away']['name'],(string)$event['hn'],(string)$event['an'])) $hits[$fixture['id']] = $fixture;
+        }
+        if ($hits) return count($hits)===1?reset($hits):null;
+    }
+    // A kick-off moved by the organiser on one calendar only: both clubs are certain and they meet once in three days.
+    $moved = array_filter($listed, fn($f)=>($f['competitionId']??null)===$competition && !pp_big_cancelled($f)
+        && ($kickoff=strtotime($f['kickoff']??'')) && abs($kickoff-(int)$event['d'])<=129600
+        && idl_team_same((string)$f['home']['name'],(string)$event['hn']) && idl_team_same((string)$f['away']['name'],(string)$event['an']));
+    return count($moved)===1?reset($moved):null;
 }
 
 function iq_published_for_events(array $cfg, array $ids, DateTimeImmutable $now, ?array &$fixtures = null): array {

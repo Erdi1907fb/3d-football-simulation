@@ -5738,6 +5738,7 @@ const all=[
   "C.D. Nacional": "CD Nacional",
   "Nacional": "CD Nacional",
   "Nacional Madeira": "CD Nacional",
+  "N. Madeira": "CD Nacional",
   "Casa Pia": "Casa Pia",
   "Casa Pia AC": "Casa Pia",
   "Estoril": "Estoril",

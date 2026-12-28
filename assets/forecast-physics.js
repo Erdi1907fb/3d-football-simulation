@@ -11,14 +11,26 @@
  function intent(c){return c.lockedOutcome.result==='goal'?(c.followUpGoal?c.initialResult:'goal'):'nonGoal';}
  function matches(result,wanted){return wanted==='nonGoal'?result!=='goal':result===wanted;}
  function context(c,frames,at,foot){
-  const players=at(frames,SHOT),shooter=players[c.team*11+(c.finisher??9)],keeper=players[(1-c.team)*11],profile=c.ai.profiles[shooter.id],gk=c.ai.profiles[keeper.id],start=['penalty','freeKick'].includes(c.pattern)?{x:c.pattern==='penalty'?41.5:31.5,z:c.pattern==='penalty'?0:5,y:.11}:foot(shooter,SHOT);
+  const players=at(frames,SHOT),own=c.scene?.kind==='own',shooter=players[own?c.scene.actor:c.team*11+(c.finisher??9)],keeper=players[(1-c.team)*11],profile=c.ai.profiles[shooter.id],gk=c.ai.profiles[keeper.id],start=['penalty','freeKick'].includes(c.pattern)?{x:c.pattern==='penalty'?41.5:31.5,z:c.pattern==='penalty'?0:5,y:.11}:foot(shooter,SHOT);
   if(['header','volley','halfVolley'].includes(c.finish)){start.x=shooter.x;start.z=shooter.z;start.y=c.finish==='header'?2.02:c.finish==='halfVolley'?.40:.8;}
-  return{c,players,shooter,keeper,profile,gk,start,baseKeeper:at(frames,IMPACT)[keeper.id],defenders:at(frames,IMPACT).filter(p=>p.team!==c.team&&!p.keeper&&!c.dismissed?.includes(p.id))};
+  return{c,players,shooter,keeper,profile,gk,start,baseKeeper:at(frames,IMPACT)[keeper.id],defenders:at(frames,IMPACT).filter(p=>p.team!==c.team&&!p.keeper&&!(own&&p.id===shooter.id)&&!c.dismissed?.includes(p.id))};
  }
  function keeperFor(ctx,target,power,error){
   if(ctx.fixedKeeper)return{...ctx.keeper,shift:0,travel:0};
   const {start,keeper,gk,baseKeeper}=ctx,travel=Math.max(0,(49.7-start.x)/power-gk.reaction),shift=clamp(AI.keeperRead(ctx.c,target,error)-keeper.z,-travel*4.7,travel*4.7),fraction=clamp((.7-gk.reaction)/Math.max(.2,travel+.1),0,1);
   return{...baseKeeper,z:keeper.z+shift*fraction*fraction*(3-2*fraction),shift,travel};
+ }
+ /* Rare scenes keep the same kernel; only the wanted ending is narrower. Own goal: a soft touch past the beaten keeper.
+  * Line: the shot must meet the defender who got back, on the line. Open net missed: the ball goes past the frame. */
+ function sceneSolve(ctx,seed){
+  const s=ctx.c.scene,rng=random(seed),keeper={...ctx.baseKeeper,shift:0,travel:0},guard=s.actor!=null?ctx.defenders.find(p=>p.id===s.actor):null,side=Math.sign(ctx.start.z||1),soft=s.kind==='own'?s.head?12:11:s.kind==='line'?15:16;
+  for(let i=1;i<=60;i++){
+   const wide=(rng()<.7?side:-side)*(4.0+rng()*1.5),target=s.kind==='own'?{z:s.aim+(rng()-.5)*1.2,y:s.head?.3+rng()*.9:.15+rng()*.5}:s.kind==='line'?{z:guard.z+(rng()-.5)*.5,y:.2+rng()*.8}:s.kind==='open'?{z:(rng()-.5)*4.4,y:.15+rng()*.7}:rng()<.65?{z:wide,y:.2+rng()*1.1}:{z:(rng()-.5)*4,y:2.75+rng()*.8},
+    args={start:ctx.start,target,power:soft+rng()*4,spin:0,keeper,defenders:ctx.defenders,reaction:ctx.gk.reaction,reach:.62,finish:ctx.c.finish,oneOnOne:false},hit=Physics.shot({...args,probe:true});
+   if(s.kind==='line'?hit.result!=='block'||hit.contact.actor!==s.actor||hit.contact.x<50.6:s.kind==='openMiss'?hit.result!=='wide':hit.result!=='goal')continue;
+   return{physical:Physics.shot(args),keeper,attempts:i,args};
+  }
+  const error=Error('Scene: no '+s.kind+' ending');error.code='scene';throw error;
  }
  function solve(ctx,wanted,seed,preferred){
   const rng=random(seed),errors=[(rng()-.5)*.8,(rng()-.5)*.8],trials=[],side=rng()<.5?-1:1,base=21+ctx.profile.strength*7;
@@ -50,7 +62,13 @@
  function applyKeeper(ctx,frames,chosen){
   for(let i=Math.ceil(SHOT/DT);i<frames.length;i++){const t=i*DT,slot=ctx.keeper.id*7,q=clamp((t-SHOT-ctx.gk.reaction)/Math.max(.2,chosen.travel+.1),0,1),previous=frames[Math.max(0,i-1)];frames[i][slot+1]=ctx.keeper.z+chosen.shift*q*q*(3-2*q);frames[i][slot+3]=(frames[i][slot+1]-previous[slot+1])/DT;frames[i][slot+6]=Math.hypot(frames[i][slot+2],frames[i][slot+3]);frames[i][slot+5]=previous[slot+5]+frames[i][slot+6]*DT;}
  }
+ function resolveScene(c,frames,at,foot){
+  const ctx=context(c,frames,at,foot),chosen=sceneSolve(ctx,c.ai.seed^0x3849),physical=chosen.physical;
+  c.physicalShot=physical;c.blocked=physical.result==='block';c.physicsMode='forecast-locked';c.physicsSearch={attempts:chosen.attempts,conditionedOnPublishedScore:true,scene:c.scene.kind};c.target=physical.contact?.z??c.target;c.result=c.blocked?'save':physical.result;c.retain=false;c.saveStyle='fullStretch';
+  c.xg=c.scene.kind==='own'?0:AI.xg({start:ctx.start,shooter:ctx.profile,keeper:ctx.keeper,defenders:ctx.defenders,type:c.finish});if(['open','openMiss'].includes(c.scene.kind))c.xg=Math.max(c.xg,.74+.16*c.scene.mix[1]);c.replay=c.result==='goal';return physical;
+ }
  function resolve(c,frames,at,foot){
+  if(c.scene)return resolveScene(c,frames,at,foot);
   const wanted=intent(c),original=c.target,seed=c.ai.seed^0x3849;let ctx=context(c,frames,at,foot),chosen=solve(ctx,wanted,seed,original),attempts=chosen.attempts;
   // If a defender completely blocks the original corridor, take an actual
   // lateral setup touch over 1.25 s. The ball still leaves the rendered foot.

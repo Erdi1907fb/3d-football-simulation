@@ -102,8 +102,9 @@ function soundDuration(type){return type==='goal_pending'?.6:Infinity;}
 function oppositionLevel(e){if(!['goal','goal_pending'].includes(e?.type)||![0,1].includes(e.venueHost)||![0,1].includes(e.team)||e.team===e.venueHost)return 0;return .22*Math.min(1.2,Math.max(1,Number(e.atmosphere)||1));}
 function goalLevel(e,base=.48){return base*(oppositionLevel(e)>0?.48:1);}
 /* V440: a film can name its own protest recording (`protest`). It starts right after the visitors' goal and lasts until they
-   stop celebrating (`musicEnd`, or the next attack/kick-off/replay); a goal song keeps its own, later entry. */
-const PROTEST={gain:.36,song:.27,delay:.35,most:11,tail:.6,songTail:.5,attack:.3,release:.7,lap:.5};
+   stop celebrating (`musicEnd`, or the next attack/kick-off/replay). V441: the same for every visitor, a travelling support's
+   chant only runs underneath. A home goal is never booed: the goal music of a home club plays alone. */
+const PROTEST={gain:.36,delay:.35,most:11,tail:.6,attack:.3,release:.7,lap:.5};
 function oppositionCue(e,events=[],key='elapsed'){
  const base=oppositionLevel(e);if(!base)return null;if(e.protest&&e.type==='goal')return protestCue(e,events,key);const at=Number(e[key]??e.videoAt??e.at??0),music=e.type==='goal'?teamCue(e,events,key):null,delay=music?music.delay+2:.18,start=at+delay,gain=music?.62*Math.min(1.15,Math.max(1,Number(e.atmosphere)||1)):base;
  let duration=music?music.start+music.duration-start:e.type==='goal_pending'?.42:3.2;
@@ -111,10 +112,10 @@ function oppositionCue(e,events=[],key='elapsed'){
  return duration>.015?{id:'boo|'+at+'|'+e.team,key:e.protest||'boo',start,eventAt:at,musicId:music?.id,gain,delay,duration,loop:!!music,attack:music?.35:.06,release:Math.min(music?.85:.20,duration/2),tail:music?.25:1}:null;
 }
 function protestCue(e,events,key){
- const at=Number(e[key]??e.videoAt??e.at??0),music=teamCue(e,events,key),P=PROTEST,delay=music?music.delay+1.2:P.delay,start=at+delay;
- let end=music?music.start+music.duration:Math.min(start+P.most,Number.isFinite(e.musicEnd)?e.musicEnd:Infinity);
+ const at=Number(e[key]??e.videoAt??e.at??0),music=teamCue(e,events,key),P=PROTEST,start=at+P.delay;
+ let end=Math.min(start+P.most,Number.isFinite(e.musicEnd)?e.musicEnd:Infinity);
  for(const next of events){const t=Number(next[key]??next.videoAt??next.at??0);if(t>at&&['var_start','goal_disallowed','half','fulltime','attack','kickoff','replay'].includes(next.type))end=Math.min(end,t);}
- const duration=end-start;return duration>.4?{id:'boo|'+at+'|'+e.team,key:e.protest,start,eventAt:at,musicId:music?.id,gain:(music?P.song:P.gain)*Math.min(1.15,Math.max(1,Number(e.atmosphere)||1)),delay,duration,loop:true,attack:P.attack,release:Math.min(P.release,duration/2),tail:music?P.songTail:P.tail,lap:P.lap}:null;
+ const duration=end-start;return duration>.4?{id:'boo|'+at+'|'+e.team,key:e.protest,start,eventAt:at,musicId:music?.id,gain:P.gain*Math.min(1.15,Math.max(1,Number(e.atmosphere)||1)),delay:P.delay,duration,loop:true,attack:P.attack,release:Math.min(P.release,duration/2),tail:P.tail,lap:P.lap}:null;
 }
 function oppositionCueAt(t,events=[],upcoming=false){let active=null;for(const e of events){const cue=oppositionCue(e,events);if(cue&&t>=(upcoming?cue.eventAt:cue.start)&&t<cue.start+cue.duration)active={...cue,offset:t-cue.start};}return active;}
 const audioSmooth=v=>{const x=Math.max(0,Math.min(1,v));return x*x*(3-2*x);};

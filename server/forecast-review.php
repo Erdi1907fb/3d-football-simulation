@@ -386,7 +386,7 @@ function fr_studio_stage(string $dir, array $match, int $kickoff): string {
     $cache[$dir] ??= pp_read("$dir/state.json")['matches']??[];
     foreach ($cache[$dir] as $fixture) {
         if (($fixture['competitionId']??'')!==$match['competitionId'] || abs((strtotime($fixture['kickoff']??'')?:0)-$kickoff)>1800) continue;
-        if (!idl_team_same($fixture['home']['name'],$match['home']['name']) || !idl_team_same($fixture['away']['name'],$match['away']['name'])) continue;
+        if (!idl_same_meeting($fixture['home']['name'],$fixture['away']['name'],$match['home']['name'],$match['away']['name'])) continue;
         return $fixture['reviewStage']['stage']??fr_stage($fixture['round']??'')['stage']??'';
     }
     return '';
@@ -714,6 +714,13 @@ function fr_result(array $fixture,array $events,?string $preferred,int $kick):?a
             !idl_team_same($fixture['home']['name'],$e['h']??'') || !idl_team_same($fixture['away']['name'],$e['a']??'')) continue;
         if ((string)$id===$preferred) {$hit=[$id=>$e];break;}
         $hit[$id]=$e;
+    }
+    // V441: the forecast already names its iddaa event; a spelling no rule knows must not hide the result.
+    $e=$events[$preferred??'']??null;
+    if (!$hit && $e && abs((int)($e['d']??0)-$kick)<=7200 && idl_same_meeting($fixture['home']['name'],$fixture['away']['name'],$e['h']??'',$e['a']??'')) $hit=[$preferred=>$e];
+    if (count($hit)>1) { // one match listed twice: the listing that carries the score, unless two scores disagree
+        $scored=array_filter($hit,fn($e)=>($e['s']??null)===6&&fr_score(['home'=>$e['home']['g']??null,'away'=>$e['away']['g']??null]));
+        if ($scored && count(array_unique(array_map(fn($e)=>$e['home']['g'].'-'.$e['away']['g'],$scored)))===1) $hit=array_slice($scored,0,1,true);
     }
     if (count($hit)!==1) return null;
     $id=array_key_first($hit);$e=$hit[$id];

@@ -1325,7 +1325,7 @@
       };
       const wanted=[];
       for(const e of story.events||[])if(e.type==='penalty-miss')wanted.push({...e,type:e.saved?'save':'miss',pattern:'penalty',weight:2});
-      for(const c of story.chances||[])if(c.pattern!=='penalty')wanted.push({...c,weight:(c.xg||0)+(c.type==='post'?.1:0)+(c.type==='save'?.04:0)});
+      for(const c of story.chances||[])if(c.pattern!=='penalty')wanted.push({...c,weight:(c.xg||0)+(c.type==='post'?.1:0)+(c.type==='save'?.04:0)+(c.line?.25:0)});
       if(!story.chances){
         const pool=shots3D.filter(s=>['save','miss'].includes(s.type)&&s.min>3&&s.min<89&&s.min!==45&&s.min!==46);
         for(const s of pool){
@@ -1341,7 +1341,7 @@
         const when=eventTick(w);
         const own=shots3D.find(s=>fits(s)&&s.min===w.min&&(s.type==='save')===(w.type==='save'))||shots3D.find(fits);
         return card({...(own||{}),side:w.side,min:w.min,added:w.added||0,tick:when,type:w.type,player:w.player?.name||w.player,
-          how:w.pattern==='penalty'?'penalty':null,body:w.head?'head':null,xg:w.xg||own?.xg||.2},{pattern:w.pattern,own,weight:w.weight});
+          how:w.pattern==='penalty'?'penalty':null,body:w.head?'head':null,line:!!w.line,xg:w.xg||own?.xg||.2},{pattern:w.pattern,own,weight:w.weight});
       });
       // Shots drawn only from the statistics never go past the usual number.
       const picked=spread(made,room,c=>story.chances||c.weight>=2?c.weight:0);

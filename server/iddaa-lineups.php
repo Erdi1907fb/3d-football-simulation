@@ -39,6 +39,10 @@ function idl_exonym(string $s): string {
 /* Clubs whose names share no distinctive token across providers. */
 function idl_canon(string $s): string {
     static $alias = [
+        'rc deportivo'=>'deportivo-coruna', 'deportivo la coruna'=>'deportivo-coruna', 'deportivo de la coruna'=>'deportivo-coruna', 'deportivo a coruna'=>'deportivo-coruna',
+        'rc deportivo la coruna'=>'deportivo-coruna', 'rc deportivo de la coruna'=>'deportivo-coruna', 'la coruna'=>'deportivo-coruna',
+        'santander'=>'racing-santander', 'racing santander'=>'racing-santander', 'r racing club'=>'racing-santander', 'real racing club'=>'racing-santander',
+        'racing de santander'=>'racing-santander', 'real racing club santander'=>'racing-santander', 'real racing club de santander'=>'racing-santander',
         'omonia'=>'omonoia-nicosia', 'omonoia'=>'omonoia-nicosia', 'omonoia nicosia'=>'omonoia-nicosia',
         'marsilya'=>'marseille', 'olympique marseille'=>'marseille', 'marseille'=>'marseille',
         'lyon'=>'lyon', 'olympique lyonnais'=>'lyon', 'rc celta'=>'celta', 'celta vigo'=>'celta',
@@ -58,7 +62,8 @@ function idl_canon(string $s): string {
         'psv' => 'psv', 'psv eindhoven' => 'psv', 'inter' => 'inter', 'inter milan' => 'inter', 'internazionale' => 'inter', 'fc internazionale milano' => 'inter',
         'psg' => 'psg', 'paris saint germain' => 'psg', 'paris sg' => 'psg', 'man city' => 'man-city', 'manchester city' => 'man-city', 'man utd' => 'man-utd', 'manchester united' => 'man-utd',
         'olympiakos' => 'olympiacos', 'olympiacos' => 'olympiacos', 'olympiakos pire' => 'olympiacos', 'olympiacos piraeus' => 'olympiacos', 'ac milan' => 'milan', 'milan' => 'milan',
-        'atletico madrid' => 'atletico', 'atletico de madrid' => 'atletico', 'real madrid' => 'real-madrid', 'kopenhag' => 'copenhagen', 'fc kopenhag' => 'copenhagen', 'fc copenhagen' => 'copenhagen', 'kobenhavn' => 'copenhagen', 'fc kobenhavn' => 'copenhagen'];
+        'atletico madrid' => 'atletico', 'atletico de madrid' => 'atletico', 'real madrid' => 'real-madrid', 'kopenhag' => 'copenhagen', 'fc kopenhag' => 'copenhagen', 'fc copenhagen' => 'copenhagen', 'kobenhavn' => 'copenhagen', 'fc kobenhavn' => 'copenhagen', 'f c kobenhavn' => 'copenhagen', 'f c copenhagen' => 'copenhagen',
+        'koln' => 'koln', 'fc koln' => 'koln', '1 fc koln' => 'koln', 'fc cologne' => 'koln', 'cologne' => 'koln'];
     $k = trim(preg_replace('/[^a-z0-9]+/', ' ', idl_fold($s)));
     return $alias[$k] ?? '';
 }
@@ -72,11 +77,11 @@ function idl_guest_club(string $name): ?string {
         'nassr' => 'nasr', 'hilal' => '', 'ahli' => 'ahlijeddah', 'ittihad' => 'ittihadjeddah itihad', 'shabab' => 'shababriyadh',
         'ettifaq' => 'ittifaq etifaq ettifaqdammam', 'taawoun' => 'taawon taawun', 'fateh' => 'fath fatah', 'fayha' => 'feiha faiha',
         'hazem' => 'hazm', 'khaleej' => 'khaleejsaihat khalij', 'kholood' => 'khlood khulood kholoud khuloud', 'riyadh' => 'riyad',
-        'qadsiah' => 'qadisiyah qadisiyya qadsiya qadisiya qadisiah quadisiya', 'diriyah' => 'diraiyah diriya dereya', 'neom' => 'neomsports',
+        'qadsiah' => 'qadisiyah qadisiyya qadsiya qadisiya qadisiah quadisiya', 'diriyah' => 'diraiyah diriya dereya draih', 'neom' => 'neomsports',
         'faisaly' => 'faisaliharmah faisali faisalyharmah', 'abha' => '', 'okhdood' => 'ukhdood akhdoud', 'damac' => 'dhamk damak', 'najma' => 'najmah',
         'panetolikos' => 'paneitolikos gfspanetolikos', 'iraklis' => 'potiraklis iraklisthessaloniki', 'kalamata' => 'pskalamata',
         'aris' => 'aristhessaloniki', 'asteras' => 'asterastripoli asterastripolis asterasaktor', 'volos' => 'volosnps', 'ofi' => 'oficrete',
-        'kifisia' => 'aekifisia kifissia', 'levadiakos' => '', 'atromitos' => 'atromitosathens apsatromitosathinon', 'paok' => 'paokthessaloniki paoksaloniki',
+        'kifisia' => 'aekifisia kifissia', 'levadiakos' => 'levadeiakos apolevadiakos apolevadeiakos', 'atromitos' => 'atromitosathens apsatromitosathinon', 'paok' => 'paokthessaloniki paoksaloniki',
         'olympiacos' => 'olympiakos olympiacospiraeus olympiakospiraeus', 'aekathens' => 'aekatina', 'panathinaikos' => 'panathinaikosathens',
         'adodenhaag' => 'denhaag',
         'azalkmaar' => 'az alkmaar',
@@ -119,8 +124,10 @@ function idl_guest_club(string $name): ?string {
     $s = preg_replace('/\b(?:al|fc|sfc|sc|nfc|club|saudi|ksa|pae)\b/', '', $s);
     return $names[str_replace(' ', '', $s)] ?? null;
 }
-function idl_team_same(string $a, string $b): bool {
-    if ($a === '' || $b === '') return false;
+function idl_team_same(string $a, string $b): bool { return idl_team_compare($a, $b) === true; }
+/* true: the same club, false: two clubs known to be different, null: no rule knows this spelling. */
+function idl_team_compare(string $a, string $b): ?bool {
+    if (trim($a) === '' || trim($b) === '') return null;
     // Two known clubs are decided here: Club Brugge / Cercle Brugge or Royal Antwerp / Royale Union share a word, not a team.
     if (($guest = idl_guest_club($a)) !== null && ($other = idl_guest_club($b)) !== null) return $guest === $other;
     // V327: women's "(K)", reserve and youth sides never match the first team, even when the public names agree.
@@ -135,8 +142,8 @@ function idl_team_same(string $a, string $b): bool {
         foreach(pp_read(__DIR__.'/../assets/portugal.json') as $label=>$club)
             $portugal[trim(idl_fold($label))]=$club;
     }
-    $left=$portugal[trim(idl_fold($a))]??null;
-    if($left!==null&&$left===($portugal[trim(idl_fold($b))]??null))return true;
+    $left=$portugal[trim(idl_fold($a))]??null;$right=$portugal[trim(idl_fold($b))]??null;
+    if($left!==null&&$right!==null)return $left===$right;
     $ka = idl_canon($a); $kb = idl_canon($b);
     if ($ka !== '' && $ka === $kb) return true;
     if ($ka !== '' && $kb !== '' && $ka !== $kb) return false;
@@ -151,7 +158,14 @@ function idl_team_same(string $a, string $b): bool {
     $tb = array_values(array_filter(idl_tokens($b), fn($t) => strlen($t) >= 4 && !in_array($t, $generic, true)));
     foreach ($ta as $x) foreach ($tb as $y) if ($x === $y || (strlen($x) >= 5 && str_starts_with($y, $x)) || (strlen($y) >= 5 && str_starts_with($x, $y))) return true;
     $ca = preg_replace('/[^a-z0-9]/', '', idl_fold($a)); $cb = preg_replace('/[^a-z0-9]/', '', idl_fold($b));
-    return strlen($ca) >= 5 && strlen($cb) >= 5 && (str_contains($ca, $cb) || str_contains($cb, $ca));
+    return strlen($ca) >= 5 && strlen($cb) >= 5 && (str_contains($ca, $cb) || str_contains($cb, $ca)) ? true : null;
+}
+/* V441: a club plays one match at a time. At one kick-off of one competition a single shared club therefore names the fixture, and the
+ * opponent is only spelled in a way no rule knows (CD Nacional / N. Madeira). Never when that opponent is known to be another club.
+ * The caller guarantees the kick-off and the competition, and that nothing else fits. */
+function idl_same_meeting(string $home, string $away, string $otherHome, string $otherAway): bool {
+    $h = idl_team_compare($home, $otherHome); $a = idl_team_compare($away, $otherAway);
+    return $h !== false && $a !== false && ($h || $a);
 }
 
 /* iddaa event id of a fixture: same kick-off (±10 min), both clubs the same, exactly one candidate. */
@@ -161,15 +175,29 @@ function idl_event(array $m, array $cfg, DateTimeImmutable $now, ?callable $fetc
     $p = 'events?st=1&type=0&version=0';
     $list = idd_get_many([$p], $cfg, $now, 600, 'idd_compact', $fetcher)[$p] ?? null;
     if (!$list) return null;
-    $hit = []; $near = [];
+    $hit = []; $near = []; $one = [];
+    $home = (string)($m['home']['name'] ?? ''); $away = (string)($m['away']['name'] ?? '');
     foreach ($list['data'] as $e) {
         $gap = abs((int)$e['d'] - $kick); if ($gap > 129600) continue;
-        if (!idl_team_same((string)$e['hn'], (string)($m['home']['name'] ?? '')) || !idl_team_same((string)$e['an'], (string)($m['away']['name'] ?? ''))) continue;
-        if ($gap <= 600) $hit[(int)$e['i']] = true; else $near[(int)$e['i']] = true;
+        if ($gap <= 600 && idl_same_meeting((string)$e['hn'], (string)$e['an'], $home, $away)) $one[(int)$e['i']] = (string)($e['ci'] ?? '');
+        if (!idl_team_same((string)$e['hn'], $home) || !idl_team_same((string)$e['an'], $away)) continue;
+        if ($gap <= 600) $hit[(int)$e['i']] = [(int)($e['ci'] ?? 0), (int)$e['d'], (int)($e['nm'] ?? 0)]; else $near[(int)$e['i']] = true;
+    }
+    // V441: iddaa sometimes lists one match twice (Abha – Al Kholood). The listing with more markets is the one in use.
+    if (count($hit) > 1 && count(array_unique(array_map(fn($x) => $x[0] . '|' . $x[1], $hit))) === 1) {
+        uksort($hit, fn($x, $y) => $hit[$y][2] <=> $hit[$x][2] ?: $x <=> $y); $hit = array_slice($hit, 0, 1, true);
     }
     // V326: a kick-off moved by the organiser (or a provider time-zone slip) still finds the one fixture of these teams within ±36 h.
     if (count($hit) === 1) return (int)array_key_first($hit);
-    return !$hit && count($near) === 1 ? (int)array_key_first($near) : null;
+    if (!$hit && count($near) === 1) return (int)array_key_first($near);
+    if ($hit || $near || !$one || !function_exists('fr_competition') || !function_exists('dc_key')) return null;
+    // V441: one shared club at the same minute of the same competition, the other spelled in an unknown way.
+    [$leagues] = idd_meta($cfg, $now, $fetcher);
+    $one = array_filter($one, function ($ci) use ($leagues, $m) {
+        $label = (string)($leagues[$ci]['n'] ?? ''); $id = $label === '' ? null : (fr_competition($label) ?? dc_key($label));
+        return $id !== null && $id === ($m['competitionId'] ?? null);
+    });
+    return count($one) === 1 ? (int)array_key_first($one) : null;
 }
 
 function idl_compact(string $p, array $d): ?array {
