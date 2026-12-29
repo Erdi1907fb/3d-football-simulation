@@ -179,6 +179,7 @@ function iq_competition_key(string $name, string $code = ''): string {
         'gr.1' => ['yunanistan super lig','yunanistan super ligi','greek super league','super league greece'],
         'nl.1' => ['hollanda eredivisie','eredivisie','dutch eredivisie'],
         'be.1' => ['belcika pro lig','belcika pro ligi','belgian pro league','jupiler pro league'],
+        'sco.1' => ['iskocya premiership','iskocya premier ligi','iskocya premier lig','scottish premiership'],
         'pt.1' => ['portekiz premier lig','liga portugal','primeira liga','portekiz primeira liga','liga portugal betclic'],
         'fr.1' => ['l1', 'ligue 1', 'fransa ligue 1'],
         'it.1' => ['serie a', 'italya serie a'],

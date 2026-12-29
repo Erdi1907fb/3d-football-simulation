@@ -54,7 +54,7 @@ function dc_schedule(array $cfg, DateTimeImmutable $now, ?callable $fetcher=null
             if($fixture['date']==='2027-01-09')$fixture['round']='final';
         }
         foreach(['home','away'] as $side){
-            $entry=idl_club_entry($fixture[$side],'',substr($key,0,2).'.1');
+            $entry=idl_club_entry($fixture[$side],'',strtok($key,'.').'.1');
             if($entry)$fixture[$side]['espnId']=$entry['espnId'];
         }
         $fixture['source']['name']='iddaa';

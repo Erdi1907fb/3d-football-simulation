@@ -16,7 +16,7 @@ try{
     }
     $fetch=fn($url)=>str_contains($url,'events?')?['events'=>$events]:(str_ends_with($url,'competitions')?$meta:[]);
     $rows=dc_schedule($cfg,$now,$fetch);
-    check380(count(array_unique(array_column($rows,'competitionId')))===18,'18 competitions');
+    check380(count(array_unique(array_column($rows,'competitionId')))===19,'19 competitions');
     $semi=array_filter($rows,fn($m)=>$m['source']['name']==='TFF');
     check380(count($semi)===2,'TFF draw');
     foreach($semi as $m){

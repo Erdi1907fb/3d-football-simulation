@@ -1,3 +1,9 @@
+- T-644 · done · Claude · V448 tek maçta blok kalkanı.
+- T-643 · done · Claude · V448 tek maçta titreyen direk ve metal ses.
+- T-642 · done · Claude · V448 11v11 maç başı tribün koreografisi (tahmin ve özet).
+- T-641 · done · Claude · V448 11v11 dev stat ekranı, skorun arasında lig amblemi.
+- T-640 · done · Claude · V448 11v11 topu ağdan kapıp koşma ve yıkılan savunma.
+- T-639 · done · Claude · V448 İskoçya Premiership bütün modlarda, kadrolar ve öğrenme dahil.
 - T-638 · done · Claude · V447 ikinci kapak: çarpışma öncesi parlayan logolar (tek maç, tek lig, çoklu lig); eski kapak aynen duruyor.
 - T-637 · done · Claude · V446 çoklu lig başlık ve açıklamasında "Maç Günü ⚽".
 - T-636 · done · Claude · V446 ısınan yedekler, fotoğrafçılar ve görevliler birbirinin içinden geçmez; hakem koşan savunmacıya yol verir.

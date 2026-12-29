@@ -251,5 +251,24 @@
     "logo": "assets/competitions/be.1.png",
     "source": "https://www.fotmob.com/leagues/40/fixtures/belgian-pro-league",
     "league": true
+  },
+  "sco.1": {
+    "tr": "İskoçya Premiership",
+    "en": "Scottish Premiership",
+    "aliases": [
+      "İskoçya Premier Ligi",
+      "İskoçya Premier Lig",
+      "İskoçya Ligi",
+      "İskoçya Premiership, Şampiyona Turu",
+      "İskoçya Premiership, Düşme Turu",
+      "Scottish Premier League",
+      "Scotland Premiership",
+      "William Hill Premiership"
+    ],
+    "accent": "#ffc72c",
+    "dark": "#1a1f5c",
+    "logo": "assets/competitions/sco.1.png",
+    "source": "https://www.fotmob.com/leagues/64/fixtures/premiership",
+    "league": true
   }
 }

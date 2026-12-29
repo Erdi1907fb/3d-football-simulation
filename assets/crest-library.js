@@ -16,7 +16,7 @@
    }
    return cache;
  }
- // Saudi, Greek, Dutch and Belgian clubs ship with the site; every source spells them differently (see idl_guest_club in PHP).
+ // Saudi, Greek, Dutch, Belgian and Scottish clubs ship with the site; every source spells them differently (see idl_guest_club in PHP).
  const guests=new Map();
  for(const [id,names] of [
    [817,'nassr nasr'],
@@ -86,7 +86,19 @@
    ['be/559','standardliege standard standardliegeois standardluik rstandardliege royalstandardliege standarddeliege'],
    ['be/5807','unionsaintgilloise unionstgilloise unionsg royaleunionsaintgilloise unionstgilles royaleunionsg royaleunionstgilloise usgilloise unionstgillis'],
    ['be/13450','beveren skbeveren waaslandbeveren'],
-   ['be/4691','zultewaregem svzultewaregem']
+   ['be/4691','zultewaregem svzultewaregem'],
+   ['sco/263','aberdeen'],
+   ['sco/256','celtic celticglasgow glasgowceltic'],
+   ['sco/261','dundee'],
+   ['sco/264','dundeeunited dundeeutd dundeeu'],
+   ['sco/254','falkirk'],
+   ['sco/262','hearts heartofmidlothian heartmidlothian heartofmidl'],
+   ['sco/258','hibernian hibs hibernianedinburgh'],
+   ['sco/260','kilmarnock'],
+   ['sco/266','motherwell'],
+   ['sco/257','rangers glasgowrangers rangersglasgow'],
+   ['sco/267','stjohnstone saintjohnstone'],
+   ['sco/250','stmirren saintmirren']
  ])for(const n of names.split(' '))guests.set(n,'assets/logos/'+(typeof id==='number'?'guest/':'')+id+'.png');
  function guest(name){
    const key=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ')

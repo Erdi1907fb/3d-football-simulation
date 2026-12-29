@@ -40,6 +40,16 @@ const HANDS={
  /* bent over, hands on the knees, looking up */
  knees(a,w){const f=feet(a),k=Math.abs(a.root.matrixWorld.elements[5])||1;a.body.position.y-=.085*w/k;a.body.position.z-=.10*w/k;replant(a,f);trunkTo(a,Q().setFromAxisAngle(V(1,0,0),.66),w);a.head.quaternion.slerp(Q().setFromAxisAngle(V(1,0,0),-.42),w);a.root.updateMatrixWorld(true);
   for(let i=0;i<2;i++){const l=a.legs[i],p=l.hip.getWorldPosition(V()).lerp(l.knee.getWorldPosition(V()),.93),to=a.waist.worldToLocal(p.add(V(i?.02:-.02,.045,.055).applyQuaternion(a.root.getWorldQuaternion(Q()))));Motion.solveArm(a,i,to.toArray(),w);}}};
+HANDS.thighs=(a,w)=>{a.head.quaternion.slerp(Q().setFromAxisAngle(V(1,0,0),.50),w);a.root.updateMatrixWorld(true);const yaw=a.root.getWorldQuaternion(Q());for(let i=0;i<2;i++){const l=a.legs[i],p=l.hip.getWorldPosition(V()).lerp(l.knee.getWorldPosition(V()),.62),to=a.waist.worldToLocal(p.add(V(i?.03:-.03,.085,.02).applyQuaternion(yaw)));Motion.solveArm(a,i,to.toArray(),w);}};
+/* V448 on both knees: the shins lie on the grass, the hips sink towards the heels, the trunk falls forward. w 0..1 is the way down */
+function kneel(a,w,n=.5){if(w<.002)return;const was=w<.999?Motion.begin(a,'kneel'):null,deep=.25+.75*n,hip=-mix(.30,1.18,deep),lean=mix(.10,.42,noise(n*9.1))+.10*Math.sin(Math.PI*w);
+ a.body.quaternion.identity();a.body.position.set(0,0,0);a.waist.quaternion.identity();a.waist.position.set(0,P.waist(.923),0);
+ a.legs.forEach((l,k)=>{const s=k?1:-1;l.hip.quaternion.setFromEuler(new T.Euler(hip,s*.10,s*.05,'YXZ'));l.knee.quaternion.setFromAxisAngle(V(1,0,0),Math.PI/2-hip-.04);l.boot.quaternion.setFromAxisAngle(V(1,0,0),1.05);});
+ trunkTo(a,Q().setFromEuler(new T.Euler(lean,(n-.5)*.24,0)),1,false);if(was)Motion.blend(was,w);
+ /* whatever is lowest, a sole or a knee, rests on the grass */for(let i=0;i<2;i++){a.root.updateMatrixWorld(true);const y0=floorOf(a),k=a.root.matrixWorld.elements[5]||1,low=Math.min(...a.legs.map(l=>Math.min(sole(l),l.knee.matrixWorld.elements[13]-.062*k)))-y0;a.body.position.y+=(SOLE-low)/k;}a.root.updateMatrixWorld(true);}
+/* V448 the ball out of the net: both hands take it from the grass, then it sits under the left arm of the runner */
+function carry(a,p,state){const g=p.gather,c=clamp(p.carry||0),reach=clamp(g?.prepare||0);if(reach<.003&&c<.003)return;a.root.updateWorldMatrix(true,true);const side=a.waist.localToWorld(V(.262,.115,.085)),s0=state.ball,at=V(mix(s0.x,side.x,c),mix(s0.y,side.y,c),mix(s0.z,side.z,c));state.heldBall={x:at.x,y:at.y,z:at.z};const ball=a.waist.worldToLocal(at.clone());
+ if(c<.999&&reach>0)Motion.solveArm(a,0,[ball.x-.105,ball.y,ball.z+.01],reach*(1-c));Motion.solveArm(a,1,[ball.x+.105*(1-c)+.055*c,ball.y-.095*c,ball.z+.01+.045*c],Math.max(reach*(1-c),c));if(reach>0)a.head.quaternion.slerp(Q().setFromAxisAngle(V(1,0,0),.42),reach*(1-c)*.8);a.root.updateWorldMatrix(true,true);}
 /* ------------------------------------------------------------------ alive on the spot */
 const X=V(1,0,0),rx=v=>Q().setFromAxisAngle(X,v),G=9.81,mean=new Map();
 /* the average of a recorded stance: only what differs from it (breathing, weight shifts, hands that never rest) is added to a written pose */
@@ -60,6 +70,7 @@ function living(a,base,t,o={}){if(!clip(base))return false;const m=!!o.mirrored,
 function wear(a,p,state){const m=p.manner;delete a.root.userData.manner;if(!m||!ready())return false;const w=m.w??1;if(w<.004)return false;const v=p.speed||0,t=clock(a,state)+(m.at||0),moving=smooth(.12,.7,v),running=smooth(2.2,3.6,v),motion=a.root.userData.athleteMotion,u=motion?.source==='mocap'?motion.u:null,o={mirrored:!!m.mirrored};
  if(m.stand&&moving<.999)stand(a,m.stand,t,w*(1-moving),o);
  if(u!=null&&moving>.001){if(m.walk&&running<.999)upper(a,m.walk,u,w*moving*(1-running),{...o,trunk:m.walk==='walkBent'?.45:.8});if(m.run&&running>.001)upper(a,m.run,u,w*running,{...o,trunk:.35});}
+ if(m.kneel>0)kneel(a,w*m.kneel*(1-moving),noise((m.at||0)*3.7+1.3));
  if(m.hands&&moving<.999)(HANDS[m.hands]||(()=>{}))(a,w*(1-moving));if(m.jump&&moving<.5)hop(a,jumping(m.since||0,m.jump)*w*(1-moving*2));
  a.root.userData.manner={stand:m.stand,walk:m.walk,run:m.run,weight:w,moving};return true;}
 /* ------------------------------------------------------------------ arms around each other */
@@ -67,4 +78,4 @@ function wear(a,p,state){const m=p.manner;delete a.root.userData.manner;if(!m||!
 function embrace(state,actors){for(const [i,p]of(state.players||[]).entries()){if(!p?.hug||p.dismissed)continue;const a=actors[i];if(!a?.root.visible)continue;for(const h of p.hug){const mate=actors[h.who];if(!mate?.root.visible||!(h.w>.003))continue;mate.root.updateMatrixWorld(true);a.root.updateMatrixWorld(true);
   const to=a.waist.worldToLocal(mate.waist.localToWorld(V(...h.at))),arm=a.arms[h.arm],from=arm.shoulder.position,d=to.clone().sub(from),far=d.length(),max=P.UPPER_ARM+P.HAND-.02,w=h.w*(1-smooth(max*1.25,max*1.9,far));if(w<.003)continue;if(far>max)to.copy(from).addScaledVector(d,max/far);
   /* the hand lies on the shirt from above, the elbow stays outside and below */Motion.solveArm(a,h.arm,to.toArray(),w);}}}
-return{ready,living,hop,jumping,pulse,wear,embrace,stand,upper,trunkTo,trunkOf,feet,replant,settle,clip,clock,noise};});
+return{kneel,carry,ready,living,hop,jumping,pulse,wear,embrace,stand,upper,trunkTo,trunkOf,feet,replant,settle,clip,clock,noise};});

@@ -50,7 +50,8 @@
     'rizespor': 'caykur-rizespor', 'erzurumspor': 'erzurumspor-fk', 'gaziantep': 'gaziantep-fk', 'corum': 'corum-fk',
     /* Same words, different clubs. */
     'sc escaldes': null, 'eindhoven': null, 'fc eindhoven': null, 'frankfurt 1899': null, 'fsv frankfurt': null, 'barcelona sc': null,
-    'psv': 'psv', 'sporting cp': 'sporting'
+    'psv': 'psv', 'sporting cp': 'sporting',
+    'dundee': 'dundee-fc', 'dundee utd': 'dundee-united', 'dundee u.': 'dundee-united', 'hearts': 'hearts', 'heart of midlothian': 'hearts'
   };
   /* Bookmaker league country (Turkish) -> catalog league tags. */
   const COUNTRY = {
@@ -74,7 +75,7 @@
     ['trendyol super lig','Türkiye'],['super lig','Türkiye'],['premier lig','England'],
     ['premier league','England'],['la liga','España'],['bundesliga','Deutschland'],
     ['serie a','Italia'],['ligue 1','France'],
-    ['eredivisie','Hollanda'],['belgian pro league','Belçika'],['belcika pro ligi','Belçika'],['belcika pro lig','Belçika']
+    ['eredivisie','Hollanda'],['belgian pro league','Belçika'],['belcika pro ligi','Belçika'],['belcika pro lig','Belçika'],['scottish premiership','İskoçya']
   ]);
   function leagueFits(team, league) {
     if (!league) return true;
@@ -328,7 +329,17 @@
     "624924": "riga",
     "866109": "ararat-armenia",
     "951893": "sabah",
-    "1218969": "raal-la-louviere"
+    "1218969": "raal-la-louviere",
+    "9938": "dundee-united",
+    "8548": "rangers",
+    "8596": "falkirk",
+    "9800": "st-mirren",
+    "8485": "aberdeen",
+    "8467": "st-johnstone",
+    "8597": "kilmarnock",
+    "10251": "hibernian",
+    "9927": "motherwell",
+    "8284": "dundee-fc"
 };
   function resolve(Cat, name, league, fotmobId) {
     if (!Cat || !name) return null;

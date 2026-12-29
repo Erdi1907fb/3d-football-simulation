@@ -1,3 +1,16 @@
+## [2026-12-29] Claude · V448 — İskoçya Premiership, dev stat ekranı, koreografi, topu ağdan kapma, yıkılan savunma, titreyen direk, blok kalkanı
+
+- **İstek:** İskoçya Premiership diğer ligler gibi her yerde (11v11 tahmin ve özet, tek maç, çoklu maç, çoklu lig; arma, şablon, analiz, öğrenme). 11v11'e dört, tek maça iki yeni dokunuş. Çoklu maç önerileri bu sürümde yok.
+- **Lig (`sco.1`):** ortak lig yolu (`cup-review.php`, `domestic-cups.*`, FotMob 64, puan tablosu 13). 12 arma ve amblem `assets/logos/sco/`, `assets/competitions/sco.1.png`; tema lacivert `#1a1f5c` + sarı `#ffc72c`. Tahmin motoru, `SE_VERSION`, haftalık dağılım ve ders çıkarma diğer liglerle aynı koddan geçer.
+- **Kadrolar (`assets/club-rosters-sco.json`, yalnız sunucu; `pp_club_registry`):** 10 kulübün kadrosu, forma numarası ve fotoğrafı. `idl_player(..., false)` İskoçya'da başka kulüpteki adaşı aramaz ("E.Fernandez" Enzo Fernández oluyordu). `idl_near`: aynı numara + aynı baş harf + en çok iki harf farklı soyadı (bütün ligler, son çare).
+- **Dev ekran ve koreografi (`stadium-show.js`):** iki uzak köşede ve kale arkalarında dört ekran; armalar, skor, araya lig amblemi, golde "GOL!" ve golcü. Gol sahnesinin son 1,25 saniyesinde kamera ekrana döner (özette iki golde bir). Maç başında maraton ve kale arkasında ev sahibinin renginde kart koreografisi; santradan sonra iner.
+- **Topu ağdan kapma ve yıkılan savunma (`celebration.js` `chasing`, `grab`, `crushing`; `match.js`, `end-sequence.js`, `people-motion.js` `kneel`/`carry`, `bench-life.js` `sorrow`):** 76'dan sonra hâlâ geride olan takım golde topu kapıp koşar; maçı bitiren golde yiyen takım diz çöker.
+- **Özet açılışı:** 1,5 sn kart + koreografi ve ekran görüntüsü. `opening` evresinde `keepInterior` ve skor tabelası çalışmaz.
+- **Tek maç (`predict-video.js`):** `blockShield` blokta ve çizgiden çıkan topta savunan takımın renginde kalkan; direkte çerçeve titrer, parlar ve metal ses (`clang`, `crossbar-sound.js`) gelir.
+- **Dokunulmadı:** 65 tahmin maçı V447 ile karşılaştırıldı; skor, golcü, dakika ve film süresi aynı. 183 özet filmi hatasız kuruldu.
+- **Bilinen:** kaleci forması dokusu olmayan kulüplerde kaleci, saha oyuncusu renginde çizilir (eskiden beri).
+- **Test:** `tests/v448.cjs`, `tests/v448.php`; `v380-cups.php` ve `v416.php` lig sayısı güncellendi.
+
 ## [2026-12-29] Claude · V447 — ikinci kapak: çarpışmadan hemen önce parlayan logolar
 
 - **İstek:** Kapak fotoğrafı indirmede eskisi kalsın; yanına video başındaki parlayan logolu yeni bir kapak gelsin. Tek maç, çoklu maç tek lig ve çoklu maç çoklu lig; dikey 9:16; ne olduğu adından anlaşılsın.

@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 /* Current club metadata is independent of whether an XI has been announced. */
-function pp_club_registry():array {static $r=null;return $r??=pp_read(__DIR__.'/../assets/club-rosters-v75.json');}
+/* V448: the Scottish clubs live in their own file, so the club lists of the other studios stay as they are. */
+function pp_club_registry():array {static $r=null;if($r===null){$r=pp_read(__DIR__.'/../assets/club-rosters-v75.json');$r['teams']=($r['teams']??[])+(pp_read(__DIR__.'/../assets/club-rosters-sco.json')['teams']??[]);}return $r;}
 function pp_club_entry(array $team):?array {
  $all=pp_club_registry()['teams'];$e=$all[(string)($team['espnId']??'')]??null;if(!$e&&empty($team['espnId'])){$matches=array_values(array_filter($all,fn($e)=>pp_public_name($e['name'])===pp_public_name($team['name']??'')));if(count($matches)===1)$e=$matches[0];}
  return $e&&pp_public_name($e['name'])===pp_public_name($team['name']??'')?$e:null;

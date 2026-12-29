@@ -234,6 +234,10 @@
         src.connect(g); g.connect(master); src.start(c.t); src.stop(end);
       } else if (c.kind === 'strike') {
         if (shots.length) ballStrike(ctx, master, c.t);
+      } else if (c.kind === 'clang') {
+        // Off the woodwork: the ring of the frame, the same one as in the crossbar mode.
+        const bell = (typeof Next90CrossbarSound !== 'undefined' ? Next90CrossbarSound : null)?.buffer(ctx);
+        if (bell) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bell; g.gain.value = .42; src.connect(g); g.connect(master); src.start(c.t); }
       } else if (c.kind === 'clash') {
         ballStrike(ctx, master, c.t, true);
       } else if (c.kind === 'clack') {

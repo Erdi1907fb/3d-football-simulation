@@ -328,3 +328,10 @@ Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi
 - `assets/logos/nl/*.png`, `assets/logos/be/*.png`: 36 kulüp arması, [football-logos.cc](https://football-logos.cc/) dosyalarından küçültüldü. Armalar kulüplerin markasıdır; yalnızca takımı tanıtmak için kullanılır.
 - `assets/competitions/nl.1.png`, `be.1.png`: lig amblemleri. Hollanda amblemi sade geometriyle yeniden çizildi, Belçika amblemi kaynak görselinden tek renge çevrildi; ikisi de beyaz daire üstünde. Markalar lig yönetimlerine aittir.
 - `assets/board-fx.js` çizimleri ve `predict-audio.js` arma sesleri bu projenin özgün kodudur, dış dosya yoktur.
+
+## V448 · Scottish Premiership
+
+- `assets/logos/sco/*.png`: 12 kulüp arması, [football-logos.cc](https://football-logos.cc/) dosyalarından küçültüldü. Armalar kulüplerin markasıdır; yalnızca takımı tanıtmak için kullanılır.
+- `assets/competitions/sco.1.png`: lig amblemi, marka lig yönetimine aittir.
+- `assets/club-rosters-sco.json`: 10 kulübün kadro adları ve forma numaraları FotMob kulüp sayfalarından alındı; fotoğraflar pakette yoktur, `portrait.php` üzerinden istenir.
+- `assets/stadium-show.js` çizimleri ve `predict-video.js` kalkan/direk çizimleri bu projenin özgün kodudur, dış dosya yoktur.

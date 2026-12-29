@@ -1,3 +1,7 @@
+## V448 · Claude
+
+T-639 – T-644. The Scottish Premiership (`sco.1`) is a full league in every mode: odds, forecasts, learning, finished matches, summaries, squads with photos, crests and theme. 11v11 films gained giant corner screens with the league emblem between the figures, card displays before the kick-off, a chasing side that runs the ball back from the net and beaten players on their knees after a deciding goal. The single-match film has a humming frame with a metal ring and a block shield. Scores, scorers, minutes and forecast lengths unchanged.
+
 ## V447 · Claude
 
 T-638. The score forecast and finished-match page offers two 9:16 covers: the classic board (`-cover.png`, unchanged) and the lit badges just before their collision (`-cover-logos.png`), for single, one-league and multi-league videos in TR and EN.

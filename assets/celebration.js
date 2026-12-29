@@ -102,9 +102,42 @@ function create({players,team,dir,flank,venue,scorerId,variant=0,holdSeconds=HOL
  return make(runners.map(p=>p.id));
  function make(ids){const scorerArrival=soloStart,row=cutRow;return{target,scorer:scorer.id,scorerArrival,leadDelay:joinAt,soloStart,soloEnd,runDuration,duration:runDuration+hold,hold,frames,ids,stageAt(time){return time<soloStart?'run':time<soloEnd?'solo':time<runDuration?'join':'group';},sample(time){const t=clamp(time/STEP,0,frames.length-1),i=Math.min(frames.length-2,Math.floor(t+1e-6)),q=i===row?1:Math.max(0,t-i),a=frames[i],b=frames[i+1];return ids.map((id,j)=>{const k=j*7;return{id,x:a[k]+(b[k]-a[k])*q,z:a[k+1]+(b[k+1]-a[k+1])*q,vx:a[k+2]+(b[k+2]-a[k+2])*q,vz:a[k+3]+(b[k+3]-a[k+3])*q,heading:a[k+4]+turn(a[k+4],b[k+4])*q,travel:a[k+5]+(b[k+5]-a[k+5])*q,speed:time>=runDuration?0:a[k+6]+(b[k+6]-a[k+6])*q};});}};}
 }
+/* V448: a side that is still behind in the last minutes does not dance. The scorer goes into the goal, takes the ball out of the net and
+   runs with it to the centre spot; two mates run out with him, everybody else hurries back. The scene lasts exactly as long as the
+   celebration it replaces. Frame of the attack (+x is the goal), metres and seconds of film; positions leave in the units of the run
+   above (speed at the live rate). `ball`: where it lies in the net. Returns null when nobody can get it out in time. */
+const LATE=75,PICK=.62;
+const chasing=(minute,score,team)=>minute>=LATE&&score[team]<score[1-team]&&score[1-team]-score[team]<=2;
+/* the goal that takes the match away: late and decisive, or the third one of difference in the last half hour */
+const crushing=(minute,before,team)=>{const mine=before[team]+1,other=before[1-team];return minute>=80&&(mine===other||mine===other+1)||mine-other===3&&minute>=55;};
+function grab({players,team,scorerId,dismissed=[],ball,seconds,notBefore=0}){
+ const free=players.filter(p=>p.team===team&&!p.keeper&&!dismissed.includes(p.id)),lie={x:clamp(ball.x,52.75,54.1),y:Math.max(.11,Math.min(ball.y??.11,.11)),z:clamp(ball.z,-3.05,3.05)},mouth={x:51.9,z:clamp(lie.z,-2.6,2.6)},statics=players.filter(p=>!dismissed.includes(p.id)&&(p.team!==team||p.keeper)).map(p=>{const v=Math.hypot(p.vx||0,p.vz||0)*LIVE,k=v>.1?Math.min(1.1,v*.22)/v*LIVE:0;return{id:p.id,x:p.x+(p.vx||0)*k,z:p.z+(p.vz||0)*k,radius:p.keeper?1.05:.92};});
+ const far=p=>gap(p,mouth)+gap(mouth,lie),scorer=free.find(p=>p.id===scorerId),byWay=[...free].sort((a,b)=>far(a)-far(b)),reach=p=>far(p)/6.1+.75,latest=seconds-1.45;let who=scorer&&reach(scorer)<=latest?scorer:byWay.find(p=>reach(p)<=latest);if(!who)return null;
+ const mates=free.filter(p=>p!==who&&p.x>18).sort((a,b)=>gap(a,mouth)-gap(b,mouth)).slice(0,2),cast=[who,...mates],DTS=1/60,N=Math.ceil(seconds/DTS)+2,rows=[],now=cast.map(p=>({x:p.x,z:p.z,vx:(p.vx||0)*LIVE,vz:(p.vz||0)*LIVE,h:p.heading||0,travel:p.travel||0}));
+ /* the way in goes round the men in front of the goal and between the posts, the way out to the centre spot likewise */
+ const inside=who.x>51.6,wayIn=inside?null:path({x:who.x,z:who.z},{x:(who.x+mouth.x)/2,z:(who.z+mouth.z)/2},mouth,statics),wayOut=path(mouth,{x:24,z:mouth.z*.5},{x:.6,z:0},statics.filter(o=>o.x>-1));
+ let phase=0,done=0,picked=null,out=0,along=0;
+ for(let k=0;k<N;k++){const t=k*DTS;rows.push(now.map(q=>[q.x,q.z,q.vx,q.vz,q.h,q.travel]));const old=now.map(q=>({...q}));
+  now.forEach((q,i)=>{let aim,top,stop=Infinity,look=null;
+   if(i===0){if(phase===0){/* pure pursuit along the way, then the last strides over the line */if(wayIn){while(along<wayIn.length&&gap(q,wayIn.at(along/wayIn.length))<1.1)along+=.08;}const near=!wayIn||along>=wayIn.length-.05;if(near){const dx=q.x-lie.x,dz=q.z-lie.z,l=Math.hypot(dx,dz)||1;aim={x:lie.x+dx/l*.46,z:lie.z+dz/l*.46};}else aim=wayIn.at(along/wayIn.length);stop=near?gap(q,aim):gap(q,mouth)+gap(mouth,lie);top=TOP;look=near&&stop<1.2?lie:null;if(near&&stop<.16&&t>=notBefore){phase=1;picked=t;}}
+     else if(phase===1){aim={x:q.x,z:q.z};stop=0;top=0;look=lie;if(t>=picked+PICK)phase=2;}
+     else{const L=wayOut.length;while(out<L&&gap(q,wayOut.at(out/L))<1.5)out+=.08;aim=wayOut.at(out/L);top=TOP;stop=gap(q,aim)+(L-out);}}
+   else{const side=(old[i].z-(i===1?old[2]?.z??0:old[1].z))>=0?1:-1,lead=old[0];if(phase<2||lead.x>47.5){/* waits for him at the edge of the area and waves him out */aim={x:40.5-1.2*i,z:clamp(mouth.z*.6+side*2.3,-9,9)};top=5.2;stop=gap(q,aim);look=stop<.8?lie:null;}else{const v=Math.hypot(lead.vx,lead.vz)||1;aim={x:lead.x-1.1+lead.vx*.35-.4*i,z:lead.z+side*1.75+lead.vz*.35};top=7.0;stop=gap(q,aim)+1.4;}}
+   const dx=aim.x-q.x,dz=aim.z-q.z,l=Math.hypot(dx,dz)||1,want=Math.min(top,Math.sqrt(2*BRAKE*Math.max(0,stop-.04)),l<.05?0:99);let wx=dx/l*want,wz=dz/l*want;
+   for(const o of[...statics,...old.filter((_,j)=>j!==i)]){const ox=q.x-o.x,oz=q.z-o.z,d=Math.hypot(ox,oz),r=(o.radius||1.0)+.15;if(d<r&&d>.01&&!(i===0&&phase===1)){wx+=ox/d*(r-d)*6;wz+=oz/d*(r-d)*6;}}
+   const ax=wx-q.vx,az=wz-q.vz,m=Math.min(1,(phase===1&&i===0?11:8.5)*DTS/Math.max(1e-6,Math.hypot(ax,az)));q.vx+=ax*m;q.vz+=az*m;q.x+=q.vx*DTS;q.z+=q.vz*DTS;
+   /* nobody runs through a post or the side netting */if(q.x>52.2){q.z=clamp(q.z,-3.25,3.25);q.x=Math.min(q.x,53.75);}else if(q.x>51.9&&Math.abs(Math.abs(q.z)-3.66)<.42)q.z=Math.sign(q.z)*(Math.abs(q.z)<3.66?3.24:4.08);
+   const v=Math.hypot(q.vx,q.vz),h=look&&v<2.4?Math.atan2(look.x-q.x,look.z-q.z):v>.35?Math.atan2(q.vx,q.vz):q.h;q.h+=clamp(turn(q.h,h),-7.5*DTS,7.5*DTS);q.travel+=v*DTS;});
+  if(phase<2&&t>seconds-1.0)return null;}
+ if(picked==null)return null;
+ const pickAt=picked+.30,at=(v,i)=>{const x=clamp(v/DTS,0,N-1.001),f=Math.floor(x),u=x-f,a=rows[f][i],b=rows[f+1][i];return a.map((n,k)=>k===4?n+turn(n,b[k])*u:n+(b[k]-n)*u);},ids=cast.map(p=>p.id),q3=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ return{fetcher:who.id,byScorer:who.id===scorerId,ids,picked,pickAt,seconds,lie,
+  sample(v){return ids.map((id,i)=>{const[x,z,vx,vz,heading,travel]=at(v,i),speed=Math.hypot(vx,vz);return{id,x,z,vx:vx/LIVE,vz:vz/LIVE,heading,travel,speed:speed/LIVE,...(i===0?{gather:v>picked-.32&&v<picked+PICK+.25?{prepare:q3((v-picked+.32)/.36)*(1-q3((v-picked-.42)/.45)),lift:q3((v-pickAt)/.42)}:null,carry:q3((v-pickAt-.12)/.34)}:{manner:{stand:'up',walk:'walkUp',run:'runUp',w:.85*q3((v-picked+.2)/.5),at:i*1.7,mirrored:i===2}}),stroll:true};});},
+  ballAt(v,from){const[x,z,,,h]=at(v,0),u=q3((v-pickAt)/.38),start=from||lie,hold={x:x+Math.sin(h)*.10+Math.cos(h)*.275,y:.98,z:z+Math.cos(h)*.10-Math.sin(h)*.275};return u<=0?{...start}:{x:start.x+(hold.x-start.x)*u,y:start.y+(hold.y-start.y)*u,z:start.z+(hold.z-start.z)*u};}};
+}
 // V109: 85% of goals draw from the 100-celebration pack; the rest keep the original clip styles.
 const Pack=(typeof globalThis!=='undefined'&&globalThis.Next90CelebrationPack)||(typeof module==='object'&&module.exports?require('./celebration-pack.js'):null);
 function plan(seed,index){const n0=(Math.imul((seed||91)^0x51ed27,2246822519)+index*7919)>>>0;if(Pack&&n0%100<85){const c=Pack.pick(seed||91,index);return{style:c.style,variant:c.variant,soloSeconds:c.soloSeconds,teamRoutine:c.team,packId:c.id,slides:['kneeSlide','bellySlide','sideSlide'].includes(c.arrival)};}return legacyPlan(seed,index);}
 function legacyPlan(seed,index){const n=(Math.imul((seed||91)^0x736576,1664525)>>>0),styles=['armsWide','heart','salute','airplane','clapCrowd','pointToCrowd','doublePump','earCup','skyPoint','crowdConductor'];const teamRoutine=Pack?Pack.teamRoutines[(n+index*3)%Pack.teamRoutines.length]:null;return{teamRoutine,style:index%2===0?((Math.floor(index/2)+(n%2))%2?'packDance':'packCheer'):styles[(Math.floor(index/2)+n)%styles.length],variant:(n+index*5)%6,soloSeconds:3.2};}
-return{create,wheel,destination,HOLD,STEP,plan,TIGHT,FORMATION};
+return{create,wheel,grab,chasing,crushing,destination,HOLD,STEP,plan,TIGHT,FORMATION};
 });

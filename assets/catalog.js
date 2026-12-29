@@ -3341,17 +3341,17 @@ const all=[
     "id": "celtic",
     "name": "Celtic",
     "league": "scotland",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
-    "short": "C",
+    "strength": 79,
+    "attack": 79,
+    "defense": 79,
+    "color": "#0f8a43",
+    "secondary": "#f4f3ee",
+    "short": "CEL",
     "quality": "generic-prior",
     "competitions": [
       "uel"
     ],
-    "logo": "assets/logos/fl-celtic.png"
+    "logo": "assets/logos/sco/256.png"
   },
   {
     "id": "hapoel-beer-sheva",
@@ -3693,17 +3693,17 @@ const all=[
     "id": "hearts",
     "name": "Hearts",
     "league": "scotland",
-    "strength": 70,
-    "attack": 70,
-    "defense": 70,
-    "color": "#34536b",
-    "secondary": "#ffffff",
-    "short": "H",
+    "strength": 76,
+    "attack": 76,
+    "defense": 76,
+    "color": "#8a1538",
+    "secondary": "#f4f3ee",
+    "short": "HEA",
     "quality": "generic-prior",
     "competitions": [
       "uecl"
     ],
-    "logo": "assets/logos/fl-hearts.png"
+    "logo": "assets/logos/sco/262.png"
   },
   {
     "id": "inter-escaldes",
@@ -5665,8 +5665,168 @@ const all=[
     ],
     "logo": "assets/logos/be/4691.png"
   }
-
-],aliases={
+,
+  {
+    "id": "rangers",
+    "name": "Rangers",
+    "league": "scotland",
+    "strength": 78,
+    "attack": 78,
+    "defense": 78,
+    "color": "#1b47b0",
+    "secondary": "#f4f3ee",
+    "short": "RAN",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/257.png"
+  },
+  {
+    "id": "hibernian",
+    "name": "Hibernian",
+    "league": "scotland",
+    "strength": 73,
+    "attack": 73,
+    "defense": 73,
+    "color": "#0a7a43",
+    "secondary": "#f4f3ee",
+    "short": "HIB",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/258.png"
+  },
+  {
+    "id": "aberdeen",
+    "name": "Aberdeen",
+    "league": "scotland",
+    "strength": 72,
+    "attack": 72,
+    "defense": 72,
+    "color": "#d5132a",
+    "secondary": "#f4f3ee",
+    "short": "ABE",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/263.png"
+  },
+  {
+    "id": "motherwell",
+    "name": "Motherwell",
+    "league": "scotland",
+    "strength": 72,
+    "attack": 72,
+    "defense": 72,
+    "color": "#f6a81c",
+    "secondary": "#7a1733",
+    "short": "MOT",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/266.png"
+  },
+  {
+    "id": "dundee-united",
+    "name": "Dundee United",
+    "league": "scotland",
+    "strength": 71,
+    "attack": 71,
+    "defense": 71,
+    "color": "#f36a1f",
+    "secondary": "#15191e",
+    "short": "DUU",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/264.png"
+  },
+  {
+    "id": "dundee-fc",
+    "name": "Dundee FC",
+    "league": "scotland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#16264f",
+    "secondary": "#f4f3ee",
+    "short": "DUN",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/261.png"
+  },
+  {
+    "id": "falkirk",
+    "name": "Falkirk",
+    "league": "scotland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#132a63",
+    "secondary": "#f4f3ee",
+    "short": "FAL",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/254.png"
+  },
+  {
+    "id": "kilmarnock",
+    "name": "Kilmarnock",
+    "league": "scotland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#1c4fa6",
+    "secondary": "#f4f3ee",
+    "short": "KIL",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/260.png"
+  },
+  {
+    "id": "st-johnstone",
+    "name": "St Johnstone",
+    "league": "scotland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#1f5fc0",
+    "secondary": "#f4f3ee",
+    "short": "STJ",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/267.png"
+  },
+  {
+    "id": "st-mirren",
+    "name": "St Mirren",
+    "league": "scotland",
+    "strength": 70,
+    "attack": 70,
+    "defense": 70,
+    "color": "#15191e",
+    "secondary": "#f4f3ee",
+    "short": "STM",
+    "quality": "baseline",
+    "competitions": [
+      "sco.1"
+    ],
+    "logo": "assets/logos/sco/250.png"
+  }
+],aliases={'Dundee':'Dundee FC','Dundee Utd':'Dundee United',
   "SBV Excelsior": "Excelsior",
   "Excelsior Rotterdam": "Excelsior",
   "Groningen": "FC Groningen",
@@ -6146,6 +6306,18 @@ function uiLang(){try{const l=globalThis.Sekme3D?.lang||(typeof document!=='unde
 function localName(input,lang=uiLang()){const t=typeof input==='object'&&input?.names?input:find(input||'');const raw=typeof input==='string'?input:input?.name;return t?.names?.[lang==='en'?'en':'tr']||raw||t?.name||'';}
 // Club identities, not a claim to reproduce every season's licensed shirt.
 const kitIdentity={
+ 'celtic':{style:'hoops',shirt:0xf4f3ee,stripe:0x0f8a43,shorts:0xf4f3ee,socks:0xf4f3ee,number:0x15222c},
+ 'hearts':{style:'solid',shirt:0x8a1538,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x8a1538,number:0xffffff},
+ 'rangers':{style:'solid',shirt:0x1b47b0,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x15191e,number:0xffffff},
+ 'hibernian':{style:'sleeves',shirt:0x0a7a43,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x0a7a43,number:0xffffff},
+ 'aberdeen':{style:'solid',shirt:0xd5132a,stripe:0xf4f3ee,shorts:0xd5132a,socks:0xd5132a,number:0xffffff},
+ 'motherwell':{style:'solid',shirt:0xf6a81c,stripe:0x7a1733,shorts:0x7a1733,socks:0xf6a81c,number:0x15222c},
+ 'dundee-united':{style:'solid',shirt:0xf36a1f,stripe:0x15191e,shorts:0x15191e,socks:0xf36a1f,number:0x15222c},
+ 'dundee-fc':{style:'solid',shirt:0x16264f,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x16264f,number:0xffffff},
+ 'falkirk':{style:'solid',shirt:0x132a63,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x132a63,number:0xffffff},
+ 'kilmarnock':{style:'stripes',shirt:0x1c4fa6,stripe:0xf4f3ee,shorts:0x1c4fa6,socks:0x1c4fa6,number:0xffffff},
+ 'st-johnstone':{style:'solid',shirt:0x1f5fc0,stripe:0xf4f3ee,shorts:0xf4f3ee,socks:0x1f5fc0,number:0xffffff},
+ 'st-mirren':{style:'stripes',shirt:0x15191e,stripe:0xf4f3ee,shorts:0x15191e,socks:0x15191e,number:0xffffff},
  'ado-den-haag':{style:'stripes',shirt:0x1c7a3e,stripe:0xf7d518,shorts:0x1c7a3e,socks:0x1c7a3e,number:0xffffff},
  'excelsior':{style:'centre',shirt:0x15191e,stripe:0xd7202f,shorts:0x15191e,socks:0x15191e,number:0xffffff},
  'fc-groningen':{style:'centre',shirt:0xf4f3ee,stripe:0x00935c,shorts:0xf4f3ee,socks:0xf4f3ee,number:0x15222c},
@@ -6201,6 +6373,6 @@ function colorDistance(a,b){const rgb=n=>[n>>16&255,n>>8&255,n&255],x=rgb(a),y=r
 function kitOptions(t){const home={...t.kit,variant:'home'},supplied=t.kits||{},custom=[supplied.away,supplied.third].filter(Boolean),fallback=alternates[t.id]||[{shirt:0xf4f4ee,stripe:t.primary,shorts:0xf4f4ee,socks:0xf4f4ee,style:'solid',number:0x17232e},{shirt:0x172331,stripe:t.secondary,shorts:0x172331,socks:0x172331,style:'solid',number:0xffffff}];return K.variants(t,[home,...(custom.length?custom:fallback).map((k,i)=>({...home,...k,variant:i?'third':'away'}))]);}
 function pair(home,away){const ts=[team(home,0),team(away,1)];return K.select(ts,ts.map(kitOptions));}
 
-function logo(t,thumbnail=false){if(!t.logo&&globalThis.next90MatchCrests?.has(t.name))return globalThis.next90MatchCrests.get(t.name);const embedded=typeof window!=='undefined'&&(window.PULSE_LOGOS?.[t.logo]||window.Next90CrestFallbacks?.get(t.logo));const value=embedded||portugalCrests[t.logo]||(thumbnail&&t.logo?.endsWith('.png')&&!/\/logos\/(?:nl|be)\//.test(t.logo)?t.logo.replace('/logos/','/logos/thumbs/'):t.logo)||null;return value?.startsWith('assets/')?value+'?v=39':value;}
+function logo(t,thumbnail=false){if(!t.logo&&globalThis.next90MatchCrests?.has(t.name))return globalThis.next90MatchCrests.get(t.name);const embedded=typeof window!=='undefined'&&(window.PULSE_LOGOS?.[t.logo]||window.Next90CrestFallbacks?.get(t.logo));const value=embedded||portugalCrests[t.logo]||(thumbnail&&t.logo?.endsWith('.png')&&!/\/logos\/(?:nl|be|sco)\//.test(t.logo)?t.logo.replace('/logos/','/logos/thumbs/'):t.logo)||null;return value?.startsWith('assets/')?value+'?v=39':value;}
 function nationalConceptTeams(registry,archive=[]){return Object.values(registry.teams||{}).filter(e=>e.national).map(e=>{const t=team(e.catalogId),old=archive.find(a=>a.kind==='national'&&find(a.nameEn||a.name)?.id===t.id),year=String(e.asOf||'2026').slice(0,4);return{id:'national-current-'+t.id,kind:'national',name:localName(t,'tr'),nameEn:localName(t,'en'),label:localName(t,'tr')+' · '+year+' kadro',labelEn:localName(t,'en')+' · '+year+' squad',era:year+' · güncel kadro',eraEn:year+' · current squad',stadium:old?.stadium||'Millî saha / National ground',year:Number(year),groupId:old?.groupId||'national-'+t.id,country:old?.country||t.id,primary:t.primary,secondary:t.secondary,short:t.short,logo:t.logo,kit:{...t.kit},kits:t.kits,lineup:e.team,registryId:e.espnId,baseline:t.strength,source:{...e.team.source,scope:'Current provider squad; simulation XI, not a historical match sheet'},conceptStyle:{press:.58,width:.62,tempo:.6,source:'Editorial simulation prior'}};});}
 return{all,find,team,pair,logo,kitOptions,colorDistance,localName,uiLang,nationalConceptTeams};});

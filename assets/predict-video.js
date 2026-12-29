@@ -2072,6 +2072,22 @@
       c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1;for(let i=0;i<3;i++){c.beginPath();c.moveTo(-5.2,.8+i*3);c.lineTo(5.2,.8+i*3);c.stroke()}
       c.restore();
     }
+    /* A defender in the way: a small shield in his colours takes the knock where the shot was stopped. */
+    function blockShield(c,age,tall,col,flip=1){
+      const life=.62;if(age<0||age>=life)return;
+      const k=tall/40,pop=1+.42*Math.exp(-age*22)-.1*Math.exp(-age*8)*Math.sin(age*30),a=1-ease((age-.36)/(life-.36)),push=5*Math.exp(-age*10)*Math.cos(age*34);
+      const shield=g=>{c.beginPath();c.moveTo(0,-19-g);c.quadraticCurveTo(8,-14.5-g,15+g,-14.5-g);c.lineTo(15+g,0);c.quadraticCurveTo(14.4+g,12+g*.6,0,20+g*1.2);c.quadraticCurveTo(-14.4-g,12+g*.6,-15-g,0);c.lineTo(-15-g,-14.5-g);c.quadraticCurveTo(-8,-14.5-g,0,-19-g);c.closePath()};
+      c.save();c.globalAlpha*=a;c.translate(flip*push*k,0);c.scale(k*pop,k*pop);
+      const g=c.createRadialGradient(0,0,2,0,0,36);g.addColorStop(0,hexA(col.core,.25+.55*Math.exp(-age*10)));g.addColorStop(1,hexA(col.core,0));c.fillStyle=g;c.beginPath();c.arc(0,0,36,0,7);c.fill();
+      shield(4.2);c.fillStyle='#061222';c.fill();shield(2.2);c.fillStyle='#fff';c.fill();shield(0);c.fillStyle=col.core;c.fill();
+      c.save();shield(0);c.clip();c.fillStyle='rgba(255,255,255,.2)';c.fillRect(-20,-24,20,50);
+      const z=clamp(age/.34,0,1)*70-35;c.rotate(.5);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(z-4,-40,8,80);c.restore();
+      // The knock itself: a short burst on the side the ball came from.
+      const burst=clamp(age/.2,0,1);if(burst<1){c.strokeStyle='rgba(255,255,255,'+(1-burst)+')';c.lineWidth=2.6;c.lineCap='round';for(let i=-2;i<=2;i++){const n=(flip>0?Math.PI:0)+i*.42,r=19+15*burst;c.beginPath();c.moveTo(Math.cos(n)*r,Math.sin(n)*r);c.lineTo(Math.cos(n)*(r+7),Math.sin(n)*(r+7));c.stroke()}}
+      c.restore();
+    }
+    // The part of the frame that was struck: the bar in the middle, one of the posts otherwise.
+    const struck=s=>Math.abs((s.gy??.5)-.5)<.045?'bar':(s.gy<.5?0:1);
     /* Taker, goalkeeper and referee around the spot. Heights are in pitch pixels, feet at the origin. */
     function figure(c,h,{shirt,shorts,face=1,run=0,stride=0,kick=0,arm=0,spread=0,lie=0}){
       const limb=(x1,y1,x2,y2,w,col)=>{
@@ -2199,7 +2215,7 @@
     // Along the sheet: s=0 at the bar, .28 at the back of the roof, 1 on the ground.
     const netShape=s=>s<.28?[.6*s/.28,1-.06*s/.28]:[.6+.4*(s-.28)/.72,.94*(1-(s-.28)/.72)];
     const netEntry=([v,z],wide=1)=>[clamp(.5+(v-.5)/(2*NET.half*wide),.1,.9),.28+.72*(1-clamp(z,.06,.9)/.94)];
-    function goalNet(c,{k,at,GH,squash,grown,party,entry,wide}){
+    function goalNet(c,{k,at,GH,squash,grown,party,entry,wide,hit=null}){
       const out=k?1:-1,D=netDepth(grown),amp=netPush(party,grown),[q0,s0]=netEntry(entry,wide),from=.5-NET.half*wide,span=2*NET.half*wide;
       const knot=(q,s)=>{
         const [d,h]=netShape(s),dq=q-q0,ds=s-s0,far=Math.hypot(dq*1.1,ds);
@@ -2226,8 +2242,16 @@
         for(let j=1;j<4;j++){const [a,b]=knot(q,.28+.72*j/4);c.beginPath();c.moveTo(x,y-GH*squash*(1-j/4));c.lineTo(a,b);c.stroke()}
       }
       const a=at(k,from),b=at(k,from+span),h=GH*squash,shake=party>=0?1.1*Math.exp(-party*5)*Math.sin(party*52):0;
-      path([[a[0],a[1]],[a[0]+shake,a[1]-h],[b[0]+shake,b[1]-h],[b[0],b[1]]]);
+      // Struck by the ball, the frame hums: the beam bows and rings out, the rest only trembles.
+      const ring=hit?Math.exp(-hit.age*3.4)*Math.sin(hit.age*74+1.1):0,big=(2.2+5.2*grown)*ring,sway=shake+.22*big;
+      const beam=(p,q,bow)=>Array.from({length:9},(_,i)=>{const z=i/8,w=Math.sin(Math.PI*z)*bow;return [p[0]+(q[0]-p[0])*z+w*out,p[1]+(q[1]-p[1])*z]});
+      const frame=[...beam(a,[a[0]+sway,a[1]-h],hit?.part===0?big:0),...beam([a[0]+sway,a[1]-h],[b[0]+sway,b[1]-h],hit?.part==='bar'?big:0),...beam([b[0]+sway,b[1]-h],b,hit?.part===1?big:0)];
+      if(hit)path(frame);else path([[a[0],a[1]],[a[0]+shake,a[1]-h],[b[0]+shake,b[1]-h],[b[0],b[1]]]);
       c.strokeStyle='rgba(5,12,28,.75)';c.lineWidth=2+1.6*grown;c.stroke();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+      if(hit){
+        const lit=Math.exp(-hit.age*2.6),part=hit.part===0?frame.slice(0,9):hit.part==='bar'?frame.slice(9,18):frame.slice(18);
+        c.save();c.shadowColor='#ffd166';c.shadowBlur=12*lit;path(part);c.strokeStyle='rgba(255,209,102,'+lit+')';c.lineWidth=2.4+1.6*grown*lit;c.stroke();c.restore();
+      }
       c.restore();
     }
     // The ball rides the bulge, then drops down the inside of the net.
@@ -2266,7 +2290,12 @@
       const grown=attackOpenOf(hold,open),wide=netWide(grown,close),GH=9+6*grown+6*grown*(1-close); // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
-      for(const k of [0,1])goalNet(c,{k,at,GH:partySide!==k?GH:9,wide:partySide!==k?wide:1,squash,grown:partySide!==k?grown:0,party:partySide!==k?party:-1,entry:hold?.attack?[.5+(hold.attack.mouth[1]-.5)*wide,hold.attack.gz]:[.5,.3]});
+      const hitOf=k=>{
+        const s=hold?.attack?.shot;if(partySide!==k&&missed>=0&&missed<1.5&&s?.type==='post')return {age:missed,part:struck(s)};
+        const live=liveShots.find(s=>s.type==='post'&&s.side!==k),age=live?(mm-live.tick)*minuteDuration-.32:-1;
+        return age>=0&&age<1.2?{age,part:struck(live)}:null;
+      };
+      for(const k of [0,1])goalNet(c,{k,hit:hitOf(k),at,GH:partySide!==k?GH:9,wide:partySide!==k?wide:1,squash,grown:partySide!==k?grown:0,party:partySide!==k?party:-1,entry:hold?.attack?[.5+(hold.attack.mouth[1]-.5)*wide,hold.attack.gz]:[.5,.3]});
       if(!map)cornerFlags(c,{at,upright,t,power,alpha:1,close});
       // Attack flow: light runs with the pressing side, faster and brighter as it pushes on.
       const force=Math.abs(power);
@@ -2317,6 +2346,10 @@
           upright(p[0],p[1],()=>glovePrint(c,stop,29,s.side?-1:1));
           const z=ease((stop-.07)/.5),dir=s.side?1:-1,to=at(end[0]+dir*.05,clamp(end[1]+((s.gy??.5)<.5?-.11:.11),.03,.97),0);
           drawBall([p[0]+(to[0]-p[0])*z,p[1]+(to[1]-p[1])*z-7*Math.sin(Math.PI*z)*squash],5.2,1-stop*3);
+        }else if((blocked||s.line)&&k===1){
+          const off=age-.32,z=ease((off-.05)/.45),dir=s.side?1:-1,to=at(end[0]+dir*.045,clamp(end[1]+(end[1]<.5?-.09:.09),.03,.97),0);
+          upright(p[0],p[1],()=>blockShield(c,off,27,statColors[1-s.side],-dir));
+          drawBall([p[0]+(to[0]-p[0])*z,p[1]+(to[1]-p[1])*z-6*Math.sin(Math.PI*z)*squash],5.2,1-off*3);
         }else drawBall(p,5.2,age*3);
         if(k===1&&!blocked){const q=clamp((age-.32)/.4,0,1);upright(p[0],p[1],()=>{c.beginPath();c.arc(0,0,5+16*q,0,7);c.strokeStyle='rgba(255,255,255,'+(1-q)+')';c.lineWidth=2.2;c.stroke()})}
         c.globalAlpha=1;
@@ -2373,6 +2406,7 @@
         upright(from[0],from[1],()=>{
           for(const w of [0,.28]){const z=clamp(ring-w,0,1);c.beginPath();c.arc(0,0,6+30*z,0,7);c.strokeStyle='rgba('+col+','+(1-ring)+')';c.lineWidth=3;c.stroke()}
           if(glove)glovePrint(c,missed,46,wide*dir);
+          else if(s.line)blockShield(c,missed,42,statColors[1-partySide],-dir);
         });
         c.globalAlpha=clamp(1-(missed-.8)/.5,0,1);drawBall(p,6.4,(hold.age-missed)*4+missed*(back?-3:3));c.globalAlpha=1;
       }else{
@@ -2418,7 +2452,7 @@
       const strikes=[],misses=[];
       for(const e of pauses){
         if(e.penalty)audio.push({t:e.start+e.build*e.penalty.award,kind:'whistleFoul',penalty:'award',side:e.side},{t:e.start+e.build*e.penalty.whistle,kind:'whistleRestart',penalty:'go',side:e.side});
-        if(e.miss){misses.push(e.start+e.impact);audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side},{t:e.start+e.impact,kind:'miss',row:0,side:e.side})}
+        if(e.miss){misses.push(e.start+e.impact);audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side},{t:e.start+e.impact,kind:'miss',row:0,side:e.side});if(e.attack?.shot?.type==='post')audio.push({t:e.start+e.impact,kind:'clang',row:0,side:e.side})}
         else if(e.type==='hold'){strikes.push(e.start+e.impact);if(e.attack)audio.push({t:e.start+e.build,kind:'strike',row:0,side:e.side});audio.push({t:e.start+e.impact,kind:'goal',row:0,side:e.side})}
         else{
           const attack=goalHolds.some(h=>!h.miss&&h.at===e.at&&h.side===e.side);

@@ -9,11 +9,11 @@
   'open-football-adapter.js', 'ball-aero.js', 'football-physics.js', 'team-organization.js',
   'openengine-adapter.js', 'formation-coordinator.js', 'football-ai.js', 'forecast-physics.js',
   'pregame-timing.js', 'pregame.js', 'substitutions.js', 'loose-play.js', 'ball-boundary.js',
-  'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js?v=441',
+  'kit-manifest.js', 'kit-selection.js', 'national-kit-profiles.js', 'catalog.js?v=448',
   'match-presentation.js', 'player-motion.js', 'transition-play.js', 'steering.js',
   'collective-play.js', 'football-intent.js', 'possession-engine.js', 'recovery-decision.js',
-  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=444', 'match.js?v=446'
-].map(path => path.split('?')[0] + '?v=447');
+  'free-football.js', 'penalty-engine.js?v=362', 'competition-presentation.js', 'knockout-replay.js?v=362', 'domestic-cups.js?v=448', 'match.js?v=448'
+].map(path => path.split('?')[0] + '?v=448');
   // Only shootouts consume the 8 MB preferred-foot dictionary.
   function needsFeet(replay) {
     const prior=replay?.fixture?.videoTie?.prior, score=replay?.targetScore;

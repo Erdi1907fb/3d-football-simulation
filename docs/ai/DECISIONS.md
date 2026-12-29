@@ -1,3 +1,10 @@
+## V448 · Claude
+
+- A new league always joins the shared league path; no league gets its own forecast rules.
+- In a league whose players are little known, a short name is only matched inside its own club: a namesake elsewhere is worse than a name without a photo.
+- New goal scenes use the time the celebration already has. They never change the length of a film, a score or a scorer.
+- The giant screen shows the league emblem between the figures, never a dash when there is an emblem.
+
 ## V447 · Claude
 
 - A new cover is always added beside the classic one, never in its place, with its own button name and file name.
