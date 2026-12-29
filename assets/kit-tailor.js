@@ -49,6 +49,11 @@ function tailor(geom,layers,parts,bones){
   /* a crew neck is lower in front: the throat shows between chin and shirt */P[i*3+1]-=.036*ramp(1.45+L,1.535+L,y)*(1-ramp(1.575+L,1.64+L,y))*ramp(-.005,.062,P[i*3+2])*(1-ramp(.055,.125,x));}
  /* 1. shoulders: the shoulder line falls from the neck to the arm instead of standing up like pads */
  for(let i=0;i<pos.count;i++){const y=P[i*3+1],x=Math.abs(P[i*3]);if(y<=SHOULDER||y>1.70+L)continue;const a=weight(i,arm),t=weight(i,torso);if(a+t<.3)continue;const w=Math.min(1,a+t*ramp(.055,.19,x));P[i*3+1]=y-(y-SHOULDER)*.40*w;}
+ /* V449 the deltoid is a round cap: the line keeps falling from the neck to the outside of the arm (it ended in a raised square corner), and the
+    top of the cap hangs a little more on the collarbone, so an arm swinging out lifts it less */
+ for(let i=0;i<pos.count;i++){const y=P[i*3+1],x=Math.abs(P[i*3]),a=weight(i,arm);if(y<=SHOULDER-.10||y>1.66+L||weight(i,n=>n==='head')>.3)continue;const high=ramp(SHOULDER-.10,SHOULDER+.045,y);
+  P[i*3+1]=y-(.026*ramp(.11,.215,x)+.040*ramp(.205,.315,x))*high;P[i*3]-=Math.sign(P[i*3])*.012*ramp(.24,.31,x)*high;
+  if(a>.05){const side=P[i*3]>0?'_l':'_r',move=.10*ramp(SHOULDER-.045,SHOULDER+.02,y),rows=[];let given=0;for(let k=0;k<4;k++){const n=si.getComponent(i,k),w=sw.getComponent(i,k);if(w<=0)continue;if(arm(names[n])){rows.push([n,w*(1-move)]);given+=w*move;}else if(n!==id('clavicle'+side))rows.push([n,w]);else given+=w;}rows.push([id('clavicle'+side),given]);setWeights(i,rows);}}
  /* socks need the bare calf under them: keep the untouched surface of sock + skin below the knee */
  const legSurface=side=>{const out=[],s=side==='L'?1:-1;for(const n of ['skin','sock'+side])for(const g of tris[n]||[])for(let k=g.start;k<g.start+g.count;k+=3){const t=[index[k],index[k+1],index[k+2]].map(i=>[P[i*3],P[i*3+1],P[i*3+2]]);if(t.every(v=>v[0]*s>.01&&v[1]<KNEE+.09&&v[1]>.02))out.push(t);}return out;};
  const surfaces={L:legSurface('L'),R:legSurface('R')};

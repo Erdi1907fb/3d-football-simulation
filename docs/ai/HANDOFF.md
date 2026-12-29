@@ -1,3 +1,16 @@
+## [2026-12-29] Claude · V449 — 11v11 vücut akışı, gerçek vuruş, kompakt savunma, düzeltilmiş "topu ağdan alma"
+
+- **İstek:** 11v11 tahmin ve özetlerinde koşu, vücut, dripling, pas, şut, orta, müdahale, kaleci ve takım hareketi iyileşsin; önce V448'in topu ağdan alma sevinci. Kullanıcı V448'i kurmadı, paket V448'i de içerir. Kaleyi karşıdan gösteren baskı haritası denemesi kullanıcı tarafından iptal edildi, kodda yok.
+- **Vücut akışı (`people-motion.js` `flow`, `scene.js` her çizilen karede):** eklem hızı insan sınırını aşarsa (poz tek karede sahip değiştirirse) son çizilen pozla fark tutulur ve ~0,25 sn'de söner. Normal harekette hiçbir şey değişmez. Zaman geriye giderse, sahne değişirse ya da oyuncu ışınlanırsa bellek sıfırlanır. Vuran ayak, topu tutan eller ve kaleci uçuşu dışarıda kalır. Yalnızca çizimdir.
+- **Pas isteme ve üzülme (`scene.js`):** kol açı olarak karışır (quaternion kısa yoldan arkadan dönüyordu); üzülen oyuncu tahta gibi öne devrilmez.
+- **Vuruş (`player-acts.js` `touch`):** ayak temasta ~0,1 sn topa yapışık duruyordu; artık topun içinden geçip savrulur (`drive`, `lift`). Temas anı aynı.
+- **Topu ağdan alma (`people-motion.js` `scoop`, `celebration.js` `grab`):** koşarken hamle yapar, iki elle alır, kalkıp kolunun altında götürür. Golden sonra bacaklar donmaz (`gaitSteps`).
+- **Kaleci (`athlete-motion.js`):** hazır duruşta yana kayarken ayakları adım atar. **Omuz (`kit-tailor.js`):** kare omuz yuvarlandı.
+- **Takım:** özet (`real-match.js` `shape`, `offer`, `assign`): savunma topun gideceği yeri okuyup önceden iner, orta saha topun gerisine geçer, ceza sahasında ve uzak direkte adam tutulur, topa iki oyuncu yaklaşır. Tahmin (`team-shape.js`): ceza sahasında daha sıkı markaj. Ölçü (özet): topun gerisindeki savunmacı ortanca 3 -> 6; kutuda en kötü %10 markaj uzaklığı 7-10 m -> 5 m.
+- **Tek maç:** direkten dönen deplasman şutunda titreyen direk artık doğru direk (`struck`).
+- **Dokunulmadı:** skor, golcü, dakika, atak ve sonuç sırası (tahmin kütüphanesi V448 ile karşılaştırıldı). Gol sevinci yakalama süresine bağlı olarak filmde en çok ~0,1 sn oynar.
+- **Test:** `tests/v449.cjs`.
+
 ## [2026-12-29] Claude · V448 — İskoçya Premiership, dev stat ekranı, koreografi, topu ağdan kapma, yıkılan savunma, titreyen direk, blok kalkanı
 
 - **İstek:** İskoçya Premiership diğer ligler gibi her yerde (11v11 tahmin ve özet, tek maç, çoklu maç, çoklu lig; arma, şablon, analiz, öğrenme). 11v11'e dört, tek maça iki yeni dokunuş. Çoklu maç önerileri bu sürümde yok.

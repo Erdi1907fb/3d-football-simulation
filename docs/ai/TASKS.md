@@ -1,3 +1,7 @@
+- T-648 · done · Claude · V449 11v11 takım hareketi: kompakt savunma, uzak direk, atakta destek.
+- T-647 · done · Claude · V449 topun içinden geçen vuruş, kalecinin yan adımı, yuvarlak omuz.
+- T-646 · done · Claude · V449 vücut akışı: tek karede sıçrayan pozlar çeyrek saniyeye yayılır.
+- T-645 · done · Claude · V449 topu ağdan alma sevinci: koşarken hamle, iki elle tutuş, donmayan bacaklar.
 - T-644 · done · Claude · V448 tek maçta blok kalkanı.
 - T-643 · done · Claude · V448 tek maçta titreyen direk ve metal ses.
 - T-642 · done · Claude · V448 11v11 maç başı tribün koreografisi (tahmin ve özet).

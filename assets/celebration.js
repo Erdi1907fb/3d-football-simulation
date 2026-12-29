@@ -106,7 +106,7 @@ function create({players,team,dir,flank,venue,scorerId,variant=0,holdSeconds=HOL
    runs with it to the centre spot; two mates run out with him, everybody else hurries back. The scene lasts exactly as long as the
    celebration it replaces. Frame of the attack (+x is the goal), metres and seconds of film; positions leave in the units of the run
    above (speed at the live rate). `ball`: where it lies in the net. Returns null when nobody can get it out in time. */
-const LATE=75,PICK=.62;
+const LATE=75,PICK=.48;
 const chasing=(minute,score,team)=>minute>=LATE&&score[team]<score[1-team]&&score[1-team]-score[team]<=2;
 /* the goal that takes the match away: late and decisive, or the third one of difference in the last half hour */
 const crushing=(minute,before,team)=>{const mine=before[team]+1,other=before[1-team];return minute>=80&&(mine===other||mine===other+1)||mine-other===3&&minute>=55;};
@@ -130,9 +130,9 @@ function grab({players,team,scorerId,dismissed=[],ball,seconds,notBefore=0}){
    const v=Math.hypot(q.vx,q.vz),h=look&&v<2.4?Math.atan2(look.x-q.x,look.z-q.z):v>.35?Math.atan2(q.vx,q.vz):q.h;q.h+=clamp(turn(q.h,h),-7.5*DTS,7.5*DTS);q.travel+=v*DTS;});
   if(phase<2&&t>seconds-1.0)return null;}
  if(picked==null)return null;
- const pickAt=picked+.30,at=(v,i)=>{const x=clamp(v/DTS,0,N-1.001),f=Math.floor(x),u=x-f,a=rows[f][i],b=rows[f+1][i];return a.map((n,k)=>k===4?n+turn(n,b[k])*u:n+(b[k]-n)*u);},ids=cast.map(p=>p.id),q3=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ const pickAt=picked+.14,at=(v,i)=>{const x=clamp(v/DTS,0,N-1.001),f=Math.floor(x),u=x-f,a=rows[f][i],b=rows[f+1][i];return a.map((n,k)=>k===4?n+turn(n,b[k])*u:n+(b[k]-n)*u);},ids=cast.map(p=>p.id),q3=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
  return{fetcher:who.id,byScorer:who.id===scorerId,ids,picked,pickAt,seconds,lie,
-  sample(v){return ids.map((id,i)=>{const[x,z,vx,vz,heading,travel]=at(v,i),speed=Math.hypot(vx,vz);return{id,x,z,vx:vx/LIVE,vz:vz/LIVE,heading,travel,speed:speed/LIVE,...(i===0?{gather:v>picked-.32&&v<picked+PICK+.25?{prepare:q3((v-picked+.32)/.36)*(1-q3((v-picked-.42)/.45)),lift:q3((v-pickAt)/.42)}:null,carry:q3((v-pickAt-.12)/.34)}:{manner:{stand:'up',walk:'walkUp',run:'runUp',w:.85*q3((v-picked+.2)/.5),at:i*1.7,mirrored:i===2}}),stroll:true};});},
+  sample(v){return ids.map((id,i)=>{const[x,z,vx,vz,heading,travel]=at(v,i),speed=Math.hypot(vx,vz);return{id,x,z,vx:vx/LIVE,vz:vz/LIVE,heading,travel,speed:speed/LIVE,...(i===0?{gather:v>picked-.32&&v<picked+PICK+.25?{prepare:q3((v-picked+.32)/.36)*(1-q3((v-picked-.30)/.45)),lift:q3((v-pickAt)/.42)}:null,carry:q3((v-pickAt-.12)/.34)}:{manner:{stand:'up',walk:'walkUp',run:'runUp',w:.85*q3((v-picked+.2)/.5),at:i*1.7,mirrored:i===2}}),stroll:true};});},
   ballAt(v,from){const[x,z,,,h]=at(v,0),u=q3((v-pickAt)/.38),start=from||lie,hold={x:x+Math.sin(h)*.10+Math.cos(h)*.275,y:.98,z:z+Math.cos(h)*.10-Math.sin(h)*.275};return u<=0?{...start}:{x:start.x+(hold.x-start.x)*u,y:start.y+(hold.y-start.y)*u,z:start.z+(hold.z-start.z)*u};}};
 }
 // V109: 85% of goals draw from the 100-celebration pack; the rest keep the original clip styles.

@@ -1,3 +1,9 @@
+## V449 · Claude
+
+- Smoothing is drawing only: it starts when a joint moves faster than a person can, never on a normal movement, and never on the striking foot, on hands that hold the ball or on a diving goalkeeper.
+- Team movement may change around a chance; who shoots, from where, when and with what result may not.
+- The goal seen from the front and the turned pressure map were tried and rejected by the user. The flat pressure map stays.
+
 ## V448 · Claude
 
 - A new league always joins the shared league path; no league gets its own forecast rules.

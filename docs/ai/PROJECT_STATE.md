@@ -1,3 +1,7 @@
+## V449 · Claude
+
+T-645 – T-648. 11v11 bodies flow: a pose that changes in one frame is spread over a quarter of a second (`people-motion.js` `flow`), strikes swing through the ball, keepers step sideways, shoulders are round and the ball grab from the net is a real running lunge. Summary defences drop before the ball, midfielders get goal-side, the box and the far post are marked and two men offer themselves to the carrier. Results, scorers and minutes are unchanged.
+
 ## V448 · Claude
 
 T-639 – T-644. The Scottish Premiership (`sco.1`) is a full league in every mode: odds, forecasts, learning, finished matches, summaries, squads with photos, crests and theme. 11v11 films gained giant corner screens with the league emblem between the figures, card displays before the kick-off, a chasing side that runs the ball back from the net and beaten players on their knees after a deciding goal. The single-match film has a humming frame with a metal ring and a block shield. Scores, scorers, minutes and forecast lengths unchanged.

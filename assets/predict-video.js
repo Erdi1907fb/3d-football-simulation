@@ -2087,7 +2087,7 @@
       c.restore();
     }
     // The part of the frame that was struck: the bar in the middle, one of the posts otherwise.
-    const struck=s=>Math.abs((s.gy??.5)-.5)<.045?'bar':(s.gy<.5?0:1);
+    const struck=s=>Math.abs((s.gy??.5)-.5)<.045?'bar':((s.side?1-s.gy:s.gy)<.5?0:1); // the post on the map, whichever goal it is
     /* Taker, goalkeeper and referee around the spot. Heights are in pitch pixels, feet at the origin. */
     function figure(c,h,{shirt,shorts,face=1,run=0,stride=0,kick=0,arm=0,spread=0,lie=0}){
       const limb=(x1,y1,x2,y2,w,col)=>{
