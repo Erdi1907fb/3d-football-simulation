@@ -39,7 +39,8 @@
     reviewNote: ['Maç önü tahminleri, maçların doğrulanmış sonuçları geldikçe karşılaştırılır.', 'Match predictions are compared as verified final scores arrive.'],
     export: ['Videoyu üret', 'Create video'], both: ['TR + EN ikisini üret', 'Create TR + EN'], cancel: ['İptal', 'Cancel'], audio: ['Taraftar sesi, gol sevinci ve düdükler', 'Crowd, goal cheer and whistles'],
     download: ['Videoyu kaydet', 'Save video'], postTitle: ['Paylaşım başlığı', 'Post title'], copyTitle: ['Başlığı kopyala', 'Copy title'],
-    cover: ['Kapak fotoğrafını indir · 9:16', 'Download cover image · 9:16'],
+    cover: ['Kapak indir · Klasik (maç ekranı) · 9:16', 'Download cover · Classic (match screen) · 9:16'],
+    coverCrests: ['Kapak indir · Parlayan logolar · 9:16', 'Download cover · Glowing badges · 9:16'],
     captionLabel: ['Video açıklaması', 'Video description'], copy: ['Açıklamayı kopyala', 'Copy description'],
     closePreview: ['Önizlemeyi kapat ve maç seç', 'Close preview and pick matches'],
     close: ['Kapat', 'Close'], copyLink: ['Bağlantıyı kopyala', 'Copy link'], downloadLink: ['Video indirme bağlantısı', 'Video download link'],
@@ -88,9 +89,9 @@
   function clearExport() {
     sharing.hidePreview();
     produced = null;
-    $('prDownload').hidden = $('prDownloadCover').hidden = true;
+    $('prDownload').hidden = $('prDownloadCover').hidden = $('prDownloadCrests').hidden = true;
     $('prDownload').removeAttribute('href');
-    $('prDownloadCover').onclick = null;
+    $('prDownloadCover').onclick = $('prDownloadCrests').onclick = null;
     $('prList').replaceChildren();
     for (const { url, result } of outs.splice(0)) {
       if (window.Next90VideoDelivery) window.Next90VideoDelivery.release(window, url);
@@ -482,7 +483,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=446');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=447');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -1128,7 +1129,7 @@
     video = s ? PV.createShow(s) : null;
     clock = Math.min(clock, video ? video.duration : 0); playing = false; stopVoice(); $('prPlay').textContent = tr(TEXT.play[0], TEXT.play[1]);
     const ok = !!video && !busy;
-    $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = $('prCover').disabled = !ok;
+    $('prLarge').disabled = $('prPlay').disabled = $('prSeek').disabled = $('prExport').disabled = $('prBoth').disabled = $('prCover').disabled = $('prCoverCrests').disabled = !ok;
     $('prLayout').disabled = locked;
     $('prSingleViewControl').hidden = !isSingle();
     $('prSingleView').disabled = locked;
@@ -1234,19 +1235,20 @@
   function portraitSize(quality) {
     return SekmeVideo.size ? SekmeVideo.size(quality, 'portrait') : { width: 1080, height: 1920 };
   }
-  async function downloadCover(show, size, name) {
+  /* Two cover images of the same film: 'classic' (the board at the first minute) and 'crests' (the lit badges just before they collide). */
+  async function downloadCover(show, size, name, kind = 'classic') {
     try {
       await Promise.all([fontsReady, logo.decode ? logo.decode().catch(() => {}) : null]);
       const cover = document.createElement('canvas');
       cover.width = size.width;
       cover.height = size.height;
-      show.drawCover(cover.getContext('2d'));
+      (kind === 'crests' ? show.drawClashCover : show.drawCover)(cover.getContext('2d'));
       const png = await new Promise(resolve => cover.toBlob(resolve, 'image/png'));
       if (!png) throw new Error('PNG');
       const url = URL.createObjectURL(png);
       const link = document.createElement('a');
       link.href = url;
-      link.download = name.replace(/\.mp4$/, '-cover.png');
+      link.download = name.replace(/\.mp4$/, kind === 'crests' ? '-cover-logos.png' : '-cover.png');
       document.body.append(link);
       link.click();
       link.remove();
@@ -1255,11 +1257,13 @@
       status(tr('Kapak fotoğrafı hazırlanamadı.', 'Could not create the cover image.'));
     }
   }
-  $('prCover').onclick = () => {
+  const coverNow = kind => () => {
     if (!video || busy) return;
     const s = spec($('prLang').value);
-    return downloadCover(video, portraitSize(SekmeVideo.quality()), videoName(s, video));
+    return downloadCover(video, portraitSize(SekmeVideo.quality()), videoName(s, video), kind);
   };
+  $('prCover').onclick = coverNow('classic');
+  $('prCoverCrests').onclick = coverNow('crests');
 
   // ---- export (1080p or 1440p from the shared resolution picker, 60 FPS)
   async function render(s, onProgress) {
@@ -1275,11 +1279,11 @@
     const name = videoName(s, v);
     const job = { downloadName: name, canvas: out, duration: v.duration, speed: 1, orientation: 'portrait', quality: q, fps: 60, withAudio, audioBuffers, audioContext: withAudio ? ac : null, forceNative: false, signal: controller.signal, events, draw: t => v.draw(octx, Math.min(v.duration, t)), isCut: () => false, onProgress };
     if ($('prSoftware').checked) job.encodingConfig = { software: true, width: sz.width, height: sz.height };
-    try { return { r: await SekmeVideo.create(job), name, cover: () => downloadCover(v, sz, name) }; }
+    try { return { r: await SekmeVideo.create(job), name, cover: kind => downloadCover(v, sz, name, kind) }; }
     catch (error) {
       if (error.name === 'AbortError' || job.encodingConfig || !SekmeVideo.useSoftware?.(window, q)) throw error;
       status(tr('Hızlı kodlayıcı yok; yazılım kodlayıcıyla tamamlanıyor…', 'Fast encoder unavailable; completing with the software encoder…'));
-      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } }), name, cover: () => downloadCover(v, sz, name) };
+      return { r: await SekmeVideo.create({ ...job, encodingConfig: { software: true, width: sz.width, height: sz.height } }), name, cover: kind => downloadCover(v, sz, name, kind) };
     }
   }
   async function exportLangs(langs) {
@@ -1318,18 +1322,21 @@
         const file = name.replace(/\.mp4$/, '.' + (r.extension || 'mp4'));
         if (langs.length === 1) {
           produced = r; sharing.showPreview(u); $('prDownload').href = u; $('prDownload').download = file; $('prDownload').hidden = false;
-          $('prDownloadCover').onclick = cover; $('prDownloadCover').hidden = false;
+          $('prDownloadCover').onclick = () => cover('classic'); $('prDownloadCrests').onclick = () => cover('crests');
+          $('prDownloadCover').hidden = $('prDownloadCrests').hidden = false;
         } else {
           const a = document.createElement('a'), language = lang === 'tr' ? 'Türkçe' : 'English';
           a.className = 'primary'; a.href = u; a.download = file; a.textContent = tr('Kaydet · ', 'Save · ') + language;
           a.onclick = event => sharing.save(event, r, file, u);
           sharing.appendBatch(a, language, makeCopy, lang);
-          const coverButton = document.createElement('button');
-          coverButton.type = 'button';
-          coverButton.textContent = tr(...TEXT.cover);
-          coverButton.setAttribute('aria-label', coverButton.textContent + ' · ' + language);
-          coverButton.onclick = cover;
-          a.after(coverButton);
+          a.after(...[['cover', 'classic'], ['coverCrests', 'crests']].map(([text, kind]) => {
+            const coverButton = document.createElement('button');
+            coverButton.type = 'button';
+            coverButton.textContent = tr(...TEXT[text]);
+            coverButton.setAttribute('aria-label', coverButton.textContent + ' · ' + language);
+            coverButton.onclick = () => cover(kind);
+            return coverButton;
+          }));
         }
       }
       status(recorded === 'existing-export' ?

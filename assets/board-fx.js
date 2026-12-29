@@ -56,6 +56,28 @@
       }
     }
 
+    /* ----- cover image: every row in the last moment before its collision, badges whole, large and lit ----- */
+    function poster(ctx) {
+      for (const i of rows) {
+        const g = rowOf(i), cy = g.y + g.h / 2, R = Math.min(g.h * .44, 150), mid = 540, far = R * 1.42 + 14, x0 = 40, wide = 1000;
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, g.y, wide, g.h); ctx.clip();
+        for (const side of [0, 1]) {
+          const dir = side ? 1 : -1, x = mid + dir * far, glow = ctx.createRadialGradient(x, cy, R * .2, x, cy, R * 2.1);
+          glow.addColorStop(0, 'rgba(255,255,255,.55)'); glow.addColorStop(.45, 'rgba(255,255,255,.22)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = glow; ctx.fillRect(x0, g.y, wide, g.h); ctx.lineCap = 'round';
+          for (let q = 0; q < 7; q++) {
+            const y = cy + (q - 3) * R * .27, from = x + dir * (R * 1.2 + 60 * rnd(q + i * 9 + side * 5)), long = 90 + 150 * rnd(q * 3 + i + side * 11);
+            ctx.strokeStyle = 'rgba(255,255,255,' + (.12 + .2 * rnd(q * 7 + i)) + ')'; ctx.lineWidth = 2 + 2 * rnd(q + i); ctx.beginPath(); ctx.moveTo(from, y); ctx.lineTo(from + dir * long, y); ctx.stroke();
+          }
+        }
+        ctx.save(); ctx.translate(mid, cy); ctx.scale(.5, 1); const flare = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.15);
+        flare.addColorStop(0, 'rgba(255,250,232,.95)'); flare.addColorStop(.18, 'rgba(255,226,150,.6)'); flare.addColorStop(.5, 'rgba(255,196,96,.18)'); flare.addColorStop(1, 'rgba(255,190,90,0)');
+        ctx.fillStyle = flare; ctx.fillRect(-R * 1.2, -R * 1.2, R * 2.4, R * 2.4); ctx.restore();
+        for (const side of [0, 1]) env.crest(ctx, i, side, mid + (side ? 1 : -1) * far, cy, R);
+        ctx.restore();
+      }
+    }
+
     /* ----- net behind the score ----- */
     const NET = 1.45, spring = a => a < .08 ? Math.sin(Math.PI / 2 * a / .08) : Math.exp(-3.6 * (a - .08)) * Math.cos(15 * (a - .08));
     const netAge = (i, t, side) => { let best = 99; for (const g of goals) if (g.row === i && (side == null || g.side === side) && t >= g.t) best = Math.min(best, t - g.t); return best; };
@@ -90,7 +112,7 @@
       return 0;
     };
     const cues = rows.map(i => ({ t: HIT(i), kind: 'clack', step: orderOf(i) }));
-    return { open, crestsAway, domino, net, punch, lift, rise, cues };
+    return { open, crestsAway, domino, poster, net, punch, lift, rise, cues };
   }
   return { create };
 });

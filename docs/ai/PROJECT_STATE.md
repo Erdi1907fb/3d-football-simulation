@@ -1,3 +1,7 @@
+## V447 · Claude
+
+T-638. The score forecast and finished-match page offers two 9:16 covers: the classic board (`-cover.png`, unchanged) and the lit badges just before their collision (`-cover-logos.png`), for single, one-league and multi-league videos in TR and EN.
+
 ## V446 · Claude
 
 T-632 – T-636. 11v11 summaries read the goal mouth the right way round and turn every real shot into a believable scene (misses near the goal, held or pushed‑wide saves, a defender near an open shooter); forecast matches follow the same rules with unchanged scores, scorers and minutes. Saves, misses and blocks carry names. Missing faces are matched by other forms of the name or laid from the photo with face landmarks. Ball ahead of the dribbler, held ball at the chest, symmetrical goalkeeper stance, substitutes clear of photographers.

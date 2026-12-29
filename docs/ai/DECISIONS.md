@@ -1,3 +1,8 @@
+## V447 · Claude
+
+- A new cover is always added beside the classic one, never in its place, with its own button name and file name.
+- Covers never show a score, and all their content lies inside the 3:4 crop of profile grids.
+
 ## V446 · Claude
 
 - The summary source counts the goal mouth from the attack's other post: store `100 - y`. Check any new coordinate against a second known point (blocked shots) before drawing it.

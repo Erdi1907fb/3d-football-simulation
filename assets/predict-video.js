@@ -455,9 +455,11 @@
     }) : null;
     let live = null;
     // The solid panels of this frame in canvas pixels.
+    // How a cover (or a safe-framed video) sits on the canvas; the crest cover fills more of the 3:4 crop used by profile grids.
+    const placing = cover => cover === 'clash' ? (single ? [.98, 46, 66] : [.92, 48, 104]) : single ? (cover ? [.88, 100, 211] : [1, 0, 0]) : cover || spec.safeFraming ? [.78, 68, 178] : [1, 0, 0];
     function lookCards(cover) {
-      if (pressureView) { const z = cover ? .88 : 1, ox = cover ? 100 : 0, oy = cover ? 211 : 0; return (preds[0].story.summaryOnly ? [[34, 182, 604, 282, 16]] : [[34, 182, 604, 282, 16], [38, 639, 596, 111, 12], [38, 753, 596, 221, 12]]).map(([x, y, w, h, r]) => ({ x: ox + x * 1.5 * z, y: oy + (y + 24) * 1.5 * z, w: w * 1.5 * z, h: h * 1.5 * z, r: r * 1.5 * z })); }
-      const framed = !single && (cover || spec.safeFraming), inset = single && cover, z = framed ? .78 : inset ? .88 : 1, ox = framed ? 68 : inset ? 100 : 0, oy = framed ? 178 : inset ? 211 : 0;
+      const [z, ox, oy] = placing(cover);
+      if (pressureView) { return (preds[0].story.summaryOnly ? [[34, 182, 604, 282, 16]] : [[34, 182, 604, 282, 16], [38, 639, 596, 111, 12], [38, 753, 596, 221, 12]]).map(([x, y, w, h, r]) => ({ x: ox + x * 1.5 * z, y: oy + (y + 24) * 1.5 * z, w: w * 1.5 * z, h: h * 1.5 * z, r: r * 1.5 * z })); }
       return lookRows().map(k => ({ x: ox + k.x * z, y: oy + k.y * z, w: k.w * z, h: k.h * z, r: k.r * z }));
     }
     function lookRows() {
@@ -536,13 +538,14 @@
       if (leagueLogo) { const kb = cover ? 1 : back((t - 0.1) / 0.6); ctx.save(); ctx.translate(60 + 68, 190 + 68); ctx.scale(kb, kb); leagueBadge(ctx, -68, -68, 136); ctx.restore(); }
       ctx.save(); ctx.translate(tx, 262); ctx.transform(1, 0, -0.14, 1, 0, 0);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      const tt = fit(ctx, up(title, lang), 746 - tx, 104, 35);
+      const dayTitle = cover === 'clash' && mixed; // the crest cover of several leagues always says Match Day
+      const tt = fit(ctx, dayTitle ? (tr ? 'MAÇ GÜNÜ' : 'MATCH DAY') : up(title, lang), 746 - tx, 104, 35);
       ctx.fillStyle = hexA(th.accent, 0.35); ctx.fillText(tt, 6, 6);
       ctx.fillStyle = '#fff'; ctx.fillText(tt, 0, 0);
       ctx.restore();
       // Subtitle (V326: no extra 'prediction' chip; the subtitle already says it)
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = font(36, '600'); ctx.fillStyle = th.accent;
-      const st = up(sub, lang); ctx.fillText(st, tx + 2, 308, 740-tx);
+      const st = up(dayTitle && finished ? (tr ? 'Maç Sonuçları' : 'Match Results') : sub, lang); ctx.fillText(st, tx + 2, 308, 740-tx);
       ctx.restore();
     }
 
@@ -1548,9 +1551,9 @@
       const mapOpen=map?ease((map.age-.38)/.34)*(1-ease((t-(map.full?tFT+mapLength(map.list.length):tH2-.36))/.32)):0;
       const open=Math.max(attackOpen,mapOpen);
       const teamInk=statColors[partySide].core;
-      const clash=!cover&&!story.summaryOnly&&t<CLASH.end&&!state?t:null;
+      const poster=cover==='clash',clash=poster?CLASH.hit*.8:!cover&&!story.summaryOnly&&t<CLASH.end&&!state?t:null;
       const mm=building||provisional?Math.max(0,(review?review.tick:tick(hold.goal))-.0001):clock+1e-7;
-      const score=[...(story.summaryOnly?preds[0].score:P.scoreAt(story,mm))],shown=incidents3D.filter(e=>tick(e)<=mm);
+      const score=[...(story.summaryOnly?poster?[0,0]:preds[0].score:P.scoreAt(story,mm))],shown=incidents3D.filter(e=>tick(e)<=mm);
       if(provisional){score[provisional.side]++;shown.push({...provisional,type:'goal'})}
       const flat=isBreak(t)||(extra&&t>=tExtraHalf&&t<tExtraSecond),final=t>=tFT;
       const settle=at=>1-ease((t-at)/.4),rise=at=>ease((t-at)/.55);
@@ -1581,7 +1584,7 @@
         flood.addColorStop(0,hexA(teamInk,a));flood.addColorStop(.72,hexA(teamInk,a*.62));flood.addColorStop(1,hexA(teamInk,0));
         c.fillStyle=flood;c.fillRect(0,0,W,H);
       });
-      if(cover)profileInset(c);
+      if(cover)profileInset(c,cover);
       c.save();c.scale(1.5,1.5);c.translate(0,24);
       if(clash>=CLASH.hit){const a=clash-CLASH.hit,q=8*Math.exp(-a*9);c.translate(q*Math.sin(a*70),q*.7*Math.cos(a*58))}
       const glow=c.createRadialGradient(312,202,8,312,202,470);
@@ -1867,10 +1870,24 @@
       if(party>=0&&scoredBy&&hold)goalBanner(c,{party,side:partySide,goal:scoredBy,shot:hold?.attack?.shot,left:hold.length-hold.age,text,box,label,stamp,en});
       if(missed>=0)missBanner(c,{age:missed,hold,left:hold.length-hold.age,text,box,label,stamp,en});
       c.restore();
-      if(clash!=null)crestClash(c,clash,names);
+      if(clash!=null)crestClash(c,clash,names,poster);
     }
     /* Opening: both badges charge in from the sides, collide on the kick-off whistle and spring back to their places. */
-    function crestClash(c,t,names){
+    // Cover image: the last moment before the collision, both badges whole, large and lit, in a box 604 wide at x=34.
+    function posterBadges(c,names,colors,y,h,cy){
+      const cx=336;c.save();rr(c,34,y,604,h,16);c.clip();
+      for(const k of [0,1]){
+        const x=cx+(k?1:-1)*150,g=c.createRadialGradient(x,cy,20,x,cy,205),tint=colors[k][1];
+        g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.42,'rgba(255,255,255,.26)');g.addColorStop(.7,hexA(tint,.24));g.addColorStop(1,hexA(tint,0));
+        c.fillStyle=g;c.fillRect(34,y,604,h);
+      }
+      const f=c.createRadialGradient(cx,cy,0,cx,cy,120);
+      f.addColorStop(0,'rgba(255,250,232,.95)');f.addColorStop(.16,'rgba(255,226,150,.62)');f.addColorStop(.5,'rgba(255,196,96,.2)');f.addColorStop(1,'rgba(255,190,90,0)');
+      c.save();c.translate(cx,cy);c.scale(.62,1.3);c.translate(-cx,-cy);c.fillStyle=f;c.fillRect(cx-200,cy-200,400,400);c.restore();
+      for(const k of [0,1]){c.save();c.translate(cx+(k?1:-1)*150,cy);c.rotate((k?-1:1)*.05);crest(c,names[k],0,0,108,colors[k][0]);c.restore()}
+      c.restore();
+    }
+    function crestClash(c,t,names,poster=false){
       const {hit,stop,end}=CLASH,cx=336,cy=332,big=92,a=t-hit;
       c.save();c.scale(1.5,1.5);c.translate(0,24);
       c.save();rr(c,34,182,604,282,16);c.clip();
@@ -1906,6 +1923,7 @@
         const q=clamp((time-stop)/(end-stop),0,1),e=back(q),settle=ease(q*1.1);
         return {x:touch+(home[0]-touch)*e,y:cy+(home[1]-cy)*settle,r:big+(34-big)*ease(q*1.3),turn:dir*.16*Math.sin(Math.PI*q*2)*(1-q),sx:1-.16*Math.exp(-q*14),sy:1+.1*Math.exp(-q*14)};
       };
+      if(poster){posterBadges(c,names,kits.map((k,i)=>[k[0],statColors[i].core]),182,282,cy);c.restore();return}
       const put=(k,s,alpha)=>{c.save();c.globalAlpha=alpha;c.translate(s.x,s.y);
         if(alpha===1&&s.r>40){
           // A soft light behind the badge keeps a red one readable on red.
@@ -2459,29 +2477,34 @@
         matchClock:time=>matchClock(position(time)[0])};
     }
     // The centred 3:4 profile crop of a portrait cover spans y=240..1680.
-    function profileInset(ctx){
-      ctx.translate(100,211);
-      ctx.scale(.88,.88);
+    function profileInset(ctx,cover){
+      const [z,ox,oy]=placing(cover);
+      ctx.translate(ox,oy);
+      ctx.scale(z,z);
     }
     function drawFrame(ctx, t, cover, review=null) {
       t = single&&preds[0].story.summaryOnly ? duration : clamp(t, 0, duration);
       ctx.save();
       ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
       if(pressureView){fieldFrame(ctx,t,review,cover);ctx.restore();return}
-      live = cover ? null : fx;
+      const poster = cover === 'clash' && !single;
+      live = cover && !poster ? null : fx;
       background(ctx, t, cover);
       if(!single&&!cover&&decisions.length&&t>=boardEnd){
         decisionBoard(ctx,t);ctx.restore();return;
       }
       if (single) {
-        if(cover)profileInset(ctx);
+        if(cover)profileInset(ctx,cover);
         singleDraw(ctx, t);
+        if (cover === 'clash') { // classic view: the score card becomes the badge box
+          ctx.save(); rr(ctx, 76, 358, 820, 507, 28); ctx.fillStyle = '#0b1322'; ctx.fill(); ctx.translate(76, 358); ctx.scale(820 / 604, 820 / 604); ctx.translate(-34, 0);
+          posterBadges(ctx, [preds[0].match.home, preds[0].match.away], kits.map(k => [k[0], k[0]]), 0, 507 * 604 / 820, 186); ctx.restore();
+        }
       }
       else {
         if (cover || spec.safeFraming) {
           // Keep all ten rows, the logos and the footer clear of portrait platform overlays.
-          ctx.translate(68, 178);
-          ctx.scale(.78, .78);
+          profileInset(ctx, cover);
         }
         header(ctx, t, cover);
         clockBar(ctx, t, cover);
@@ -2490,7 +2513,8 @@
         htBanner(ctx, t);
         ftBanner(ctx, t);
         footer(ctx, t);
-        if (live) live.domino(ctx, t);
+        if (poster) live?.poster(ctx);
+        else if (live) live.domino(ctx, t);
       }
       ctx.restore();
     }
@@ -2513,6 +2537,8 @@
       }};
     }
     const drawCover = ctx => drawFrame(ctx, timeOf(1) + minuteDuration * 1e-7, true);
+    // Second cover: the lit badges of the opening, just before they collide (rows still closed on boards).
+    const drawClashCover = ctx => drawFrame(ctx, single ? timeOf(1) + minuteDuration * 1e-7 : .01, 'clash');
 
     /* Audio: whistles, goals, crowd intensity per second (mean pressure of the visible matches). */
     const cues = [{t:tGame,kind:'whistleStart'},{t:tHT,kind:'whistleHalf'},{t:tH2,kind:'whistleStart'},{t:tRegEnd,kind:'whistleFull'}];
@@ -2548,8 +2574,8 @@
       for (const p of preds) v += Math.abs(pressureAt(p.story.momentum, mm));
       intensity.push(clamp(0.3 + 0.7 * v / n, 0, 1));
     }
-    if(single&&preds[0].story.summaryOnly)return {duration:5,draw,drawCover,cues:[],intensity:()=>0,matchClock:()=>tr?"MS":"FT",addedTime:[0,0],sections:{intro:[0,0],game:[0,0],halfTime:[0,0],ft:[0,5]},speed:SP,theme:th};
-    return looped(withReviews({ duration, endings, draw, drawCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], locks: single?null:locks.map(l=>l.at), sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th }));
+    if(single&&preds[0].story.summaryOnly)return {duration:5,draw,drawCover,drawClashCover,cues:[],intensity:()=>0,matchClock:()=>tr?"MS":"FT",addedTime:[0,0],sections:{intro:[0,0],game:[0,0],halfTime:[0,0],ft:[0,5]},speed:SP,theme:th};
+    return looped(withReviews({ duration, endings, draw, drawCover, drawClashCover, cues, intensity, matchClock, addedTime: [addedFirst, addedSecond], locks: single?null:locks.map(l=>l.at), sections: { intro: [0, tGame], game: [tGame, tFT], halfTime: [tHT, tH2], ft: [tFT, duration] }, speed: SP, theme: th }));
   }
 
   return { createShow, W, H };

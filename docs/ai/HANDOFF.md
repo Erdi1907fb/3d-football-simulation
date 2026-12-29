@@ -1,3 +1,12 @@
+## [2026-12-29] Claude · V447 — ikinci kapak: çarpışmadan hemen önce parlayan logolar
+
+- **İstek:** Kapak fotoğrafı indirmede eskisi kalsın; yanına video başındaki parlayan logolu yeni bir kapak gelsin. Tek maç, çoklu maç tek lig ve çoklu maç çoklu lig; dikey 9:16; ne olduğu adından anlaşılsın.
+- **Çizim (`predict-video.js` `drawClashCover`, `posterBadges`; `board-fx.js` `poster`):** iki arma büyük, tam ve ışıklı, ortada parlama; satırlar kapalı, skor yok. Lig adı sol üstte, çoklu ligde her zaman "Maç Günü" / "Match Day". Tek maçın klasik görünümünde skor kartı arma kutusu olur. `placing(cover)` yerleşimi tek yerde tutar; her şey Instagram profilindeki 3:4 kesitin (y=240..1680) içinde.
+- **Arayüz (`predict-ui.js`, `tahmin.html`):** üç yerde (ana düğmeler, video bitince, iki dilli liste) iki düğme: "Kapak indir · Klasik (maç ekranı)" → `…-cover.png`, "Kapak indir · Parlayan logolar" → `…-cover-logos.png`. İngilizceleri de var. Yalnızca skoru bilinen maçta yeni kapak skoru göstermez.
+- **Karar:** kullanıcı önce logoların iki yana ayrıldığı hâli de gördü, ilk tasarımı (logolar yakın, çarpışma öncesi) seçti.
+- **Dokunulmadı:** eski kapak ve videolar. V446 ile piksel piksel karşılaştırıldı (5 düzen, kapak + 6 kare, fark 0). Tahmin motoru, süreler ve sesler aynı.
+- **Test:** `tests/v447.cjs`.
+
 ## [2026-12-28] Claude · V446 — mantıklı pozisyonlar, isimli kurtarış/kaçan şut, eksik yüzler, daha iyi dripling ve kaleci
 
 - **Şikâyet:** 11v11 özet ve tahminde kale dibinden taca giden vuruş, kaleciye gelip uzağa seken top, önü boşken avuta atılan şut, Mac Allister gibi ünlü oyuncuların yüzünün çıkmaması, "kaçtı/kurtardı" yanında isim olmaması, ısınan yedeklerin fotoğrafçının içinden geçmesi.

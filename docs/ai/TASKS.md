@@ -1,3 +1,4 @@
+- T-638 · done · Claude · V447 ikinci kapak: çarpışma öncesi parlayan logolar (tek maç, tek lig, çoklu lig); eski kapak aynen duruyor.
 - T-637 · done · Claude · V446 çoklu lig başlık ve açıklamasında "Maç Günü ⚽".
 - T-636 · done · Claude · V446 ısınan yedekler, fotoğrafçılar ve görevliler birbirinin içinden geçmez; hakem koşan savunmacıya yol verir.
 - T-635 · done · Claude · V446 dripling, vuruş, top tutma ve kaleci duruşu.
