@@ -34,6 +34,12 @@ function feint(a,p){const f=p.feint;if(!f||p.kicking||p.fall||p.tackle)return;co
 function stumble(a,p){const f=p.stumble;if(!f||p.fall||p.tackle||p.kicking||p.headingBall)return;const w=(f.size??1)*ramp(0,.16,f.age)*(1-ramp(.34,.85,f.age));if(w<.005)return;const s=f.side||1,flail=Math.sin(f.age*13)*w;
  a.waist.position.y-=BP.drop(.085*w);a.waist.rotation.x+=.24*w;a.waist.rotation.z+=-s*.16*w;a.body.rotation.z+=-s*.07*w;a.head.rotation.x-=.20*w;a.legs.forEach(l=>{l.knee.rotation.x+=.22*w;l.hip.rotation.x-=.10*w;});
  a.arms.forEach((m,k)=>{const o=k?1:-1,near=(k?1:-1)===s;to(m.shoulder.rotation,'z',o*(near?.95:1.25),.85*w);to(m.shoulder.rotation,'x',(near?-.55:.15)+flail*.35*o,.8*w);to(m.elbow.rotation,'x',-.45,.8*w);});a.root.userData.stumble={weight:+w.toFixed(3)};}
+/* V453 p.jolt {age, x, z (the way he is sent, world), size}: a body that has been run into. The hips are pushed first, the trunk and the head
+   come after and swing back past the middle, the arms fly out, the knees take it; he stays on his feet and runs on. A hard one costs him a stride. */
+function jolt(a,p){const f=p.jolt;if(!f||p.fall||p.tackle||p.headingBall||p.dive)return;const u=f.age,kick=p.kicking?.35:1,s=(f.size??.6)*kick,h=p.heading||0,lat=f.x*Math.cos(h)-f.z*Math.sin(h),fwd=f.x*Math.sin(h)+f.z*Math.cos(h),env=ramp(0,.05,u)*Math.exp(-3.6*u)*(1-ramp(.75,1.0,u)),swing=env*Math.sin(8.2*u+.25)*s*1.75,late=u>.07?Math.exp(-3.4*(u-.07))*Math.sin(7.6*(u-.07))*(1-ramp(.8,1.05,u))*s*1.75:0,w=clamp(ramp(0,.07,u)*(1-ramp(.28,.85,u))*s*1.15);if(w<.004&&Math.abs(swing)+Math.abs(late)<.004)return;
+ a.body.rotation.z+=-lat*.17*swing;a.waist.rotation.z+=-lat*.20*late;a.waist.rotation.x+=fwd*.24*late+.09*w;a.waist.rotation.y+=lat*.22*swing;a.head.rotation.z+=lat*.20*swing-lat*.14*late;a.head.rotation.x+=-fwd*.20*swing;a.waist.position.y-=BP.drop(.075*w);
+ a.legs.forEach((l,k)=>{const o=k?1:-1;l.knee.rotation.x+=.20*w;l.hip.rotation.x-=.09*w;l.hip.rotation.z+=o*.09*w;});
+ a.arms.forEach((m,k)=>{const o=k?1:-1,away=o*lat>0?1:.55;to(m.shoulder.rotation,'z',o*(.55+.55*away),.72*w);to(m.shoulder.rotation,'x',m.shoulder.rotation.x-.25*away,.6*w);to(m.elbow.rotation,'x',-.62,.55*w);});a.root.userData.jolt={weight:+w.toFixed(3),lat:+lat.toFixed(2)};}
 /* p.blocking 0..1, p.blockHeight metres, p.blockSide +1 the ball passes on his left; p.blockStyle 'leg' | 'turn' */
 function block(a,p){if(!p.blocking||p.fall)return;const q=clamp(p.blocking),v=p.speed||0,legs=q*(1-ramp(1.6,4.2,v)),style=p.blockStyle||((p.blockHeight||.4)>.95?'turn':'leg'),s=p.blockSide||(p.id%2?1:-1),k=s>0?1:0,R=a.legs[k],S=a.legs[1-k],o=k?1:-1;
  if(style==='turn'){/* shoulder and back to the ball, one knee up, arms tight, chin down */
@@ -65,5 +71,5 @@ function after(a,p){const g=p.after;if(!g||p.fall||p.kicking||p.headingBall||p.t
  else{/* wave the line out: the arm sweeps forward from the shoulder, the other hand stays low */const u=(t*1.25)%1,sweep=u<.42?ramp(0,.42,u):1-ramp(.42,1,u),R=a.arms[g.side>0?1:0],L=a.arms[g.side>0?0:1],o=g.side>0?1:-1;
   a.waist.rotation.y+=-o*.16*(sweep-.5)*w;a.head.rotation.y+=o*.32*w;to(R.shoulder.rotation,'x',-2.05+1.0*sweep,w);to(R.shoulder.rotation,'z',o*(.42-.18*sweep),w);to(R.elbow.rotation,'x',-.75+.55*sweep,w);to(L.shoulder.rotation,'x',-.10,w*.6);to(L.elbow.rotation,'x',-.45,w*.6);}
  a.root.userData.after={kind:g.kind,weight:+w.toFixed(3)};}
-function apply(a,p,state){for(const k of['after','scrum','stance','feint','stumble','block','tired'])delete a.root.userData[k];tired(a,p,state);stance(a,p,state);scrum(a,p);feint(a,p);charge(a,p,state);stumble(a,p);block(a,p);after(a,p);}
-return{apply,tired,stance,charge,feint,stumble,block,scrum,after,partner};});
+function apply(a,p,state){for(const k of['after','scrum','stance','feint','stumble','jolt','block','tired'])delete a.root.userData[k];tired(a,p,state);stance(a,p,state);scrum(a,p);feint(a,p);charge(a,p,state);stumble(a,p);jolt(a,p);block(a,p);after(a,p);}
+return{apply,tired,stance,charge,feint,stumble,jolt,block,scrum,after,partner};});

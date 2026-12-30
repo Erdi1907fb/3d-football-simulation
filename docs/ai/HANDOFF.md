@@ -1,3 +1,22 @@
+## [2026-12-30] Claude · V453 — 11v11 baştan sona denetim: insan ivmesi, top-ayak, temas, yüz ifadesi, kumaş, kişiye özel koşu, kademe, kaleci devamı, yüzsüz oyuncu kalmadı
+
+- **İstek:** 11v11 (tahmin + özet) baştan sona denetlensin, hatalar bulunup düzeltilsin, "2-3 gömlek" yükselsin; ardından eksik kalan dokuz maddenin hepsi. Site hâlâ V449; paket V450–V452'yi de içerir. Push önceden onaylandı.
+- **Hareket (`human-pace.js` yeni):** hızlanma, frenleme ve dönüş insan sınırında (`settlePace`, `pullUp`, `softened`, özetlerde `Pace`). Yer, an ve sonuç aynı; yalnız aradaki yol yumuşar. Basan ayak kaymaz (`athlete-motion.js` `plant`, `shuffle`).
+- **Top (`player-motion.js` `rollingTouch`, `match.js` `chestOf`, `rollOpening`):** ayak topa gerçekten değer, göğüs kontrolü var, top bacağın içinden geçmez.
+- **Temas (`duel-motion.js` `jolt`):** çarpışan sarsılır, bir adım tökezler, devam eder.
+- **Yüz (`face-mood.js` yeni):** sevinç, hayal kırıklığı, zorlanma ve bağırma; hafif.
+- **Kumaş (`fullbody-runtime.js` `flutterGLSL`):** forma ve şort hız ve rüzgârla dalgalanır.
+- **Koşu ve vuruş (`athlete-motion.js` `runStyle`/`paceOf`):** mevki, vücut ve kişiye göre adım, kol, gövde ve vuruş alışkanlığı.
+- **Savunma (`team-shape.js` `shelter`, `real-match.js`):** topa çıkanın yerini en yakın arkadaşı kapatır.
+- **Kaleci (`match.js` `keeperAfter`/`handOut`, `real-match.js` `felled`):** çeldikten sonra kalkıp yeniden hazır durur; tuttuğu topu tahminlerde öne yürüyüp eliyle oyuna sokar (tutulan top başına film ~1,5 sn uzar). Özetlerde pas uydurulmaz.
+- **Yüzü olmayan oyuncular (`player-faces.js` `typical`, `assets/faces/blend/`, `tools/face-blend/`):** resmi olmayan ya da resmi gelmeyen oyuncu artık çizim yüz yerine dokuz portrenin ortalaması olan, kimseye ait olmayan doğal bir yüz takar. Seçim oyuncu kimliğine bağlı ve kalıcıdır; ten ve saç oyuncunun kendisinindir.
+- **Tribün (`crowd-impostors.js`, `tools/crowd-bake/`):** yeni taraftar resimleri.
+- **Yüzler (`player-heads.js` `seatEyes`, `player-faces.js` `browAt`, `face-mood.js`):** hazır kafalarda göz küresi çoğu dosyada göz açıklığının 3–10 mm yanındaydı; açıklık kafanın kendisinden ölçülür, göz ortasına oturur. Fotoğrafta alna düşen saç kaş üstünde koyu bant bırakmaz. Sakin yüzde taranmış dudak kapalı kalır.
+- **Kalecinin elle atışı (`match.js` `handOut`):** rakipler yolunu açar, 2 m'den yakına gelmez.
+- **Paket (`tools/make-release.cjs`, `tools/make-hostinger-update.cjs`, `tools/deploy/hostinger-update.php.in`):** png/webp dosyaları yalnızca açık listeyle pakete girer. V441'de eklenen altı açık zemin logosu (Türkiye Kupası, Kral Kupası, üç süper kupa, Yunanistan) siteye hiç gitmemişti; artık giriyor. Yeni resim ekleyen üç dosyadaki listeyi de güncellemeli (`tests/v453.cjs` denetler).
+- **Değişmeyen:** skor, golcü, dakika, tahmin motoru, tek maç ve çoklu maç videoları.
+- **Test:** `tests/v453.cjs`.
+
 ## [2026-12-30] Claude · V452 — 11v11 gerçek futbolcu gövdesi ve forması, boy/kiloya göre vücut tipi, maç sonu fırlamaları, ısınan yedekler
 
 - **İstek:** 11v11 yeniden gözden geçirilsin; oyuncular "şişmiş balon" gibi durmasın, omuz ve forma fiziği bozmadan düzelsin, vücut tipleri (zayıf, orta, cüsseli) veriden gelsin. Site hâlâ V449; paket V450 ve V451'i de içerir. Push önceden istendi.

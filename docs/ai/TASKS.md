@@ -1,3 +1,13 @@
+- T-677 · done · Claude · V453 11v11 yeni taraftar resimleri, dev ekran titremesi, basan ayağın kayması.
+- T-676 · done · Claude · V453 11v11 fotoğrafı olmayan oyuncularda doğal yüzler.
+- T-675 · done · Claude · V453 11v11 kaleci: kalkma, ikinci top, elle oyuna sokma.
+- T-674 · done · Claude · V453 11v11 savunmada kademe ve boşluk kapatma.
+- T-673 · done · Claude · V453 11v11 oyuncuya özel koşu ve vuruş.
+- T-672 · done · Claude · V453 11v11 formanın ve şortun dalgalanması.
+- T-671 · done · Claude · V453 11v11 yüz ifadeleri.
+- T-670 · done · Claude · V453 11v11 temasın hissedilmesi.
+- T-669 · done · Claude · V453 11v11 topla ayağın buluşması, göğüs kontrolü.
+- T-668 · done · Claude · V453 11v11 insan sınırında hızlanma ve durma.
 - T-667 · done · Claude · V452 hakem tenleri, tek karede dönen oyuncu.
 - T-666 · done · Claude · V452 66. dakikadan sonra kaybolan ısınan yedekler.
 - T-665 · done · Claude · V452 devre ve maç sonunda yana fırlayan oyuncular.

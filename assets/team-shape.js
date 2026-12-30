@@ -9,6 +9,14 @@ const BACK=new Set(['CB','LB','RB','LWB','RWB']),FRONT=new Set(['ST','LW','RW','
 /* how deep the last line stands (metres from the middle line towards its goal) for a ball at the same measure */
 const LINE=[[-52,2],[-30,7],[-10,16],[0,22],[10,28],[20,34],[30,40],[38,44],[45,46.5],[53,47.5]];
 const table=(rows,x)=>{let i=1;while(i<rows.length-1&&rows[i][0]<x)i++;const a=rows[i-1],b=rows[i];return mix(a[1],b[1],clamp((x-a[0])/(b[0]-a[0])));};
+/* V453 they look after each other. When a man of the last line steps out to the ball he leaves a door open: the two beside him close in and drop a
+ * step, the next ones follow half as far, and the nearest man of the second line falls into his place until he is back.
+ * backs: {u: towards their own goal, z, out: 0..1 how far he has left his place, tied: 0..1 held by an opponent}; spare: the second line. */
+function shelter(backs,spare,keep=null){const move=new Map(),line=backs.slice().sort((a,b)=>a.z-b.z),add=(p,u,z,w)=>{const m=move.get(p.i)||{u:0,z:0,w:1};m.u+=u*w;m.z+=z*w;move.set(p.i,m);};let plug=null;
+ line.forEach((h,at)=>{if(!(h.out>.05))return;for(const way of[-1,1]){let k=0,s=0;for(let j=at+way;j>=0&&j<line.length;j+=way){const b=line[j];if(b.out>.5)continue;if(!k){const gap=Math.abs(h.z-b.z),alone=at===0||at===line.length-1;s=Math.min(4.2,gap*(alone?.50:.40));}else s*=.5;k++;add(b,.75/k,-way*s,h.out*(1-.75*(b.tied||0)));if(k>2)break;}}
+  if(h.u<6)return;let best=null,g=13;for(const m of spare){if(plug&&plug.i===m.i)continue;const q=hyp(m.u-h.u+1.3,m.z-h.z)+5*(m.tied||0)-(m.i===keep?2.6:0);if(q<g){g=q;best=m;}}
+  if(best){plug={i:best.i};move.set(best.i,{to:{u:h.u-1.3,z:h.z*.92},w:.92*h.out*(1-.4*(best.tied||0))});}});
+ return{move,plug:plug?plug.i:null};}
 /* o: roles[22], team, core (ids of the attack), passes [[from,to,start,end]], holds [[id,from,to]] in seconds of the chance, shot, impact,
  * end (last second drawn from these frames), ballAt(t) -> {ball,owner}, skip {from,to} (a stretch that is not shown), breakaway */
 function refine(c,o,round=0){
@@ -34,7 +42,7 @@ function refine(c,o,round=0){
  const brk=o.breakaway?mOf[at(o.breakaway)]:Infinity,S=Math.ceil((M-1)/STEP)+1,outX=new Float32Array(S*22),outZ=new Float32Array(S*22);
  /* where everybody would like to be with the ball as it is at moment m */
 /* V450 the man on the ball is fought: {i: presser, j: carrier, vx, vz: the run he has to match} */
- let duel=null,presser=-1;const duelSide=new Int8Array(22),front=new Uint8Array(22);
+ let duel=null,presser=-1,plug=null;const held=new Float32Array(22);const duelSide=new Int8Array(22),front=new Uint8Array(22);
  function plan(m){duel=null;const s=side[m],d=s===o.team?1:-1,n=Math.min(M-1,m+15),bu=B[n*3]*d,bz=B[n*3+2],att=lines[s],def=lines[1-s],late=s===o.team&&m>impact+6;
   /* the line drops before the ball is there: what counts is where the attack will be in a second */
   const far=Math.min(Math.max(shot,m),M-1,m+54),deep0=s===side[far]?Math.max(bu,mix(bu,B[far*3]*d,.85)):bu,L=table(LINE,deep0),slide=clamp(bz*.42,-11,11),tight=mix(8.4,5.6,clamp((L-26)/20)),set=(i,u,z)=>{wx[i]=clamp(u,-51,50.5)*d;wz[i]=clamp(z,-32.5,32.5);};
@@ -45,7 +53,8 @@ function refine(c,o,round=0){
    const Mu=clamp(deep0+3,L-15,Math.min(L-6.2,41));def.middle.forEach((i,j)=>{const k=def.middle.length;set(i,Mu,clamp(bz*.5,-14,14)+(j-(k-1)/2)*(k>4?7:8.6));});
    def.front.forEach((i,j)=>{const k=def.front.length;set(i,Math.min(bu-(k>1&&j%2?11:6),24),bz*.4+(j-(k-1)/2)*11);});
    /* nearest opponent in his zone is marked goal-side */
-   const taken=new Set();for(const i of[...def.back,...def.middle]){let best=-1,g=6.5+3.5*smooth((bu-22)/12);for(const a of free){if(Math.floor(a/11)!==s||taken.has(a))continue;const au=px[a]*d,q=hyp(au-wx[i]*d,pz[a]-wz[i]);if(q<g&&au>8){g=q;best=a;}}if(best<0)continue;taken.add(best);const au=px[best]*d,az=pz[best],gx=52.5-au,gz=-az,l=hyp(gx,gz)||1,w=mix(.62,.92,smooth((au-33)/6))*smooth((au-14)/14);set(i,mix(wx[i]*d,Math.max(au+gx/l*1.35,L-mix(4.5,9,smooth((au-33)/6))),w),mix(wz[i],az+gz/l*1.35,w));}
+   held.fill(0);const taken=new Set();for(const i of[...def.back,...def.middle]){let best=-1,g=6.5+3.5*smooth((bu-22)/12);for(const a of free){if(Math.floor(a/11)!==s||taken.has(a))continue;const au=px[a]*d,q=hyp(au-wx[i]*d,pz[a]-wz[i]);if(q<g&&au>8){g=q;best=a;}}if(best<0)continue;taken.add(best);const au=px[best]*d,az=pz[best],gx=52.5-au,gz=-az,l=hyp(gx,gz)||1,w=mix(.62,.92,smooth((au-33)/6))*smooth((au-14)/14);held[i]=w*smooth((au-28)/8);set(i,mix(wx[i]*d,Math.max(au+gx/l*1.35,L-mix(4.5,9,smooth((au-33)/6))),w),mix(wz[i],az+gz/l*1.35,w));}
+   const slots=def.back.map(i=>({i,u:wx[i]*d,z:wz[i],tied:held[i]}));
    /* one closes the ball down, one covers behind him */
    const gx=52.5-bu,gz=-bz,l=hyp(gx,gz)||1,near=(u,z,skip,keep=-1)=>{let b=-1,g=1e9;for(const i of[...def.back,...def.middle,...def.front]){if(i===skip||away[m*22+i]<.35)continue;const q=hyp(px[i]*d-u,pz[i]-z)+(def.front.includes(i)?4:0)-(i===keep?1.6:0);if(q<g){g=q;b=i;}}return{b,g};},fixed=free.some(i=>Math.floor(i/11)!==s&&away[m*22+i]<.35&&hyp(X[m*22+i]*d-bu,Z[m*22+i]-bz)<3.2&&X[m*22+i]*d>bu-.4);
    let first=-1;if(!fixed&&bu>-30&&m<shot-6){
@@ -58,7 +67,9 @@ function refine(c,o,round=0){
       let tx,tz;if(v>1.8&&ahead<(front[first]?.35:1.1)){front[first]=0;tx=cx+fz*q*.64+fx*.08;tz=cz-fx*q*.64+fz*.08;}else if(v>1.8){front[first]=1;tx=cx+fx*2.0+fz*q*.4;tz=cz+fz*2.0-fx*q*.4;}else{front[first]=0;tx=cx+hx/hl*1.18+hz/hl*q*.2;tz=cz+hz/hl*1.18-hx/hl*q*.2;}
       wx[first]=clamp(tx,-51.5,51.5);wz[first]=clamp(tz,-33.2,33.2);duel={i:first,j,vx:ux,vz:uz};}
      else if(has)duel={i:first,j,vx:0,vz:0};}}
-   if(bu>-10){const e=Math.min(7.5,l*.45),p=near(bu+gx/l*e,bz+gz/l*e,first);if(p.b>=0&&p.g<9)set(p.b,mix(wx[p.b]*d,bu+gx/l*e,.7),mix(wz[p.b],bz+gz/l*e,.7));}
+   let second=-1;if(bu>-10){const e=Math.min(7.5,l*.45),p=near(bu+gx/l*e,bz+gz/l*e,first);if(p.b>=0&&p.g<9)second=p.b,set(p.b,mix(wx[p.b]*d,bu+gx/l*e,.7),mix(wz[p.b],bz+gz/l*e,.7));}
+   for(const p of slots)p.out=p.i===first||p.i===second||away[m*22+p.i]<.35?smooth((hyp(wx[p.i]*d-p.u,wz[p.i]-p.z)-1.2)/4):0;
+   const cover=shelter(slots,def.middle.filter(i=>i!==first&&i!==second&&away[m*22+i]>.5).map(i=>({i,u:wx[i]*d,z:wz[i],tied:held[i]})),plug);plug=cover.plug;for(const[i,v]of cover.move)if(i!==first&&i!==second)v.to?set(i,mix(wx[i]*d,v.to.u,v.w),mix(wz[i],v.to.z,v.w)):set(i,Math.min(wx[i]*d+v.u,49),wz[i]+v.z);
   }
   /* the side with the ball: two or three stay behind it, others offer a short pass, the front runs into the box */
   const q=Math.sign(bz)||1,box=smooth((bu-22)/12),deep=[...def.back,...def.middle,...def.front].map(i=>px[i]*d),keeper=X[m*22+(1-s)*11]*d;deep.push(keeper);deep.sort((a,b)=>b-a);const onside=Math.max(bu,deep[1]??50,0)-.75;
@@ -143,6 +154,14 @@ function refine(c,o,round=0){
    if(open.length&&!keeper){const f=c.frames[0],n=i*7;for(const list of[open.at(-1).players,c.proceduralOpening.endPlayers||[]]){const p=list[i];if(!p)continue;p.x=f[n];p.z=f[n+1];p.vx=f[n+2];p.vz=f[n+3];p.heading=f[n+4];p.travel=f[n+5];p.speed=f[n+6];}}}}
 }
 /* the seconds after a save, a post or a block come from another record: whoever has no part in them carries his place over and closes up slowly */
-function carry(frames,offset,rate,from=0){const last=[];frames.forEach((f,j)=>{const t=(from+j)*rate;for(let i=0;i<22;i++){const d=offset[i];if(!d)continue;const l=hyp(d.x,d.z);if(l<.03)continue;const k=Math.max(0,1-.75*t/l),n=i*7;f[n]=clamp(f[n]+d.x*k,-51,51.8);f[n+1]=clamp(f[n+1]+d.z*k,-33.5,33.5);if(k>0){f[n+2]-=d.x/l*.75;f[n+3]-=d.z/l*.75;f[n+6]=hyp(f[n+2],f[n+3]);if(f[n+6]>1.6)f[n+4]=Math.atan2(f[n+2],f[n+3]);}}});}
-return{refine,carry};
+/* V453 he brings his pace along as well as his place. Only the place was carried: at one save in the tested films fourteen men turned round within a single picture. */
+function carry(frames,offset,rate,from=0){offset.forEach((d,i)=>{if(!d||hyp(d.x,d.z)<.03&&hyp(d.vx||0,d.vz||0)<.25)return;const n=i*7,dvx=d.vx||0,dvz=d.vz||0;
+  const face=(f,look,first,back)=>{const to=!back&&f[n+6]>1.6?Math.atan2(f[n+2],f[n+3]):f[n+4],turn=Math.atan2(Math.sin(to-look),Math.cos(to-look));return first?look:look+clamp(turn,-5.2*rate,5.2*rate);};
+  if(d.within!=null){/* he has a ball to meet: back on his path before that */if(from||d.within<.3)return;let look=d.heading;for(let j=0;j<frames.length;j++){const f=frames[j],s=j*rate/d.within,back=s>=1;if(!back){const a=2*s*s*s-3*s*s+1,b=d.within*(s*s*s-2*s*s+s),a1=(6*s*s-6*s)/d.within,b1=3*s*s-4*s+1;f[n]+=d.x*a+dvx*b;f[n+1]+=d.z*a+dvz*b;f[n+2]+=d.x*a1+dvx*b1;f[n+3]+=d.z*a1+dvz*b1;f[n+6]=hyp(f[n+2],f[n+3]);}if(look==null)continue;const to=f[n+4];look=face(f,look,!j,back);if(back&&Math.abs(Math.atan2(Math.sin(to-look),Math.cos(to-look)))<.02)look=null;else f[n+4]=look;}return;}
+  /* the others run after their own path with the legs of a footballer: limited push, limited pace */
+  let x,z,vx,vz,look;if(from&&d.trace){const k=clamp(from,0,d.trace.length-1),a=d.trace[Math.floor(k)],b=d.trace[Math.min(d.trace.length-1,Math.floor(k)+1)],u=k-Math.floor(k);[x,z,vx,vz]=[0,1,2,3].map(q=>mix(a[q],b[q],u));look=a[4];}else{const f=frames[0];x=f[n]+d.x;z=f[n+1]+d.z;vx=f[n+2]+dvx;vz=f[n+3]+dvz;look=d.heading;}
+  const W=2.4,top=Math.max(7.3,hyp(vx,vz)),trace=[];for(let j=0;j<frames.length;j++){const f=frames[j];if(j){let ax=W*W*(f[n]-x-vx*rate)+2*W*(f[n+2]-vx),az=W*W*(f[n+1]-z-vz*rate)+2*W*(f[n+3]-vz);const l=hyp(ax,az);if(l>9){ax*=9/l;az*=9/l;}vx+=ax*rate;vz+=az*rate;const v=hyp(vx,vz);if(v>top){vx*=top/v;vz*=top/v;}x=clamp(x+vx*rate,-51,51.8);z=clamp(z+vz*rate,-33.5,33.5);}
+   const back=hyp(f[n]-x,f[n+1]-z)<.15&&hyp(f[n+2]-vx,f[n+3]-vz)<.4;f[n]=x;f[n+1]=z;f[n+2]=vx;f[n+3]=vz;f[n+6]=hyp(vx,vz);if(look!=null)f[n+4]=look=face(f,look,!j,back);trace.push([x,z,vx,vz,look]);}
+  if(!from)d.trace=trace;});}
+return{refine,carry,shelter};
 });

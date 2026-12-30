@@ -1,3 +1,10 @@
+## V453 · Claude
+
+- Human pace is settled after every decision: who shoots, when, where the ball goes and how it ends never change; only the way between two places does.
+- A held save in a forecast goes on for about 1.5 s of film (the throw). A summary never shows a pass that is not in the data, so there the keeper only walks out with the ball.
+- A typical face is always the mean of at least nine portraits and never named as a likeness (`faceLikeness: 'stylised-estimate'`). The choice is made once per player id. A real picture or scanned head always comes first.
+- Moods, cloth and gait are drawing only.
+
 ## V452 · Claude
 
 - Body builds change the look only. Order: reviewed or EA table, then height and weight, then the role.

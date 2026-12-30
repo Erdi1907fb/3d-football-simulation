@@ -1,3 +1,7 @@
+## V453 · Claude
+
+T-668 – T-677. 11v11 movement obeys human acceleration and braking (`human-pace.js`); feet meet the ball; contact shakes bodies; faces show moods (`face-mood.js`); shirts and shorts flutter; every man has his own gait and strike; defenders shelter each other (`team-shape.js` `shelter`); keepers get up, set themselves for the second ball and bring a held ball back into play. A player without a picture wears a typical face, the mean of nine portraits (`assets/faces/blend`). New supporters. The package covers V450–V452 as well, the site still runs V449.
+
 ## V452 · Claude
 
 T-662 – T-667. Bodies and shirts are cut anew on the shared mesh (`kit-tailor.js`): sloping shoulders, tapered waist, straight hem, folds that follow the movement; nine body morphs rebuilt on the finished cloth. A player without a reviewed build gets one from height and weight. Endings are walked with foresight (`end-sequence.js` `walk`/`course`), so nobody is pushed aside in one frame. Warming substitutes survive minute 66. Officials have natural skin. Results, scorers and minutes are untouched.
