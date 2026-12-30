@@ -1,3 +1,7 @@
+- T-681 · done · Claude · V454 11v11 sevinçte bekleyen arkadaşlar, sert kol hareketleri.
+- T-680 · done · Claude · V454 hazır kafalarda yanlış yerde ağız ve gözler.
+- T-679 · done · Claude · V454 11v11 kaleci zamanlaması ve oyuncular arası mesafe.
+- T-678 · done · Claude · V454 11v11 savunmanın topa müdahalesi (sürüş, pas, atak hazırlığı).
 - T-677 · done · Claude · V453 11v11 yeni taraftar resimleri, dev ekran titremesi, basan ayağın kayması.
 - T-676 · done · Claude · V453 11v11 fotoğrafı olmayan oyuncularda doğal yüzler.
 - T-675 · done · Claude · V453 11v11 kaleci: kalkma, ikinci top, elle oyuna sokma.

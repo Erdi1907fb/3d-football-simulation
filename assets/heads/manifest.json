@@ -15807,6 +15807,7 @@
     },
     {
       "sourceId": "148013",
+      "disabledReason": "V454: face mesh and texture of the source do not belong together (nose drawn twice) — own photo until a clean source",
       "name": "James McAtee",
       "names": [
         "James McAtee",

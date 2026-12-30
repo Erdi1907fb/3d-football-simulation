@@ -1,3 +1,7 @@
+## V454 · Claude
+
+T-678 – T-681. 11v11 defenders contest carries and passes with legs, shoulders and slides (`Next90HumanPace.tries`, shared by summaries, forecasts and the build-up); bodies keep their distance; beaten keepers go in time; the open mouth and the eyes of multi-piece scanned heads sit where they belong; waiting team-mates join the celebration. Drawing only: scores, scorers and minutes are those of V453.
+
 ## V453 · Claude
 
 T-668 – T-677. 11v11 movement obeys human acceleration and braking (`human-pace.js`); feet meet the ball; contact shakes bodies; faces show moods (`face-mood.js`); shirts and shorts flutter; every man has his own gait and strike; defenders shelter each other (`team-shape.js` `shelter`); keepers get up, set themselves for the second ball and bring a held ball back into play. A player without a picture wears a typical face, the mean of nine portraits (`assets/faces/blend`). New supporters. The package covers V450–V452 as well, the site still runs V449.

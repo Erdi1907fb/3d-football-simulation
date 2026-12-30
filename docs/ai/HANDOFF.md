@@ -1,3 +1,14 @@
+## [2026-12-30] Claude · V454 — 11v11 maçlar izlendi: savunma topa müdahale ediyor, omuz omuza, iç içe geçme yok, bozuk ağız ve gözler, bekleyen arkadaşlar
+
+- **İstek:** Sitedeki maçlar (Benfica–Sporting, Everton–City, Porto–Nacional ve tahminler) izlenip topu boş geçen, ıskalayan savunma, garip görünüm ve omuz omuza eksikleri bulunsun ve geliştirilsin. Site V453'te.
+- **Müdahale (`human-pace.js` `tries`, `real-match.js` `challenge`/`struggle`, `match.js` `strugglesOf`, `transition-play.js` `contend`):** top sürene yakın savunmacı ayak uzatır, omuz verir ya da kayar; yanından geçen pasa da uzanır. Yalnız hareket: top, yer, an ve sonuç aynı. Topa yakın savunmacının bir şey yaptığı anlar tahminde %15'ten %92'ye, özette %14'ten %71'e çıktı; yakından geçen pasta tepki %54'ten %75'e.
+- **Mesafe (`real-match.js`):** ikili mücadelede gövdeler en az 0,62 m; şut sonrası yakın planda şutörün çevresi boş kalır.
+- **Kaleci (`real-match.js` `beatable`, `nearMiss`):** golde topun yolundan uzakta bekler ve zamanında uçar; az farkla dışarı giden şuta da uçar. Yerde yatan kaleci koşan oyuncu tarafından itilmez (`lying`).
+- **Yüz hatası (`face-mood.js`, `player-heads.js`):** V453'te ağzı açılan bazı hazır kafalarda (335 dosya; Icardi, Mbappé, Salah gibi) ağız içi burun hizasında çiziliyordu. Ağız artık parçalı yüzün tamamından bulunur ve bu yüzler de mimik yapar. Göz yeri dosyada olmayan 12 kafada göz kendi çukuruna oturur (Szczęsny, Yoro, Chavarría...). McAtee'nin dosyası bozuk (iki burun): kendi fotoğrafı kullanılır.
+- **Sevinç (`celebration-pack.js` `mate`, `OLD_AS`, `scene.js`):** golcünün yanında bekleyenler alkışlar, zıplar; eski kol hareketleri canlı gövdeyle yapılır.
+- **Değişmeyen:** skor, golcü, dakika, tahmin motoru, tek maç ve çoklu maç videoları.
+- **Test:** `tests/v454.cjs`.
+
 ## [2026-12-30] Claude · V453 — 11v11 baştan sona denetim: insan ivmesi, top-ayak, temas, yüz ifadesi, kumaş, kişiye özel koşu, kademe, kaleci devamı, yüzsüz oyuncu kalmadı
 
 - **İstek:** 11v11 (tahmin + özet) baştan sona denetlensin, hatalar bulunup düzeltilsin, "2-3 gömlek" yükselsin; ardından eksik kalan dokuz maddenin hepsi. Site hâlâ V449; paket V450–V452'yi de içerir. Push önceden onaylandı.

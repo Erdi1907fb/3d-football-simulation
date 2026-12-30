@@ -32,4 +32,15 @@ function bumps(at,from,until,seed=0,skip){const out=[],last=new Float64Array(22)
    if(fresh&&hit<.35&&Math.min(va,vb)<2)continue;was.set(key,t);const power=clamp(.28+hit*.24+Math.max(va,vb)*.045+(rnd(key+t)-.5)*.2,.25,1),share=.62+.38*rnd(key*3+t),first=rnd(key*5+t)<.5;
    for(const[n,sx,size]of[[i,1,power*(first?1:share)],[j,-1,power*(first?share:1)]]){if(t-last[n]<.62||skip?.(n,t))continue;last[n]=t;out.push({id:n,at:t,x:nx*sx,z:nz*sx,size});}}}
  return out;}
-return{solve,ease,team,runOut,bumps};});
+/* V454 who takes the man on while he carries the ball, when and how: a leg at the ball ('reach', it ends short of it) or a shoulder when the two
+ * run side by side. Before, rivals ran within a stride of the ball for seconds and never tried to win it. at(t) gives {players,owner,ball};
+ * nothing is moved and nothing is won: path, ball and result are the ones that were decided. */
+function tries(at,from,until,seed=0,busy=()=>false){const out=[],last=new Map(),hash=v=>{const s=Math.sin(v*12.9898+4.1414)*43758.5453;return s-Math.floor(s);};let after=-9;
+ for(let t=from;t<until;t+=.05){if(t<after)continue;const b=at(t),o=b.owner==null?null:b.players[b.owner];if(!o||b.owner%11===0||b.ball.y>.4)continue;if(at(Math.max(from,t-.2)).owner!==b.owner||at(Math.min(until,t+.26)).owner!==b.owner)continue;
+  const w=at(Math.max(from,t-.15)).players,step=Math.max(.05,t-Math.max(from,t-.15)),vx=(o.x-w[b.owner].x)/step,vz=(o.z-w[b.owner].z)/step,v=hyp(vx,vz);if(v<1.5)continue;const ux=vx/v,uz=vz/v;let best=null;
+  for(let n=0;n<22;n++){const p=b.players[n];if(n%11===0||Math.floor(n/11)===Math.floor(b.owner/11)||p.dismissed||busy(t,n)||t-(last.get(n)??-9)<1.05)continue;const dx=p.x-o.x,dz=p.z-o.z,body=hyp(dx,dz),d=hyp(p.x-b.ball.x,p.z-b.ball.z),ahead=dx*ux+dz*uz,lat=dx*uz-dz*ux,own=hyp(p.x-w[n].x,p.z-w[n].z)/step;if(body<.42)continue;
+   const side=Math.abs(ahead)<.62&&Math.abs(lat)<1.02&&own>1.8,leg=d>.4&&d<1.55&&(ahead>-.6||Math.abs(lat)>.6);if(!side&&!leg)continue;const k=hash(n*1.7+t*3.1+seed),kind=side&&(!leg||k<.42)?'shoulder':'reach',rank=d+(kind==='reach'?0:.05);if(!best||rank<best.rank)best={rank,kind,p,n,d,k,nx:-dx/body,nz:-dz/body};}
+  if(!best)continue;const{p,n,d,k}=best;if(k>.93){after=t+.25;continue;}last.set(n,t);after=t+.70+.40*k;
+  if(best.kind==='reach'){const r=clamp(d-.20,.25,1.10);out.push({kind:'reach',id:n,on:b.owner,at:t,x:p.x+(b.ball.x-p.x)/d*r,z:p.z+(b.ball.z-p.z)/d*r});}else out.push({kind:'shoulder',id:n,on:b.owner,at:t,x:best.nx,z:best.nz,size:.55+.30*k});}
+ return out;}
+return{solve,ease,team,runOut,bumps,tries};});
