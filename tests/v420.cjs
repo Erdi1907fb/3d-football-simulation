@@ -9,15 +9,15 @@ const film=(goals,finished,lang='tr',shots=[],name='A')=>V.createShow({lang,fini
 const label=(goal,shot,lang)=>film([{min:30,side:0,kind:'open',scorer:'X',...goal}],true,lang,shot===null?[]:[{side:0,min:30,added:0,tick:30,x:.92,y:.5,gy:.5,type:'goal',how:goal.how,body:goal.body,...shot}]).goalMoments[0].label;
 assert.equal(label({}),'');
 assert.equal(label({body:'head'}),'KAFA GOLÜ');
-assert.equal(label({how:'corner',body:'head'}),'KORNER · KAFA GOLÜ');
-assert.equal(label({how:'corner'}),'KORNERDEN GOL');
+assert.equal(label({how:'corner',body:'head'}),'KAFA GOLÜ');
+assert.equal(label({how:'corner'}),'');
 assert.equal(label({how:'free-kick'}),'SERBEST VURUŞ GOLÜ');
 assert.equal(label({how:'set-piece',body:'head'}),'SERBEST VURUŞ · KAFA GOLÜ');
-assert.equal(label({how:'fast-break'}),'KONTRA ATAK GOLÜ');
+assert.equal(label({how:'fast-break'}),'');
 assert.equal(label({how:'penalty',kind:'penalty'}),'PENALTI');
 assert.equal(label({how:'corner',kind:'own-goal'}),'KENDİ KALESİNE');
 assert.equal(label({},{x:.74}),'UZAKTAN GOL');
-assert.equal(label({how:'corner',body:'head'},{},'en'),'CORNER · HEADER');
+assert.equal(label({how:'corner',body:'head'},{},'en'),'HEADED GOAL');
 assert.equal(label({},null),'');
 // Forecasts: mostly plain goals, stable between two renders, never a foot named.
 const count={};let n=0;
@@ -28,8 +28,9 @@ for(let i=0;i<260;i++){
   for(const k of a){count[k]=(count[k]||0)+1;n++}
 }
 console.log(count);
-assert(count['']/n>.45&&count['']/n<.68);
-assert(count['KAFA GOLÜ']/n<.13&&count['KONTRA ATAK GOLÜ']/n<.2&&count['SERBEST VURUŞ GOLÜ']/n<.05);
+assert(count['']/n>.55&&count['']/n<.88);
+assert(count['KAFA GOLÜ']/n<.25&&count['SERBEST VURUŞ GOLÜ']/n<.05);
+assert(!Object.keys(count).some(k=>/KONTRA|KORNER/.test(k)),'V451: counters and corners are felt, never written');
 assert(!Object.keys(count).some(k=>/AYAK|VOLE|RÖVAŞATA/.test(k)));
 for(const [name,id] of [['Suudi Arabistan Pro Lig','sa.1'],['Yunanistan Süper Lig','gr.1'],['Suudi Arabistan Süper Kupa','sa.super']])assert.equal(P.competitionFor({name})?.id,id);
 assert.equal(new Set(P.competitions.map(c=>c.id)).size,P.competitions.length);

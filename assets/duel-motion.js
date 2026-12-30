@@ -49,5 +49,21 @@ function block(a,p){if(!p.blocking||p.fall)return;const q=clamp(p.blocking),v=p.
 function tired(a,p,state){const m=Number(state.minute)||0;if(m<66||p.keeper||busy(p)||p.receiving||!live(state)||!state.ball)return;const h=(p.id*37%17)/17,t=ramp(66,93,m)*(.55+.45*h),v=p.speed||0,run=ramp(1.2,3,v),d=Math.hypot(state.ball.x-p.x,state.ball.z-p.z);if(t<.02)return;
  a.waist.rotation.x+=.055*t*run+.030*t*(1-run);a.head.rotation.x+=.09*t*run;a.waist.position.y-=BP.drop(.018*t);a.arms.forEach((m,k)=>{to(m.shoulder.rotation,'x',m.shoulder.rotation.x*.80,t*run);m.elbow.rotation.x+=.16*t*run;});
  const w=t*(1-ramp(.5,1.3,v))*ramp(17,24,d)*(h>.45?1:0);if(w>.02)a.arms.forEach((m,k)=>{const o=k?1:-1;to(m.shoulder.rotation,'x',.42,w);to(m.shoulder.rotation,'z',o*.74,w);to(m.shoulder.rotation,'y',0,w);to(m.elbow.rotation,'x',-1.55,w);to(m.elbow.rotation,'z',-o*.62,w);});a.root.userData.tired={weight:+t.toFixed(3),rest:+w.toFixed(3)};}
-function apply(a,p,state){for(const k of['stance','feint','stumble','block','tired'])delete a.root.userData[k];tired(a,p,state);stance(a,p,state);feint(a,p);charge(a,p,state);stumble(a,p);block(a,p);}
-return{apply,tired,stance,charge,feint,stumble,block,partner};});
+/* V451 p.scrum {w, lat, fwd (towards the opponent, his own frame), kind, push 0..1}: body against body in front of goal while the corner is taken */
+function scrum(a,p){const g=p.scrum;if(!g||p.fall||p.kicking||p.headingBall)return;const w=g.w*(1-ramp(3.2,5.2,p.speed||0)*.8),s=g.lat>=0?1:-1,side=Math.min(1,Math.abs(g.lat)*1.2),k=g.push;if(w<.01)return;
+ a.waist.position.y-=BP.drop((.045+.030*k)*w);a.body.rotation.z+=-s*side*(.05+.10*k)*w;a.waist.rotation.x+=(.05+(.10*k)*Math.max(-.6,g.fwd))*w;a.waist.rotation.y+=s*side*.14*k*w;a.head.rotation.z+=s*side*.05*k*w;
+ a.legs.forEach((l,i)=>{const o=i?1:-1;l.hip.rotation.z+=o*.11*w;l.hip.rotation.x-=.13*w;l.knee.rotation.x+=.26*w;});
+ /* the free arm: wide for balance; a few attackers ask for the ball */
+ if(!p.hug?.length)a.arms.forEach((m,i)=>{const o=i?1:-1;to(m.shoulder.rotation,'z',o*.36,.7*w);to(m.elbow.rotation,'x',-.8,.7*w);});
+ a.root.userData.scrum={weight:+w.toFixed(3),kind:g.kind};}
+/* V451 p.after {kind, w, age, at, side}: short gestures on a standing or trotting body after a chance: clapping, a clenched fist, 'come out' with the whole arm */
+function after(a,p){const g=p.after;if(!g||p.fall||p.kicking||p.headingBall||p.tackle)return;const w=g.w*(1-ramp(3.6,5.4,p.speed||0)*.85);if(w<.01)return;const t=g.age+g.at;
+ if(g.kind==='clap'){const c=.5+.5*Math.sin(t*15.5),raise=.16*Math.sin(t*2.3);a.head.rotation.x-=.05*w;a.arms.forEach((m,k)=>{const o=k?1:-1;to(m.shoulder.rotation,'x',-1.02-raise,w);to(m.shoulder.rotation,'z',o*(-.30+.26*c),w);to(m.shoulder.rotation,'y',0,w);to(m.elbow.rotation,'x',-1.12,w);to(m.elbow.rotation,'z',-o*(.10-.12*c),w);});}
+ else if(g.kind==='fist'){/* two or three hard pumps from the elbow, knees and trunk go with them, a shout */const beat=Math.pow(.5+.5*Math.sin(Math.min(g.age,1.5)*2*Math.PI*1.75),2)*(1-ramp(1.2,1.6,g.age)),R=a.arms[g.side>0?1:0],L=a.arms[g.side>0?0:1],o=g.side>0?1:-1;
+  a.waist.position.y-=BP.drop((.045+.05*beat)*w);a.waist.rotation.x+=(.10+.13*beat)*w;a.head.rotation.x-=(.16+.06*beat)*w;a.legs.forEach((l,k)=>{const q=k?1:-1,still=1-ramp(.6,2.2,p.speed||0);l.hip.rotation.z+=q*.12*w*still;l.hip.rotation.x-=(.12+.12*beat)*w*still;l.knee.rotation.x+=(.24+.24*beat)*w*still;});
+  to(R.shoulder.rotation,'x',-.55-.55*(1-beat),w);to(R.shoulder.rotation,'z',o*.34,w);to(R.elbow.rotation,'x',-1.95+.35*beat,w);to(L.shoulder.rotation,'x',-.30-.20*(1-beat),w*.9);to(L.shoulder.rotation,'z',-o*.46,w*.9);to(L.elbow.rotation,'x',-1.35,w*.9);}
+ else{/* wave the line out: the arm sweeps forward from the shoulder, the other hand stays low */const u=(t*1.25)%1,sweep=u<.42?ramp(0,.42,u):1-ramp(.42,1,u),R=a.arms[g.side>0?1:0],L=a.arms[g.side>0?0:1],o=g.side>0?1:-1;
+  a.waist.rotation.y+=-o*.16*(sweep-.5)*w;a.head.rotation.y+=o*.32*w;to(R.shoulder.rotation,'x',-2.05+1.0*sweep,w);to(R.shoulder.rotation,'z',o*(.42-.18*sweep),w);to(R.elbow.rotation,'x',-.75+.55*sweep,w);to(L.shoulder.rotation,'x',-.10,w*.6);to(L.elbow.rotation,'x',-.45,w*.6);}
+ a.root.userData.after={kind:g.kind,weight:+w.toFixed(3)};}
+function apply(a,p,state){for(const k of['after','scrum','stance','feint','stumble','block','tired'])delete a.root.userData[k];tired(a,p,state);stance(a,p,state);scrum(a,p);feint(a,p);charge(a,p,state);stumble(a,p);block(a,p);after(a,p);}
+return{apply,tired,stance,charge,feint,stumble,block,scrum,after,partner};});

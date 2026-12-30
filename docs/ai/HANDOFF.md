@@ -1,3 +1,16 @@
+## [2026-12-30] Claude · V451 — 11v11 sevinç yumağı, gol topları, kalabalık ceza sahası, şut sonrası tepki ve yakın plan; diğer modlar 11v11 hareketinde; lekeli yüzler
+
+- **İstek:** "Kontra atak golü" ve "korner golü" yazıları kalksın (kornerden kafa = yalnızca KAFA GOLÜ), Ethan Pinnock'un lekeli yüzü, 1–3. öneriler yalnız 11v11 (özet + tahmin), V450'deki beş başlık daha ileri, maç içindeki diğer modlar da yeni harekete geçsin. Kullanıcı V450'yi kurmadı, paket onu da içerir.
+- **Yazılar (`predict-video.js`):** gol türünde kontra ve korner yok; tür görüntüden anlaşılır. Kornerin kullanıldığı andaki KORNER yazısı durur.
+- **Kalabalık ceza sahası (`box-scrum.js` yeni `create`/`dress`, `match.js` `crowdBox`, `real-match.js`):** korner ve serbest vuruşta itişme, tutma, sıçrama. Tahminde kararlar verildikten sonra, yalnız çizimde.
+- **Sevinç yumağı ve gol topları (`celebration.js` `heap`, `broadcast.js`):** golcünün üstüne toplanma; golcünün ikinci golünden itibaren adının yanında attığı gol kadar küçük top.
+- **Şut sonrası (`box-scrum.js` `react`, `duel-motion.js` `after`):** kaçan şuttan sonra şutör başını tutar, eğilir ya da eli belinde yürür; savunma alkışlar, hattı öne çıkarır. Özette oyun durunca herkes yavaşlar (`run.at` zaman yavaşlatması, yol aynı) ve resim ~1 sn şutöre keser (`portrait`, `run.restFrom`, `scene.userData.portraitCut`). Gol olmayan bölümler ~0,4 sn uzadı. Tahmin filmlerinde yalnız tepki vardır, süre aynıdır.
+- **Diğer modlar (`player-acts.js` + mod dosyaları):** penaltı, serbest vuruş, üst direk, karşı karşıya, Japon kale, 5v5, ayak tenisi, bowling, ayak basketi ve turnuva penaltıları 11v11'in vuruş, kurtarış ve mücadele hareketini kullanır. Kurallar, skorlar ve süreler aynı.
+- **Yüzler (`player-faces.js` `evenLight`):** fotoğraftaki sert ışık bantları oyuncunun kendi tenine çekilir (Pinnock ve benzerleri). `player-heads.js`: gerçek 3B kafanın teni gökyüzünü gövdeyle aynı oranda yansıtır (.38); koyu yüzler gri görünüyordu.
+- **Saç:** Messi, de Ligt ve Pedro Neto'nun saç dokusu kaynak dosyada renk koduydu (yeşil-mor çıkıyordu); `player-heads.js` `DYE`/`dyeStrands` yüklerken kendi saç rengine boyar (paket kafa dosyalarını taşımaz, bu yüzden dosyalara dokunulmadı).
+- **Kontrol:** tahminlerde skor, golcü, dakika ve süre V450 ile aynı; 12 mod sayfası hatasız.
+- **Test:** `tests/v451.cjs`.
+
 ## [2026-12-30] Claude · V450 — 11v11 mücadele, atak çeşitliliği, top ve kaleci fiziği, yorgunluk, canlı tribün; tek maçta atağın türü
 
 - **İstek:** 11v11 tahmin ve özet için 12 maddelik listenin gündüz/akşam dışındaki hepsi, tek maçta "atağın türü hissedilsin". Vurgu: savunma ruh gibi durmasın; oyuncu topa vururken doğru ayağıyla gerilip vursun. Kullanıcı V448 ve V449'u kurmadı, paket ikisini de içerir.

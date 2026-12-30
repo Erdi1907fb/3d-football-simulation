@@ -1269,16 +1269,15 @@
       if(goal.shot){[own.x,own.y]=flip(g.side,path.at(-1).u,path.at(-1).v);return {path,...target()}}
       return {path,mouth:flip(g.side,1,.455+.09*r(8)),gz:.15+.7*r(9)};
     }
-    /* Plain goals carry no label; anything special gets one short line. */
+    /* Plain goals carry no label; anything special gets one short line. V451: a corner and a counter are felt on the map, never written:
+     * a corner met with the head is a headed goal, any other one a plain goal. */
     function goalKind(goal,shot){
       const g=howOf(goal),head=(g.body??shot?.body)==='head',how=g.how??shot?.how,L=(a,b)=>tr?a:b;
       if(g.kind==='own-goal')return L('KENDİ KALESİNE','OWN GOAL');
       if(g.kind==='penalty')return L('PENALTI','PENALTY');
       if(how==='free-kick')return L('SERBEST VURUŞ GOLÜ','FREE-KICK GOAL');
       if(how==='set-piece')return head?L('SERBEST VURUŞ · KAFA GOLÜ','FREE KICK · HEADER'):L('SERBEST VURUŞ ORGANİZASYONU','FREE-KICK ROUTINE');
-      if(how==='corner')return head?L('KORNER · KAFA GOLÜ','CORNER · HEADER'):L('KORNERDEN GOL','GOAL FROM A CORNER');
       if(how==='throw-in-set-piece')return head?L('TAÇ ATIŞI · KAFA GOLÜ','THROW-IN · HEADER'):L('TAÇ ATIŞINDAN GOL','GOAL FROM A THROW-IN');
-      if(how==='fast-break')return head?L('KONTRA ATAK · KAFA GOLÜ','COUNTER · HEADER'):L('KONTRA ATAK GOLÜ','COUNTER-ATTACK GOAL');
       if(head)return L('KAFA GOLÜ','HEADED GOAL');
       const distance=shot&&finished?Math.hypot((1-shot.x)*105,(shot.y-.5)*68):0;
       return g.far||distance>=22?L('UZAKTAN GOL','LONG-RANGE GOAL'):'';
@@ -1374,8 +1373,8 @@
       s.type==='save'?L('KALECİ KURTARDI','SAVED'):L('GOL KAÇTI','CHANCE MISSED');
     function chanceKind(c){
       const L=(a,b)=>tr?a:b,parts=[];
-      const how={corner:L('Korner','Corner'),'free-kick':L('Serbest vuruş','Free kick'),'set-piece':L('Serbest vuruş','Free kick'),
-        'throw-in-set-piece':L('Taç atışı','Throw-in'),'fast-break':L('Kontra atak','Counter'),penalty:L('Penaltı','Penalty')}[c.how];
+      const how={'free-kick':L('Serbest vuruş','Free kick'),'set-piece':L('Serbest vuruş','Free kick'),
+        'throw-in-set-piece':L('Taç atışı','Throw-in'),penalty:L('Penaltı','Penalty')}[c.how];
       if(how)parts.push(how);
       if(c.body==='head')parts.push(L('Kafa vuruşu','Header'));
       return parts.join(' · ');

@@ -1,3 +1,10 @@
+## V451 · Claude
+
+- Counter and corner are never written as a goal type: the pressure map shows the counter, the corner kick is seen, a headed goal is "KAFA GOLÜ".
+- Goal heap, goal balls and crowded box belong to 11v11 (forecast and summary) only; the single and multi match boards stay as they are.
+- Reactions and the scrum are drawn after every decision has been taken; they never change who shoots, when, or how it ends.
+- The other modes share the 11v11 act book; their rules, results and durations stay their own.
+
 ## V450 · Claude
 
 - Duels are drawn around the known result: a defender may arrive late, slip or be beaten, but he never changes who shoots, when, or how it ends.

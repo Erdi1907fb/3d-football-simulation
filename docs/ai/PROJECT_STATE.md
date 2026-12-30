@@ -1,3 +1,7 @@
+## V451 · Claude
+
+T-655 – T-661. 11v11: crowded boxes at corners and free kicks (`box-scrum.js`), a heap on the scorer, small goal balls beside the name of a man with two or more goals, reactions after a chance that failed and, in summaries, a one-second close picture of the shooter. The game's other modes (penalty, free kick, crossbar, shootout, Japon goal, 5v5, foot tennis, bowling, footbasket, tournament penalties) use the same act book as 11v11. Face photos lose hard lamp stains, real heads mirror the sky like the body, three heads got natural hair. No counter or corner goal labels. Results, scorers and minutes are unchanged.
+
 ## V450 · Claude
 
 T-649 – T-654. 11v11 defenders fight for the ball (`duel-motion.js`): side-on containment, shoulder duels, late legs, blocks. Attacks gained feints, backheels, overlaps and box runs; strikes have a real back-swing; long balls skip on; keepers save with the foot and punch and no longer teleport off their line; bodies tire and collect grass; the crowd rises and despairs. In the single-match film every goal attack shows its kind (counter, corner, cross, header, free kick). Results, scorers and minutes are unchanged.

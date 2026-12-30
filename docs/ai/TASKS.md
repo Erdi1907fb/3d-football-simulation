@@ -1,3 +1,10 @@
+- T-661 · done · Claude · V451 maç içindeki diğer modlar 11v11 hareket sisteminde (penaltı, frikik, üst direk, karşı karşıya, Japon kale, 5v5, ayak tenisi, bowling, ayak basketi).
+- T-660 · done · Claude · V451 11v11 şut sonrası tepkiler; özette kaçıran oyuncuya yakın plan.
+- T-659 · done · Claude · V451 Messi, de Ligt, Pedro Neto saç rengi; gerçek kafalarda gri ten düzeltmesi.
+- T-658 · done · Claude · V451 lekeli yüzler (Ethan Pinnock ve benzerleri).
+- T-657 · done · Claude · V451 11v11 kalabalık ceza sahası.
+- T-656 · done · Claude · V451 11v11 sevinç yumağı ve gol topları.
+- T-655 · done · Claude · V451 gol yazılarında kontra ve korner yok, kornerden kafa "KAFA GOLÜ".
 - T-654 · done · Claude · V450 tek maçta atağın türü: kontra, korner falsosu, orta, kafa, serbest vuruş.
 - T-653 · done · Claude · V450 11v11 yorgunluk, çim lekesi, canlı tribün, dev ekranda tam dakika.
 - T-652 · done · Claude · V450 11v11 kaleci: ayakla kurtarış, yumruk, açı kapatma, ışınlanma düzeltmesi.
