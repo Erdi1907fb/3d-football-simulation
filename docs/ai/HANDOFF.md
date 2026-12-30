@@ -1,3 +1,14 @@
+## [2026-12-30] Claude · V452 — 11v11 gerçek futbolcu gövdesi ve forması, boy/kiloya göre vücut tipi, maç sonu fırlamaları, ısınan yedekler
+
+- **İstek:** 11v11 yeniden gözden geçirilsin; oyuncular "şişmiş balon" gibi durmasın, omuz ve forma fiziği bozmadan düzelsin, vücut tipleri (zayıf, orta, cüsseli) veriden gelsin. Site hâlâ V449; paket V450 ve V451'i de içerir. Push önceden istendi.
+- **Forma ve omuz (`kit-tailor.js`, `fullbody-runtime.js`):** omuz eğimi, koltuk altı, bel daralması, etek ve kol ağzı yeniden kesildi; formada hareketle değişen kıvrımlar var. Dokuz vücut biçimi (`shapes`) bitmiş formanın üstünde yeniden kuruldu, dikişlerde yarık yok.
+- **Vücut tipi (`character-system.js`):** tabloda kaydı olmayan oyuncu boy ve kilosundan tip alır (`buildSource: 'height and weight'`). Ayakkabı burnu ayakkabının renginde, herkesin krampon rengi kendine ait.
+- **Duruş (`athlete-motion.js`):** ayakta ve yürürken dizler daha düz.
+- **Maç/devre sonu (`end-sequence.js`):** oyuncular yaklaşanı ve hakemleri önceden görüp kenara çekilir (`walk`, `course`). Eskiden üst üste gelince biri bir metre yana fırlıyordu (42 m/sn; şimdi en çok 6).
+- **Hatalar:** V450'de 66. dakikadan sonra ısınan altı yedek kayboluyor ve kafasız dönüyordu (`duel-motion.js` `tired`, id yok → NaN). Oyuncu tek karede yarım tur dönemez (`scene.js` `facing`, 13 rad/sn, yalnız çizim). Hakem tenleri stat ışığında beyaza patlıyordu.
+- **Değişmeyen:** skor, golcü, dakika, tahmin motoru, tek maç ve çoklu maç videoları.
+- **Test:** `tests/v452.cjs`.
+
 ## [2026-12-30] Claude · V451 — 11v11 sevinç yumağı, gol topları, kalabalık ceza sahası, şut sonrası tepki ve yakın plan; diğer modlar 11v11 hareketinde; lekeli yüzler
 
 - **İstek:** "Kontra atak golü" ve "korner golü" yazıları kalksın (kornerden kafa = yalnızca KAFA GOLÜ), Ethan Pinnock'un lekeli yüzü, 1–3. öneriler yalnız 11v11 (özet + tahmin), V450'deki beş başlık daha ileri, maç içindeki diğer modlar da yeni harekete geçsin. Kullanıcı V450'yi kurmadı, paket onu da içerir.

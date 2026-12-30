@@ -148,7 +148,7 @@ outgoingLight=mix(outgoingLight,litPhoto104,faceWeight104*.96);
     (head larger than ~7 % of the half-frame) are untouched. The real head scales about the neck so it stays seated. */
  const __hp=new (globalThis.THREE||T).Vector3();
  function readableScale(a,camera){const full=!!a.fullBody?.visible,bone=full?a.fullBody.bones?.find(b=>b.name==='head'):null;(bone||a.head).getWorldPosition(__hp);const d=camera.position.distanceTo(__hp),pr=.34/(Math.max(.1,d)*Math.tan((camera.fov||37)*Math.PI/360));return 1+.32*Math.max(0,Math.min(1,(.075-pr)/.05));}
- function readableHeads(camera){if(!camera)return;for(const a of targets){if(!a.root?.visible||!a.head)continue;const s=readableScale(a,camera),h=a.head.scale;
+ function readableHeads(camera){if(!camera)return;for(const a of targets){if(!a.root?.visible||!a.head)continue;const s=readableScale(a,camera),h=a.head.scale;if(!Number.isFinite(s))continue;
    /* the character system sets the head's own (jaw/nose) scale once; keep it as the base and multiply ours on top */
    let rebased=false;if(!a.__headBase||Math.abs(h.x-a.__headBase.x*(a.__readable||1))>1e-4||Math.abs(h.y-a.__headBase.y*(a.__readable||1))>1e-4||Math.abs(h.z-a.__headBase.z*(a.__readable||1))>1e-4){a.__headBase=h.clone();rebased=true;}
    if(!rebased&&a.__readable&&Math.abs(a.__readable-s)<.004)continue;a.__readable=s;h.copy(a.__headBase).multiplyScalar(s);a.head.updateMatrixWorld(true);

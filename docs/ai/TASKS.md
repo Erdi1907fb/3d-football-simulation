@@ -1,3 +1,9 @@
+- T-667 · done · Claude · V452 hakem tenleri, tek karede dönen oyuncu.
+- T-666 · done · Claude · V452 66. dakikadan sonra kaybolan ısınan yedekler.
+- T-665 · done · Claude · V452 devre ve maç sonunda yana fırlayan oyuncular.
+- T-664 · done · Claude · V452 krampon renkleri ve burun parçası.
+- T-663 · done · Claude · V452 boy ve kiloya göre vücut tipi.
+- T-662 · done · Claude · V452 11v11 omuz, gövde ve forma kesimi.
 - T-661 · done · Claude · V451 maç içindeki diğer modlar 11v11 hareket sisteminde (penaltı, frikik, üst direk, karşı karşıya, Japon kale, 5v5, ayak tenisi, bowling, ayak basketi).
 - T-660 · done · Claude · V451 11v11 şut sonrası tepkiler; özette kaçıran oyuncuya yakın plan.
 - T-659 · done · Claude · V451 Messi, de Ligt, Pedro Neto saç rengi; gerçek kafalarda gri ten düzeltmesi.

@@ -1,3 +1,10 @@
+## V452 · Claude
+
+- Body builds change the look only. Order: reviewed or EA table, then height and weight, then the role.
+- The body morphs are always rebuilt after the shirt has been cut; a new cut must keep `tests/v452.cjs` green (no turned-over cloth, no cracks).
+- `end-sequence.js` keeps the ways of the latest ending; it stays a function of the age and gives the same picture for any order of frames.
+- Turning speed is limited in the drawing (13 rad/s), never in the engine.
+
 ## V451 · Claude
 
 - Counter and corner are never written as a goal type: the pressure map shows the counter, the corner kick is seen, a headed goal is "KAFA GOLÜ".

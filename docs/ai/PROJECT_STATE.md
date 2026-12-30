@@ -1,3 +1,7 @@
+## V452 · Claude
+
+T-662 – T-667. Bodies and shirts are cut anew on the shared mesh (`kit-tailor.js`): sloping shoulders, tapered waist, straight hem, folds that follow the movement; nine body morphs rebuilt on the finished cloth. A player without a reviewed build gets one from height and weight. Endings are walked with foresight (`end-sequence.js` `walk`/`course`), so nobody is pushed aside in one frame. Warming substitutes survive minute 66. Officials have natural skin. Results, scorers and minutes are untouched.
+
 ## V451 · Claude
 
 T-655 – T-661. 11v11: crowded boxes at corners and free kicks (`box-scrum.js`), a heap on the scorer, small goal balls beside the name of a man with two or more goals, reactions after a chance that failed and, in summaries, a one-second close picture of the shooter. The game's other modes (penalty, free kick, crossbar, shootout, Japon goal, 5v5, foot tennis, bowling, footbasket, tournament penalties) use the same act book as 11v11. Face photos lose hard lamp stains, real heads mirror the sky like the body, three heads got natural hair. No counter or corner goal labels. Results, scorers and minutes are unchanged.
