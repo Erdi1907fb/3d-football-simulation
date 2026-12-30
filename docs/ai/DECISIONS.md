@@ -1,3 +1,9 @@
+## V450 · Claude
+
+- Duels are drawn around the known result: a defender may arrive late, slip or be beaten, but he never changes who shoots, when, or how it ends.
+- In a finished match the kind of attack comes from the supplied data only; without data the plain drawing stays.
+- Day and evening light was offered and not wanted. Titles and scenes on multi-match boards from the same list were not wanted either.
+
 ## V449 · Claude
 
 - Smoothing is drawing only: it starts when a joint moves faster than a person can, never on a normal movement, and never on the striking foot, on hands that hold the ball or on a diving goalkeeper.

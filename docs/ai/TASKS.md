@@ -1,3 +1,9 @@
+- T-654 · done · Claude · V450 tek maçta atağın türü: kontra, korner falsosu, orta, kafa, serbest vuruş.
+- T-653 · done · Claude · V450 11v11 yorgunluk, çim lekesi, canlı tribün, dev ekranda tam dakika.
+- T-652 · done · Claude · V450 11v11 kaleci: ayakla kurtarış, yumruk, açı kapatma, ışınlanma düzeltmesi.
+- T-651 · done · Claude · V450 11v11 top fiziği ve geriye açılan gerçek vuruş.
+- T-650 · done · Claude · V450 11v11 çalım, topuk pası, bindirme, ceza sahası koşuları.
+- T-649 · done · Claude · V450 11v11 savunma: omuz omuza, topa baskı, geç kalan ayak, şutun önüne atlama.
 - T-648 · done · Claude · V449 11v11 takım hareketi: kompakt savunma, uzak direk, atakta destek.
 - T-647 · done · Claude · V449 topun içinden geçen vuruş, kalecinin yan adımı, yuvarlak omuz.
 - T-646 · done · Claude · V449 vücut akışı: tek karede sıçrayan pozlar çeyrek saniyeye yayılır.

@@ -110,7 +110,7 @@ function ms_convert(array $lineups,array $stats,array $incidents,array $plays,ar
             $path=[];
             foreach ($x['sequence']??[] as $p) {
                 if (!is_numeric($p['pos']['x']??null) || !is_numeric($p['pos']['y']??null)) continue;
-                $step=['ref'=>(int)($p['pid']??0),'event'=>(string)($p['event']??'pass'),'at'=>$flip($p['pos']),'body'=>($p['body']??'')==='head'?'head':(($p['body']??'')==='left-foot'?'left':'right')];
+                $step=['ref'=>(int)($p['pid']??0),'event'=>(string)($p['event']??'pass'),'at'=>$flip($p['pos']),'body'=>($p['body']??'')==='head'?'head':(($p['body']??'')==='left-foot'?'left':(($p['body']??'')==='right-foot'?'right':''))];
                 if (is_numeric($p['end']['x']??null) && is_numeric($p['end']['y']??null)) $step['to']=$flip($p['end']);
                 if (is_numeric($p['gk']['x']??null) && is_numeric($p['gk']['y']??null)) { $k=$flip($p['gk']);$step['keeper']=$k[0]>50?[round(100-$k[0],1),round(100-$k[1],1)]:$k; }
                 $path[]=$step;

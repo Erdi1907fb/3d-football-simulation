@@ -17,5 +17,9 @@ function reaction(state){const big=state.matchPresentation?.big,now=state.presen
  const clubs=state.matchPresentation?.clubs||[false,false],intro=['intro','ceremony'].includes(state.phase),live=state.phase!=='finished';
  return{big:!!big,level:state.matchPresentation?.level||1,opening:!!big&&intro,chant:!!big&&live&&now%11<6.8,nearMiss,clubs:[...clubs],clubOpening:clubs.map(c=>!!c&&intro),clubChant:clubs.map((c,t)=>!!c&&live&&(now+t*5.5)%11<6.8)};
 }
-return{rules,key,profile,reaction,clubsOf};
+/* V450 a chance that is lost hurts in every ground, not only in the big matches */
+function missed(state){let miss=null;for(const e of state.events||[]){if(['goal','goal_pending','goal_disallowed','attack','kickoff','half','fulltime'].includes(e.type))miss=null;if(['wide','post','save','block'].includes(e.type))miss=e;}const age=miss?(state.presentationTime||0)-(miss.videoAt??miss.at):Infinity;return age>=0&&age<2.4?{team:miss.team,type:miss.type,age}:null;}
+/* how high a stand has risen when an attack comes closer: 0 seated, 1 everybody up. near 0..1: how close the seat is to that goal */
+function rise(time,near){const u=Math.max(0,Math.min(1,(time-.7-1.1*(1-near))/2.2));return time<3.8?u*u*(3-2*u):Math.max(0,1-Math.max(0,time-4.5)/.8);}
+return{rules,key,profile,reaction,clubsOf,missed,rise};
 });

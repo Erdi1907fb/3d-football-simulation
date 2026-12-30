@@ -1683,7 +1683,12 @@
         flat?en('DEVRE ARASI','HALF TIME'):Math.abs(power)<.16?en('DENGELİ OYUN','EVEN PLAY'):
         upName(spec.localizedNames?.[names[+(power<0)]]||names[+(power<0)])+en(' BASKISI',' PRESSURE');
       const spot=building&&hold.penalty;
-      if(hold)power+=((partySide?-1:1)*.97-power)*ease(hold.age/Math.max(.3,hold.build*.9));
+      if(hold){
+        const man=hold.manner||(hold.manner=mannerOf(hold.attack,hold.goal)),dir=partySide?-1:1,z=hold.age/Math.max(.3,hold.build*.9);
+        // A counter begins under pressure: the front first leans on the team that is about to break, then flips over.
+        if(man.counter){const w=ease(clamp((z-.20)/.5,0,1));power+=(-dir*.55-power)*ease(z/.14)*(1-w);power+=(dir*.97-power)*w}
+        else power+=(dir*.97-power)*ease(z);
+      }
       const waves=[];
       if(party>=0&&party<3){const at=hold?.attack?.mouth||[partySide?0:1,.5];waves.push({u:at[0],v:at[1],age:party,size:46})}
       if(missed>=0&&missed<2.4){const [u,v]=hold.attack.mouth;waves.push({u:clamp(u,0,1),v,age:missed,size:20})}
@@ -2285,9 +2290,30 @@
       }
     }
     const FLAG={pole:18,long:10,high:7};
+    /* V450 every attack keeps its own manner, on the same lines and in the same time: a corner bends in, a cross hangs, a header comes down on the goal,
+     * a direct free kick curls, a counter starts under pressure and then runs. Only the course between the known points is drawn. */
+    function mannerOf(attack,goal){
+      if(!attack)return {};
+      const path=attack.path,how=goal?.how??attack.shot?.how??(finished?null:howOf(goal||{}).how),head=(goal?.body??attack.shot?.body??(finished?null:howOf(goal||{}).body))==='head';
+      // Supplied passes say themselves when they are crosses; a forecast knows its corner and its wide deliveries from where they start.
+      const legs=path.slice(0,-1).map((a,i)=>{
+        const b=path[i+1],end=i===path.length-2,edge=Math.min(a.u,1-a.u),deep=Math.abs(a.v-.5);
+        if(a.event==='ball-movement')return 'carry';
+        if(edge<.03&&deep>.42)return Math.hypot((a.u-b.u)*1.55,a.v-b.v)>.2?'corner':'pass';
+        if(a.event==='cross'||end&&head)return 'cross';
+        return !finished&&end&&deep>.26&&edge<.3&&Math.abs(b.v-.5)<.24&&Math.min(b.u,1-b.u)<.2?'cross':'pass';
+      });
+      return {legs,head,counter:how==='fast-break'&&path.length>2,curl:how==='free-kick'&&goal?.kind!=='penalty'};
+    }
+    /* Legs already covered at a moment of the build-up. A counter first shows the ball being won, then the break gets faster and faster. */
+    const progressOf=(hold,legs,man)=>{
+      const z=clamp(hold.age/hold.build,0,1);
+      if(!man.counter)return z*legs;
+      const w=clamp((z-.16)/.84,0,1);return legs*(.35*w+.65*w*w);
+    };
     /* Everything that lives on the moving surface: attack flow, shots, the ball and both nets. */
     function attackLayer(c,{point,t,mm,power,live,final,hold,review,party,missed=-1,partySide,liveShots,squash,zoom,text,edge,close=0,open=0,map=null}){
-      const grown=attackOpenOf(hold,open),wide=netWide(grown,close),GH=9+6*grown+6*grown*(1-close); // goal height; taller when the camera is close to the box
+      const grown=attackOpenOf(hold,open),wide=netWide(grown,close),GH=9+6*grown+6*grown*(1-close),HEAD=GH*.72; // goal height; taller when the camera is close to the box
       const at=(u,v,h=0)=>{const [x,y]=point(clamp(u,0,1),clamp(v,0,1));return [x+(u-clamp(u,0,1))*584,y-h*squash]};
       const upright=(x,y,fn)=>{c.save();c.translate(x,y);c.scale(1/zoom,squash/zoom);fn();c.restore()};
       const hitOf=k=>{
@@ -2331,9 +2357,9 @@
         for(let i=from;i<to;i++){const q=(i-from+1)/(to-from);c.beginPath();c.moveTo(...pts[i]);c.lineTo(...pts[i+1]);
           c.strokeStyle='rgba(4,10,24,'+.5*q+')';c.lineWidth=(width+2.4)*q;c.stroke();c.strokeStyle=hexA(col,q);c.lineWidth=width*q;c.stroke()}
       };
-      const flight=(a,b,top,k)=>{
+      const flight=(a,b,top,k,man)=>{
         // Sampled arc from the boot to the goal mouth.
-        const n=26,pts=Array.from({length:n+1},(_,i)=>{const q=i/n;return at(a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,GH*top*q+10*Math.sin(Math.PI*q)*.6)});
+        const n=26,pts=Array.from({length:n+1},(_,i)=>{const q=i/n;return at(a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q+(man?.curl?(b[1]<.5?1:-1)*.045*Math.sin(Math.PI*q):0),man?.head?HEAD*(1-q)+GH*top*q+2.5*Math.sin(Math.PI*q):GH*top*q+(man?.curl?17:10)*Math.sin(Math.PI*q)*.6)});
         const head=Math.round(n*k);trail(pts,Math.max(0,head-22),head,3.2,'#ffffff');return pts[head];
       };
       const drawBall=([x,y],r,spin)=>upright(x,y,()=>{c.shadowColor='rgba(255,255,255,.9)';c.shadowBlur=14;ball(c,0,-r*.5,r,'#ffffff',spin);c.shadowBlur=0});
@@ -2360,16 +2386,36 @@
       }
       if(!hold||!hold.attack)return;
       // The goal is drawn larger during an attack; the end of the shot moves with its posts.
+      const man=hold.manner||(hold.manner=mannerOf(hold.attack,hold.goal));
       const {path,gz}=hold.attack,mouth=[hold.attack.mouth[0],.5+(hold.attack.mouth[1]-.5)*wide],n=path.length,legs=n-1,build=legs?hold.build:0;
-      const shoot=hold.build,q=legs?clamp(hold.age/build,0,1)*legs:0,leg=Math.min(legs-1,Math.floor(q));
+      const shoot=hold.build,q=legs?progressOf(hold,legs,man):0,leg=Math.min(legs-1,Math.floor(q));
       const done=Math.max(party,missed),fade=done>=0?clamp(1-done/1.4,0,1)*.75:1;
       c.globalAlpha=fade;
       const col=statColors[partySide].number;
+      // The ball on leg i at z 0..1: along the ground while carried, a low pass, a hanging cross or a corner that bends towards the goal.
+      const course=(i,z)=>{
+        const a=path[i],b=path[i+1],kind=man.legs[i],corner=kind==='corner',lifted=corner||kind==='cross',bow=Math.sin(Math.PI*z),falls=man.head&&i===legs-1;
+        const far=Math.min(1,Math.hypot((b.u-a.u)*1.55,b.v-a.v)/.45),side=corner?(a.u<.5?-1:1)*.05*far*bow*(1-.25*z):0,rise=kind==='carry'?0:lifted?(corner?25:20)*(.45+.55*far)*bow+(falls?HEAD*z*z:0):5*bow;
+        return [a.u+(b.u-a.u)*z-side,a.v+(b.v-a.v)*z,rise];
+      };
+      const taking=man.counter&&done<0?clamp(hold.age/(build*.30),0,1):1;
+      if(taking<1){
+        // The ball is won: two rivals' rings close on it, then the break begins.
+        const p=path[0],[x,y]=at(p.u,p.v),rival=statColors[1-partySide].core,z=ease(taking/.6),out=clamp(1-(taking-.6)/.4,0,1);
+        upright(x,y,()=>{for(let i=0;i<3;i++){const a=i*2.094+.5,r=30-17*z;c.globalAlpha=fade*out*.9;c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r*.7,4.2,0,7);c.fillStyle=rival;c.fill();c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()}
+          const w=clamp((taking-.5)/.5,0,1);if(w>0){c.globalAlpha=fade*(1-w);c.beginPath();c.arc(0,0,7+26*w,0,7);c.strokeStyle=col;c.lineWidth=3;c.stroke()}});
+        c.globalAlpha=fade;
+      }
       for(let i=0;i<legs;i++){
         const part=clamp(q-i,0,1);if(part<=0)break;
         const a=path[i],b=path[i+1],carry=a.event==='ball-movement',pts=[];
-        const e=part<1?ease(part*.8)/ease(.8):1;
-        for(let j=0;j<=18;j++){const z=e*j/18;pts.push(at(a.u+(b.u-a.u)*z,a.v+(b.v-a.v)*z+(carry?.012*Math.sin(z*26):0),carry?0:5*Math.sin(Math.PI*z)))}
+        const e=part<1&&!man.counter?ease(part*.8)/ease(.8):part;
+        if(man.legs[i]==='corner'||man.legs[i]==='cross'){
+          // The shadow under a ball in the air makes its height readable.
+          c.beginPath();for(let j=0;j<=18;j++){const [u,v]=course(i,e*j/18);c.lineTo(...at(u,v))}
+          c.strokeStyle='rgba(4,10,24,.30)';c.lineWidth=4;c.lineCap='round';c.stroke();
+        }
+        for(let j=0;j<=18;j++){const z=e*j/18,[u,v,h]=course(i,z);pts.push(at(u,v+(carry?.012*Math.sin(z*26):0),h))}
         c.beginPath();pts.forEach(p=>c.lineTo(...p));c.setLineDash(carry?[3,4]:[]);
         c.strokeStyle='rgba(4,10,24,.75)';c.lineWidth=5.4;c.lineCap='round';c.stroke();c.strokeStyle='#ffffff';c.lineWidth=2.6;c.stroke();c.setLineDash([]);
       }
@@ -2392,8 +2438,14 @@
       const last=path.at(-1);
       if(hold.age<shoot){
         let p=at(last.u,last.v);
-        if(legs){const a=path[leg],b=path[leg+1],k=q-leg,e=ease(k*.8)/ease(.8);p=at(a.u+(b.u-a.u)*e,a.v+(b.v-a.v)*e,a.event==='ball-movement'?0:5*Math.sin(Math.PI*e))}
-        drawBall(p,6.4,hold.age*2.4);
+        if(legs){const a=path[leg],b=path[leg+1],k=q-leg,e=man.counter?k:ease(k*.8)/ease(.8),[u,v,h]=course(leg,e);p=at(u,v,h);
+          if(h>7){const g=at(u,v);upright(g[0],g[1],()=>{c.beginPath();c.ellipse(0,0,6.5-h*.08,3.2,0,0,7);c.fillStyle='rgba(4,10,24,'+(.5-h*.008)+')';c.fill()})}
+          if(man.counter&&k>0&&taking>=1){
+            // Speed lines behind the break, longer as it gets faster.
+            const back=.05+.08*q/legs,dir=Math.sign(b.u-a.u)||1;
+            for(const o of [-1,0,1]){const z=((hold.age*3.1+o*.37)%1+1)%1,x0=u-dir*(.016+back*z);c.beginPath();c.moveTo(...at(x0,v+o*.028));c.lineTo(...at(x0-dir*back*.55,v+o*.028));c.strokeStyle='rgba(255,255,255,'+.55*(1-z)+')';c.lineWidth=2.2;c.lineCap='round';c.stroke()}
+          }}
+        drawBall(p,6.4,hold.age*(man.counter?4:2.4)*(man.legs[leg]==='corner'?1.6:1));
       }else if(hold.miss&&missed>=0){
         if(hold.attack.shot.unknown)return;
         // Off the keeper, the frame or a defender it comes back; past the goal it keeps running and fades.
@@ -2413,7 +2465,7 @@
         const k=clamp((hold.age-shoot)/hold.strike,0,1);
         c.globalAlpha=party>=0?clamp(1-(party-.9)/.6,0,1):1;
         if(hold.attack.shot?.unknown)c.globalAlpha=1-ease((k-.35)/.6);
-        const p=flight([last.u,last.v],[mouth[0]+(partySide?-.012:.012)*k,mouth[1]],gz,k*k*(3-2*k));
+        const p=flight([last.u,last.v],[mouth[0]+(partySide?-.012:.012)*k,mouth[1]],gz,k*k*(3-2*k),man);
         if(party>=0){
           [p[0],p[1]]=netBall(at,GH,partySide,party,[mouth[1],gz],grown,wide);
           for(let i=0;i<16;i++){

@@ -1,6 +1,6 @@
 /* Build the shared 11v11 replay in an isolated worker when available. */
 'use strict';
-importScripts('replay-compat.js?v=365','predict-replay-runtime.js?v=449');
+importScripts('replay-compat.js?v=365','predict-replay-runtime.js?v=450');
 importScripts(...Next90ReplayRuntime.dependencies);
 self.onmessage = ({data:{token,replay,teams,lineups}}) => {
   try {

@@ -1,3 +1,18 @@
+## [2026-12-30] Claude · V450 — 11v11 mücadele, atak çeşitliliği, top ve kaleci fiziği, yorgunluk, canlı tribün; tek maçta atağın türü
+
+- **İstek:** 11v11 tahmin ve özet için 12 maddelik listenin gündüz/akşam dışındaki hepsi, tek maçta "atağın türü hissedilsin". Vurgu: savunma ruh gibi durmasın; oyuncu topa vururken doğru ayağıyla gerilip vursun. Kullanıcı V448 ve V449'u kurmadı, paket ikisini de içerir.
+- **Savunma (`duel-motion.js` yeni, `real-match.js`, `team-shape.js`):** yan duruşla karşılama, omuz omuza koşu, arkada siper, geç kalan ayak, çalımda yanlış ayağa düşme, şutun önüne atlama. Atağın gerçek sonucu değişmez.
+- **Atak:** çalım (`feintsOf`), topuk pası (`heelsOf` ve özette `f.heel`), bindirme ve ceza sahası koşuları (özet).
+- **Vuruş (`player-acts.js` `strike`):** geriye açılma, destek ayağı, kamçı; ayak verideki ya da motorun seçtiği ayaktır, ekrana ayak bilgisi yazılmaz.
+- **Top:** yerde yavaşlayan pas, seken uzun top (`hop`, `hopFlight`), görünen falso. Varış anı ve yeri aynı.
+- **Kaleci:** ayakla kurtarış, tek ve çift yumruk, açıyı kapatma. Eski hata düzeltildi: çizgiden 5 m öndeki kurtarışa 0,25 sn'de "ışınlanıyordu" (en çok 21 m/s, şimdi 6,6 m/s); vuruş anında artık kurtarışın erişebildiği yerde bekler.
+- **İç içe geçme (`real-match.js`):** hareket yumuşatması iki oyuncuyu birbirinin içinden geçirebiliyordu; artık yaklaşma anında ikisi de yana açılır. 0,4 m'den yakın kare kalmadı.
+- **Yorgunluk ve forma (`fullbody-runtime.js` `grime`):** 66. dakikadan sonra ağır duruş, geç kalkma; formada, şortta, dizde çim lekesi. `broadcast-remaster.js` gölgelendirici anahtarı `grimePart` içerir, yoksa leke görünmez.
+- **Tribün (`match-presentation.js` `rise`, `missed`):** atak yaklaşınca kalkar, kaçınca bir kısmı ellerini başına götürür. **Dev ekran:** dakika artık tam sayı (V448'de 67.2319 yazıyordu).
+- **Tek maç (`predict-video.js` `mannerOf`, `course`):** kontra önce rakip baskısıyla başlar, kapılan toptan sonra hızlanır; korner falsoyla gelir; orta yüksekten iner; kafa golü yukarıdan aşağı düşer; serbest vuruş kavis alır. Film süresi, ses ve grafik düzeni aynı. Bitmiş maçta tür yalnızca gelen veriden okunur.
+- **Kontrol:** 65 tahminde skor, golcü, dakika ve pozisyon türü V449 ile aynı.
+- **Test:** `tests/v450.cjs`.
+
 ## [2026-12-29] Claude · V449 — 11v11 vücut akışı, gerçek vuruş, kompakt savunma, düzeltilmiş "topu ağdan alma"
 
 - **İstek:** 11v11 tahmin ve özetlerinde koşu, vücut, dripling, pas, şut, orta, müdahale, kaleci ve takım hareketi iyileşsin; önce V448'in topu ağdan alma sevinci. Kullanıcı V448'i kurmadı, paket V448'i de içerir. Kaleyi karşıdan gösteren baskı haritası denemesi kullanıcı tarafından iptal edildi, kodda yok.

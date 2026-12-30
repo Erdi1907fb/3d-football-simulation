@@ -1,3 +1,7 @@
+## V450 · Claude
+
+T-649 – T-654. 11v11 defenders fight for the ball (`duel-motion.js`): side-on containment, shoulder duels, late legs, blocks. Attacks gained feints, backheels, overlaps and box runs; strikes have a real back-swing; long balls skip on; keepers save with the foot and punch and no longer teleport off their line; bodies tire and collect grass; the crowd rises and despairs. In the single-match film every goal attack shows its kind (counter, corner, cross, header, free kick). Results, scorers and minutes are unchanged.
+
 ## V449 · Claude
 
 T-645 – T-648. 11v11 bodies flow: a pose that changes in one frame is spread over a quarter of a second (`people-motion.js` `flow`), strikes swing through the ball, keepers step sideways, shoulders are round and the ball grab from the net is a real running lunge. Summary defences drop before the ball, midfielders get goal-side, the box and the far post are marked and two men offer themselves to the carrier. Results, scorers and minutes are unchanged.

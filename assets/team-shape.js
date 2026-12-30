@@ -33,7 +33,9 @@ function refine(c,o,round=0){
  const px=new Float32Array(22),pz=new Float32Array(22),vx=new Float32Array(22),vz=new Float32Array(22),wx=new Float32Array(22),wz=new Float32Array(22);
  const brk=o.breakaway?mOf[at(o.breakaway)]:Infinity,S=Math.ceil((M-1)/STEP)+1,outX=new Float32Array(S*22),outZ=new Float32Array(S*22);
  /* where everybody would like to be with the ball as it is at moment m */
- function plan(m){const s=side[m],d=s===o.team?1:-1,n=Math.min(M-1,m+15),bu=B[n*3]*d,bz=B[n*3+2],att=lines[s],def=lines[1-s],late=s===o.team&&m>impact+6;
+/* V450 the man on the ball is fought: {i: presser, j: carrier, vx, vz: the run he has to match} */
+ let duel=null,presser=-1;const duelSide=new Int8Array(22),front=new Uint8Array(22);
+ function plan(m){duel=null;const s=side[m],d=s===o.team?1:-1,n=Math.min(M-1,m+15),bu=B[n*3]*d,bz=B[n*3+2],att=lines[s],def=lines[1-s],late=s===o.team&&m>impact+6;
   /* the line drops before the ball is there: what counts is where the attack will be in a second */
   const far=Math.min(Math.max(shot,m),M-1,m+54),deep0=s===side[far]?Math.max(bu,mix(bu,B[far*3]*d,.85)):bu,L=table(LINE,deep0),slide=clamp(bz*.42,-11,11),tight=mix(8.4,5.6,clamp((L-26)/20)),set=(i,u,z)=>{wx[i]=clamp(u,-51,50.5)*d;wz[i]=clamp(z,-32.5,32.5);};
   const beaten=s===o.team&&m>=brk;
@@ -45,8 +47,17 @@ function refine(c,o,round=0){
    /* nearest opponent in his zone is marked goal-side */
    const taken=new Set();for(const i of[...def.back,...def.middle]){let best=-1,g=6.5+3.5*smooth((bu-22)/12);for(const a of free){if(Math.floor(a/11)!==s||taken.has(a))continue;const au=px[a]*d,q=hyp(au-wx[i]*d,pz[a]-wz[i]);if(q<g&&au>8){g=q;best=a;}}if(best<0)continue;taken.add(best);const au=px[best]*d,az=pz[best],gx=52.5-au,gz=-az,l=hyp(gx,gz)||1,w=mix(.62,.92,smooth((au-33)/6))*smooth((au-14)/14);set(i,mix(wx[i]*d,Math.max(au+gx/l*1.35,L-mix(4.5,9,smooth((au-33)/6))),w),mix(wz[i],az+gz/l*1.35,w));}
    /* one closes the ball down, one covers behind him */
-   const gx=52.5-bu,gz=-bz,l=hyp(gx,gz)||1,near=(u,z,skip)=>{let b=-1,g=1e9;for(const i of[...def.back,...def.middle,...def.front]){if(i===skip||away[m*22+i]<.35)continue;const q=hyp(px[i]*d-u,pz[i]-z)+(def.front.includes(i)?4:0);if(q<g){g=q;b=i;}}return{b,g};},fixed=free.some(i=>Math.floor(i/11)!==s&&away[m*22+i]<.35&&hyp(X[m*22+i]*d-bu,Z[m*22+i]-bz)<3.2&&X[m*22+i]*d>bu-.4);
-   let first=-1;if(!fixed&&bu>-30){const run=clamp((B[Math.min(M-1,m+30)*3]-B[m*3])*d*2,0,6),e=2+run*.34,p=near(bu+gx/l*e,bz+gz/l*e,-1);if(p.b>=0&&p.g<20){first=p.b;set(first,bu+gx/l*e,bz+gz/l*e+.6*(pz[first]>bz?1:-1));}}
+   const gx=52.5-bu,gz=-bz,l=hyp(gx,gz)||1,near=(u,z,skip,keep=-1)=>{let b=-1,g=1e9;for(const i of[...def.back,...def.middle,...def.front]){if(i===skip||away[m*22+i]<.35)continue;const q=hyp(px[i]*d-u,pz[i]-z)+(def.front.includes(i)?4:0)-(i===keep?1.6:0);if(q<g){g=q;b=i;}}return{b,g};},fixed=free.some(i=>Math.floor(i/11)!==s&&away[m*22+i]<.35&&hyp(X[m*22+i]*d-bu,Z[m*22+i]-bz)<3.2&&X[m*22+i]*d>bu-.4);
+   let first=-1;if(!fixed&&bu>-30&&m<shot-6){
+    /* who has it, or who gets it next: his man leaves early enough to be there with the ball */
+    let j=own[m]>=0&&own[Math.min(M-1,m+9)]===own[m]?own[m]:-1,n0=m;if(j<0)for(let e=m+3;e<=Math.min(M-1,shot,m+75);e+=3)if(own[e]>=0&&own[e]!==own[m]&&Math.floor(own[e]/11)===s){j=own[e];n0=e;break;}
+    const has=j>=0&&j%11,cx=has?X[n0*22+j]:B[m*3],cz=has?Z[n0*22+j]:B[m*3+2],hx=52.5*d-cx,hz=-cz,hl=hyp(hx,hz)||1,e0=has?1.18:2,p=near((cx+hx/hl*e0)*d,cz+hz/hl*e0,-1,presser);
+    if(p.b>=0&&p.g<20){first=presser=p.b;set(first,(cx+hx/hl*e0)*d,cz+hz/hl*e0);
+     if(has&&n0===m){const a=Math.max(0,m-4),b=Math.min(M-1,m+8),w=(b-a)*DT,ux=(X[b*22+j]-X[a*22+j])/w,uz=(Z[b*22+j]-Z[a*22+j])/w,v=hyp(ux,uz),fx=v>1.8?ux/v:hx/hl,fz=v>1.8?uz/v:hz/hl,rx=px[first]-cx,rz=pz[first]-cz,ahead=rx*fx+rz*fz,lat=rx*fz-rz*fx;if(!duelSide[first]||Math.abs(lat)>.35)duelSide[first]=lat>=0?1:-1;const q=duelSide[first];
+      /* beside him: shoulder to shoulder; in front of him: contained; standing: tight on the goal side */
+      let tx,tz;if(v>1.8&&ahead<(front[first]?.35:1.1)){front[first]=0;tx=cx+fz*q*.64+fx*.08;tz=cz-fx*q*.64+fz*.08;}else if(v>1.8){front[first]=1;tx=cx+fx*2.0+fz*q*.4;tz=cz+fz*2.0-fx*q*.4;}else{front[first]=0;tx=cx+hx/hl*1.18+hz/hl*q*.2;tz=cz+hz/hl*1.18-hx/hl*q*.2;}
+      wx[first]=clamp(tx,-51.5,51.5);wz[first]=clamp(tz,-33.2,33.2);duel={i:first,j,vx:ux,vz:uz};}
+     else if(has)duel={i:first,j,vx:0,vz:0};}}
    if(bu>-10){const e=Math.min(7.5,l*.45),p=near(bu+gx/l*e,bz+gz/l*e,first);if(p.b>=0&&p.g<9)set(p.b,mix(wx[p.b]*d,bu+gx/l*e,.7),mix(wz[p.b],bz+gz/l*e,.7));}
   }
   /* the side with the ball: two or three stay behind it, others offer a short pass, the front runs into the box */
@@ -71,15 +82,15 @@ function refine(c,o,round=0){
    {const b=back(px[i],pz[i],vx[i],vz[i],prev,i);if(b&&(bound[i]===next[prev*22+i]||b.peak>5.2||b.T<.6||b.T<1.2&&b.peak>4.2)){bound[i]=next[prev*22+i];/* on his way to his part: one even curve that ends in his own run */
      const h=Math.min(1,(m-prev)*DT/b.T),h2=h*h,h3=h2*h;nx[i]=(2*h3-3*h2+1)*px[i]+(h3-2*h2+h)*b.T*vx[i]+(3*h2-2*h3)*b.x+(h3-h2)*b.T*b.Vx;nz[i]=(2*h3-3*h2+1)*pz[i]+(h3-2*h2+h)*b.T*vz[i]+(3*h2-2*h3)*b.z+(h3-h2)*b.T*b.Vz;const w=(6*h2-6*h)/b.T,a=3*h2-4*h+1,g=3*h2-2*h;guided[i]=1;vx[i]=w*(px[i]-b.x)+a*vx[i]+g*b.Vx;vz[i]=w*(pz[i]-b.z)+a*vz[i]+g*b.Vz;if(fixed(m,i)){nx[i]=X[m*22+i];nz[i]=Z[m*22+i];}continue;}}
    const gx=wx[i],gz=wz[i];
-   const dx=gx-px[i],dz=gz-pz[i],l=hyp(dx,dz)||1e-3,pace=l<.35?l*1.6:Math.min(l>7?5.6:mix(1.5,5.5,smooth(l/7)),l*1.9);let ax=dx/l*pace,az=dz/l*pace;
+   const dx=gx-px[i],dz=gz-pz[i],l=hyp(dx,dz)||1e-3,pace=l<.35?l*1.6:Math.min(l>7?5.6:mix(1.5,5.5,smooth(l/7)),l*1.9);let ax=dx/l*pace,az=dz/l*pace;const mine=duel&&duel.i===i;if(mine){/* he runs with him instead of after him */const k=Math.min(3.2,5.4/Math.max(1,l));ax=duel.vx*.97+dx*k;az=duel.vz*.97+dz*k;}
    /* keep off the ball and off everybody else */
    const shun=(x,z,r,g)=>{const ux=px[i]-x,uz=pz[i]-z,q=hyp(ux,uz)||1e-3;if(q<r){ax+=ux/q*(r-q)*g;az+=uz/q*(r-q)*g;}};
-   for(const e of[6,14,22,30]){const n=Math.min(M-1,prev+e);if(B[n*3+1]<2.3)shun(B[n*3],B[n*3+2],own[n]>=0?1.5:1.3,3.4);}
+   for(const e of[6,14,22,30]){const n=Math.min(M-1,prev+e);if(B[n*3+1]<2.3&&!(mine&&own[n]===duel.j))shun(B[n*3],B[n*3+2],own[n]>=0?1.5:1.3,3.4);}
    if(prev>shot-50&&prev<=impact){const lx=ex-sx,lz=ez-sz,ll=lx*lx+lz*lz,u=clamp(((px[i]-sx)*lx+(pz[i]-sz)*lz)/ll);shun(sx+lx*u,sz+lz*u,1.15,6);}
-   for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j))continue;const mate=(j<11)===(i<11),part=fixed(prev,j)||j%11===0;if(part){const n=Math.min(M-1,prev+16);shun(X[n*22+j],Z[n*22+j],mate?2.4:1.35,3);shun(X[prev*22+j],Z[prev*22+j],mate?2:1.15,4);}else shun(px[j],pz[j],mate?2.6:1.1,mate?1.5:3.5);}
-   const v=hyp(ax,az),cap=5.8;if(v>cap){ax*=cap/v;az*=cap/v;}const qx=ax-vx[i],qz=az-vz[i],q=hyp(qx,qz),k=Math.min(1,6.2*H/Math.max(1e-6,q));vx[i]+=qx*k;vz[i]+=qz*k;const lim=Math.max(33.4,Math.abs(pz[i]));nx[i]=clamp(px[i]+vx[i]*H,-51,51.5);nz[i]=clamp(pz[i]+vz[i]*H,-lim,lim);}
+   for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j)||mine&&j===duel.j)continue;const mate=(j<11)===(i<11),part=fixed(prev,j)||j%11===0;if(part){const n=Math.min(M-1,prev+16);shun(X[n*22+j],Z[n*22+j],mate?2.4:1.35,3);shun(X[prev*22+j],Z[prev*22+j],mate?2:1.15,4);}else shun(px[j],pz[j],mate?2.6:1.1,mate?1.5:3.5);}
+   const v=hyp(ax,az),cap=mine?7.3:5.8;if(v>cap){ax*=cap/v;az*=cap/v;}const qx=ax-vx[i],qz=az-vz[i],q=hyp(qx,qz),k=Math.min(1,(mine?9.5:6.2)*H/Math.max(1e-6,q));vx[i]+=qx*k;vz[i]+=qz*k;const lim=Math.max(33.4,Math.abs(pz[i]));nx[i]=clamp(px[i]+vx[i]*H,-51,51.5);nz[i]=clamp(pz[i]+vz[i]*H,-lim,lim);}
   /* nobody stands in anybody */
-  for(let e=0;e<2;e++)for(const i of free){if(away[m*22+i]<.3)continue;for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j))continue;const jx=nx[j]??X[m*22+j],jz=nz[j]??Z[m*22+j],dx=nx[i]-jx,dz=nz[i]-jz,l=hyp(dx,dz)||1e-3;if(l<.85){const p=Math.min(guided[i]?.03:.09,.85-l);nx[i]+=dx/l*p;nz[i]+=dz/l*p;}}}
+  for(let e=0;e<2;e++)for(const i of free){if(away[m*22+i]<.3)continue;for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j))continue;const jx=nx[j]??X[m*22+j],jz=nz[j]??Z[m*22+j],dx=nx[i]-jx,dz=nz[i]-jz,l=hyp(dx,dz)||1e-3,room=duel&&duel.i===i&&duel.j===j?.58:.85;if(l<room){const p=Math.min(guided[i]?.03:.09,room-l);nx[i]+=dx/l*p;nz[i]+=dz/l*p;}}}
   for(const i of free){if(!guided[i]){vx[i]=(nx[i]-px[i])/H;vz[i]=(nz[i]-pz[i])/H;}px[i]=nx[i];pz[i]=nz[i];}
   for(let i=0;i<22;i++){outX[s*22+i]=free.includes(i)?px[i]:X[m*22+i];outZ[s*22+i]=free.includes(i)?pz[i]:Z[m*22+i];}
  }
