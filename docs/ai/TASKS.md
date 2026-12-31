@@ -1,3 +1,9 @@
+- T-697 · done · Claude · V457 dikey 11v11 özet kamerası oyuna daha yakın.
+- T-696 · done · Claude · V457 11v11 vücut: düz göğüs, ince bel, düz sırt, kapalı yaka.
+- T-695 · done · Claude · V457 yumuşak sakal, mat saç, lekeli altı yüz.
+- T-694 · done · Claude · V457 armalar her zeminde görünür (açık kenar).
+- T-693 · done · Claude · V457 yedi kısa kulüp adı katalogda da doğrudan bulunur (görüntü aynı).
+- T-692 · done · Claude · V457 dokusu olmayan kulüplere gerçek renklerle çizilen forma.
 - T-691 · done · Claude · V456 335 hazır kafanın gri/koyu çıkması düzeltildi (kabartma yönü).
 - T-690 · done · Claude · V456 11v11 maç sonu: ev sahibi kazanırsa sevinç, kaybederse yuh, beraberlikte sessiz.
 - T-689 · done · Claude · V456 11v11 savunma hattı, arkadaş mesafesi, havadan orta ve vole.

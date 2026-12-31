@@ -1,3 +1,15 @@
+## [2026-12-31] Claude · V457 — Her takım kendi formasıyla, armalar her zeminde görünür, vücut ve yüz düzeltmeleri
+
+- **İstek:** Ipswich–Chelsea özetinde Chelsea forması/arması garip duruyor; bütün takımların forma ve armalarını, lig logolarını, yüzleri doğrula; göğüsler şişik durmasın; oynanışta kalan hataları düzelt. Site V456'da.
+- **Chelsea:** forma ve arma doğru. Bu sezonun beyaz üçüncü formasında özel eski tarz CFC arması var; kulübün resmî arması değişmedi, skor tabelası aslanlı armayı gösterir.
+- **Formalar (`club-kits.js`, `kit-draw.js`, `kit-runtime.js`):** hazır dokusu olmayan 180'den fazla kulüp (Suudi, Yunan, kupa takımları) bu sezonun gerçek renk ve desenleriyle çizilir, kulüp arması göğse ve şorta konur, sponsor yazılmaz. Rizespor, Augsburg gibi yedi kısa ad artık doğrudan `catalog.js` `aliases` ile de bulunur (özetlerde `Next90ClubMatch` bunları zaten eşliyordu; görüntü değişmedi). Elimizdeki 401 takımın 381'i kendi formasında; kalan 20'si küçük Fransa Kupası takımı.
+- **Armalar (`crest-rim.js`):** zeminle aynı renkteki arma ince açık kenar alır; arma çıkarılmaz, renkleri değişmez.
+- **Vücut (`kit-tailor.js`, `fullbody-runtime.js`):** göğüs düz, bel ince, sırt tek çizgi; yakanın ve kolun içi çizilir (arkadaki çim görünüyordu); formanın alt arkası daha az şişer. Şort numarası pürüzsüz. Uzun isimler (`jersey-print.js`) kola taşmaz.
+- **Yüzler (`head-fit.js`, `player-heads.js`):** kısa sakal ayrı ve yumuşak çizilir (`splitBeard`; Rogers, Colwill, Maeda'da siyah blok gibiydi). Koyu saç gri parlamaz (`hairShine`). Mount, Pedri, Lavia ve üç oyuncunun lekeli yüzü düzeldi.
+- **Kamera (`real-match.js` `cameraTrack`):** dikey özette atak boyunca kamera daha yakın; oyuncular ortalama %13 büyük. Top hiç kadrajdan çıkmaz. Yatay görüntü aynı.
+- **Değişmeyen:** skor, golcü, dakika, tahmin motoru, tek maç ve çoklu maç videoları.
+- **Test:** `tests/v457.cjs`.
+
 ## [2026-12-31] Claude · V456 — 3B yüzler her zaman gelir, tutulan top elde kalır, golcü tek satır, savunma hattı düzgün
 
 - **İstek:** Bruno Fernandes gibi 3B kafası olan herkes o kafayla çıksın; Manchester United–Sunderland penaltısında kaleci topu tutuyor; sonuç ekranında golcü bir kez yazılsın, yanına dakikalar; isim yanındaki toplar kalksın; savunma, orta, şut, pas, top sürme geliştirilsin. Site V455'te.

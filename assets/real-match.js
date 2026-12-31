@@ -279,8 +279,8 @@ function solve(ch,ctx,onside){
 function cameraTrack(run,dir,live,aspect){
  if(run.ch.still){const p=world(run.ch.spot),side=Math.sign(p.z||1)>0?-1:1,far=aspect<.95?1:.78;return u=>{const q=smooth(u/live),d=mix(11.5,8.6,q)*far;return{position:{x:(p.x-1.0-d*.42)*dir,y:mix(2.9,2.3,q),z:(p.z+side*d*.9)*dir},aim:{x:(p.x-1.0)*dir,y:aspect<.95?1.02:1.35/* on a phone the feet stay above the name plate */,z:p.z*dir},fov:aspect<.95?36:30};};}
  const F=15,N=Math.ceil(live*F)+2,side=dir,shot=run.shotAt,imp=run.impactAt??shot+.6,away=!['goal','wide','save'].includes(run.outcome)||run.ledger.some(l=>l.at>imp+.02);
- const base=aspect<.95?40:33,raw=[],corner=run.corner;
- const need=u=>{const t=clamp(u,0,run.length),b=run.ballAt(t),q=run.ballAt(Math.min(run.length,t+.45)),out=[[b.x,b.y,b.z],[q.x,q.y,q.z]];const g=smooth((u-shot+1.25)/1.0)*(away?1-smooth((u-imp-.45)/.9):1),gw=corner?smooth((u-run.ledger[0].at+.25)/1.0)*(1-smooth((u-imp-.45)/.9)):g;
+ const phone=aspect<.95,safeX=phone?.91:.80,base=phone?40:33,raw=[],corner=run.corner;/* V457 a phone picture is narrow: it used to keep a fifth of its width empty and the men came out tiny; it now goes closer to the play */
+ const need=u=>{const t=clamp(u,0,run.length),b=run.ballAt(t),q=run.ballAt(Math.min(run.length,t+.45)),out=[[b.x,b.y,b.z],[q.x,q.y,q.z]];const g=smooth((u-shot+1.25)/1.0)*(away?1-smooth((u-imp-.45)/.9):1),gw=corner?smooth((u-run.ledger[0].at+(phone?-.25:.25))/(phone?.85:1.0))/* V457 on a phone the ball is followed first, the goal comes in with it */*(1-smooth((u-imp-.45)/.9)):g;
   for(const l of run.ledger){if(l.auto)continue;const w=smooth((u-l.at+1.15)/.7)*(1-smooth((u-l.at-.35)/.6));if(w>0){const p=run.at(t,l.actor);out.push([mix(b.x,p.x,w),1.9*w+b.y*(1-w),mix(b.z,p.z,w)]);}}
   for(const z of[-3.9,3.9]){out.push([mix(b.x,GOAL,gw),mix(b.y,2.7,gw),mix(b.z,z,gw)]);out.push([mix(b.x,GOAL+1.6,gw),mix(b.y,0,gw),mix(b.z,z,gw)]);}
   return{b,out};};
@@ -289,8 +289,8 @@ function cameraTrack(run,dir,live,aspect){
  const blur=(a,sig)=>{const r=Math.ceil(sig*F*2.6);return a.map((v,i)=>{const o=v.map(()=>0);let W=0;for(let j=-r;j<=r;j++){const w=Math.exp(-.5*(j/(sig*F))**2),q=a[clamp(i+j,0,a.length-1)];W+=w;for(let c=0;c<o.length;c++)o[c]+=q[c]*w;}return o.map(x=>x/W);});};
  const soft=blur(raw,.55),fit=(aim,ax,pts,tan)=>{/* smallest distance that keeps every point inside the safe picture */
   const L=Math.hypot(...ax),A=ax.map(x=>x/L),R0=norm(A[2],-A[0]),rt=[R0.x,0,R0.z],up=[A[1]*rt[2],A[2]*rt[0]-A[0]*rt[2],-A[1]*rt[0]].map((v,i)=>i===1?A[2]*rt[0]-A[0]*rt[2]:i===0?A[1]*rt[2]-A[2]*rt[1]:A[0]*rt[1]-A[1]*rt[0]);let D=0;
-  for(const p of pts){const r=[p[0]-aim[0],p[1]-aim[1],p[2]-aim[2]],d=r[0]*A[0]+r[1]*A[1]+r[2]*A[2],x=r[0]*rt[0]+r[2]*rt[2],y=r[0]*up[0]+r[1]*up[1]+r[2]*up[2];D=Math.max(D,d+Math.abs(x)/(tan*aspect*.80),d+(y>0?y/(tan*.56):-y/(tan*.42)));}return D;};
- const tan=Math.tan(base*Math.PI/360),dist=soft.map((v,i)=>{const {out}=need(i/F);return[Math.max(corner?25:24,fit([v[0],.8,v[1]],[v[2],v[4],v[3]],out,tan))];}),wide=dist.map((_,i)=>[Math.max(...dist.slice(Math.max(0,i-4),i+5).map(x=>x[0]))]),D=blur(wide,.40);
+  for(const p of pts){const r=[p[0]-aim[0],p[1]-aim[1],p[2]-aim[2]],d=r[0]*A[0]+r[1]*A[1]+r[2]*A[2],x=r[0]*rt[0]+r[2]*rt[2],y=r[0]*up[0]+r[1]*up[1]+r[2]*up[2];D=Math.max(D,d+Math.abs(x)/(tan*aspect*safeX),d+(y>0?y/(tan*.56):-y/(tan*.42)));}return D;};
+ const tan=Math.tan(base*Math.PI/360),dist=soft.map((v,i)=>{const {out}=need(i/F);return[Math.max(phone?corner?22:19.5:corner?25:24,fit([v[0],.8,v[1]],[v[2],v[4],v[3]],out,tan))];}),wide=dist.map((_,i)=>[Math.max(...dist.slice(Math.max(0,i-4),i+5).map(x=>x[0]))]),D=blur(wide,.40);
  const pose=soft.map((v,i)=>{const L=Math.hypot(v[2],v[4],v[3]),d=D[i][0],lim=corner?37.5:43;let p=[v[0]+v[2]/L*d,.8+v[4]/L*d,v[1]+v[3]/L*d];p=[clamp(p[0],-57.5,57.5),clamp(p[1],4.2,21),clamp(p[2],-lim,lim)];const a=[p[0]-v[0],p[1]-.8,p[2]-v[1]],have=Math.hypot(...a);let f=base;for(let k=0;k<14&&fit([v[0],.8,v[1]],a,need(i/F).out,Math.tan(f*Math.PI/360))>have;k++)f+=2;return[...p,v[0],v[1],Math.min(f,68)];});
  const last=blur(pose,.40);return u=>{const x=clamp(u*F,0,last.length-1.001),i=Math.floor(x),k=x-i,a=last[i],b=last[i+1]||a,m=a.map((v,j)=>mix(v,b[j],k));return{position:{x:m[0]*dir,y:m[1],z:m[2]*dir},aim:{x:m[3]*dir,y:.8,z:m[4]*dir},fov:m[5]};};
 }

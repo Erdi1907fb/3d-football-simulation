@@ -1,3 +1,7 @@
+## V457 · Claude
+
+T-692 – T-697. Clubs without a textured kit wear a shirt drawn in this season's real colours and pattern with their own crest (`club-kits.js`, `kit-draw.js`); short club names from match reports resolve to the right club. Crests that match the board behind them get a thin light rim. The 11v11 body has a flat chest, a slim waist and a closed collar. Short beards are laid softly over the skin, dark hair is matte and six torn faces are repaired. In phone format the summary camera stays closer to the play.
+
 ## V456 · Claude
 
 T-686 – T-691. The list of 3D heads and every head file are asked for again when a request drops, so nobody who has a head in the package falls back to a photo face; `KNOWN` joins thirteen checked players. The relief of 335 heads is read the right way round, so their faces are no longer grey. A save with no corner or second shot after it stays in the keeper's gloves. The half-time and full-time panels name each scorer once with all minutes; the V451 goal balls are gone. Team-mates keep their distance and the back line stays level in summaries and forecasts. After the last whistle of an 11v11 film the home crowd cheers a win or boos a defeat; a draw stays quiet.

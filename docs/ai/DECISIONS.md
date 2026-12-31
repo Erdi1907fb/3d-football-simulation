@@ -1,3 +1,9 @@
+## V457 · Claude
+
+- Missing kits are drawn from colours and patterns; no further kit files are downloaded (the source site's terms forbid bulk use). Drawn shirts carry the crest and no sponsor.
+- A special crest on a kit (Chelsea's third shirt) stays as the club made it; the score panel always shows the official crest.
+- Club names are joined by explicit aliases, never by dropping words: Barcelona SC is not FC Barcelona.
+
 ## V453 · Claude
 
 - Human pace is settled after every decision: who shoots, when, where the ball goes and how it ends never change; only the way between two places does.

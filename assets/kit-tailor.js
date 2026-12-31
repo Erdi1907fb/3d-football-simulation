@@ -14,9 +14,14 @@ const L=BP.LIFT,HIP=.77+L,KNEE=.05+BP.SHIN,SHOULDER=1.43+L;
 const CUT=Object.freeze({shirtHem:HIP-.078,shirtHold:1.10+L,shortsTop:.805+L,shortsHem:KNEE+.150,crotch:HIP-.150,sockTop:KNEE-.030});
 /* half width, front z, back z of the shirt. V452: it follows an athlete, not a barrel: collarbones, chest highest at the breastbone, a hollow
    small of the back, a waist 4 cm narrower than chest and hem; above the shoulder line it fades into the body */
-const SHIRT=curve([[CUT.shirtHem-.02,.238,.146,-.154],[HIP+.03,.219,.142,-.137],[HIP+.13,.194,.139,-.110],[HIP+.24,.184,.144,-.090],[HIP+.35,.185,.153,-.088],[HIP+.46,.193,.166,-.097],[HIP+.56,.201,.171,-.107],[HIP+.64,.204,.160,-.108],[HIP+.70,.200,.137,-.101],[HIP+.76,.190,.106,-.090]]);
+/* V457: a runner's rib cage, measured from the side: the chest stood 3 cm in front of the belly and as far again from the back, which read as an
+   inflated vest. The breastbone is now 2.5 cm flatter and falls straight to the belt; depth is 60 % of the width; the shoulder blades, not the
+   chest, are the fullest point; the waist is 3 cm narrower */
+const SHIRT=curve([[CUT.shirtHem-.02,.228,.139,-.131],[HIP+.03,.208,.135,-.119],[HIP+.13,.185,.131,-.107],[HIP+.24,.174,.130,-.098],[HIP+.35,.176,.133,-.095],[HIP+.46,.186,.141,-.102],[HIP+.56,.197,.145,-.112],[HIP+.64,.203,.135,-.114],[HIP+.70,.200,.116,-.106],[HIP+.76,.190,.092,-.092]]);
+/* the two chest plates under the cloth: a soft edge below them, a shallow hollow over the breastbone, and the groove of the spine behind */
+const torsoForm=(a,y)=>{const front=Math.max(0,Math.cos(a)),back=Math.max(0,-Math.cos(a)),sx=Math.sin(a),pec=ramp(HIP+.40,HIP+.49,y)*(1-ramp(HIP+.60,HIP+.72,y)),mid=Math.exp(-sx*sx*42);return front*pec*(.0055*Math.exp(-Math.pow((Math.abs(sx)-.46)/.24,2))-.0045*mid)-back*mid*.0075*ramp(HIP+.10,HIP+.24,y)*(1-ramp(HIP+.58,HIP+.72,y))+back*.0045*Math.exp(-Math.pow((Math.abs(sx)-.52)/.22,2))*ramp(HIP+.42,HIP+.54,y)*(1-ramp(HIP+.62,HIP+.74,y));};
 /* outer x, inner x, front z, back z of one shorts leg */
-const SHORTS=curve([[CUT.shortsHem-.02,.246,.016,.112,-.140],[CUT.shortsHem+.09,.240,.012,.112,-.142],[CUT.crotch,.230,.004,.116,-.146],[CUT.crotch+.08,.219,0,.122,-.144],[HIP+.01,.205,0,.128,-.122],[CUT.shortsTop,.186,0,.128,-.094]]);
+const SHORTS=curve([[CUT.shortsHem-.02,.246,.016,.112,-.140],[CUT.shortsHem+.09,.240,.012,.112,-.142],[CUT.crotch,.228,.004,.116,-.138],[CUT.crotch+.08,.216,0,.121,-.132],[HIP+.01,.203,0,.127,-.114],[CUT.shortsTop,.186,0,.128,-.094]]);
 const POWER=2.4,oval=(s,c,w,d,n=POWER)=>1/Math.pow(Math.pow(Math.abs(s)/w,n)+Math.pow(Math.abs(c)/d,n),1/n);
 /* cloth never hangs perfectly smooth: soft drapes that open toward the hem, and slanted tension folds from the armpits.
  * A few millimetres, but they are what the light needs to read fabric instead of painted skin. */
@@ -83,7 +88,7 @@ function tailor(geom,layers,parts,bones){
  const spot=i=>Math.round(P[i*3]*2e4)+','+Math.round(P[i*3+1]*2e4)+','+Math.round(P[i*3+2]*2e4),sleeveSpots=new Set([...vertices('sleeveL'),...vertices('sleeveR')].map(spot)),armhole=vertices('shirt').filter(i=>sleeveSpots.has(spot(i))).map(i=>[P[i*3],P[i*3+1],P[i*3+2]]),sewn=(x,y,z)=>{let m=1;for(const a of armhole){const d=Math.hypot(a[0]-x,a[1]-y,a[2]-z);if(d<m)m=d;}return ramp(.004,.085,m);};
  const collarY=1.545+L;
  for(const i of vertices('shirt')){let x=P[i*3],y=P[i*3+1],z=P[i*3+2];const y0=y;if(y<CUT.shirtHold)y=CUT.shirtHold-(CUT.shirtHold-y)*(CUT.shirtHold-CUT.shirtHem)/(CUT.shirtHold-CUT.shortsTop);
-  const t=(1-ramp(HIP+.62,HIP+.755,y))*(1-weight(i,arm)*.9)*(y0>CUT.shirtHold?sewn(x,y0,z):1);if(t>0){const [w,f,b]=SHIRT(y),c=(f+b)/2,d=(f-b)/2,a=Math.atan2(x,z-c),r=oval(Math.sin(a),Math.cos(a),w,d)+shirtFold(a,y);x=mix(x,Math.sin(a)*r,t);z=mix(z,c+Math.cos(a)*r,t);}
+  const t=(1-ramp(HIP+.655,HIP+.79,y))*(1-weight(i,arm)*.9)*(y0>CUT.shirtHold?sewn(x,y0,z):1);if(t>0){const [w,f,b]=SHIRT(y),c=(f+b)/2,d=(f-b)/2,a=Math.atan2(x,z-c),r=oval(Math.sin(a),Math.cos(a),w,d,mix(POWER,2.15,ramp(HIP+.30,HIP+.50,y)))+shirtFold(a,y)+torsoForm(a,y);x=mix(x,Math.sin(a)*r,t);z=mix(z,c+Math.cos(a)*r,t);}
   P[i*3]=x;P[i*3+1]=y;P[i*3+2]=z;
   /* the hem lies on the shorts and moves with them; the belly no longer follows the legs */
   const keep=[];let kept=0;for(let k=0;k<4;k++){const n=si.getComponent(i,k),w=sw.getComponent(i,k);if(w>0&&!thigh(names[n])){keep.push([n,w]);kept+=w;}}if(!kept){keep.push([id('pelvis'),1]);kept=1;}const {t:th,l}=legWeights(x,y,null),share=y0<collarY-.4?th:0;setWeights(i,[...keep.map(([n,w])=>[n,w/kept*(1-share)]),[id('thigh_l'),share*l],[id('thigh_r'),share*(1-l)]]);}
@@ -195,7 +200,7 @@ function shapes(T,geom,layers,parts,bones){const off=geom.userData.bodyShapeOffs
    const jx=s*BP.SHOULDER_X,rx=x-jx,rz=z,armShare=clamp(limb+(/^sleeve/.test(part[i])?.35:0));
    if(armShare>0&&y<1.90){const cap=bump(y,1.76,.17),mid=bump(y,1.60,.20),fore=bump(y,1.36,.13);add(0,(rx*.17+s*.006)*cap*armShare,.006*cap*armShare*(y>1.78?1:0),rz*.17*cap*armShare);add(7,rx*.21*mid*armShare,0,rz*.21*mid*armShare);if(y<1.47)add(8,rx*.20*fore*low,0,rz*.20*fore*low);}
    if(body>0){add(0,s*.013*ramp(.09,.20,ax)*bump(y,1.76,.13)*body,.007*bump(y,1.84,.07)*bump(ax,.12,.10)*body,0);
-    add(1,s*.007*Math.abs(sx)*bump(y,1.64,.17)*body,0,(z>0?.021*(.55+.45*bump(ax,.085,.09))*bump(y,1.655,.15):-.007*bump(y,1.66,.16))*body*neck);
+    add(1,s*.007*Math.abs(sx)*bump(y,1.64,.17)*body,0,(z>0?.013*(.55+.45*bump(ax,.085,.09))*bump(y,1.625,.17):-.007*bump(y,1.66,.16))*body*neck);
     add(2,s*.017*Math.pow(Math.abs(sx),1.4)*bump(y,1.56,.24)*body,0,z<0?-.009*bump(y,1.60,.20)*body:0);
     const belly=bump(y,1.32,.26);add(3,sx*.025*belly*body,0,(cz>0?cz*.024:cz*.013)*belly*body);}}
   if(y>.62&&y<1.38&&(shirt||shorts||part[i]==='skin')){const seat=bump(y,1.09,.24)*(1-limb),a=Math.atan2(x,z+.01);add(4,Math.sin(a)*.016*seat,0,Math.cos(a)*(z<0?.019:.006)*seat);}
