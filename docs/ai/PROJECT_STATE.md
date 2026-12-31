@@ -1,3 +1,7 @@
+## V456 · Claude
+
+T-686 – T-690. The list of 3D heads and every head file are asked for again when a request drops, so nobody who has a head in the package falls back to a photo face; `KNOWN` joins thirteen checked players. A save with no corner or second shot after it stays in the keeper's gloves. The half-time and full-time panels name each scorer once with all minutes; the V451 goal balls are gone. Team-mates keep their distance and the back line stays level in summaries and forecasts. After the last whistle of an 11v11 film the home crowd cheers a win or boos a defeat; a draw stays quiet.
+
 ## V455 · Claude
 
 T-682 – T-685. A scored shot passes beside the keeper, who dives for it; one man presses the carrier while the next covers; the referee keeps off the ball and out of celebrating players; a booking is a scene of its own that fits portrait and landscape screens. Drawing and movement only: scores, scorers, minutes and film lengths are those of V454.

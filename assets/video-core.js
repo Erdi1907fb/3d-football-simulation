@@ -105,7 +105,17 @@ function goalLevel(e,base=.48){return base*(oppositionLevel(e)>0?.48:1);}
    stop celebrating (`musicEnd`, or the next attack/kick-off/replay). V441: the same for every visitor, a travelling support's
    chant only runs underneath. A home goal is never booed: the goal music of a home club plays alone. */
 const PROTEST={gain:.36,delay:.35,most:11,tail:.6,attack:.3,release:.7,lap:.5};
+/* V456: the home crowd has the last word of an 11v11 film (`closing`): after a win the cheering that follows a goal, without the roar itself, after a defeat
+   the boos; it rises out of the final whistle and lasts as long as the picture. A draw stays as quiet as it was. */
+const CLOSING={win:{key:'homeWin',gain:.72},loss:{key:'varBoo',gain:.36}};
+function closingCue(e,key){
+ const C=CLOSING[e.closing],at=Number(e[key]??e.videoAt??e.at??0),start=at+.9,duration=Math.min(9,(Number.isFinite(e.musicEnd)?e.musicEnd:start+4)-start);
+ return C&&duration>.6?{id:'closing|'+at+'|'+e.closing,key:C.key,start,eventAt:at,gain:C.gain*Math.min(1.15,Math.max(1,Number(e.atmosphere)||1)),delay:.9,duration,loop:true,attack:Math.min(.6,duration/3),release:Math.min(.8,duration/3),tail:.8,lap:.5}:null;
+}
+/* the part of the goal recording after the roar has broken: seconds 1.9 to 4.7 */
+function afterRoar(env,src,from=1.9,to=4.7){const r=src.sampleRate,a=Math.min(src.length-1,Math.round(from*r)),b=Math.max(a+1,Math.min(src.length,Math.round(to*r))),o={numberOfChannels:src.numberOfChannels,length:b-a,sampleRate:r},out=env.createBuffer?env.createBuffer(o.numberOfChannels,o.length,r):new env.AudioBuffer(o);for(let c=0;c<src.numberOfChannels;c++)out.getChannelData(c).set(src.getChannelData(c).subarray(a,b));return out;}
 function oppositionCue(e,events=[],key='elapsed'){
+ if(e?.type==='fulltime')return e.closing?closingCue(e,key):null;
  const base=oppositionLevel(e);if(!base)return null;if(e.protest&&e.type==='goal')return protestCue(e,events,key);const at=Number(e[key]??e.videoAt??e.at??0),music=e.type==='goal'?teamCue(e,events,key):null,delay=music?music.delay+2:.18,start=at+delay,gain=music?.62*Math.min(1.15,Math.max(1,Number(e.atmosphere)||1)):base;
  let duration=music?music.start+music.duration-start:e.type==='goal_pending'?.42:3.2;
  for(const next of events){const t=Number(next[key]??next.videoAt??next.at??0);if(t>at&&['var_start','goal_disallowed','half','fulltime',...(music?['attack','kickoff','replay']:[])].includes(next.type))duration=Math.min(duration,Math.max(0,t-start));}
@@ -431,5 +441,5 @@ function setQuality(v,env=globalThis){try{if(v==='1440')env.localStorage?.setIte
  * uses on strong desktops (1080 x2), so 1440p keeps the same GPU budget at x1.5. */
 function superSample(ss,q){const short=q==='1440'?1440:1080;return Math.max(1,Math.min(Number(ss)||1,2160/short));}
 function size(q,orientation='portrait'){const c=settings({quality:q||quality(),orientation});return {width:c.width,height:c.height,scale:Math.min(c.width,c.height)/1080};}
-return {quality,setQuality,size,superSample,avcLevel,resultUrl:(result,env=globalThis)=>Delivery?Delivery.link(env,result):env.URL.createObjectURL(result.blob),build:187,ensureAudio,verifyAudio,cleanupStorage,normalPlayback,create,coalesceWrites,oppositionLevel,oppositionCue,oppositionCueAt,oppositionMusicLevel,loopBuffer,goalLevel,teamCue,teamCueAt,teamMusicLevel,ambientLevel,crowdLevel,soundCue,soundDuration,whistleKey,whistleCues,audioEvents,exportAudioEvents,audioSegment,profile,settings,device,needsMedia,originalZip,useSoftware,prepareSoftwareAudio,softwareEncode,normalizeMp4,probeVideo,verifyPlayback,serialConfig,preflight,streamStorage,recordedAudio,audioRecorderMime,recorderMime,verifyResolution,serialEncode,WIDTH,HEIGHT,FPS,HOLD};
+return {quality,setQuality,size,superSample,avcLevel,resultUrl:(result,env=globalThis)=>Delivery?Delivery.link(env,result):env.URL.createObjectURL(result.blob),build:187,ensureAudio,verifyAudio,cleanupStorage,normalPlayback,create,coalesceWrites,oppositionLevel,oppositionCue,oppositionCueAt,oppositionMusicLevel,loopBuffer,afterRoar,goalLevel,teamCue,teamCueAt,teamMusicLevel,ambientLevel,crowdLevel,soundCue,soundDuration,whistleKey,whistleCues,audioEvents,exportAudioEvents,audioSegment,profile,settings,device,needsMedia,originalZip,useSoftware,prepareSoftwareAudio,softwareEncode,normalizeMp4,probeVideo,verifyPlayback,serialConfig,preflight,streamStorage,recordedAudio,audioRecorderMime,recorderMime,verifyResolution,serialEncode,WIDTH,HEIGHT,FPS,HOLD};
 });

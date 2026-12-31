@@ -83,7 +83,7 @@ function refine(c,o,round=0){
  for(const i of free){px[i]=X[i];pz[i]=Z[i];}
  /* the scene opens on a cut: both teams already stand where this attack has brought them */
  for(let it=0;it<6;it++){plan(0);for(const i of free){if(fixed(0,i)){px[i]=X[i];pz[i]=Z[i];continue;}px[i]=wx[i];pz[i]=wz[i];const b=back(px[i],pz[i],0,0,0,i);if(b){const r=Math.max(0,4.1*b.T-.8),dx=wx[i]-b.x,dz=wz[i]-b.z,l=hyp(dx,dz)||1,k=Math.min(1,r/l);px[i]=b.x+dx*k;pz[i]=b.z+dz*k;}}
-  for(let e=0;e<4;e++)for(const i of free)for(const j of free)if(i<j){const dx=px[i]-px[j],dz=pz[i]-pz[j],l=hyp(dx,dz)||1e-3;if(l<1.6){const p=(1.6-l)/2;if(!fixed(0,i)){px[i]+=dx/l*p;pz[i]+=dz/l*p;}if(!fixed(0,j)){px[j]-=dx/l*p;pz[j]-=dz/l*p;}}}}
+  for(let e=0;e<4;e++)for(const i of free)for(const j of free)if(i<j){const dx=px[i]-px[j],dz=pz[i]-pz[j],l=hyp(dx,dz)||1e-3;if(l<((i<11)===(j<11)?2.3:1.6)){const p=(((i<11)===(j<11)?2.3:1.6)-l)/2;if(!fixed(0,i)){px[i]+=dx/l*p;pz[i]+=dz/l*p;}if(!fixed(0,j)){px[j]-=dx/l*p;pz[j]-=dz/l*p;}}}}
  {const a=0,b=Math.min(M-1,12);const x0=Float32Array.from(wx),z0=Float32Array.from(wz);plan(b);for(const i of free){vx[i]=clamp((wx[i]-x0[i])/(b*DT),-3.5,3.5);vz[i]=clamp((wz[i]-z0[i])/(b*DT),-3.5,3.5);}}
  for(let i=0;i<22;i++){outX[i]=free.includes(i)?px[i]:X[i];outZ[i]=free.includes(i)?pz[i]:Z[i];}
  const sx=B[shot*3],sz=B[shot*3+2],ex=B[impact*3],ez=B[impact*3+2];
@@ -98,7 +98,7 @@ function refine(c,o,round=0){
    const shun=(x,z,r,g)=>{const ux=px[i]-x,uz=pz[i]-z,q=hyp(ux,uz)||1e-3;if(q<r){ax+=ux/q*(r-q)*g;az+=uz/q*(r-q)*g;}};
    for(const e of[6,14,22,30]){const n=Math.min(M-1,prev+e);if(B[n*3+1]<2.3&&!(mine&&own[n]===duel.j))shun(B[n*3],B[n*3+2],own[n]>=0?1.5:1.3,3.4);}
    if(prev>shot-50&&prev<=impact){const lx=ex-sx,lz=ez-sz,ll=lx*lx+lz*lz,u=clamp(((px[i]-sx)*lx+(pz[i]-sz)*lz)/ll);shun(sx+lx*u,sz+lz*u,1.15,6);}
-   for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j)||mine&&j===duel.j)continue;const mate=(j<11)===(i<11),part=fixed(prev,j)||j%11===0;if(part){const n=Math.min(M-1,prev+16);shun(X[n*22+j],Z[n*22+j],mate?2.4:1.35,3);shun(X[prev*22+j],Z[prev*22+j],mate?2:1.15,4);}else shun(px[j],pz[j],mate?2.6:1.1,mate?1.5:3.5);}
+   for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j)||mine&&j===duel.j)continue;const mate=(j<11)===(i<11),part=fixed(prev,j)||j%11===0;if(part){const n=Math.min(M-1,prev+16);shun(X[n*22+j],Z[n*22+j],mate?2.4:1.35,3);shun(X[prev*22+j],Z[prev*22+j],mate?2:1.15,4);}else shun(px[j],pz[j],mate?3.2:1.1,mate?2.6:3.5)/* V456 team-mates share the grass out */;}
    const v=hyp(ax,az),cap=mine?7.3:5.8;if(v>cap){ax*=cap/v;az*=cap/v;}const qx=ax-vx[i],qz=az-vz[i],q=hyp(qx,qz),k=Math.min(1,(mine?9.5:6.2)*H/Math.max(1e-6,q));vx[i]+=qx*k;vz[i]+=qz*k;const lim=Math.max(33.4,Math.abs(pz[i]));nx[i]=clamp(px[i]+vx[i]*H,-51,51.5);nz[i]=clamp(pz[i]+vz[i]*H,-lim,lim);}
   /* nobody stands in anybody */
   for(let e=0;e<2;e++)for(const i of free){if(away[m*22+i]<.3)continue;for(let j=0;j<22;j++){if(j===i||o.dismissed?.includes(j))continue;const jx=nx[j]??X[m*22+j],jz=nz[j]??Z[m*22+j],dx=nx[i]-jx,dz=nz[i]-jz,l=hyp(dx,dz)||1e-3,room=duel&&duel.i===i&&duel.j===j?.58:.85;if(l<room){const p=Math.min(guided[i]?.03:.09,room-l);nx[i]+=dx/l*p;nz[i]+=dz/l*p;}}}

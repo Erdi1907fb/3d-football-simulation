@@ -1,3 +1,8 @@
+- T-690 · done · Claude · V456 11v11 maç sonu: ev sahibi kazanırsa sevinç, kaybederse yuh, beraberlikte sessiz.
+- T-689 · done · Claude · V456 11v11 savunma hattı, arkadaş mesafesi, havadan orta ve vole.
+- T-688 · done · Claude · V456 11v11 sonuç ekranı: golcü tek satır, dakikalar yan yana; gol topları kalktı.
+- T-687 · done · Claude · V456 11v11 özet: tutulan şut ve penaltı kalecinin elinde kalır.
+- T-686 · done · Claude · V456 3B kafa listesi ve dosyaları yeniden istenir; 13 oyuncu elle bağlandı.
 - T-685 · done · Claude · V455 11v11 hakem: topun yolundan ve sevinen oyunculardan uzak durur.
 - T-684 · done · Claude · V455 11v11 kart sahnesi (özet ve tahmin): hakem, kart ve oyuncu her ekranda tam görünür.
 - T-683 · done · Claude · V455 11v11 savunma: bir kişi basar, diğeri kademe tutar.

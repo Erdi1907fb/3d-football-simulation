@@ -1,3 +1,16 @@
+## [2026-12-31] Claude · V456 — 3B yüzler her zaman gelir, tutulan top elde kalır, golcü tek satır, savunma hattı düzgün
+
+- **İstek:** Bruno Fernandes gibi 3B kafası olan herkes o kafayla çıksın; Manchester United–Sunderland penaltısında kaleci topu tutuyor; sonuç ekranında golcü bir kez yazılsın, yanına dakikalar; isim yanındaki toplar kalksın; savunma, orta, şut, pas, top sürme geliştirilsin. Site V455'te.
+- **Kafalar (`player-heads.js`):** 6 MB'lık kafa listesi tek denemeyle isteniyordu; istek düşünce bütün maç fotoğraf yüzle çıkıyordu. Liste ve kafalar artık yeniden istenir, video yazılmadan eksik kalan son kez denenir. Elle doğrulanan 13 oyuncu (`KNOWN`; Fofana, Hughes, Kellyman, Bamba Dieng gibi) da kafasına bağlandı.
+- **Tutulan top (`match-summary.js` `nextOf`, `saveAt`, `penalty`):** kaynakta "tuttu" alanı yok. Kurtarıştan sonra aynı dakikada korner ya da ikinci şut yoksa ve top uzanılacak yerdeyse kaleci tutar; varsa çeler.
+- **Golcüler (`broadcast.js` `scorers`):** ilk yarı ve maç sonu ekranında oyuncu bir satır, dakikaları yan yana. V451 gol topları kullanıcı isteğiyle kaldırıldı.
+- **Savunma (`real-match.js`, `team-shape.js`):** aynı takım oyuncuları birbirinden uzak durur, son hat aynı hizada kalır, topu alacak oyuncunun dibinde arkadaşı beklemez. İki savunmacının üst üste gelmesi özetlerde %34'ten %17'ye, tahminlerde yaklaşık %11'den %7'ye indi.
+- **Orta (`match-summary.js` `air`):** kaynağın yalnız şutu bildiği yakın ataklarda üç ortanın ikisi havadan gelir ve voleyle vurulur.
+- **Maç sonu sesi (`video-core.js` `closingCue`, `afterRoar`; `app.js` `audioEventsFor`):** 11v11 tahmin ve özetlerde son düdükten sonra ev sahibi kazandıysa gol kaydının patlamadan sonraki sevinç kısmı (1,9–4,7 sn), kaybettiyse `varBoo` çalar; beraberlikte ve tarafsız sahada eskisi gibi sessiz. Video süresi değişmez, tek/çoklu maçta yok.
+- **Kimlik (`player-heads.js` `wanted`):** eksik kafalar yeniden istenirken oyuncunun ilk değil o anki kimliği kullanılır (oyuna giren, sıradaki penaltıcı).
+- **Değişmeyen:** skor, golcü, dakika, tahmin motoru, tek maç ve çoklu maç videoları.
+- **Test:** `tests/v456.cjs`.
+
 ## [2026-12-31] Claude · V455 — Villa–Liverpool özeti: top kalecinin içinden geçmiyor, kart sahnesi dikey ekrana sığıyor, savunma yığılmıyor
 
 - **İstek:** Sitedeki Aston Villa–Liverpool özetinde saçma ataklar, kalecinin içinden geçen top, kırmızı kartta dikey ekrana sığmayan hakem ve oyuncu; oynanış, fizik ve savunma da geliştirilsin. Site V454'te.
