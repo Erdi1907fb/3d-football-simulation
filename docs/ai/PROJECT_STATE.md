@@ -1,6 +1,6 @@
 ## V456 · Claude
 
-T-686 – T-690. The list of 3D heads and every head file are asked for again when a request drops, so nobody who has a head in the package falls back to a photo face; `KNOWN` joins thirteen checked players. A save with no corner or second shot after it stays in the keeper's gloves. The half-time and full-time panels name each scorer once with all minutes; the V451 goal balls are gone. Team-mates keep their distance and the back line stays level in summaries and forecasts. After the last whistle of an 11v11 film the home crowd cheers a win or boos a defeat; a draw stays quiet.
+T-686 – T-691. The list of 3D heads and every head file are asked for again when a request drops, so nobody who has a head in the package falls back to a photo face; `KNOWN` joins thirteen checked players. The relief of 335 heads is read the right way round, so their faces are no longer grey. A save with no corner or second shot after it stays in the keeper's gloves. The half-time and full-time panels name each scorer once with all minutes; the V451 goal balls are gone. Team-mates keep their distance and the back line stays level in summaries and forecasts. After the last whistle of an 11v11 film the home crowd cheers a win or boos a defeat; a draw stays quiet.
 
 ## V455 · Claude
 

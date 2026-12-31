@@ -1,3 +1,4 @@
+- T-691 · done · Claude · V456 335 hazır kafanın gri/koyu çıkması düzeltildi (kabartma yönü).
 - T-690 · done · Claude · V456 11v11 maç sonu: ev sahibi kazanırsa sevinç, kaybederse yuh, beraberlikte sessiz.
 - T-689 · done · Claude · V456 11v11 savunma hattı, arkadaş mesafesi, havadan orta ve vole.
 - T-688 · done · Claude · V456 11v11 sonuç ekranı: golcü tek satır, dakikalar yan yana; gol topları kalktı.

@@ -10,6 +10,11 @@ const M=need('match'),C=need('catalog'),Real=need('real-match'),Sum=need('match-
  // namesakes stay apart
  A.equal(id({id:'403234',name:'Vitinha',dateOfBirth:'2000-03-15'},'3263'),null);A.equal(id({id:'x1',name:'Malick Fofana',dateOfBirth:'2001-01-01'},'1'),null);A.equal(id({id:'x2',name:'Ahmadou Bamba Dieng'},'1'),null);
  const S=R('assets/player-heads.js');A.match(S,/k\?'reload'/,'the list is asked for again');A.match(S,/cache\.delete\(entry\.path\)/,'a lost head is asked for again');}
+// ---- The relief of a head points outwards, whatever its picture holds: faces are lit from the front
+{const T=need('vendor/three.min'),Fit=need('head-fit'),shader=()=>({uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>\n#include <normal_fragment_maps>'}),z=/mapN\.z = sqrt\( max\( 0\.0, 1\.0 - dot/;
+ const m=new T.MeshStandardMaterial({normalMap:new T.Texture()}),a=shader(),b=shader();Fit.readRelief(T,m);m.onBeforeCompile(a);A.match(a.fragmentShader,z);A.match(m.customProgramCacheKey(),/relief/);
+ const skin=Fit.skinMaterial(T,m,new T.Color());skin.onBeforeCompile(b);A.match(b.fragmentShader,z);A.match(b.fragmentShader,/neckBaseNormal/);A.doesNotMatch(b.fragmentShader,/#include <normal_fragment_maps>/);
+ const plain=new T.MeshStandardMaterial(),was=plain.onBeforeCompile;Fit.readRelief(T,plain);A.equal(plain.onBeforeCompile,was);A.match(R('assets/player-heads.js'),/Fit\.readRelief\(T,out\)/);}
 // ---- Scorers
 {const B=R('assets/broadcast.js'),src=B.match(/const sameMan=[\s\S]*?return out;\}/)[0],scorers=new Function(src+';return scorers;')();
  const g=(team,minute,playerId,playerName,ownGoal)=>({type:'goal',team,minute,playerId,playerName,ownGoal}),r=scorers([g(1,37,1,'Moisés Caicedo'),g(0,40,5,'A'),g(1,50,1,'Moisés Caicedo'),g(1,78,2,'Morgan Rogers'),g(1,80,1,'Moisés Caicedo',true),{type:'card',team:1,playerId:1}],1);

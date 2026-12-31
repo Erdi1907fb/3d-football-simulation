@@ -7,6 +7,7 @@
 - **Savunma (`real-match.js`, `team-shape.js`):** aynı takım oyuncuları birbirinden uzak durur, son hat aynı hizada kalır, topu alacak oyuncunun dibinde arkadaşı beklemez. İki savunmacının üst üste gelmesi özetlerde %34'ten %17'ye, tahminlerde yaklaşık %11'den %7'ye indi.
 - **Orta (`match-summary.js` `air`):** kaynağın yalnız şutu bildiği yakın ataklarda üç ortanın ikisi havadan gelir ve voleyle vurulur.
 - **Maç sonu sesi (`video-core.js` `closingCue`, `afterRoar`; `app.js` `audioEventsFor`):** 11v11 tahmin ve özetlerde son düdükten sonra ev sahibi kazandıysa gol kaydının patlamadan sonraki sevinç kısmı (1,9–4,7 sn), kaybettiyse `varBoo` çalar; beraberlikte ve tarafsız sahada eskisi gibi sessiz. Video süresi değişmez, tek/çoklu maçta yok.
+- **Gri yüzler (`head-fit.js` `relief`, `readRelief`):** 335 hazır kafanın (Bruno Fernandes, Icardi, Osimhen, Salah…) kabartma resminde üçüncü yön yok; olduğu gibi okununca yüz arkadan ışık alıyor, gri ve koyu çıkıyordu. Üçüncü yön artık diğer ikisinden hesaplanır.
 - **Kimlik (`player-heads.js` `wanted`):** eksik kafalar yeniden istenirken oyuncunun ilk değil o anki kimliği kullanılır (oyuna giren, sıradaki penaltıcı).
 - **Değişmeyen:** skor, golcü, dakika, tahmin motoru, tek maç ve çoklu maç videoları.
 - **Test:** `tests/v456.cjs`.
