@@ -1,3 +1,7 @@
+## V455 · Claude
+
+T-682 – T-685. A scored shot passes beside the keeper, who dives for it; one man presses the carrier while the next covers; the referee keeps off the ball and out of celebrating players; a booking is a scene of its own that fits portrait and landscape screens. Drawing and movement only: scores, scorers, minutes and film lengths are those of V454.
+
 ## V454 · Claude
 
 T-678 – T-681. 11v11 defenders contest carries and passes with legs, shoulders and slides (`Next90HumanPace.tries`, shared by summaries, forecasts and the build-up); bodies keep their distance; beaten keepers go in time; the open mouth and the eyes of multi-piece scanned heads sit where they belong; waiting team-mates join the celebration. Drawing only: scores, scorers and minutes are those of V453.

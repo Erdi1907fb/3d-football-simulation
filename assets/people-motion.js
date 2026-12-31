@@ -77,7 +77,7 @@ function wear(a,p,state){const m=p.manner;delete a.root.userData.manner;if(!m||!
  if(m.stand&&moving<.999)stand(a,m.stand,t,w*(1-moving),o);
  if(u!=null&&moving>.001){if(m.walk&&running<.999)upper(a,m.walk,u,w*moving*(1-running),{...o,trunk:m.walk==='walkBent'?.45:.8});if(m.run&&running>.001)upper(a,m.run,u,w*running,{...o,trunk:.35});}
  if(m.kneel>0)kneel(a,w*m.kneel*(1-moving),noise((m.at||0)*3.7+1.3));
- if(m.hands&&moving<.999)(HANDS[m.hands]||(()=>{}))(a,w*(1-moving),t);if(m.jump&&moving<.5)hop(a,jumping(m.since||0,m.jump)*w*(1-moving*2));
+ if(m.hands&&moving<.999)(HANDS[m.hands]||(()=>{}))(a,w*(m.grip??1)*(1-moving),t);if(m.jump&&moving<.5)hop(a,jumping(m.since||0,m.jump)*w*(1-moving*2));
  a.root.userData.manner={stand:m.stand,walk:m.walk,run:m.run,weight:w,moving};return true;}
 /* ------------------------------------------------------------------ arms around each other */
 /* p.hug=[{arm:0|1,who:actor index,at:[x,y,z] in the mate's trunk,w}]; needs the finished poses of everybody */

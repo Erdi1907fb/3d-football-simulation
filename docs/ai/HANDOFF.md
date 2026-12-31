@@ -1,3 +1,13 @@
+## [2026-12-31] Claude · V455 — Villa–Liverpool özeti: top kalecinin içinden geçmiyor, kart sahnesi dikey ekrana sığıyor, savunma yığılmıyor
+
+- **İstek:** Sitedeki Aston Villa–Liverpool özetinde saçma ataklar, kalecinin içinden geçen top, kırmızı kartta dikey ekrana sığmayan hakem ve oyuncu; oynanış, fizik ve savunma da geliştirilsin. Site V454'te.
+- **Kaleci (`real-match.js` `beatable`, `goal`; `player-acts.js` `chooseSave`):** topun kaleciyi gerçekten geçtiği nokta yol üzerinde aranır; çapraz ve yakın şutlarda da yer bırakılır, kaleci topun yanından uçar. Yenilen kaleci artık ayakta tutuş pozunda kalmaz. Golde topun kaleciye 0,7 m'den yakın geçtiği anlar: V453'te 207 golün 80'i, şimdi denenen 69 golün 5'i. Kaldığı yer: kendi kalesine gol, seken top, çok yakın şut.
+- **Savunma (`real-match.js` öncü avcı):** bir kişi basar, geçilince sıradaki çıkar; ikinci adam 3,3 m'de kademe tutar, arkadaşlar ve diğer savunmacılar topu sürene yol açar.
+- **Hakem:** özette topun yolundan çekilir (`refTrack`); tahminde gol sevincinde oyuncuların içinden geçtiği yerlerde bir kez yana çekilir (`match.js` `refYield`).
+- **Kart (`scene.js` `cardCut`, `match.js`, `people-motion.js` `grip`):** kamera hakem–oyuncu doğrusuna dik durur, uzaklık ekran şekline göre; `portraitCut` ile topa dönmez. Kart kameraya bakar, kırmızı kart gören elini başına götürür, diğerleri kadrajdan çekilir. Tahminde faul tekrarı kartın üstüne biniyordu: kartlı faulde tekrar yok, kart 1,9 saniyede (sahne) çıkar. Sahne ve video süresi aynı. Kartsız serbest vuruşta hakem kart göstermez.
+- **Değişmeyen:** skor, golcü, dakika, video süresi, tahmin motoru, tek maç ve çoklu maç videoları.
+- **Test:** `tests/v455.cjs`.
+
 ## [2026-12-30] Claude · V454 — 11v11 maçlar izlendi: savunma topa müdahale ediyor, omuz omuza, iç içe geçme yok, bozuk ağız ve gözler, bekleyen arkadaşlar
 
 - **İstek:** Sitedeki maçlar (Benfica–Sporting, Everton–City, Porto–Nacional ve tahminler) izlenip topu boş geçen, ıskalayan savunma, garip görünüm ve omuz omuza eksikleri bulunsun ve geliştirilsin. Site V453'te.

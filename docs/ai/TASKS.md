@@ -1,3 +1,7 @@
+- T-685 · done · Claude · V455 11v11 hakem: topun yolundan ve sevinen oyunculardan uzak durur.
+- T-684 · done · Claude · V455 11v11 kart sahnesi (özet ve tahmin): hakem, kart ve oyuncu her ekranda tam görünür.
+- T-683 · done · Claude · V455 11v11 savunma: bir kişi basar, diğeri kademe tutar.
+- T-682 · done · Claude · V455 11v11 gol: top kalecinin içinden geçmez, kaleci uçar.
 - T-681 · done · Claude · V454 11v11 sevinçte bekleyen arkadaşlar, sert kol hareketleri.
 - T-680 · done · Claude · V454 hazır kafalarda yanlış yerde ağız ve gözler.
 - T-679 · done · Claude · V454 11v11 kaleci zamanlaması ve oyuncular arası mesafe.

@@ -166,6 +166,8 @@ function chooseFall(x){if(x.plan)return x.plan;const v=x.run*(x.rate||1.5)*.72,k
 function chooseSave(x,a){if(x.plan)return x.plan;const h=x.start.heading,dx=x.ball.x-x.start.x,dz=x.ball.z-x.start.z,side=dx*Math.cos(h)-dz*Math.sin(h),front=dx*Math.sin(h)+dz*Math.cos(h),far=Math.abs(side),y=x.ball.y;let key;
  if(front>1.5&&y<.7&&far<1)key='rush';
  else if(!x.hold&&!x.beaten&&y>1.30&&far<.72&&noise(x.seed+7)<.75)key='punch';
+ /* V455 a goal: he never stands there with closed hands while the ball goes through him; he goes down late, on the side of the ball */
+ else if(x.beaten&&far<.62)key=y<.5?'low':y<1.15?'mid':y<1.75?'upper':'top';
  else if(far<.52)key=y>1.95?(x.hold?'high':'tip'):y>1.5?'high':y>.95?'trunk':y>.42?'knee':'kneel';
  else if(x.hold)key=y<.48?'lowHold':y<1.35||far>1.05?'midHold':'high';
  else key=y<.45?'low':y<1.05?'mid':y<1.75?'upper':'top';
@@ -225,7 +227,7 @@ const RATE=1.5;
 function content(state,at){const q=state.chance?.quickRelease;if(!q||state.replay)return at;return at<=q.from?at:at>=q.to?at-(q.to-q.from):q.from;}
 /* V442: the goalkeeper who was beaten stays on the grass while the others celebrate and gets up slowly; he used to stand up within one picture */
 const beatenKeeper=(p,state)=>!!p.keeper&&p.team!==state.celebration.team&&Number.isFinite(state.celebration.clock)&&Number.isFinite(state.celebration.from);
-const usable=(p,state,sample)=>!!sample&&!state.actsOff&&!p.fvMove&&!!Clips.raw('shot/walk/010_short')&&!state.pregame&&!state.endSequence&&!state.kickoff&&(!state.celebration||beatenKeeper(p,state))&&!state.substitution&&!p.celebrate&&!p.photoPose&&!p.dismissed&&Number.isFinite(state.physicsTime);
+const usable=(p,state,sample)=>!!sample&&!state.actsOff&&!p.noAct&&!p.fvMove&&!!Clips.raw('shot/walk/010_short')&&!state.pregame&&!state.endSequence&&!state.kickoff&&(!state.celebration||beatenKeeper(p,state))&&!state.substitution&&!p.celebrate&&!p.photoPose&&!p.dismissed&&Number.isFinite(state.physicsTime);
 const TAIL={kick:.86,save:3.4,head:1.7,tackle:2.4,foul:2.6,fall:30};
 /* the acts of a player at this instant, earliest first: the next one grows out of the pose of the one before */
 function active(p,state,sample){if(!usable(p,state,sample))return null;const b=book(sample),rate=state.clockRate||RATE,index=state.index??0,list=[],joy=state.celebration;
