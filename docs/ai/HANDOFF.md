@@ -1,3 +1,13 @@
+## [2027-01-01] Codex · V458 — Maç gecesi konseptleri ve 11'e 11 oyun hareketi
+
+- T-698, agent/codex/v458-match-motion. V457 (fdb7cbfd) üzerine. Canlı site başlangıç kontrolü V457, filesMatch true. Kurulum kullanıcıda.
+- tahmin.html ve bitmis-maclar.php tek panel kullanıyor. Yok varsayılan. Christmas ardından Stadium, Derby, Prestige (6B) geliyor. Tek maçta forma sırası, çoklu panoda turnuva renkleri geçerli. Atlasın yalnız süs şeritleri var. Yeni WebP için hem üretici hem PHP kurucu izin listesi güncellendi.
+- Hareket akışı assets/player-motion.js ile assets/match.js ve assets/real-match.js arasında ortak. Ayak ve gövde için player-acts.js ile athlete-motion.js. Tahmin ve yayın kaydı şeması değişmedi.
+- V457 ile karşılaştırma (expanded-v2, resmî, Galatasaray–Fenerbahçe 4410 ve ilk iki match-summary.json kaydı): 31+13+16 seçili maç olayında tür, taraf, dakika, oyuncu ve aktör aynı. İlk iki filmde zaman farkı yok, üçüncüde en çok 0,00728 sn. Fiziksel kamera ve cihaz ölçümü yapılmadı.
+- Chromium, yerel PHP, 390x844. Her iki sayfada beş seçenek, başlangıçta Yok. Üç yeni konsept × tahmin/sonuç × tek/çoklu/karma için 1080x1920 çizim ve geri sarma kare eşitliği. Tam cihaz MP4 testi yapılmadı.
+- Kurulum testleri update-generator, hostinger-update, browser-hostinger-update geçti. V457 tabanından 31 giriş. Özel anahtar Git dışında.
+- V435, V439, V441–443, V446–458 CJS, browser-v458, contact-motion, football-action-contact, variation ve intent geçti. V455 özetlerde kalecinin içinden geçen gol 0/16. Genel run-all tamamlanmadı. İlk çalışmadaki mbstring eksikliği nedeniyle forecast-review.php ayrı olarak mbstring etkin PHP ile tekrar çalıştırıldı ve geçti. Tüm sporlar için kararlılık iddiası yok.
+
 ## [2026-12-31] Claude · V457 — Her takım kendi formasıyla, armalar her zeminde görünür, vücut ve yüz düzeltmeleri
 
 - **İstek:** Ipswich–Chelsea özetinde Chelsea forması/arması garip duruyor; bütün takımların forma ve armalarını, lig logolarını, yüzleri doğrula; göğüsler şişik durmasın; oynanışta kalan hataları düzelt. Site V456'da.

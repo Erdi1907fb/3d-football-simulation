@@ -418,7 +418,8 @@
     /* Backdrop: the competition's colours, a soft top glow and sweeping light ribbons (bottom-left and top-right). */
     /* Optional concept (Christmas and so on): it fills the empty edges only and draws behind every panel. */
     const look = spec.concept && Concepts ? Concepts.create(spec.concept, {
-      theme: { bg: mixed ? ['#122d35', '#070d13'] : th.bg, accent: mixed ? graphTheme.accent : th.accent }, sceneTop: single ? 1580 : finished ? 1700 : 1748,
+      lang, artwork: spec.prestige, colours: spec.kits?.map(k=>k[0]) || spec.teamColors || themeColors,
+      trim: spec.kits?.map(k=>k[1]) || ['#ffffff','#ffffff'], theme: { bg: mixed ? ['#122d35', '#070d13'] : th.bg, accent: mixed ? graphTheme.accent : th.accent }, sceneTop: single ? 1580 : finished ? 1700 : 1748,
       ball: (c, x, y, r) => ball(c, x, y, r, 'rgba(0,0,0,0)', .1) }) : null;
     // Board effects (assets/board-fx.js) for more than one match. `live` is empty on covers.
     const rowPlan = rowH => {
@@ -475,7 +476,9 @@
     function background(ctx, t, cover, party, tint) {
       wall(ctx, t); tint?.(); if (!look) return;
       const since = single && pressureView ? (party >= 0 ? party : Infinity) : Math.min(...preds.map(p => lastGoal(p, t)));
-      look.behind(ctx, t, { cards: lookCards(cover), cheer: clamp(1 - since / 1.6, 0, 1) });
+      const [scale,,topInset]=placing(cover);
+      const footerY=single?1518:finished?0:topInset+1756*scale;
+      look.behind(ctx, t, { cards: lookCards(cover), footerY, cheer: clamp(1 - since / 1.6, 0, 1) });
     }
     function wall(ctx, t) {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixed ? '#122d35' : th.bg[0]); g.addColorStop(1, mixed ? '#070d13' : th.bg[1]);
@@ -1586,12 +1589,13 @@
       if(cover)profileInset(c,cover);
       c.save();c.scale(1.5,1.5);c.translate(0,24);
       if(clash>=CLASH.hit){const a=clash-CLASH.hit,q=8*Math.exp(-a*9);c.translate(q*Math.sin(a*70),q*.7*Math.cos(a*58))}
+      const ambience=spec.concept==='prestige'?'#b18b54':th.accent;
       const glow=c.createRadialGradient(312,202,8,312,202,470);
-      glow.addColorStop(0,hexA(th.accent,.22));glow.addColorStop(1,hexA(th.accent,0));
+      glow.addColorStop(0,hexA(ambience,spec.concept==='prestige'?.08:.22));glow.addColorStop(1,hexA(ambience,0));
       box(0,0,720,690,glow);
       for(let i=0;i<4;i++){
         c.beginPath();c.moveTo(-10,290+i*30);c.quadraticCurveTo(320,70+i*29,730,260+i*30);
-        c.lineWidth=4;c.strokeStyle=hexA(th.accent,.09);c.stroke();
+        c.lineWidth=4;c.strokeStyle=hexA(ambience,.09);c.stroke();
       }
       box(34,182,604,282,'rgba(5,12,26,.82)',16);
       if(look)look.edge(c,{x:34,y:182,w:604,r:16},{progress:played(t),since:party>=0?party:Infinity,seed:21,max:7,drip:5,puff:.25});

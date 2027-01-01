@@ -1,3 +1,4 @@
+- T-698 · done · Codex · V458 üç konsept ve 11v11 tahmin/özet hareketi. files: assets/predict-*, assets/predict/prestige.webp, assets/{athlete-motion,player-motion,player-acts,match,real-match,penalty-link}.js, HTML, mac-ozeti.php, tests, tools, release, docs
 - T-697 · done · Claude · V457 dikey 11v11 özet kamerası oyuna daha yakın.
 - T-696 · done · Claude · V457 11v11 vücut: düz göğüs, ince bel, düz sırt, kapalı yaka.
 - T-695 · done · Claude · V457 yumuşak sakal, mat saç, lekeli altı yüz.

@@ -153,6 +153,48 @@ function apply(a,p,s){delete a.root.userData.athleteMotion;if(!p.stroll&&(a.offi
  const snap=M.begin(a,'athleticLocomotion');a.waist.position.y=Next90BP.waist(mix(.868,.818,run))+Math.cos(cycle*2)*mix(.008,.018,run);a.waist.position.x=Math.sin(cycle)*mix(.014,.024,run);a.waist.rotation.y=Math.sin(cycle)*mix(.055,.10,run)*forward;a.waist.rotation.z=-Math.sin(cycle)*.025+a.body.rotation.z*.16;a.body.rotation.x=mix(.025,.15,run)*Math.max(0,forward)+Math.max(0,-forward)*.045;a.waist.position.y-=Math.abs(lateral)*.025;a.head.rotation.x=-.025*run;a.head.rotation.z=-a.waist.rotation.z*.45;
  const feet=[];for(let k=0;k<2;k++){const f=footCycle(phase+k*.5,speed),leg=a.legs[k],side=k?1:-1,x=leg.hip.position.x+f.forward*lateral*.7,z=f.forward*forward,y=.080+f.height-a.waist.position.y;M.solveLeg(a,k,new T.Vector3(x,y,z),1);leg.boot.quaternion.copy(leg.knee.quaternion).premultiply(leg.hip.quaternion).invert();leg.boot.rotation.x+=f.roll*(f.stance?.25:.6);const arm=a.arms[k];arm.shoulder.rotation.set(-Math.sin(cycle+k*Math.PI)*mix(.25,.62,run),0,side*(.10+Math.abs(lateral)*.12));arm.elbow.rotation.x=-mix(.45,1.15,run)-Math.max(0,Math.cos(cycle+k*Math.PI))*.14;feet.push({stance:f.stance,height:f.height});}
  M.blend(snap,weight*soft);a.root.userData.athleteMotion={build:105,mode:Math.abs(lateral)>.55?'shuffle':forward<-.25?'backpedal':run>.6?'run':'jog',feet};}
+// Only a playing XI. Layer torso and balance cues before contact IK, without
+// changing the planted feet, the collision solution, the clock or the replay.
+function matchBalance(a,p,s,speed){
+ if(s.players?.length!==22||!s.chance||p.keeper||p.headingBall||p.dive||p.dismissed||p.heel||p.handThrow!=null||s.review||s.kickoff||s.celebration||s.substitution||s.cardCut)return;
+ const lean=(forward,side,open)=>{
+  a.body.rotation.x+=forward;a.body.rotation.z+=side;
+  a.head.rotation.z-=side*.65;
+  a.arms[0].shoulder.rotation.z-=open;a.arms[1].shoulder.rotation.z+=open;
+ };
+ if(p.kicking){
+  const q=clamp(p.kickPhase||0),side=p.kickFoot==='left'?-1:1;
+  const wind=Math.sin(Math.PI*clamp(q/.423)),through=Math.sin(Math.PI*clamp((q-.423)/.577));
+  const strike=p.strikeStyle==='drive'||Math.abs((s.physicsTime||0)-3.8)<.31;
+  const power=strike?1:.46;
+  lean((.14*through-.05*wind)*power,.08*side*power*(wind-through),.20*power*(wind+through));
+  a.waist.rotation.y+=side*(.13*through-.10*wind)*power;return;
+ }
+ if(p.receiving){const w=M.receiveWeight(p,s);lean(.06*w,0,.085*w);return;}
+ if(p.tackle&&p.reachPoint&&Number.isFinite(p.tackleAge)){
+  const dx=p.reachPoint.x-p.x,dz=p.reachPoint.z-p.z,side=Math.tanh(3*(dx*Math.cos(p.heading)-dz*Math.sin(p.heading)));
+  const load=p.tackle,back=smooth((p.tackleAge-.06)/.24);
+  lean(load*(.15-.12*back),side*load*(.11-.20*back),.21*load);return;
+ }
+ const runner=s.players[s.owner];if(!runner||runner.keeper||!s.ball||s.ball.y>.55||p.tackle||p.stumble||p.jolt)return;
+ const close=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const active=1-smooth((close(runner,s.ball)-1.6)/.65);
+ if(p.id===runner.id){
+  let side=0,stress=0;
+  for(const d of s.players)if(d.team!==p.team&&!d.dismissed){
+   const w=1-smooth((close(d,p)-.75)/2.5);
+   side+=w*Math.tanh(((d.x-p.x)*Math.cos(p.heading)-(d.z-p.z)*Math.sin(p.heading))*1.5);stress=Math.max(stress,w);
+  }
+  const w=active*stress;
+  lean(.07*w+.035*active*smooth((speed-3)/3),.115*active*Math.tanh(side),.18*w);
+  a.waist.rotation.y-=.14*active*Math.tanh(side);
+ }else if(p.team!==runner.team){
+  const d=close(p,s.ball),face=((s.ball.x-p.x)*Math.sin(p.heading)+(s.ball.z-p.z)*Math.cos(p.heading))/(d||1);
+  const w=active*(1-smooth((d-1.3)/2.1))*smooth((face+.1)/.8)*(1-smooth((speed-4)/2));
+  lean(.12*w,0,.2*w);
+  a.waist.position.y-=Next90BP.drop(.027*w);
+ }
+}
 function action(a,p,s){if(a.official||s.pregame||s.endSequence||p.celebrate||p.fall||p.photoPose)return;
  delete a.root.userData.arenaSkill;delete a.root.userData.arenaDefence;delete a.root.userData.dribbleContact;
  const speed=Math.hypot(p.vx||0,p.vz||0)||p.speed||0,heading=p.heading||0,sideways=speed>.2?movement(p,s).lateral:0;
@@ -165,6 +207,7 @@ function action(a,p,s){if(a.official||s.pregame||s.endSequence||p.celebrate||p.f
  if(p.arenaJockey&&!p.kicking&&!p.keeper){{const C=globalThis.SekmeFootballClips,c=C?.mocapClip?.('mDefend1');if(c)C.mocapPose(a,'mDefend1',(((s.presentationTime??s.time??0)+a.index*.37)%c.duration),.5,{upperOnly:true,preserveRoot:true});/* V264 captured defending arms/head */}a.waist.position.y-=Next90BP.drop(.045);a.legs.forEach(l=>l.knee.rotation.x+=.12);a.arms.forEach((arm,i)=>arm.shoulder.rotation.z+=(i?1:-1)*.12);a.root.userData.arenaDefence='jockey-and-interpose';}
  if(p.receiving){const w=M.receiveWeight(p,s),foot=p.kickFoot==='left'?1:0;a.waist.rotation.y+=(foot?1:-1)*.10*w;a.body.rotation.x+=.045*w;a.arms[1-foot].shoulder.rotation.z+=(foot?-1:1)*.15*w;}
 
+ matchBalance(a,p,s,speed);
  // Upper body follows the ball independently of defensive shuffle/backpedal.
  if(!p.keeper&&!p.kicking&&!p.headingBall&&!p.dive&&!p.receiving&&s.ball){const view=Math.atan2(s.ball.x-p.x,s.ball.z-p.z)-heading,look=Math.atan2(Math.sin(view),Math.cos(view)),watch=clamp((5-speed)/4,0,1);a.waist.rotation.y+=clamp(look,-.65,.65)*watch*.16;a.head.rotation.y=clamp(look-a.waist.rotation.y,-.72,.72)*.72;if(TRANS&&speed>1){/* V288: runners look into a turn before the body follows (captured head lead) */const lead=transition(p,speed).headLead*(1-watch*.5);a.head.rotation.y=clamp(a.head.rotation.y+lead,-.95,.95);}if(!Number.isFinite(p.turnRate)&&!p.trend)a.body.rotation.z+=clamp(p.bodyLean||0,-.16,.16)*.45;/* V292: the engine's per-tick lean flips sign in one frame (+-.18); when the windowed turn rate exists the locomotion bank already leans into the curve */}
  // Cushion the receiving foot only within reachable ground contact. This is

@@ -1,3 +1,13 @@
+## V458 · Codex · 2027-01-01
+
+Keep source touches and solved contacts as boundaries. Interpolate only between them. Read closing speed along the opponent vector and favour the far foot. Presentation offsets belong on the joints, never on the recorded score or the event clock. Check V435, V439, V450 and V458 for future changes. Physical constants are gameplay tuning, not measured player tracking data.
+
+Reference material for the design
+- England Football Learning, https://learn.englandfootball.com/articles-and-resources/coaching/resources/2022/Top-tips-for-dribbling-in-football
+- https://learn.englandfootball.com/sessions/resources/2026/Marking-and-intercepting-sessions-dynamic-defending
+- https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/forces-on-a-soccer-ball/
+- User-selected demonstration DhnTlmVinUm. No footage, code or sound imported.
+
 ## V457 · Claude
 
 - Missing kits are drawn from colours and patterns; no further kit files are downloaded (the source site's terms forbid bulk use). Drawn shirts carry the crest and no sponsor.

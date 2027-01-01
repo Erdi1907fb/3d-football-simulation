@@ -9,10 +9,17 @@ const words=l=>l.filter(x=>x[0]==='fillText'||x[0]==='strokeText');
 const row=(i,league)=>({match:{id:'z'+i,home:'A'+i,away:'B'+i,league:{id:league,name:league}},score:[1,1],
  story:{goals:[{min:20,added:0,side:0,kind:'open',scorer:'X'},{min:70,added:0,side:1,kind:'open',scorer:'Y'}],shots:[],events:[],reviews:[],points:Array.from({length:90},(_,m)=>[m+1,.2]),finalStats:[{},{}],lineups:[],endMinute:90,added:[1,4]}});
 const make=(layout,n,o)=>V.createShow({lang:'tr',finished:true,layout,singleView:'pressure',preds:Array.from({length:n},(_,i)=>row(i,layout==='mixed'&&i%2?'en.1':'tr.1')),...o});
-A.deepEqual(C.list.map(c=>c.id),['christmas']);for(const c of C.list){A(c.icon&&c.name.length===2&&c.note.length===2)}
+A.deepEqual(C.list.map(c=>c.id),['christmas','stadium','derby','prestige']);for(const c of C.list){A(c.icon&&c.name.length===2&&c.note.length===2)}
 for(const id of ['','yok','toString','__proto__'])A.equal(C.create(id,{}),null);
 for(const [layout,n,o] of [['single',1],['single',1,{singleView:'classic'}],['multi',1],['multi',3],['multi',7],['multi',10],['mixed',4],['multi',5,{safeFraming:true}]]){
  const plain=make(layout,n,o),none=make(layout,n,{...o,concept:''}),odd=make(layout,n,{...o,concept:'bilinmeyen'}),xmas=make(layout,n,{...o,concept:'christmas'});
+ for(const concept of ['stadium','derby','prestige']){
+  const show=make(layout,n,{...o,concept,prestige:{naturalWidth:941}});
+  A.equal(show.duration,plain.duration);A.deepEqual(show.cues,plain.cues);
+  const t=show.duration*.61,ref=calls(plain,t),first=calls(show,t);
+  A.deepEqual(words(first).filter(x=>x[1][0]!=='DERBİ GÜNÜ'),words(ref));
+  A.notDeepEqual(first,ref);calls(show,0);A.deepEqual(calls(show,t),first);
+ }
  A.equal(plain.duration,xmas.duration);A.deepEqual(plain.cues,xmas.cues);
  for(let t=0;t<=plain.duration;t+=plain.duration/23){
   const base=calls(plain,t);A.deepEqual(calls(none,t),base);A.deepEqual(calls(odd,t),base);

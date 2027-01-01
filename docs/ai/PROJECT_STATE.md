@@ -1,3 +1,7 @@
+## V458 · Codex · 2027-01-01
+
+T-698. The 90-minute score and finished studios share five optional looks. Default remains plain. Stadium and Derby use cached scenery, the chosen kits in single view and board colours for a group. Prestige uses assets/predict/prestige.webp, a two-strip decoration atlas listed in the updater. The two 11v11 films share pressure-aware rolling touches, grounded pass progress and balance poses. The replay ledger, target scores and training data formats are unchanged.
+
 ## V457 · Claude
 
 T-692 – T-697. Clubs without a textured kit wear a shirt drawn in this season's real colours and pattern with their own crest (`club-kits.js`, `kit-draw.js`); short club names from match reports resolve to the right club. Crests that match the board behind them get a thin light rim. The 11v11 body has a flat chest, a slim waist and a closed collar. Short beards are laid softly over the skin, dark hair is matte and six torn faces are repaired. In phone format the summary camera stays closer to the play.

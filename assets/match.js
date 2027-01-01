@@ -550,10 +550,16 @@ function chestOf(c,plan,frames){if(c.chests)return c.chests;const out=c.chests=n
  plan.forEach((p,i)=>{const next=plan[i+1];if(!(p[4]>2.2)||p[3]-p[2]<1.05||!next||next[0]!==p[1]||next[2]-p[3]<.62||p[1]%11===0||c.interception&&c.interception.at<=p[3]+.7)return;const a=agentsAt(frames,p[2])[id(p[0])],b=agentsAt(frames,p[3])[id(p[1])],s=Math.sin((c.minute||0)*3.1+i*7.7+p[1])*43758.5453;if(distance(a,b)>18&&s-Math.floor(s)<.55)out.set(i,b.id);});return out;}
 const chestPoint=p=>({x:p.x+Math.sin(p.heading)*.27,y:1.32,z:p.z+Math.cos(p.heading)*.27});
 function hopFlight(a,b,u,T,curve){u=clamp(u);const g=9.81,L=.80,ease=.60,share=L/(L+(1-L)*ease),tl=T*L,rest=T-tl,R=.11,t=u*T,e=t-tl,v1=(R-a.y)/tl+g*tl/2,v2=(b.y-R)/rest+g*rest/2,s=u<L?share*(1.10*(u/L)-.10*(u/L)**2):share+(1-share)*((u-L)/(1-L));return{x:a.x+(b.x-a.x)*s,z:a.z+(b.z-a.z)*s+curve*Math.sin(Math.PI*u),y:Math.max(R,e<0?a.y+v1*t-g*t*t/2:R+v2*e-g*e*e/2)};}
+function playedPass(a,b,u,T,arc,curve){
+ const p=Physics.pass(a,b,u,T,arc,curve);
+ if(arc>.22||curve||T<=0||a.y>.25||b.y>.25||u<=0||u>=1)return p;
+ const q=PlayerMotion.passProgress(u,T,distance(a,b));
+ return {x:lerp(a.x,b.x,q),z:lerp(a.z,b.z,q),y:p.y};
+}
 function ballAt(c,frames,t){
  if(c.boundaryBall&&t>=c.boundaryBall.start)return{ball:Physics.at(c.boundaryBall.frames,t-c.boundaryBall.start),owner:null,kick:null};
  if(c.resolution&&t>resolutionStart(c))return resolutionBall(c,t-resolutionStart(c));if(c.interception&&t>=c.interception.at){const p=agentsAt(frames,Math.min(t,BASE))[c.interception.actor];return{ball:mix(c.interception.ball,foot(p,t),smooth((t-c.interception.at)/.25)),owner:t>=c.interception.at+.25?p.id:null,kick:null};}
- const passFlight=(a,b,u,arc=0,curve=0,duration=1)=>/* V450 a long ball that is taken on the ground comes down earlier and skips on */c.physicalPlay&&arc>2.2&&b.y<.36&&duration>1.05&&Math.hypot(b.x-a.x,b.z-a.z)>18?hopFlight(a,b,u,duration,curve):c.physicalPlay?Physics.pass(a,b,u,duration,arc,curve):flight(a,b,u,arc,curve);
+ const passFlight=(a,b,u,arc=0,curve=0,duration=1)=>/* V450 a long ball that is taken on the ground comes down earlier and skips on */c.physicalPlay&&arc>2.2&&b.y<.36&&duration>1.05&&Math.hypot(b.x-a.x,b.z-a.z)>18?hopFlight(a,b,u,duration,curve):c.physicalPlay?playedPass(a,b,u,duration,arc,curve):flight(a,b,u,arc,curve);
  if(c.physicalShot&&t>=SHOT){const ball=Physics.at(c.physicalShot.frames,t-SHOT);if(c.retain&&t>IMPACT){const p=agentsAt(frames,Math.min(t,BASE))[(1-c.team)*11];return{ball:mix(ball,point(p.x-.42,p.z,1.08),smooth((t-IMPACT)/.4)),owner:t>IMPACT+.4?p.id:null,kick:null};}return{ball,owner:null,kick:{id:strikerId(c),at:SHOT}};}
 
  const outcome=c.followUpGoal?c.initialResult:c.result;const cache=new Map(),frame=time=>{if(!cache.has(time))cache.set(time,agentsAt(frames,time));return cache.get(time)},actors=frame(Math.min(t,BASE)),idx=c.team*11,at=(i,time)=>frame(time)[idx+Players.index(c,i)],isCross=['cross','corner','overlapCross','earlyCross'].includes(c.pattern),dead=['freeKick','penalty'].includes(c.pattern);
@@ -591,12 +597,12 @@ function ballAt(c,frames,t){
  // and after a reception, including the published replay's first frame.
  if(owner!=null&&!dead&&c.physicalPlay&&t<SHOT&&c.pattern!=='corner'&&!actors[owner].keeper){
   const carrier=actors[owner],motion=groundMotion(frames,t,owner);
-  let since=t+(c.carriedIn===owner?1:0),until=(kick?.at??SHOT)-t,nearest=4;
+  let since=t+(c.carriedIn===owner?1:0),until=(kick?.at??SHOT)-t;
   if(plan)for(const pass of plan){if(pass[3]<=t)since=Math.min(since,t-pass[3]);}
   else if(t>=1.5)since=t-(c.pattern==='switch'?2.1:1.5);
-  for(const q of actors)if(q.team!==carrier.team&&!c.dismissed?.includes(q.id))nearest=Math.min(nearest,distance(carrier,q));
+  const duel=PlayerMotion.contest(carrier,c.dismissed?.length?actors.filter(q=>!c.dismissed.includes(q.id)):actors);
   const weight=smooth(since/.20)*smooth(until/.24);
-  ball=PlayerMotion.rollingTouch(carrier,ball,motion.steps,clamp((4-nearest)/3),motion.turnRate,weight,c.flank<0);
+  ball=PlayerMotion.rollingTouch(carrier,ball,motion.steps,duel.pressure,motion.turnRate,weight,c.flank<0,duel.shield);
  }
  return{ball,kick,owner};
 }
@@ -853,7 +859,7 @@ function rollOpening(c){
  for(let k=0;k<n;k++)open[k].players.forEach((p,i)=>{const o=k?open[k-1].players[i]:null,a=open[Math.max(0,k-12)].players[i],b=open[Math.min(n-1,k+12)].players[i],m=Math.min(n-1,k+12)-Math.max(0,k-12);p.steps=o?o.steps+Math.hypot(p.x-o.x,p.z-o.z)/stepLength(Math.hypot(p.x-o.x,p.z-o.z)/DT,clamp(((b.speed||0)-(a.speed||0))/Math.max(DT,m*DT),-9,9)):(p.travel||0)/1.42;});
  c.frames.stepBase=open[n-1].players.map(p=>p.steps);const first=ballAt(c,c.frames,.001),last=own(open[n-1]);c.carriedIn=last!=null&&first.owner===last&&!['corner','freeKick','penalty'].includes(c.pattern)&&c.physicalPlay?last:null;
  for(let k=0;k<n;){const o=own(open[k]);if(o==null){k++;continue;}let e=k;while(e+1<n&&own(open[e+1])===o)e++;const runs=e===n-1&&c.carriedIn===o,starts=k===0;
-  for(let m=k;m<=e;m++){const f=open[m],p=f.players[o],w=(starts?1:smooth((m-k)*DT/.24))*(runs?1:smooth((e-m)*DT/.26));if(w<=0)continue;let near=4;for(const q of f.players)if(q.team!==p.team&&!q.dismissed)near=Math.min(near,distance(p,q));const a=open[Math.max(0,m-12)].players[o],b=open[Math.min(n-1,m+12)].players[o],ha=Math.atan2(a.vx,a.vz),hb=Math.atan2(b.vx,b.vz),turn=Math.min(a.speed||0,b.speed||0)>.8?clamp(angleDelta(ha,hb)/((Math.min(n-1,m+12)-Math.max(0,m-12))*DT),-4,4):0,q=PlayerMotion.rollingTouch(p,f.ball,p.steps,clamp((4-near)/3),turn,w,c.flank<0);f.ball.x=q.x;f.ball.z=q.z;}
+  for(let m=k;m<=e;m++){const f=open[m],p=f.players[o],w=(starts?1:smooth((m-k)*DT/.24))*(runs?1:smooth((e-m)*DT/.26));if(w<=0)continue;const duel=PlayerMotion.contest(p,f.players);const a=open[Math.max(0,m-12)].players[o],b=open[Math.min(n-1,m+12)].players[o],ha=Math.atan2(a.vx,a.vz),hb=Math.atan2(b.vx,b.vz),turn=Math.min(a.speed||0,b.speed||0)>.8?clamp(angleDelta(ha,hb)/((Math.min(n-1,m+12)-Math.max(0,m-12))*DT),-4,4):0,q=PlayerMotion.rollingTouch(p,f.ball,p.steps,duel.pressure,turn,w,c.flank<0,duel.shield);f.ball.x=q.x;f.ball.z=q.z;}
   k=e+1;}
  visualSteps.delete(c.frames);
 }

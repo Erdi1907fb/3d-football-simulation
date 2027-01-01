@@ -78,6 +78,9 @@
   const canvas = $('prCanvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/next90sim-avatar.svg';
   const ballSprite = new Image(); ballSprite.onload = () => draw(); ballSprite.src = window.NEXT90_BALL_SPIN || 'assets/predict/ball-spin.png?v=334';
+  const prestige = new Image();
+  prestige.onload = () => { if(conceptId()==='prestige') draw(); };
+  prestige.src = 'assets/predict/prestige.webp?v=458';
   const leagueLogos = {};
   const status = s => { $('prStatus').textContent = s; };
   const Share = window.Next90StudioSharing;
@@ -483,7 +486,7 @@
       return new Promise((resolve,reject) => {
         let active;
         try {
-          active = worker ??= new Worker('assets/predict-replay-worker.js?v=457');
+          active = worker ??= new Worker('assets/predict-replay-worker.js?v=458');
         } catch {
           reject(Error('replay-worker'));
           return;
@@ -1079,7 +1082,7 @@
     }) : null;
     const localizedNames = isMixed() || finished ? Object.fromEntries(preds.flatMap(({match}) =>
       [match.home,match.away].map(name => [name,clubName(name,lang)]))) : null;
-    return { preds, finished, layout, singleView:$('prSingleView').value, kits:isSingle()?clubKits(preds[0].match)?.kits:null, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, concept: conceptId(), teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
+    return { preds, finished, layout, singleView:$('prSingleView').value, kits:isSingle()?clubKits(preds[0].match)?.kits:null, groups, roundLabel:roundLabelText, localizedNames, safeFraming, momentumWidth, concept: conceptId(), prestige, teamColors, theme: th, lang, logo, crests, leagueLogo: isMixed() ? null : leagueLogoFor(), ball: ballSprite.complete && ballSprite.width ? ballSprite : null, speed: Number($('prSpeed').value) || 1, dateLabel: dateLabel(lang), title: isMixed() ? (finished ? (lang === 'en' ? 'Match Results' : 'Maç Sonuçları') : (lang === 'en' ? 'Match Day' : 'Maç Günü')) : $('prTitle').value.trim() || null, subtitle: $('prSub').value.trim() || null };
   }
   function postCopy(s) {
     const matches = s ? s.preds.map(({ match }) => {
@@ -1268,6 +1271,7 @@
   // ---- export (1080p or 1440p from the shared resolution picker, 60 FPS)
   async function render(s, onProgress) {
     await fontsReady;
+    if(s.concept==='prestige')await prestige.decode();
     const v = PV.createShow(s);
     const q = SekmeVideo.quality(), sz = portraitSize(q);
     const out = document.createElement('canvas'); out.width = sz.width; out.height = sz.height; const octx = out.getContext('2d');

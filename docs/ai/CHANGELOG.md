@@ -1,3 +1,9 @@
+## V458 · Codex · 2027-01-01
+
+- Skor Tahmini 90 Dakika ve Bitmiş Maçlar bölümlerine Stadyum Gecesi, Derbi Günü ve Altın Prestij (6B) eklendi. Yok ve Christmas korunuyor.
+- 11'e 11 tahmin ve özette yaklaşan rakibe göre top sürme, alan açılınca uzun dokunuş, yerden pasın yavaşlaması, vuruş takibi, savunma duruşu ve müdahale sonrası toparlanma geliştirildi.
+- V457 üstüne küçük PHP paketi. Skor tahmin modeli ve kayıtlı raporlar değişmedi.
+
 ## V437 · Claude
 
 T-617. Shorter post names and simpler TR/EN descriptions for finished matches. Includes V427 to V436.

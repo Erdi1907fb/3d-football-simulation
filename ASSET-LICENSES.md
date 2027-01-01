@@ -335,3 +335,6 @@ Aşağıdaki kayıtların kısa bölümleri kesildi, filtrelendi ve ses seviyesi
 - `assets/competitions/sco.1.png`: lig amblemi, marka lig yönetimine aittir.
 - `assets/club-rosters-sco.json`: 10 kulübün kadro adları ve forma numaraları FotMob kulüp sayfalarından alındı; fotoğraflar pakette yoktur, `portrait.php` üzerinden istenir.
 - `assets/stadium-show.js` çizimleri ve `predict-video.js` kalkan/direk çizimleri bu projenin özgün kodudur, dış dosya yoktur.
+
+## V458
+- assets/predict/prestige.webp — original generated artwork for Next90Sim, art direction and selection by the project owner, generated with OpenAI ImageGen. Top and bottom ornaments only. Stadium and derby artwork drawn directly on Canvas.
