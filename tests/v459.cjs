@@ -1,0 +1,22 @@
+'use strict';
+// Regression: the same defender used to slide five times across the opening and the finish.
+const assert=require('node:assert/strict'), Pace=require('../assets/human-pace'),M=require('../assets/match'),Catalog=require('../assets/catalog');
+const reach=(id,at)=>({kind:'reach',id,on:9,at});
+const run=t=>({x:t*6,z:0}),stop=t=>run(Math.min(1,t));
+const play=[reach(15,1),reach(15,2.1),reach(15,3.2),reach(15,5),reach(13,2.2)];
+const planned=Pace.challenges(play,stop,7);
+assert.deepEqual(planned.map(k=>[k.id,k.mode]),[[15,'slide'],[13,'standing'],[15,'standing']]);
+assert.deepEqual(Pace.challenges(play.slice().reverse(),stop,7),planned);
+assert.ok(Pace.challenges(play,run,7).every(k=>k.mode==='standing'));
+assert.equal(Pace.challenges([reach(15,1)],stop,7,[{id:15,at:-.75,mode:'slide'}]).length,0);
+assert.equal(Pace.challenges([reach(15,1)],stop,7,[{id:15,at:-4,mode:'slide'}])[0].mode,'standing');
+assert.deepEqual(Pace.challenges([{id:2,at:1,how:'poke'},{id:2,at:3,how:'slide'},{id:2,at:7}]).map(k=>k.mode),['standing','slide','standing']);
+const m=M.create(4410,{teams:Catalog.pair('Galatasaray','Fenerbahçe'),targetScore:[2,1],mode:'official',simulationMode:'analysis',animationProfile:'expanded-v2'});
+const at=t=>{const s=m.sample(t),p=s.players[15];return [p.tackle,p.tackleMode,s.owner,s.ball.x,s.ball.z];};
+const when=[29.95,31.04,32.12,33.96,35.05],states=when.map(at);
+assert.ok(states.some(([value])=>value>.3));
+assert.ok(states.every(([value,mode])=>!value||mode==='standing'));
+assert.deepEqual(when.slice().reverse().map(at).reverse(),states);
+assert.deepEqual(m.events.filter(e=>['pass','shot','goal'].includes(e.type)).slice(0,4).map(e=>[e.type,e.actor]),[['pass',4],['pass',10],['shot',9],['goal',9]]);
+assert.deepEqual(m.sample(m.duration).score,[2,1]);
+console.log('V459: slide recovery, continuing runs, summary intents, opening handoff, reverse seek and derby OK');

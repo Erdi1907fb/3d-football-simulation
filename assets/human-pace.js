@@ -43,4 +43,25 @@ function tries(at,from,until,seed=0,busy=()=>false){const out=[],last=new Map(),
   if(!best)continue;const{p,n,d,k}=best;if(k>.93){after=t+.25;continue;}last.set(n,t);after=t+.70+.40*k;
   if(best.kind==='reach'){const r=clamp(d-.20,.25,1.10);out.push({kind:'reach',id:n,on:b.owner,at:t,x:p.x+(b.ball.x-p.x)/d*r,z:p.z+(b.ball.z-p.z)/d*r});}else out.push({kind:'shoulder',id:n,on:b.owner,at:t,x:best.nx,z:best.nz,size:.55+.30*k});}
  return out;}
-return{solve,ease,team,runOut,bumps,tries};});
+/* Plan once per attack in match time. Seeking or changing cameras must not reset
+ * recovery. Only a defender whose recorded path actually slows can go to ground. */
+function challenges(attempts,playerAt,end,opening=[]){
+ const ready=new Map(),slid=new Set(),out=[];
+ function reserve(f){if(f.mode==='slide')slid.add(f.id);ready.set(f.id,f.at+(f.mode==='slide'?3:1.6));}
+ for(const f of opening)if(f.mode)reserve(f);
+ for(const f of [...attempts].sort((a,b)=>a.at-b.at)){
+  if(f.kind&&f.kind!=='reach'){out.push(f);continue;}
+  const n=f.id,t=f.at;
+  if(t<(ready.get(n)??-Infinity))continue;
+  let slide=f.how==='slide';
+  if(playerAt&&f.on!=null&&!slid.has(n)&&t>=.3&&t+1.2<=end){
+   const p=playerAt(t,n),before=playerAt(t-.3,n),step=playerAt(t+.36,n),after=playerAt(t+1.2,n);
+   const distance=q=>hyp(q.x-p.x,q.z-p.z);
+   slide=distance(before)>.3*3.6&&distance(step)<1.15&&distance(after)<3.2;
+  }
+  const attempt={...f,mode:slide&&!slid.has(n)?'slide':'standing'};
+  reserve(attempt);out.push(attempt);
+ }
+ return out;
+}
+return{solve,ease,team,runOut,bumps,tries,challenges};});

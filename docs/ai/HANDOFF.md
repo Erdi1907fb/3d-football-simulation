@@ -1,3 +1,12 @@
+## V459 · Codex · 2027-01-01
+
+T-699 · agent/codex/v459-slide-recovery · V458 a50009dd üzerine. Canlı sürüm başlangıç kontrolünde V457. Kurulum kullanıcıda.
+
+- V458 örnek çekimi sampleCamera olmadan scene.js ile çizildi. Hız eşiği, topa uzanma hareketini kaymaya çeviriyordu. human-pace.js artık her oyuncuya pozisyon içinde bir kez kayma hakkı tanıyor. Ayakta müdahaleden sonra 1,6, kaymadan sonra 3 maç saniyesi toparlanma var. transition-play.js hazırlık bölümünü match.js son vuruşuna bağlıyor. real-match.js planlanmış hareketi taşıyor. player-acts.js ve scene.js ayakta müdahaleyi koruyor. Faul, kurtarış ve kaydedilmiş bloklar ayrı.
+- Karşılaştırma için Galatasaray–Fenerbahçe 4410 (official, analysis, expanded-v2, 2-1) ve tests/fixtures/match-summary.json ilk üç kayıt kullanıldı. 160 olayın tür, takım, oyuncu, dakika, zaman bilgisi ve 4.343 örneğin evre, skor, sahip, top x/y/z değerleri V458 ile birebir aynı.
+- Hedefli kontroller geçti. tests/v459.cjs, v458, v454, v450, contact-motion ve football-action-contact çalıştırıldı. Chromium yazılım çiziminde aynı hücumda 126 kare alındı. İleri ve geri örneklemede sahne ve hareket klibi kontrolleri geçti.
+- Kurucu V457 tabanlı 35 dosya. V457 ve V458 kurulum ve geri alma, update-generator, browser-hostinger-update ve php build.php doğrulandı. Kurulum kodu ve medya Git dışında. Genel test paketi ve fiziksel telefonda MP4 dışa aktarımı çalıştırılmadı.
+
 ## [2027-01-01] Codex · V458 — Maç gecesi konseptleri ve 11'e 11 oyun hareketi
 
 - T-698, agent/codex/v458-match-motion. V457 (fdb7cbfd) üzerine. Canlı site başlangıç kontrolü V457, filesMatch true. Kurulum kullanıcıda.

@@ -1,3 +1,8 @@
+## V459 · Codex · 2027-01-01
+
+- 11’e 11 tahmin ve özetlerinde topa ayak uzatma, kayarak müdahaleden ayrıldı. Koşusunu sürdüren savunmacı ayakta kalıyor.
+- Aynı hücumda savunmacı yeniden kaymıyor. Hazırlık paslarından son vuruşa geçerken toparlanma süresi korunuyor. Geri sarma kararı değiştirmiyor.
+
 ## V458 · Codex · 2027-01-01
 
 - Skor Tahmini 90 Dakika ve Bitmiş Maçlar bölümlerine Stadyum Gecesi, Derbi Günü ve Altın Prestij (6B) eklendi. Yok ve Christmas korunuyor.

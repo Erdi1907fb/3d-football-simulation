@@ -1,3 +1,7 @@
+## V459 · Codex · 2027-01-01
+
+T-699. The 11v11 opening and finish share a per-defender recovery plan in human-pace.js. An ordinary reach stays upright unless the run slows enough to support a slide. The finished-match path uses its planned slide or poke. Both scene poses and captured clips respect the standing decision. No changes to the prediction ledger or event timing.
+
 ## V458 · Codex · 2027-01-01
 
 T-698. The 90-minute score and finished studios share five optional looks. Default remains plain. Stadium and Derby use cached scenery, the chosen kits in single view and board colours for a group. Prestige uses assets/predict/prestige.webp, a two-strip decoration atlas listed in the updater. The two 11v11 films share pressure-aware rolling touches, grounded pass progress and balance poses. The replay ledger, target scores and training data formats are unchanged.
