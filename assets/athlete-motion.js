@@ -167,6 +167,11 @@ function matchBalance(a,p,s,speed){
   const wind=Math.sin(Math.PI*clamp(q/.423)),through=Math.sin(Math.PI*clamp((q-.423)/.577));
   const strike=p.strikeStyle==='drive'||Math.abs((s.physicsTime||0)-3.8)<.31;
   const power=strike?1:.46;
+  // Load the support side, then let the opposite arm brake the follow-through.
+  const support=side>0?0:1,brace=(.18*wind+.11*through)*power;
+  a.arms[support].shoulder.rotation.x+=brace;
+  a.arms[1-support].shoulder.rotation.x-=brace*.64;
+  a.head.rotation.x+=.085*wind*power;
   lean((.14*through-.05*wind)*power,.08*side*power*(wind-through),.20*power*(wind+through));
   a.waist.rotation.y+=side*(.13*through-.10*wind)*power;return;
  }
@@ -179,6 +184,30 @@ function matchBalance(a,p,s,speed){
  const runner=s.players[s.owner];if(!runner||runner.keeper||!s.ball||s.ball.y>.55||p.tackle||p.stumble||p.jolt)return;
  const close=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const active=1-smooth((close(runner,s.ball)-1.6)/.65);
+ // Match shoulders only in parallel strides. Frontal approaches use
+ // a low, square stance. Leave strikes, falls and contact clips alone.
+ const shoulder=q=>{
+  const x=q.x-p.x,z=q.z-p.z,d=Math.hypot(x,z);
+  if(d>1.36||d<.1||q.keeper||q.dismissed||q.fall||q.tackle)return 0;
+  const v=Math.hypot(q.vx,q.vz);
+  if(!(v>1&&speed>1))return 0;
+  const sync=((p.vx||0)*q.vx+(p.vz||0)*q.vz)/(v*speed);
+  const across=(x*Math.cos(p.heading)-z*Math.sin(p.heading))/d;
+  return across*smooth((sync-.42)/.48)*smooth((1.36-d)/.68)*smooth((Math.min(v,speed)-1)/2)*active;
+ };
+ let contact=0;
+ if(p.team===runner.team){
+  if(p.id!==runner.id)return;
+  for(const q of s.players)if(q.team!==p.team)contact+=shoulder(q);
+ }else contact=shoulder(runner);
+ contact=clamp(contact,-1,1);
+ if(contact){
+  const load=Math.abs(contact);
+  lean(.063*load,-.165*contact,.073*load);
+  a.waist.rotation.y+=contact*.16;
+  a.waist.position.y-=Next90BP.drop(.025*load);
+  a.arms[contact>0?1:0].elbow.rotation.x-=.29*load;
+ }
  if(p.id===runner.id){
   let side=0,stress=0;
   for(const d of s.players)if(d.team!==p.team&&!d.dismissed){
@@ -186,11 +215,13 @@ function matchBalance(a,p,s,speed){
    side+=w*Math.tanh(((d.x-p.x)*Math.cos(p.heading)-(d.z-p.z)*Math.sin(p.heading))*1.5);stress=Math.max(stress,w);
   }
   const w=active*stress;
-  lean(.07*w+.035*active*smooth((speed-3)/3),.115*active*Math.tanh(side),.18*w);
+  lean(.07*w+.035*active*smooth((speed-3)/3),.115*active*Math.tanh(side)*(1-Math.abs(contact)),.18*w);
   a.waist.rotation.y-=.14*active*Math.tanh(side);
  }else if(p.team!==runner.team){
   const d=close(p,s.ball),face=((s.ball.x-p.x)*Math.sin(p.heading)+(s.ball.z-p.z)*Math.cos(p.heading))/(d||1);
   const w=active*(1-smooth((d-1.3)/2.1))*smooth((face+.1)/.8)*(1-smooth((speed-4)/2));
+  const turn=Math.atan2(s.ball.x-p.x,s.ball.z-p.z)-p.heading;
+  a.waist.rotation.y+=.24*clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-1,1)*w;
   lean(.12*w,0,.2*w);
   a.waist.position.y-=Next90BP.drop(.027*w);
  }
@@ -214,6 +245,20 @@ function action(a,p,s){if(a.official||s.pregame||s.endSequence||p.celebrate||p.f
  // pose-only: authoritative ball and root positions never move.
 
 
+ if(p.keeper&&p.keeperSet&&!p.dive&&s.players?.length===22&&s.ball&&!p.keeperGather&&!p.kicking){
+  // Read ball height and close the angle before the dive solver takes over.
+  const dx=s.ball.x-p.x,dz=s.ball.z-p.z,dist=Math.hypot(dx,dz);
+  const load=clamp(p.setLoad??smooth((18-dist)/12)),low=1-smooth((s.ball.y-.25)/1.25);
+  const side=clamp((dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(2,dist*.6),-1,1);
+  a.waist.rotation.y+=side*.20*load;
+  a.waist.position.y-=Next90BP.drop(.044*low*load);
+  a.body.rotation.z-=.072*side*load;
+  for(let k=0;k<2;k++){
+   const sign=k?1:-1;
+   a.legs[k].knee.rotation.x+=(.09+sign*.046*side)*load;
+   a.arms[k].shoulder.rotation.z+=sign*(.11+.09*low)*load;
+  }
+ }
  if(p.keeper&&p.keeperSet&&!p.dive){const set=Number.isFinite(p.readiness)?p.readiness:1;a.waist.position.y-=Next90BP.drop(.015*set);a.body.rotation.x+=.045*set;a.arms.forEach((arm,k)=>{arm.shoulder.rotation.x-=.08*set;arm.elbow.rotation.x-=.10*set;});const shot=s.chance?.penaltyContact??s.chance?.shot??3.8,at=s.physicsTime||0,load=(p.arenaKeeper?(p.guardThreat?1:.25):1-smooth((shot-at)/.32))*set,bounce=Math.sin(Math.PI*clamp((shot-at+.12)/.38))*.014*set;a.body.position.y+=Math.max(0,bounce);a.waist.position.y-=Next90BP.drop(.025*load);for(let k=0;k<2;k++){a.legs[k].hip.rotation.z+=(k?1:-1)*.035*set;a.legs[k].knee.rotation.x+=.08*load;}a.root.userData.keeperTechnique='split-step-load-and-push';}
  if(p.keeper&&p.dive){const q=clamp(p.dive),high=clamp(((p.saveHeight||.8)-.65)/1.7),side=p.diveSide||1,push=smooth(q/.28),extend=smooth((q-.12)/.48),recover=smooth((q-.82)/.18);for(let k=0;k<2;k++){const lead=(side>0?k===1:k===0),l=a.legs[k];l.hip.rotation.x+=lead?-.30*extend:.34*push*(1-recover);l.hip.rotation.z+=(k?1:-1)*(lead?.10:.22)*extend;l.knee.rotation.x+=lead?.12*extend:(.62+.22*high)*push*(1-recover);l.boot.rotation.x-=.12*extend;}const touch=M.keeperContactTime(p,s),age=(s.physicsTime||0)-touch,impact=smooth((age-.10)/.30)*(1-smooth((age-.46)/.35));a.body.rotation.x+=.12*impact;a.body.position.y-=.055*impact;a.arms[side>0?1:0].elbow.rotation.x-=.20*impact;a.head.rotation.z*=.70;a.root.userData.keeperTechnique=high>.6?'high-extension':p.saveStyle==='smother'?'ground-gather':'lateral-push-and-recovery';}
  if(p.kicking&&!p.headingBall){const q=clamp(p.kickPhase||0),follow=smooth((q-.43)/.35)*(1-smooth((q-.88)/.12)),left=p.kickFoot==='left',sign=left?-1:1;a.waist.rotation.y+=sign*.075*follow;a.body.rotation.x+=.035*follow;a.arms[left?1:0].shoulder.rotation.z-=sign*.10*follow;a.head.rotation.x+=.045*follow;const leg=a.legs[left?1:0],style=p.strikeStyle;/* V294: +hip yaw turns the toe toward actor-left. For the right foot that is an internal rotation, so the old signs

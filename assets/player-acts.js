@@ -207,9 +207,15 @@ function tackle(a,p,x,u,room){const plan=chooseTackle(x);if(!plan)return null;co
  if(up&&u>rest+lie){const r=clamp(u-rest-lie,0,up.duration),q=capture(a,up,r,mirrored),g=smooth(0,.16,r);blend(s,q,g);hy=mix(hy,q.hip,g);}
  /* on the way in the run leads and closes the gap; afterwards the rest of the gap is run off, never slid off */
  const lead=u<0?smooth(-before-.1,-.03,u):1-smooth(k.slide?after-.02:.10,k.slide?after+end:.42,u),w=smooth(-before,-before*.45,u)*(1-(k.slide?smooth(after-.14,after+.04,u):smooth(after*(.45+.16*load),after,u)));
- const ox=(hx-p.x)*lead,oz=(hz-p.z)*lead,o=limit(local(p,p.x+ox,p.z+oz),k.slide?3.2:1.2),out={kind:x.kind,weight:w,foot:plan.foot,index,u,clip:k.clip,mirrored,face,ball:x.ball,aim:x.aim,owns:!!k.slide&&w>.3,slide:!!k.slide};
+ // A planted lunge must not pull a sprinting defender back to the
+ // capture origin. Retain the stride and borrow only the short jab.
+ const running=!k.slide&&x.player?.tackleMode==='standing'?smooth(2.4,5.5,x.run):0;
+ const ox=(hx-p.x)*lead,oz=(hz-p.z)*lead,o=limit(local(p,p.x+ox,p.z+oz),k.slide?3.2:mix(1.2,.13,running));
+ const share=w*(1-.54*running);
+ if(running){const fade=1-smooth(.04,.26,Math.abs(u));o.x*=mix(1,fade,running);o.z*=mix(1,fade,running);}
+ const out={kind:x.kind,weight:share,foot:plan.foot,index,u,clip:k.clip,mirrored,face,ball:x.ball,aim:x.aim,owns:!!k.slide&&w>.3,slide:!!k.slide};
  if(w<.001){a.body.position.x+=o.x;a.body.position.z+=o.z;return out;}
- const stay=hipCentre(a);lay(a,s,w,wrap(face-(p.heading||0)),{x:mix(stay.x+o.x,o.x,w),y:hy-(k.slide?0:Math.min(0,m.soles[1-index])),z:mix(stay.z+o.z,o.z,w)});return out;}
+ const stay=hipCentre(a);lay(a,s,share,wrap(face-(p.heading||0)),{x:mix(stay.x+o.x,o.x,share),y:hy-(k.slide?0:Math.min(0,m.soles[1-index])),z:mix(stay.z+o.z,o.z,share)});return out;}
 /* a fall: caught leg, the ground, a moment lying, and (only while the game is stopped) getting up again */
 function fall(a,p,x,u,state){const plan=chooseFall(x),{k,clip,mirrored}=plan;if(!clip||u<-.11)return null;const m=mark(a,k.clip,k.at,mirrored),face=x.root.heading,cos=Math.cos(face),sin=Math.sin(face),scale=legs(a),rest=clip.duration-k.at,lie=x.incident?.45+.4*noise(x.seed+9)+.35*smooth(66,92,state?.minute||0):99,t=clamp(k.at+u,0,clip.duration),s=capture(a,clip,t,mirrored);
  const dx=(s.path.x-m.path.x)*scale,dz=(s.path.z-m.path.z)*scale;let hx=x.root.x+dx*cos+dz*sin,hz=x.root.z-dx*sin+dz*cos,hy=s.hip,w=smooth(-.11,.01,u);

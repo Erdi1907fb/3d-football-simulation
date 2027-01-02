@@ -706,9 +706,13 @@ ballGroup.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.r+o.mate
    delete a.root.userData.slideTackle;delete a.root.userData.standingTackle;if(!p.tackle)delete a.root.userData.tackleMode;else if(p.tackleMode)a.root.userData.tackleMode=p.tackleMode;else if(!a.root.userData.tackleMode)a.root.userData.tackleMode=(p.speed||0)<2.6?'standing':'slide';/* chosen once, at the start of the challenge */if(p.tackle&&a.root.userData.tackleMode==='standing'&&!p.fall){/* V297 standing block tackle: a defender who arrives at jogging pace stays on his feet, sinks
  * the hips, plants the far foot and blocks the ball with the inside of the near foot (thigh turned out, sole facing the
  * ball), trunk over the ball and arms wide for balance. Sliding is kept for defenders who arrive at speed. */
- const w=Math.min(1,p.tackle/.65),hd=p.heading||0,bl=state.ball,lat=bl?(bl.x-p.x)*Math.cos(hd)-(bl.z-p.z)*Math.sin(hd):-1,blk=lat>0?1:0,pl=1-blk,sg=blk?1:-1,B=a.legs[blk],P=a.legs[pl];
- a.waist.position.y-=Next90BP.drop(.10*w);a.body.rotation.x=.22*w;a.head.rotation.x=.18*w;B.hip.rotation.set(-.48*w,sg*.55*w,sg*.12*w);B.knee.rotation.set(.48*w,0,0);P.hip.rotation.set(-.18*w,0,0);P.knee.rotation.set(.22*w,0,0);B.boot.rotation.set(0,0,0);P.boot.rotation.set(0,0,0);
- a.arms.forEach((arm,i)=>{arm.shoulder.rotation.z=(i?1:-1)*.55*w;arm.shoulder.rotation.x=-.25*w;arm.elbow.rotation.x=-.35*w;});a.body.position.y+=Math.max(0,.03-lowestPoint(a));a.root.userData.standingTackle={leg:blk?'left':'right',weight:+w.toFixed(3)};}
+ const running=state.players?.length===22&&p.tackleMode==='standing'?Math.min(1,Math.max(0,((p.speed||0)-2.4)/3.1)):0,w=Math.min(1,p.tackle/.65)*(1-.48*running),hd=p.heading||0,bl=state.ball,lat=bl?(bl.x-p.x)*Math.cos(hd)-(bl.z-p.z)*Math.sin(hd):-1,blk=lat>0?1:0,pl=1-blk,sg=blk?1:-1,B=a.legs[blk],P=a.legs[pl];
+ a.waist.position.y-=Next90BP.drop(.10*w);a.body.rotation.x=.22*w;a.head.rotation.x=.18*w;if(running){
+    // In stride the far leg is still cycling, not rooted to the turf.
+    B.hip.rotation.x-=.44*w;B.hip.rotation.y+=sg*.46*w;B.knee.rotation.x+=.20*w;
+    a.arms.forEach((arm,i)=>{arm.shoulder.rotation.z+=(i?1:-1)*.25*w;});
+   }else{B.hip.rotation.set(-.48*w,sg*.55*w,sg*.12*w);B.knee.rotation.set(.48*w,0,0);P.hip.rotation.set(-.18*w,0,0);P.knee.rotation.set(.22*w,0,0);B.boot.rotation.set(0,0,0);P.boot.rotation.set(0,0,0);
+ a.arms.forEach((arm,i)=>{arm.shoulder.rotation.z=(i?1:-1)*.55*w;arm.shoulder.rotation.x=-.25*w;arm.elbow.rotation.x=-.35*w;});}a.body.position.y+=Math.max(0,.03-lowestPoint(a));a.root.userData.standingTackle={leg:blk?'left':'right',weight:+w.toFixed(3)};}
    else if(p.tackle){/* V296 slide tackle. The old pose pitched the torso FORWARD over a fixed right leg, which read as a dive. A real
  * slide sits back on the hip of the tucked leg: trunk ~20 deg behind vertical and rolled onto that side, the tackling leg
  * (the one nearer the ball) long and low, the other folded under, the same-side hand reaching back toward the turf, the free arm forward

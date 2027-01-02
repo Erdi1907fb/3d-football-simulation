@@ -1,3 +1,7 @@
+## V460 · Codex · 2027-01-02
+
+T-700 · 11’e 11 tahmin ve maç özetlerinde human-pace.js içindeki supportRuns, mevcut koşu çözümünden sonra topsuz oyuncuları yönlendirir. Taşıyıcı, temas ve ofsayt anları, ihraç edilen oyuncular ve şutun son bölümü korunur. Kademeye giriş, pas açısı ve kalecinin yakın direğe göre çıkışı maç zamanında bir defa hesaplanır. player-motion.js topu rakipten saklama mesafesini, athlete-motion.js omuz ve dengeyi, player-acts.js ve scene.js koşarken müdahalenin gövdeye etkisini yönetir. Tahmin modeline, rapora ve maç verisi kaynaklarına dokunulmadı.
+
 ## V459 · Codex · 2027-01-01
 
 T-699. The 11v11 opening and finish share a per-defender recovery plan in human-pace.js. An ordinary reach stays upright unless the run slows enough to support a slide. The finished-match path uses its planned slide or poke. Both scene poses and captured clips respect the standing decision. No changes to the prediction ledger or event timing.

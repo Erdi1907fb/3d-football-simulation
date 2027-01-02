@@ -1,3 +1,10 @@
+## V460 · Codex · 2027-01-02
+
+- 11’e 11 hücumlarında rakibin önünde aynı hızda koşan savunmacı omuz hizasına yaklaşır. Diğer savunmacılar iç koridoru ve çapraz koşuları takip eder.
+- Hücumda pas açısı, kanada açılma, ceza alanına giriş, baskı altında top saklama ve vuruş dengesi geliştirildi.
+- Kalecinin açıyı kapatması ve alçak topa hazırlanması, koşan oyuncunun ayakta müdahaleden sonra adımını sürdürmesi düzenlendi.
+- V457 tabanlı kurucu V458 temalarını ve V459 kayarak müdahale düzeltmesini de içerir.
+
 ## V459 · Codex · 2027-01-01
 
 - 11’e 11 tahmin ve özetlerinde topa ayak uzatma, kayarak müdahaleden ayrıldı. Koşusunu sürdüren savunmacı ayakta kalıyor.

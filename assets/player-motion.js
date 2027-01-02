@@ -54,7 +54,9 @@ function rollingTouch(p,anchor,steps,pressure,turn,weight,mirror=false,shield=0)
  // catches up. Take shorter touches before a cut, longer ones on the exit.
  const pulse=u=>4*u*(1-u)*(1.15-.30*u),cut=Math.tanh(turn*.47);
  const push=(1-open)*(.085+.31*(1-pressure))*calm*pulse(near)+open*1.21*pulse(far),alignment=clamp(forward/speed,0,1);
- const reach=.30+run*(.31-.12*pressure+push)*alignment,side=(left?1:-1)*(mirror?-1:1)*.075*(1-.5*open)+.16*cut*run+.19*shield,blend=.34-.21*Math.abs(cut),x=f+(p.vx/speed-f)*blend,z=g+(p.vz/speed-g)*blend,w=weight*Math.min(1,forward/1.6);
+ // Cushion the stride and move the ball away from the pressing shoulder.
+ const brace=pressure*run*alignment,roll=brace*pulse(near);
+ const reach=.30+run*(.31-.12*pressure+push)*alignment-.047*roll,side=(left?1:-1)*(mirror?-1:1)*.075*(1-.5*open)+.16*cut*run+(.19+.087*brace)*shield+.045*roll*cut,blend=.34-.21*Math.abs(cut),x=f+(p.vx/speed-f)*blend,z=g+(p.vz/speed-g)*blend,w=weight*Math.min(1,forward/1.6);
  return{x:anchor.x+w*(p.x+x*reach+g*side-anchor.x),z:anchor.z+w*(p.z+z*reach-f*side-anchor.z),y:anchor.y};
 }
 function ballAtFoot(p){const speed=Math.hypot(p.vx||0,p.vz||0),moving=clamp(speed/5,0,1),cycle=((p.travel||0)/1.85)%1,release=.5-.5*Math.cos(cycle*Math.PI*2),reach=.28+moving*(.12+.38*release)*(1-.64*clamp(p.carryPressure||0,0,1)),heading=p.heading||0,foot=Math.sin(cycle*Math.PI*2+(p.id||0)*Math.PI)*(.045+moving*.025);return{x:p.x+Math.sin(heading)*reach+Math.cos(heading)*foot,z:p.z+Math.cos(heading)*reach-Math.sin(heading)*foot,y:.11};}

@@ -1,3 +1,4 @@
+- T-700 · done · Codex · 11v11 hücum, savunma, temas ve kaleci davranışı. files: assets/{human-pace,match,player-acts,player-motion,athlete-motion,real-match,scene,penalty-link}.js, HTML, mac-ozeti.php, release, tests, docs
 - T-699 · done · Codex · 11v11 tahmin ve özetlerde aynı hücumda tekrarlayan kayarak müdahaleleri önle. files: assets/{human-pace,transition-play,match,real-match,scene,player-acts,penalty-link}.js, HTML, mac-ozeti.php, release, tests, docs
 - T-698 · done · Codex · V458 üç konsept ve 11v11 tahmin/özet hareketi. files: assets/predict-*, assets/predict/prestige.webp, assets/{athlete-motion,player-motion,player-acts,match,real-match,penalty-link}.js, HTML, mac-ozeti.php, tests, tools, release, docs
 - T-697 · done · Claude · V457 dikey 11v11 özet kamerası oyuna daha yakın.

@@ -1,3 +1,13 @@
+## V460 · Codex · 2027-01-02
+
+T-700 · agent/codex/v460-football · bbf21dea V459 üzerine. Canlı site başlangıçta V457 ve filesMatch true. Sunucuya kurulum yapılmadı.
+
+- Sorunu tekrar üretmek için tests/v460.cjs içindeki 4410 derbisinde 31,5–33,5 saniyeyi izle. Oyuncu 15 ile topu taşıyan 10 arasındaki koşu yönünde mutlak uzaklığın ortancası 1,88 m’den 0,28 m’ye düştü. Yan mesafenin ortancası 0,65 m. Ölçüler saha koordinatında, omuz kemiği mesafesi ölçülmedi.
+- Tahmin motorunda duran top ve özel olaylar mevcut planını koruyor. Özetlerde kaydedilen koşu ve temaslar temel alındı. Erken denemede hız sınırı aşıldı. Son uygulamada temel hareket çözümünden sonra gerçek konum farklarına hız kontrolü uygulandı. Temas ve ofsayt anları düzeltmeye kapalı. Şutun gidişini, kaleci temasını ve skor kararını değiştirme.
+- V459 karşılaştırması 4410 derbisi ile tests/fixtures/match-summary.json ilk üç kaydı (5868172, 5887716, 6545818). 160 olayda tür, takım, oyuncu, ad, dakika ve zaman eşit. Saniyede 10 örnekle 4.343 karede faz, skor ve top sahibi eşit. Driplingde topun koordinatları değişebilir.
+- Sınamalar V450, V454, V455, V458, V459, V460, contact-motion, football-action-contact, teamwork, football-intelligence, forecast.php ve forecast-lock.php geçti. V450 örneğinde azami hız 9,6 m/sn. V455 özetlerinde 16 golde kalecinin içinden geçen top gözlenmedi. Chromium yazılımsal WebGL ile sınırlı sahne kontrolü. Tam spor paketi, fiziksel telefon ve tam uzunlukta cihaz dışa aktarımı denenmedi.
+- V457 tabanlı 35 dosyalık PHP. Yapı manifesti 893 dosya. V457, V458, V459 için kurulum ve geri alma, kurucu üretimi ve HTTP formu kontrol edildi. Özel kodu ve kurucuyu repoya ekleme.
+
 ## V459 · Codex · 2027-01-01
 
 T-699 · agent/codex/v459-slide-recovery · V458 a50009dd üzerine. Canlı sürüm başlangıç kontrolünde V457. Kurulum kullanıcıda.

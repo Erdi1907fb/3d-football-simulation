@@ -15,6 +15,137 @@ function ease(x,z,hold,dt,limit=9){const n=x.length;if(n<5)return null;const u=n
  for(let round=0;round<16;round++){let bad=0;const raise=new Float32Array(n);for(let i=1;i<n-1;i++){const a=hyp(X[i-1]-2*X[i]+X[i+1],Z[i-1]-2*Z[i]+Z[i+1])*g,l=limit*(hold[i]>1e4?1.8:1);if(a>l){bad++;const s=Math.min(3,a/l);for(let q=-9;q<=9;q++){const j=i+q;if(j>0&&j<n-1)raise[j]=Math.max(raise[j],s*(1-Math.abs(q)/12));}}}
   if(!bad)break;for(let i=1;i<n-1;i++)if(raise[i])u[i]=Math.min(6e4,Math.max(4,u[i]*(1+1.6*raise[i])));out=solve(x,z,hold,u,n);X=out[0];Z=out[1];}
  return out;}
+/* Refine only the supporting runs, in metres and match seconds. Work from
+ * the complete play so that a camera cut or reverse seek cannot change it.
+ * T already has physical acceleration limits. Solve for a smooth offset,
+ * leaving every recorded contact and the offside line at release alone. */
+function supportRuns(T,hold,dt,skip,{owners,attack,stop=owners.length}){
+ const n=owners.length,active=T.map((_,i)=>i).filter(i=>!skip?.includes(i));
+ if(n<6||!owners.some(o=>o>=0&&o%11))return T;
+ const step=Math.max(1,Math.round(.066/dt)),span=Math.max(1,Math.round(.15/dt));
+ const D=T.map(()=>({x:new Float64Array(n),z:new Float64Array(n)}));
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+ let last=-1,marker=-1,side=0;
+ for(let k=0;k<stop;k+=step){
+  const o=owners[k];
+  if(o<0||!(o%11)||!active.includes(o)){last=marker=-1;continue;}
+  const a=Math.max(0,k-span),b=Math.min(n-1,k+span),elapsed=(b-a)*dt;
+  const team=Math.floor(o/11),dir=team===attack?1:-1,X=T[o].x[k],Z=T[o].z[k];
+  const vx=(T[o].x[b]-T[o].x[a])/elapsed,vz=(T[o].z[b]-T[o].z[a])/elapsed,v=hyp(vx,vz);
+  const ux=v>.7?vx/v:dir,uz=v>.7?vz/v:0,rivals=[],mates=[];
+  let best=Infinity,first=null;
+  for(const i of active){
+   if(i===o||!(i%11))continue;
+   const x=T[i].x[k]-X,z=T[i].z[k]-Z,d=hyp(x,z),ahead=x*ux+z*uz,l=z*ux-x*uz;
+   const q={i,x,z,d,ahead,l};
+   if(Math.floor(i/11)===team){mates.push(q);continue;}
+   rivals.push(q);
+   const cost=d+.65*clamp(-ahead-.3,0,3)-(last===o&&i===marker?.48:0);
+   if(cost<best){first=q;best=cost;}
+  }
+  if(!first)continue;
+  const put=(i,dx,dz,weight)=>{
+   const w=clamp(weight)/Math.max(1,hyp(dx,dz)/(i%11?1.85:.55));
+   for(let j=k;j<Math.min(n,k+step);j++){D[i].x[j]=dx*w;D[i].z[j]=dz*w;}
+  };
+  if(last!==o||marker!==first.i||Math.abs(first.l)>1.05){
+   const look=Math.min(n-1,k+span*3),lane=(T[first.i].z[look]-T[o].z[look])*ux-(T[first.i].x[look]-T[o].x[look])*uz;
+   side=Math.sign(Math.abs(first.l)>.34?first.l:Math.abs(lane)>.15?lane:-Z*ux)||1;
+  }
+  last=o;marker=first.i;
+  const threat=smooth((X*dir+10)/48),pressure=smooth((6-first.d)/4);
+  for(const q of rivals){
+   const {i,x,z,d,ahead,l}=q,p=T[i];
+   if(d>25)continue;
+   if(i===marker){
+    // Sprint alongside, jockey on a frontal approach and release a beaten man.
+    const along=((p.x[b]-p.x[a])*ux+(p.z[b]-p.z[a])*uz)/elapsed;
+    const race=smooth((v-1.8)/2)*smooth((along-.6)/2)*smooth((ahead+.85)/.85)*smooth((3.65-d)/1.6);
+    const bend=Math.abs(clamp(((T[o].z[b]-Z)*ux-(T[o].x[b]-X)*uz)/elapsed,-1,1));
+    const lead=.08+.26*clamp(ahead/2)-.35*bend,width=side*(.65+.15*bend);
+    const check=smooth((d-1.1)/1.8)*smooth((6-d)/2)*(1-race);
+    put(i,((lead-ahead)*ux-(width-l)*uz)*race+(.98*dir-x)*.33*check,
+          ((lead-ahead)*uz+(width-l)*ux)*race+(-.32*Math.sign(Z)-z)*.33*check,1);
+   }else{
+    // Cover the inside pass. Farther out, track a runner from goal side.
+    let man=null,dist=10;
+    for(const m of mates){const gap=hyp(m.x-x,m.z-z);if(gap<dist){dist=gap;man=m;}}
+    const cover=smooth((9-d)/5)*(1-smooth((x*dir-5)/4));
+    const mx=man?(man.x+dir*(1.15+.7*(1-threat))-x)*.32:0;
+    const mz=man?(man.z*.88-.12*Z-z)*.34:0;
+    put(i,mx*(1-cover)+(3.2*dir-x)*.42*cover,mz*(1-cover)+(-Z*.21-z)*.4*cover,smooth((d-1)/1.7)*smooth((25-d)/8));
+   }
+  }
+  for(const m of mates){
+   const {i,x,z,d}=m;if(d>32||d<1.3)continue;
+   // Step out of the passing shadow, check short or break to the far post.
+   let shade=0,escape=0;
+   for(const r of rivals){
+    const t=(r.x*x+r.z*z)/(d*d);if(t<=0||t>=1)continue;
+    const cross=(z*r.x-x*r.z)/d,w=smooth((1.9-Math.abs(cross))/1.6)*t;
+    if(w>shade){shade=w;escape=Math.sign(cross)||1;}
+   }
+   const wing=Math.sign(z||Z||1),run=smooth((x*dir+2)/6),box=smooth((T[i].x[k]*dir-32)/12);
+   const width=wing*(1-box)*smooth((14-Math.abs(z))/8),post=clamp(-T[i].z[k]*.16,-1.4,1.4);
+   put(i,dir*(run*(1.1-.85*box)-.78*pressure*(1-run))-z/d*escape*shade*1.6,
+    width*(.54+pressure*.68)+box*post+x/d*escape*shade*1.6,smooth((32-d)/12)*smooth((d-1.3)/2));
+  }
+  const g=(1-team)*11;
+  if(active.includes(g)){
+   const depth=clamp(52.5-dir*X,1,105),advance=clamp(1.1+(18-depth)*.18,1.1,3.6);
+   const near=clamp((Z+vz*.13)*advance/depth,-2.95,2.95);
+   put(g,(52.5-advance)*dir-T[g].x[k],near-T[g].z[k],smooth((34-depth)/15)*.68);
+  }
+ }
+ const u=new Float64Array(n).fill((.19/dt)**4);u[0]=u[n-1]=0;
+ for(const i of active){
+  const w=new Float64Array(n).fill(1);
+  for(let k=0;k<n;k++)if(owners[k]===i||hold[i][k]>=1e4||k<2||k>=Math.min(stop,n-2)){
+   w[k]=1e6;D[i].x[k]=D[i].z[k]=0;
+  }
+  [D[i].x,D[i].z]=solve(D[i].x,D[i].z,w,u,n);
+  for(let k=0;k<n;k++)if(w[k]>1)D[i].x[k]=D[i].z[k]=0;
+ }
+ // Attenuate both paths around potential overlaps, including intervening
+ // points when players would exchange sides. Never displace a fixed touch.
+ const scale=T.map(()=>new Float32Array(n).fill(1)),radius=Math.ceil(.62/dt);
+ const reduce=(i,k,r)=>{
+  for(let j=Math.max(0,k-radius);j<=Math.min(n-1,k+radius);j++)
+   scale[i][j]=Math.min(scale[i][j],r+(1-r)*smooth(Math.abs(j-k)/radius));
+ };
+ for(let k=0;k<stop;k+=2)for(const i of active)for(const j of active){
+  if(j<=i)continue;
+  const x=T[i].x[k]-T[j].x[k],z=T[i].z[k]-T[j].z[k];
+  if(Math.abs(x)>5||Math.abs(z)>5)continue;
+  const dx=D[i].x[k]-D[j].x[k],dz=D[i].z[k]-D[j].z[k],dot=x*dx+z*dz;
+  if(dot>=0)continue;
+  const len=dx*dx+dz*dz,gap=.57,t=Math.min(1,-dot/len);
+  if((x+t*dx)**2+(z+t*dz)**2>=gap*gap)continue;
+  const safe=clamp((-dot-Math.sqrt(Math.max(0,dot*dot-len*(x*x+z*z-gap*gap))))/len);
+  reduce(i,k,safe);reduce(j,k,safe);
+ }
+ // Enforce the speed limit on actual displacement, not on the reported
+ // speed. Interpolate towards the already solved run for the whole segment.
+ return T.map((p,i)=>{
+  if(!active.includes(i))return p;
+  const {x:dx,z:dz}=D[i],x=p.x.slice(),z=p.z.slice();
+  let gain=1;
+  for(let k=1;k<n;k++){
+   dx[k]*=scale[i][k];dz[k]*=scale[i][k];
+   const a=x[k]-x[k-1],b=z[k]-z[k-1],h=dx[k]-dx[k-1],j=dz[k]-dz[k-1];
+   const cap=Math.max((i%11?9.6:7.3)*dt,hyp(a,b));
+   if(hyp(a+h,b+j)>cap){
+    const dot=a*h+b*j,r=h*h+j*j;
+    if(r>1e-10)gain=Math.min(gain,clamp((Math.sqrt(Math.max(0,dot*dot+r*(cap*cap-a*a-b*b)))-dot)/r));
+   }
+  }
+  for(let k=0;k<n;k++){
+   x[k]+=clamp(dx[k]*gain,Math.min(0,-52.3-x[k]),Math.max(0,52.3-x[k]));
+   z[k]+=clamp(dz[k]*gain,Math.min(0,-33.8-z[k]),Math.max(0,33.8-z[k]));
+  }
+  return{x,z,moved:true};
+ });
+}
 /* tracks: {x,z} per man, hold per man. Nobody is pushed into somebody else: where two would overlap, both keep their old ways more firmly. */
 function team(tracks,hold,dt,skip,limit){const n=tracks[0].x.length,now=tracks.map(t=>({x:t.x,z:t.z,moved:false}));let todo=tracks.map((_,i)=>i).filter(i=>!skip?.includes(i));
  for(let round=0;round<4&&todo.length;round++){for(const i of todo){const r=ease(tracks[i].x,tracks[i].z,hold[i],dt,limit);now[i]=r?{x:r[0],z:r[1],moved:true}:{x:tracks[i].x,z:tracks[i].z,moved:false};}
@@ -64,4 +195,4 @@ function challenges(attempts,playerAt,end,opening=[]){
  }
  return out;
 }
-return{solve,ease,team,runOut,bumps,tries,challenges};});
+return{solve,ease,supportRuns,team,runOut,bumps,tries,challenges};});
